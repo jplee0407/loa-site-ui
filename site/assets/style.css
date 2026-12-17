@@ -67,6 +67,7 @@ a { color: inherit; }
 .foot-links { display: flex; gap: 40px; margin-bottom: 10px; }
 .foot-links a { color: #fff; text-decoration: none; font-weight: 600; }
 .foot-info p { margin: 2px 0; }
+.foot-info .sep { margin: 0 4px; }
 
 /* 공지 팝업 */
 .notice-layer { position: fixed; inset: 0; pointer-events: none; z-index: 40; }

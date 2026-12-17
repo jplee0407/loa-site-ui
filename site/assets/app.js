@@ -29,8 +29,8 @@
     foot.innerHTML =
       '<div class="wrap"><div class="foot-logo"><img src="' + (body.dataset.assets || "../assets") + '/img/logo-to21-footer.png" alt="티오이십일" width="117" height="40"></div><div>' +
       '<nav class="foot-links" aria-label="바닥글 메뉴"><a href="#" data-act="company">기업소개</a><a href="SCR-P-05.html">개인정보처리방침</a><a href="SCR-P-04.html">이용약관</a></nav>' +
-      '<div class="foot-info"><p><span>(○○○○○) ○○시 ○○구 ○○로 ○○</span><span class="sep"> / </span><span>TEL ○○-○○○-○○○○</span><span class="sep"> / </span><span>FAX ○○-○○○-○○○○</span><span class="sep"> / </span><span>대표 이메일 ○○○@○○○</span></p>' +
-      "<p>Copyright 2026 TO21. All Rights Reserved.</p></div></div></div>";
+      '<div class="foot-info"><p><span>06631 서울시 서초구 서초대로 350, 2층(서초동, 동아빌라트)</span><span class="sep"> </span><span>Tel. 82-2-6005-1200</span><span class="sep"> </span><span>Fax. 82-2-6005-1299</span></p>' +
+      "<p>COPYRIGHT ⓒ TO21. ALL RIGHTS RESERVED.</p></div></div></div>";
   }
 
   // 목업 표시줄: 화면 ID, 비회원/회원 전환, 화면 목록
