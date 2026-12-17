@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>공지사항 상세 | LOA 참조권 구매</title>
+<meta name="description" content="LOA 참조권 구매">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="../assets/style.css?v=30">
+<link rel="stylesheet" href="assets/full.css?v=30">
+</head>
+<body class="c-blue" data-screen="SCR-P-06-1" data-title="공지사항 상세" data-home="SCR-P-01.html" data-index="index.html" data-assets="../assets">
+<header id="site-head"></header>
+<main>
+<section class="page"><div class="wrap">
+<h1>공지사항</h1>
+<article class="article" id="art"></article><ul class="pager" id="pager"></ul><p class="btn-row"><a class="btn" href="SCR-P-06.html">목록</a></p>
+</div></section>
+</main>
+<footer id="site-foot"></footer>
+
+<script src="../assets/app.js?v=30"></script>
+<script src="assets/full.js?v=30"></script>
+<script>var list = window.MOCK_NOTICES, id = +(new URLSearchParams(location.search).get("id") || list[0].id), i = list.findIndex(function (n) { return n.id === id; }); if (i < 0) i = 0; var n = list[i];
+document.getElementById("art").innerHTML = '<h2>' + n.title + (n.isNew ? ' <span class="new-badge">New</span>' : '') + '</h2><div class="meta"><span>작성일 ' + n.date + '</span><span>공개 대상 ' + n.target + '</span></div><div class="text"><p>' + n.body + '</p></div>';
+var pv = list[i - 1], nx = list[i + 1]; document.getElementById("pager").innerHTML = '<li><span>이전글</span>' + (pv ? '<a href="?id=' + pv.id + '">' + pv.title + '</a>' : '이전 글이 없습니다.') + '</li><li><span>다음글</span>' + (nx ? '<a href="?id=' + nx.id + '">' + nx.title + '</a>' : '다음 글이 없습니다.') + '</li>';</script>
+</body>
+</html>

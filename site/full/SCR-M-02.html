@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>회원가입 | LOA 참조권 구매</title>
+<meta name="description" content="LOA 참조권 구매">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="../assets/style.css?v=30">
+<link rel="stylesheet" href="assets/full.css?v=30">
+</head>
+<body class="c-blue" data-screen="SCR-M-02" data-title="회원가입" data-home="SCR-P-01.html" data-index="index.html" data-assets="../assets">
+<header id="site-head"></header>
+<main>
+<section class="page"><div class="wrap">
+<h1>회원가입</h1>
+<ol class="stepper"><li>약관 동의</li><li>기업 정보</li><li>담당자 정보</li><li>완료</li></ol>
+<section class="step panel"><h2>약관 동의</h2>
+<label class="check"><input type="checkbox" id="agree-all"> <b>전체 동의</b></label>
+<label class="check" style="margin-top:12px"><input type="checkbox" required> <span class="req">이용약관 동의</span></label><div class="terms-box">이용약관 요약 … (자리표시) <a href="SCR-P-04.html">전문 보기</a></div>
+<label class="check"><input type="checkbox" required> <span class="req">개인정보 수집·이용 동의</span></label><div class="terms-box">수집 항목: 이름, 휴대폰, 이메일, 사업자 정보 / 목적: 회원 관리, 견적·구매 진행 / 보관: 탈퇴 후 법정 기간 (자리표시) <a href="SCR-P-05.html">전문 보기</a></div>
+<p class="err"></p><div class="btns end"><button class="btn primary" data-step="1" type="button">다음</button></div></section>
+<section class="step panel" hidden><h2>기업 정보 <small class="muted">구매신청서에 들어갑니다</small></h2><div class="form">
+<label class="req" for="bizno">사업자등록번호</label><div class="inline"><input class="field" id="bizno" required placeholder="000-00-00000"><button class="btn sm" id="bizcheck" type="button">확인</button></div>
+<span class="hint" id="bizmsg">이미 가입된 회사면 같은 회사의 서브 아이디로 가입됩니다. (예시: 123-45-67890)</span>
+<label class="req">업체명</label><input required><label class="req">대표자명</label><input required><label class="req">사업장 주소</label><input required>
+<label class="req">사업자등록증</label><input type="file" required accept=".pdf,.jpg,.png"></div>
+<p class="err"></p><div class="btns end"><button class="btn ghost" data-step="0" type="button">이전</button><button class="btn primary" data-step="2" type="button">다음</button></div></section>
+<section class="step panel" hidden><h2>담당자 정보</h2><div class="form">
+<label class="req">아이디</label><input required autocomplete="username"><label class="req">비밀번호</label><input type="password" required autocomplete="new-password"><label class="req">비밀번호 확인</label><input type="password" required>
+<label class="req">이름</label><input required><label class="req">휴대폰</label><input required placeholder="010-0000-0000"><label class="req">이메일</label><input type="email" required><span class="hint">아이디·비밀번호 찾기에 쓰입니다.</span></div>
+<p class="err"></p><div class="btns end"><button class="btn ghost" data-step="1" type="button">이전</button><button class="btn primary" data-step="3" type="button">가입하기</button></div></section>
+<section class="step panel" hidden><div class="center-msg"><div class="big">🎉</div><h2>회원가입이 완료되었습니다</h2><p>로그인하면 물질 상세, 금액 확인, 견적서 발급을 이용할 수 있습니다.</p><div class="btns center"><a class="btn primary" href="SCR-M-01.html">로그인</a></div></div></section>
+</div></section>
+</main>
+<footer id="site-foot"></footer>
+
+<script src="../assets/app.js?v=30"></script>
+<script src="assets/full.js?v=30"></script>
+</body>
+</html>

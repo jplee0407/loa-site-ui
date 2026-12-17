@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>상품 등록·수정 | LOAHUB 관리자</title>
+<link rel="stylesheet" href="../assets/style.css?v=30">
+<link rel="stylesheet" href="assets/full.css?v=30">
+</head>
+<body class="c-blue admin" data-screen="SCR-A-04-1" data-title="상품 등록·수정" data-index="index.html">
+<div id="a-head"></div>
+<div class="a-body"><div id="a-nav"></div>
+<main class="a-main">
+<h1 id="ttl">상품 등록</h1><form id="pform" class="panel"><div class="form">
+<label class="req">물질명</label><input id="p-name"><label class="req">CAS No.</label><input id="p-cas"><span class="hint err" id="dup"></span><label class="req">KE 번호</label><input id="p-ke">
+<label>구분</label><select id="p-sale"><option>판매</option><option>비판매</option></select>
+<label>최대 톤수</label><select id="p-max"><option value="0">1~10톤</option><option value="1">10~100톤</option><option value="2">100~1,000톤</option><option value="3">1,000톤 이상</option></select>
+<label>통화</label><select id="p-cur"><option value="KRW">원화</option><option value="EUR">유로</option><option value="USD">달러</option></select>
+<label>담당자</label><select id="p-owner"><option>김담당</option><option>이담당</option><option>박담당</option></select></div>
+<h2 style="margin-top:20px">톤수 구간별 가격 <small class="muted">판매물질만</small></h2><div class="form" id="prices"></div>
+<div class="btns end" style="margin-top:16px"><a class="btn ghost" href="SCR-A-04.html">목록</a><button class="btn primary">저장</button></div></form>
+<div class="panel"><h2>가격 변동 이력</h2><div id="ph"></div></div>
+</main></div>
+<script src="../assets/app.js?v=30"></script>
+<script src="assets/full.js?v=30"></script>
+</body>
+</html>

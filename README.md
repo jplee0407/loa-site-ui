@@ -2,7 +2,8 @@
 
 LOA 참조권 구매사이트의 화면(UI) 목업과 화면 설명을 모아 두는 저장소입니다. 2026년 12월 17일 규제본부 회의에서 정한 요구사항을 바탕으로 만듭니다.
 
-- 목업 보기: https://jplee0407.github.io/loa-site-ui/ (목업을 올리면 열립니다)
+- 목업 보기: https://jplee0407.github.io/loa-site-ui/ (메인 디자인 비교)
+- 전체 화면 목업: https://jplee0407.github.io/loa-site-ui/full/ (B안 · C1 블루로 33개 화면, 최종 판단용)
 - 목업은 화면 흐름을 확인하기 위한 것입니다. 데이터는 모두 예시이며, 실제 검색·저장·메일 발송은 하지 않습니다.
 
 ## 문서
@@ -23,6 +24,7 @@ docs/
   screens/SCR-xx.md      화면 설명 (화면별 1개)
 site/                    GitHub Pages로 공개하는 목업
   index.html             화면 목록 (각 목업으로 이동)
+  full/                  전체 화면 목업 (tools/build_full.py로 생성)
   screens/SCR-xx.html    화면 목업 (화면별 1개)
   assets/                공통 스타일, 스크립트, 예시 데이터
 ```

@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>검색 결과 | LOA 참조권 구매</title>
+<meta name="description" content="LOA 참조권 구매">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="../assets/style.css?v=30">
+<link rel="stylesheet" href="assets/full.css?v=30">
+</head>
+<body class="c-blue" data-screen="SCR-P-02" data-title="검색 결과" data-home="SCR-P-01.html" data-index="index.html" data-assets="../assets">
+<header id="site-head"></header>
+<main>
+<section class="page"><div class="wrap">
+<h1>검색 결과</h1>
+<form id="search-form" class="search" role="search" action="SCR-P-02.html" style="margin:0 0 6px;max-width:720px">
+  <label for="q" class="sr">검색어</label>
+  <input id="q" name="q" type="search" placeholder="CAS 번호 또는 물질명 (예: 7440-02-0, 니켈)" autocomplete="off" aria-describedby="search-help">
+  <button type="submit">검색</button>
+</form>
+<p id="search-help" class="search-help" style="text-align:left;margin-top:4px">여러 CAS 번호는 세미콜론(;)으로 구분해 한 번에 최대 5개까지 입력할 수 있습니다. 예: 7440-02-0; 108-88-3</p>
+<p id="search-msg" class="search-msg" aria-live="polite" style="text-align:left"></p><p id="rcount" class="muted" style="margin:4px 0 10px"></p><div id="results"></div><p class="muted" style="font-size:13px;margin-top:10px">판매물질과 비판매물질을 구분하지 않고 같은 모양으로 보여줍니다. 판매중지 상품은 나오지 않습니다.</p>
+</div></section>
+</main>
+<footer id="site-foot"></footer>
+
+<script src="../assets/app.js?v=30"></script>
+<script src="assets/full.js?v=30"></script>
+</body>
+</html>
