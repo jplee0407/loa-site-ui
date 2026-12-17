@@ -64,7 +64,7 @@
     opt = opt || {};
     var state = { key: null, dir: 1, q: "" };
     el.innerHTML = (opt.noFind ? "" : '<div class="grid-tools">' + (opt.tools || "") + '<span class="spacer"></span><input class="field gq" type="search" placeholder="표 안에서 찾기" aria-label="표 안에서 찾기"></div>') +
-      '<div class="grid-wrap"><table class="grid"><thead><tr>' + cols.map(function (c, i) { return "<th" + (c.nosort ? "" : ' data-sort="' + i + '"') + ">" + c.label + "</th>"; }).join("") + "</tr></thead><tbody></tbody></table></div><div class=\"grid-foot\"><span class=\"gcount\"></span><span>머리글을 누르면 정렬됩니다</span></div>";
+      '<div class="grid-wrap"><table class="grid"><thead><tr>' + cols.map(function (c, i) { return "<th" + (c.nosort ? "" : ' data-sort="' + i + '"') + ">" + c.label + "</th>"; }).join("") + "</tr></thead><tbody></tbody></table></div><div class=\"grid-foot\"><span class=\"gcount\"></span></div>";
     var tb = $("tbody", el);
     function val(r, c) { return typeof c.v === "function" ? c.v(r) : r[c.key]; }
     function draw() {
@@ -327,15 +327,43 @@
 
   // ---------- 관리자 ----------
   var ADMIN = store.get("full.admin", { name: "김담당", role: "실무 담당자" });
+  var ICON = {
+    buy: '<path d="M3 4h2l2.2 10.2a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.2L20 8H6.2"/><circle cx="9.5" cy="19.5" r="1.3"/><circle cx="17" cy="19.5" r="1.3"/>',
+    prod: '<path d="M12 3 3.5 7.5v9L12 21l8.5-4.5v-9L12 3Z"/><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9"/>',
+    ops: '<circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><path d="M16 5.2a3 3 0 0 1 0 5.6M18 14.3c1.4.7 2.3 2.2 2.6 4.7"/>'
+  };
+  function svg(k) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICON[k] + "</svg>"; }
   var NAV = [
-    ["구매·견적", [["SCR-A-02", "구매요청 이력"], ["SCR-A-03", "견적발급 이력"], ["SCR-A-05", "문의 이력"]]],
-    ["상품", [["SCR-A-04", "상품 목록"], ["SCR-A-04-1", "상품 등록"], ["SCR-A-04-2", "엑셀 일괄 등록"]]],
-    ["회원·운영", [["SCR-A-06", "회원 목록"], ["SCR-A-07", "공지 관리"], ["SCR-A-08", "계약서 양식 관리"], ["SCR-A-09", "수신메일 조회"], ["SCR-A-10", "관리자 계정 관리"]]]
+    ["buy", "구매·견적", [["SCR-A-02", "구매요청 이력"], ["SCR-A-03", "견적발급 이력"], ["SCR-A-05", "문의 이력"]]],
+    ["prod", "상품", [["SCR-A-04", "상품 목록"], ["SCR-A-04-1", "상품 등록"], ["SCR-A-04-2", "엑셀 일괄 등록"]]],
+    ["ops", "회원·운영", [["SCR-A-06", "회원 목록"], ["SCR-A-07", "공지 관리"], ["SCR-A-08", "계약서 양식 관리"], ["SCR-A-09", "수신메일 조회"], ["SCR-A-10", "관리자 계정 관리"]]]
   ];
   if (body.classList.contains("admin") && $("#a-head")) {
     $("#a-head").outerHTML = '<header class="a-head"><span class="brand"><b>LOA</b>HUB 관리자</span><span class="tagline">LOA 참조권 구매 · 검색엔진 노출 차단</span><span class="sp"></span><span style="font-size:13px">' + ADMIN.name + " (" + ADMIN.role + ') </span><button class="btn sm ghost" style="color:#cbd5e1;border-color:#334155;background:none" id="role-sw">권한 바꿔 보기</button><a href="SCR-A-01.html">로그아웃</a></header>';
     var cur = PAGE === "SCR-A-02-1" ? "SCR-A-02" : PAGE;
-    $("#a-nav").outerHTML = '<nav class="a-nav" aria-label="관리자 메뉴">' + NAV.map(function (g) { return "<h3>" + g[0] + "</h3>" + g[1].map(function (n) { return '<a href="' + n[0] + '.html" class="' + (n[0] === cur ? "on" : "") + '">' + n[1] + "</a>"; }).join(""); }).join("") + "</nav>";
+    var closed = store.get("full.nav.closed", {});
+    $("#a-nav").outerHTML = '<nav class="a-nav" id="anav" aria-label="관리자 메뉴"><button class="a-fold" type="button" id="afold" title="메뉴 접기/펴기" aria-label="메뉴 접기/펴기">‹</button>' + NAV.map(function (g) {
+      var has = g[2].some(function (n) { return n[0] === cur; });
+      var open = has || !closed[g[0]];
+      return '<div class="a-grp' + (open ? " open" : "") + (has ? " has-on" : "") + '" data-g="' + g[0] + '"><button class="a-top" type="button" aria-expanded="' + open + '" title="' + g[1] + '">' + svg(g[0]) + '<span class="a-lbl">' + g[1] + '</span><span class="a-car" aria-hidden="true">▾</span></button><div class="a-sub">' +
+        g[2].map(function (n) { return '<a href="' + n[0] + '.html" class="' + (n[0] === cur ? "on" : "") + '"' + (n[0] === cur ? ' aria-current="page"' : "") + ">" + n[1] + "</a>"; }).join("") + "</div></div>";
+    }).join("") + '<div class="a-resize" id="aresize" title="끌어서 메뉴 폭 조절" aria-hidden="true"></div></nav>';
+    var nav = $("#anav"), w = store.get("full.nav.w", 230), mini = store.get("full.nav.mini", false);
+    function applyW() { document.documentElement.style.setProperty("--nav-w", (mini ? 64 : w) + "px"); nav.classList.toggle("mini", mini); $("#afold").textContent = mini ? "›" : "‹"; }
+    applyW();
+    $all(".a-top", nav).forEach(function (b) {
+      b.addEventListener("click", function () {
+        if (mini) { mini = false; store.set("full.nav.mini", mini); applyW(); }
+        var gEl = b.parentNode, open = !gEl.classList.contains("open");
+        gEl.classList.toggle("open", open); b.setAttribute("aria-expanded", open);
+        closed[gEl.dataset.g] = !open; store.set("full.nav.closed", closed);
+      });
+    });
+    $("#afold").addEventListener("click", function () { mini = !mini; store.set("full.nav.mini", mini); applyW(); });
+    var drag = false;
+    $("#aresize").addEventListener("mousedown", function (e) { drag = true; e.preventDefault(); document.body.style.cursor = "col-resize"; });
+    document.addEventListener("mousemove", function (e) { if (!drag) return; mini = false; w = Math.max(170, Math.min(360, e.clientX)); applyW(); });
+    document.addEventListener("mouseup", function () { if (drag) { drag = false; document.body.style.cursor = ""; store.set("full.nav.w", w); store.set("full.nav.mini", false); } });
     $("#role-sw").addEventListener("click", function () { ADMIN = ADMIN.role === "실무 담당자" ? { name: "최팀장", role: "본부장/팀장" } : { name: "김담당", role: "실무 담당자" }; store.set("full.admin", ADMIN); location.reload(); });
   }
   var isLead = ADMIN.role === "본부장/팀장";

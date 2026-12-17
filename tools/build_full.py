@@ -1,7 +1,7 @@
 # 전체 목업(B안 C1 블루) 페이지 생성기: python3 tools/build_full.py
 import os, re
 ROOT = os.path.join(os.path.dirname(__file__), '..', 'site', 'full')
-V = '30'
+V = '31'
 os.makedirs(ROOT, exist_ok=True)
 
 def buyer(sid, title, main, desc='LOA 참조권 구매', extra_body='', popups=False, pre='', post='', noindex=False):
@@ -73,7 +73,7 @@ files['SCR-P-03'] = buyer('SCR-P-03', '공지 팝업', main_inner, popups=True,
     pre='<script>try{Object.keys(localStorage).forEach(function(k){if(k.indexOf("mock.notice.hide")===0)localStorage.removeItem(k)})}catch(e){}</script>\n')
 
 # ---- P-02 검색 결과 (+ 로그인 안내, 상세, 문의 완료는 같은 화면 위 팝업)
-p02 = page('검색 결과', SEARCH_SMALL + '<p id="rcount" class="muted" style="margin:4px 0 10px"></p><div id="results"></div><p class="muted" style="font-size:13px;margin-top:10px">판매물질과 비판매물질을 구분하지 않고 같은 모양으로 보여줍니다. 판매중지 상품은 나오지 않습니다.</p>')
+p02 = page('검색 결과', SEARCH_SMALL + '<p id="rcount" class="muted" style="margin:4px 0 10px"></p><div id="results"></div>')
 files['SCR-P-02'] = buyer('SCR-P-02', '검색 결과', p02)
 files['SCR-P-02-1'] = buyer('SCR-P-02-1', '로그인 안내 팝업', p02, extra_body=' data-open="login"')
 files['SCR-M-04'] = buyer('SCR-M-04', '물질 상세 팝업', p02, extra_body=' data-open="detail"')
@@ -210,7 +210,7 @@ for sid, html in files.items():
 
 # ---- 목록 페이지
 groups = [
-    ('공통·비회원 (P)', [('SCR-P-01', '메인(검색)', 'B안 C1 블루, 처음 접속 시 공지 팝업'), ('SCR-P-02', '검색 결과', '여러 CAS(;) 최대 5개, 상세 보기'), ('SCR-P-02-1', '로그인 안내 팝업', '비회원이 상세를 누를 때'), ('SCR-P-03', '공지 팝업', '최대 8개, 바둑판식'), ('SCR-P-04', '이용약관', ''), ('SCR-P-05', '개인정보처리방침', ''), ('SCR-P-06', '공지사항 목록', '3일간 New'), ('SCR-P-06-1', '공지사항 상세', '')]),
+    ('공통·비회원 (P)', [('SCR-P-01', '메인(검색)', 'B안 C1 블루, 처음 접속 시 공지 팝업'), ('SCR-P-02', '검색 결과', '여러 CAS(;) 최대 5개, 상세 보기'), ('SCR-P-02-1', '로그인 안내 팝업', '비회원이 상세를 누를 때'), ('SCR-P-03', '공지 팝업', '목업은 1개 표시(운영 시 최대 8개, 바둑판식)'), ('SCR-P-04', '이용약관', ''), ('SCR-P-05', '개인정보처리방침', ''), ('SCR-P-06', '공지사항 목록', '3일간 New'), ('SCR-P-06-1', '공지사항 상세', '')]),
     ('회원 (M)', [('SCR-M-01', '로그인', ''), ('SCR-M-02', '회원가입', '약관 → 기업 → 담당자 → 완료'), ('SCR-M-03', '아이디·비밀번호 찾기', ''), ('SCR-M-04', '물질 상세 팝업', '톤수 선택 → 금액 → 장바구니'), ('SCR-M-04-1', '문의 완료 안내', '비판매물질'), ('SCR-M-05', '장바구니', '통합 / 물질별 견적서'), ('SCR-M-05-1', '견적서 보기', '원래 통화 + 원화 환산'), ('SCR-M-06', '구매신청서 작성', '필수 검사, 문서번호 버전'), ('SCR-M-07', '마이페이지 – 구매목록', '구매·견적 이력'), ('SCR-M-07-1', '구매건 자세히 보기', '날인본 업로드, 취소'), ('SCR-M-07-2', '업로드 완료 안내', ''), ('SCR-M-08', '내 정보', '수정, 비밀번호, 탈퇴')]),
     ('관리자 (A)', [('SCR-A-01', '관리자 로그인', ''), ('SCR-A-02', '구매요청 이력', '내 담당, 정산 엑셀'), ('SCR-A-02-1', '구매요청 상세', '신청서·날인본, 담당자 지정'), ('SCR-A-03', '견적발급 이력', '재출력'), ('SCR-A-04', '상품 목록', '판매중지·재개·삭제'), ('SCR-A-04-1', '상품 등록·수정', '가격 변동 이력'), ('SCR-A-04-2', '엑셀 일괄 등록', '갱신·신규 확인'), ('SCR-A-05', '문의 이력', ''), ('SCR-A-06', '회원 목록', '탈퇴 필터'), ('SCR-A-07', '공지 관리', ''), ('SCR-A-08', '계약서 양식 관리', '통화별'), ('SCR-A-09', '수신메일 조회', ''), ('SCR-A-10', '관리자 계정 관리', '권한')]),
 ]

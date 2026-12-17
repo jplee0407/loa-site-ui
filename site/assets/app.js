@@ -95,7 +95,8 @@
   var layer = document.getElementById("notice-layer");
   var today = ymd(new Date());
   if (layer) {
-    var MAX_POPUPS = 8;
+    // 실제 운영: 최대 8개(같은 크기, 바둑판식, 8개 초과 시 오래된 공지부터 제외). 목업에서는 1개만 띄움.
+    var MAX_POPUPS = 1;
     var pops = visibleNotices.filter(function (n) { return n.popup && store.get("mock.notice.hide." + n.id) !== today; }).slice(0, MAX_POPUPS);
     layer.innerHTML = pops.map(function (n) {
       return '<section class="notice" role="dialog" aria-labelledby="np' + n.id + '" data-id="' + n.id + '">' +
