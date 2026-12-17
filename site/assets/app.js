@@ -18,7 +18,8 @@
       : '<a href="SCR-M-01.html">로그인</a><a href="SCR-M-02.html">회원가입</a>';
     head.className = "site-head";
     head.innerHTML =
-      '<div class="wrap"><a class="logo" href="' + (body.dataset.home || "SCR-P-01.html") + '"><strong>LOA 참조권 구매</strong></a>' +
+      '<div class="wrap"><a class="logo" href="' + (body.dataset.home || "SCR-P-01.html") + '" aria-label="LOAHUB LOA 참조권 구매 홈">' +
+      '<svg class="brand-icon" viewBox="-22 -24 44 48" aria-hidden="true"><polygon points="0,-20 17.3,-10 17.3,10 0,20 -17.3,10 -17.3,-10" fill="none" stroke="#0d6b63" stroke-width="3.2" stroke-linejoin="round"/><g stroke="#0d6b63" stroke-width="2.4"><line x1="0" y1="0" x2="0" y2="-20"/><line x1="0" y1="0" x2="17.3" y2="10"/><line x1="0" y1="0" x2="-17.3" y2="10"/></g><circle r="6" fill="#0d6b63"/><circle cx="0" cy="-20" r="4" fill="#2bb3a3"/><circle cx="17.3" cy="10" r="4" fill="#2bb3a3"/><circle cx="-17.3" cy="10" r="4" fill="#2bb3a3"/></svg><span class="brand"><b>LOA</b>HUB</span><span class="svc">LOA 참조권 구매</span></a>' +
       '<nav class="head-nav" aria-label="주요 메뉴"><a class="cart-link" href="SCR-M-05.html" data-act="cart">장바구니 <span class="cart-count">' + (isMember ? 2 : 0) + "</span></a>" + right + "</nav></div>";
   }
 
@@ -27,7 +28,7 @@
   if (foot) {
     foot.className = "site-foot";
     foot.innerHTML =
-      '<div class="wrap"><div class="foot-logo"><img src="' + (body.dataset.assets || "../assets") + '/img/logo-to21-footer.png" alt="티오이십일" width="117" height="40"></div><div>' +
+      '<div class="wrap"><div class="foot-logo"><img src="' + (body.dataset.assets || "../assets") + '/img/logo-to21-footer.png" alt="티오이십일" width="76" height="26"></div><div>' +
       '<nav class="foot-links" aria-label="바닥글 메뉴"><a href="#" data-act="company">기업소개</a><a href="SCR-P-05.html">개인정보처리방침</a><a href="SCR-P-04.html">이용약관</a></nav>' +
       '<div class="foot-info"><p><span>06631 서울시 서초구 서초대로 350, 2층(서초동, 동아빌라트)</span><span class="sep"> </span><span>Tel. 82-2-6005-1200</span><span class="sep"> </span><span>Fax. 82-2-6005-1299</span></p>' +
       "<p>COPYRIGHT ⓒ TO21. ALL RIGHTS RESERVED.</p></div></div></div>";

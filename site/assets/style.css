@@ -27,9 +27,11 @@ a { color: inherit; }
 /* 머리글 */
 .site-head { border-bottom: 1px solid var(--line); background: #fff; }
 .site-head .wrap { display: flex; align-items: center; justify-content: space-between; height: 64px; gap: 16px; }
-.logo { display: flex; align-items: baseline; gap: 8px; text-decoration: none; }
-.logo strong { font-size: 20px; font-weight: 800; color: var(--navy); letter-spacing: -.5px; }
-.logo span { font-size: 14px; color: var(--muted); }
+.logo { display: flex; align-items: center; gap: 8px; text-decoration: none; }
+.brand-icon { width: 30px; height: 32px; flex: none; }
+.brand { font-size: 22px; font-weight: 500; letter-spacing: -.5px; color: var(--ink); line-height: 1; }
+.brand b { font-weight: 800; color: var(--navy); }
+.svc { font-size: 15px; font-weight: 700; color: var(--navy); padding-left: 12px; margin-left: 4px; border-left: 1px solid var(--line); line-height: 1.2; }
 .head-nav { display: flex; align-items: center; gap: 18px; font-size: 14px; }
 .head-nav a { text-decoration: none; color: var(--ink); }
 .head-nav a:hover { color: var(--navy-2); }
@@ -60,13 +62,13 @@ a { color: inherit; }
 .notes li { margin: 2px 0; }
 
 /* 바닥글 */
-.site-foot { background: var(--foot); color: #a9c2be; padding: 28px 0; font-size: 14px; }
-.site-foot .wrap { display: flex; gap: 48px; align-items: flex-start; }
-.foot-logo { padding-right: 24px; border-right: 1px solid #335a55; line-height: 0; }
-.foot-logo img { height: 40px; width: auto; }
-.foot-links { display: flex; gap: 40px; margin-bottom: 10px; }
+.site-foot { background: var(--foot); color: #a9c2be; padding: 10px 0; font-size: 12px; line-height: 1.45; }
+.site-foot .wrap { display: flex; gap: 24px; align-items: center; }
+.foot-logo { padding-right: 18px; border-right: 1px solid #335a55; line-height: 0; }
+.foot-logo img { height: 26px; width: auto; }
+.foot-links { display: flex; gap: 20px; margin-bottom: 2px; }
 .foot-links a { color: #fff; text-decoration: none; font-weight: 600; }
-.foot-info p { margin: 2px 0; }
+.foot-info p { margin: 0; }
 .foot-info .sep { margin: 0 4px; }
 
 /* 공지 팝업 */
@@ -91,7 +93,8 @@ a { color: inherit; }
 
 @media (max-width: 720px) {
   .site-head .wrap { height: 56px; }
-  .logo span { display: none; }
+  .svc { font-size: 13px; padding-left: 8px; }
+  .brand { font-size: 19px; }
   .head-nav { gap: 12px; font-size: 13px; }
   .head-nav .member { display: none; }
   .hero { padding: 56px 0 40px; }
@@ -100,9 +103,9 @@ a { color: inherit; }
   .search input { padding: 13px 16px; font-size: 15px; }
   .search button { padding: 0 18px; }
   .steps { grid-template-columns: 1fr; }
-  .site-foot .wrap { flex-direction: column; gap: 16px; }
+  .site-foot .wrap { flex-direction: column; align-items: flex-start; gap: 6px; }
   .foot-logo { border: 0; }
-  .foot-links { gap: 20px; }
+  .foot-links { gap: 14px; }
   .foot-info span { display: block; }
   .foot-info .sep { display: none; }
   .notice { left: 12px; right: 12px; width: auto; top: 72px; }
