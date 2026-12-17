@@ -49,7 +49,7 @@ a { color: inherit; }
 .hero.compact { padding: 72px 0 40px; }
 /* A안: 첫 화면에는 바닥글이 보이지 않고 조금 내려야 보이게 */
 .fold-foot > main { min-height: calc(100vh - 65px); }
-.fold-foot .hero:not(.with-guide) { min-height: calc(100vh - 65px); display: flex; align-items: center; }
+.fold-foot .hero:not(.with-guide) { min-height: calc(100vh - 65px); display: flex; align-items: center; padding: 40px 0 18vh; }
 .fold-foot .hero .wrap { width: 100%; }
 /* B안: 절차 카드를 검색창 쪽으로 올림 */
 .hero.with-guide { padding-bottom: 28px; }
