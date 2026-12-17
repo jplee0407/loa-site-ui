@@ -165,3 +165,33 @@ body.admin { background: #f1f5f9; }
   .two { grid-template-columns: 1fr; }
   .doc { padding: 18px; }
 }
+
+/* 법률 문서(이용약관·개인정보처리방침) */
+.legal { max-width: 860px; margin: 0 auto; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 40px 48px 32px; font-size: 15px; line-height: 1.85; color: #1e293b; word-break: keep-all; }
+.lg-head { text-align: center; border-bottom: 2px solid var(--ink); padding-bottom: 18px; margin-bottom: 22px; }
+.lg-head h1 { display: block; font-size: 26px; margin: 0; color: var(--ink); letter-spacing: -.5px; }
+.lg-intro { text-indent: .5em; margin: 0 0 14px; }
+.lg-toc { background: #f8fafc; border: 1px solid var(--line); border-radius: 8px; padding: 16px 22px; margin: 20px 0 28px; }
+.lg-toc p { margin: 0 0 8px; font-weight: 700; }
+.lg-toc ol { margin: 0; padding-left: 22px; columns: 2; column-gap: 32px; font-size: 14px; }
+.lg-toc li { break-inside: avoid; margin: 2px 0; }
+.lg-toc a { color: var(--ink); text-decoration: none; }
+.lg-toc a:hover { color: var(--navy); text-decoration: underline; }
+.lg-art { padding-top: 6px; margin-bottom: 22px; scroll-margin-top: 80px; }
+.lg-art h2 { font-size: 17px; margin: 0 0 10px; padding-bottom: 6px; border-bottom: 1px solid var(--line); color: var(--ink); }
+.lg-art h2 .no { color: var(--navy); margin-right: 2px; }
+.lg-art h3 { font-size: 15px; margin: 14px 0 6px; }
+.lg-art h4 { font-size: 15px; margin: 14px 0 4px; color: var(--ink); }
+.lg-art p { margin: 0 0 8px; }
+.lg-art p.lg-num { padding-left: 1.4em; text-indent: -1.4em; }
+.lg-art p.lg-item { padding-left: 1.6em; text-indent: -1.6em; }
+.lg-art p.lg-item b { margin-right: 4px; }
+.lg-art p.lg-sub { margin: 8px 0 2px 1.4em; font-weight: 600; }
+.lg-art ul { margin: 4px 0 10px; padding-left: 1.6em; }
+.lg-art li { margin: 2px 0; }
+.lg-foot { border-top: 2px solid var(--ink); margin-top: 28px; padding-top: 14px; text-align: right; }
+.lg-foot p { margin: 2px 0; font-weight: 600; }
+.lg-mask { font-size: 12px; color: var(--muted); margin-top: 16px; }
+.lg-tools { max-width: 860px; margin: 0 auto 12px; display: flex; justify-content: flex-end; gap: 8px; }
+@media (max-width: 720px) { .legal { padding: 22px 18px; font-size: 14px; } .lg-toc ol { columns: 1; } }
+@media print { .site-head, .site-foot, .mock-bar, .lg-tools, .lg-mask { display: none !important; } .legal { border: 0; padding: 0; } }

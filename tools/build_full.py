@@ -1,7 +1,7 @@
 # 전체 목업(B안 C1 블루) 페이지 생성기: python3 tools/build_full.py
 import os, re
 ROOT = os.path.join(os.path.dirname(__file__), '..', 'site', 'full')
-V = '31'
+V = '32'
 os.makedirs(ROOT, exist_ok=True)
 
 def buyer(sid, title, main, desc='LOA 참조권 구매', extra_body='', popups=False, pre='', post='', noindex=False):
@@ -83,7 +83,8 @@ files['SCR-M-04-1'] = buyer('SCR-M-04-1', '문의 완료 안내', p02, extra_bod
 def policy(t, secs):
     return page(t, '<div class="panel">' + ''.join(f'<h2>{h}</h2><p class="muted">{b}</p>' for h, b in secs) + '<p class="note warn">목업용 자리표시 문구입니다. 실제 문구는 법적 검토 후 확정합니다(NFR-07, NFR-08).</p></div>', '시행일 2027-00-00')
 files['SCR-P-04'] = buyer('SCR-P-04', '이용약관', policy('이용약관', [('제1조 (목적)', '이 약관은 ㈜티오이십일이 운영하는 LOA 참조권 구매 사이트의 이용 조건과 절차를 정합니다.'), ('제2조 (회원가입)', '회원은 사업자등록번호를 기준으로 가입하며, 한 회사에 여러 담당자가 가입할 수 있습니다.'), ('제3조 (구매신청)', '구매신청은 구매신청서 날인본을 업로드하는 방식으로 하며, 대금은 세금계산서로 처리합니다.'), ('제4조 (회원 탈퇴)', '회원은 언제든지 마이페이지에서 직접 탈퇴할 수 있습니다.')]))
-files['SCR-P-05'] = buyer('SCR-P-05', '개인정보처리방침', policy('개인정보처리방침', [('1. 수집하는 항목', '담당자 이름, 휴대폰 번호, 이메일, 업체명, 사업자등록번호, 대표자명, 사업자등록증'), ('2. 이용 목적', '회원 관리, 견적서·구매신청서 발급, 구매 진행 연락'), ('3. 보관 기간과 파기', '탈퇴 후 법령에 정한 기간 동안 보관한 뒤 파기합니다. 휴대폰 번호, 이메일, 이름은 암호화해 저장합니다.'), ('4. 개인정보 보호책임자', '부서명과 연락처를 적습니다.')]))
+PRIV = open(os.path.join(os.path.dirname(__file__), 'content', 'privacy.html'), encoding='utf-8').read()
+files['SCR-P-05'] = buyer('SCR-P-05', '개인정보처리방침', '<section class="page"><div class="wrap"><div class="lg-tools"><button class="btn sm ghost" type="button" onclick="window.print()">인쇄</button></div>' + PRIV + '</div></section>', '㈜티오이십일 개인정보 처리방침')
 
 # ---- P-06, P-06-1 공지사항
 files['SCR-P-06'] = buyer('SCR-P-06', '공지사항 목록', page('공지사항', '<table class="board"><thead><tr><th class="c">번호</th><th>제목</th><th class="c hide-m">공개 대상</th><th class="c">작성일</th></tr></thead><tbody id="rows"></tbody></table>'),
