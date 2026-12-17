@@ -1,13 +1,13 @@
 @import url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css");
 
 :root {
-  --navy: #1f3864;
-  --navy-2: #2f5496;
+  --navy: #0d6b63;
+  --navy-2: #0a5650;
   --ink: #1d2330;
   --muted: #5d6573;
   --line: #dde2ea;
   --bg: #f5f7fa;
-  --foot: #37322d;
+  --foot: #14302d;
   --radius: 10px;
   font-family: "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
   color: var(--ink);
@@ -38,7 +38,7 @@ a { color: inherit; }
 .member { color: var(--muted); }
 
 /* 메인 */
-.hero { background: linear-gradient(180deg, #f2f5fa 0%, #fff 100%); padding: 96px 0 72px; text-align: center; }
+.hero { background: linear-gradient(180deg, #eaf5f3 0%, #fff 100%); padding: 96px 0 72px; text-align: center; }
 .hero.compact { padding: 72px 0 40px; }
 .hero h1 { margin: 0 0 10px; font-size: 40px; font-weight: 800; letter-spacing: -1px; color: var(--navy); }
 .hero p.lead { margin: 0 0 32px; color: var(--muted); font-size: 17px; }
@@ -60,9 +60,9 @@ a { color: inherit; }
 .notes li { margin: 2px 0; }
 
 /* 바닥글 */
-.site-foot { background: var(--foot); color: #bdb6ad; padding: 28px 0; font-size: 14px; }
+.site-foot { background: var(--foot); color: #a9c2be; padding: 28px 0; font-size: 14px; }
 .site-foot .wrap { display: flex; gap: 48px; align-items: flex-start; }
-.foot-logo { color: #a39b91; font-weight: 800; font-size: 26px; letter-spacing: -.5px; line-height: 1; padding-right: 20px; border-right: 1px solid #5b544c; }
+.foot-logo { color: #8fb3ad; font-weight: 800; font-size: 26px; letter-spacing: -.5px; line-height: 1; padding-right: 20px; border-right: 1px solid #335a55; }
 .foot-logo small { display: block; font-size: 11px; font-weight: 500; letter-spacing: 0; margin-top: 4px; }
 .foot-links { display: flex; gap: 40px; margin-bottom: 10px; }
 .foot-links a { color: #fff; text-decoration: none; font-weight: 600; }
@@ -84,7 +84,7 @@ a { color: inherit; }
 .index h1 { font-size: 26px; margin: 40px 0 6px; color: var(--navy); }
 .index table { width: 100%; border-collapse: collapse; font-size: 14px; margin: 12px 0 32px; }
 .index th, .index td { border-bottom: 1px solid var(--line); padding: 9px 10px; text-align: left; vertical-align: top; }
-.index th { background: #eef2f8; color: var(--navy); }
+.index th { background: #e6f2f0; color: var(--navy); }
 .badge { font-size: 12px; padding: 1px 8px; border-radius: 999px; background: #e5e7eb; color: #4b5563; white-space: nowrap; }
 .badge.on { background: #dcfce7; color: #166534; }
 
