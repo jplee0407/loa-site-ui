@@ -195,3 +195,8 @@ body.admin { background: #f1f5f9; }
 .lg-tools { max-width: 860px; margin: 0 auto 12px; display: flex; justify-content: flex-end; gap: 8px; }
 @media (max-width: 720px) { .legal { padding: 22px 18px; font-size: 14px; } .lg-toc ol { columns: 1; } }
 @media print { .site-head, .site-foot, .mock-bar, .lg-tools, .lg-mask { display: none !important; } .legal { border: 0; padding: 0; } }
+.lg-toc ol.lg-toc-plain { list-style: none; padding-left: 0; columns: 3; }
+.lg-art ol.lg-ol { margin: 2px 0 10px; padding-left: 3.2em; }
+.lg-art ol.lg-ol li { padding-left: 2px; }
+.lg-art p.lg-note { font-size: 14px; color: var(--muted); }
+@media (max-width: 720px) { .lg-toc ol.lg-toc-plain { columns: 1; } }
