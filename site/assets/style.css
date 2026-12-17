@@ -163,10 +163,7 @@ a { color: inherit; }
 /* C1 로열 블루 */
 .c-blue { --navy: #2563eb; --navy-2: #1d4ed8; --accent: #60a5fa; --ink: #0f172a; --muted: #64748b; --line: #e2e8f0;
   --hero: #eef4ff; --tint: #f1f5ff; --foot: #0f172a; --foot-text: #94a3b8; --foot-rule: #334155; --badge: #f43f5e; }
-/* C2 바이올렛 */
-.c-violet { --navy: #6d28d9; --navy-2: #5b21b6; --accent: #a78bfa; --ink: #1e1b2e; --muted: #6b6880; --line: #e7e3f3;
-  --hero: #f4f0ff; --tint: #f6f3ff; --foot: #1e1b2e; --foot-text: #a7a3bd; --foot-rule: #3b3654; --badge: #ec4899; }
-/* C3 모노크롬 + 에메랄드 */
+/* C2 모노크롬 + 에메랄드 */
 .c-mono { --navy: #18181b; --navy-2: #3f3f46; --accent: #10b981; --ink: #18181b; --muted: #71717a; --line: #e4e4e7;
   --hero: #f4f4f5; --tint: #f4f4f5; --foot: #09090b; --foot-text: #a1a1aa; --foot-rule: #27272a; --badge: #10b981; }
 .c-mono .search button:hover { background: #10b981; }
