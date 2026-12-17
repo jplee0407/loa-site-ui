@@ -14,9 +14,15 @@
   function ymd(d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
   function daysAgo(n) { var d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - n); return d; }
   var NOTICES = [
-    { id: 4, ago: 0, popup: true, target: "전체", title: "연말 견적·구매신청 처리 일정 안내", body: "12월 29일부터 31일까지 접수된 구매신청은 1월 2일부터 순서대로 연락드립니다. 견적서 발급은 연휴 중에도 이용할 수 있습니다." },
-    { id: 3, ago: 1, popup: true, target: "전체", title: "신규 판매물질 등록 안내", body: "판매물질 5종이 새로 등록되었습니다. 물질명이나 CAS 번호로 검색해 확인해 주세요." },
-    { id: 2, ago: 2, popup: true, target: "회원", title: "구매신청서 양식 변경 안내 (회원 대상)", body: "통화별 구매신청서 양식이 일부 변경되었습니다. 이전에 내려받은 신청서는 다시 작성해 주세요." },
+    { id: 10, ago: 0, popup: true, target: "전체", title: "연말 견적·구매신청 처리 일정 안내", body: "12월 29일부터 31일까지 접수된 구매신청은 1월 2일부터 순서대로 연락드립니다." },
+    { id: 9, ago: 1, popup: true, target: "전체", title: "신규 판매물질 등록 안내", body: "판매물질 5종이 새로 등록되었습니다. 물질명이나 CAS 번호로 검색해 확인해 주세요." },
+    { id: 8, ago: 2, popup: true, target: "회원", title: "구매신청서 양식 변경 안내 (회원 대상)", body: "통화별 구매신청서 양식이 일부 변경되었습니다. 이전에 내려받은 신청서는 다시 작성해 주세요." },
+    { id: 7, ago: 3, popup: true, target: "전체", title: "견적서 원화 환산 표시 안내", body: "견적서에 원래 통화와 함께 발행일 기준 원화 환산 금액이 표시됩니다." },
+    { id: 6, ago: 4, popup: true, target: "전체", title: "시스템 점검 안내", body: "12월 24일 02:00 ~ 04:00 시스템 점검으로 사이트 이용이 잠시 중단됩니다." },
+    { id: 5, ago: 5, popup: true, target: "전체", title: "날인본 업로드 방법 안내", body: "마이페이지 > 구매목록 > 자세히 보기에서 날인한 구매신청서 스캔본을 올려 주세요." },
+    { id: 4, ago: 6, popup: true, target: "전체", title: "비판매물질 문의 안내", body: "비판매물질은 상세 화면에서 톤수를 고르고 [문의하기]를 누르면 담당자가 연락드립니다." },
+    { id: 3, ago: 7, popup: true, target: "전체", title: "회원가입 시 사업자등록증 첨부 안내", body: "회원가입 때 사업자등록증 파일을 함께 올려 주세요. 구매신청서 작성에 사용됩니다." },
+    { id: 2, ago: 8, popup: true, target: "전체", title: "연락처 변경 안내", body: "K-REACH 담당 부서 대표 연락처가 변경되었습니다. 바닥글의 연락처를 확인해 주세요." },
     { id: 1, ago: 20, popup: false, target: "전체", title: "LOA 참조권 구매 사이트 오픈 안내", body: "LOA 참조권 구매 사이트를 오픈했습니다. 회원가입 후 금액 확인과 견적서 발급을 이용할 수 있습니다." }
   ];
   NOTICES.forEach(function (n) { n.date = ymd(daysAgo(n.ago)); n.isNew = n.ago < 3; n.end = ymd(daysAgo(n.ago - 14)); });
@@ -87,19 +93,28 @@
   var layer = document.getElementById("notice-layer");
   var today = ymd(new Date());
   if (layer) {
-    var pops = visibleNotices.filter(function (n) { return n.popup && store.get("mock.notice.hide." + n.id) !== today; });
+    var MAX_POPUPS = 8;
+    var pops = visibleNotices.filter(function (n) { return n.popup && store.get("mock.notice.hide." + n.id) !== today; }).slice(0, MAX_POPUPS);
     layer.innerHTML = pops.map(function (n) {
       return '<section class="notice" role="dialog" aria-labelledby="np' + n.id + '" data-id="' + n.id + '">' +
         '<h2 id="np' + n.id + '">' + n.title + "</h2>" +
-        '<div class="body">' + n.body + '<small>공개 대상: ' + n.target + " · 게시 기간: " + n.date + " ~ " + n.end + "</small></div>" +
+        '<div class="body"><p>' + n.body + '</p><small>공개 대상: ' + n.target + " · 게시 기간: " + n.date + " ~ " + n.end + "</small></div>" +
         '<div class="foot"><button type="button" data-n="today">오늘 하루 보지 않기</button><button type="button" data-n="close">닫기</button></div></section>';
     }).join("");
+    // 개수에 맞춰 열 수를 정함: 4개 이하는 한 줄, 5~8개는 두 줄(위아래 같은 개수에 가깝게)
+    function layout() {
+      var n = layer.children.length;
+      layer.style.setProperty("--cols", n <= 4 ? Math.max(n, 1) : Math.ceil(n / 2));
+      layer.hidden = n === 0;
+    }
+    layout();
     layer.addEventListener("click", function (e) {
       var b = e.target.closest("[data-n]");
       if (!b) return;
       var box = b.closest(".notice");
       if (b.dataset.n === "today") store.set("mock.notice.hide." + box.dataset.id, today);
       box.remove();
+      layout();
     });
   }
 })();

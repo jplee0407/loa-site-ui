@@ -79,13 +79,18 @@ a { color: inherit; }
 .foot-info p { margin: 0; }
 .foot-info .sep { margin: 0 4px; }
 
-/* 공지 팝업: 바둑판식(겹치지 않게 나란히, 넘치면 다음 줄) */
-.notice-layer { position: fixed; top: 80px; left: 20px; right: 20px; z-index: 40; display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; pointer-events: none; }
-.notice { pointer-events: auto; width: 320px; background: #fff; border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 10px 30px rgba(15,23,42,.18); overflow: hidden; }
-.notice h2 { margin: 0; padding: 12px 16px; font-size: 15px; background: var(--navy); color: #fff; }
-.notice .body { padding: 14px 16px; font-size: 14px; color: var(--ink); }
+/* 공지 팝업: 모두 같은 크기, 최대 8개, 머리글 아래 남은 영역 가운데에 바둑판식(4×2)으로 균형 있게 */
+.notice-layer { --cols: 4; --pw: min(300px, calc((100vw - 48px - (var(--cols) - 1) * 16px) / var(--cols))); --ph: 260px;
+  position: fixed; top: 65px; left: 0; right: 0; bottom: 0; z-index: 40; pointer-events: none;
+  display: grid; grid-template-columns: repeat(var(--cols), var(--pw)); grid-auto-rows: var(--ph); gap: 16px;
+  place-content: center; padding: 16px 24px; overflow: auto; }
+.notice-layer[hidden] { display: none; }
+.notice { pointer-events: auto; display: flex; flex-direction: column; width: var(--pw); height: var(--ph); background: #fff; border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 10px 30px rgba(15,23,42,.18); overflow: hidden; }
+.notice h2 { margin: 0; padding: 12px 16px; font-size: 15px; line-height: 1.4; background: var(--navy); color: #fff; height: 64px; display: flex; align-items: center; overflow: hidden; }
+.notice .body { flex: 1; padding: 12px 16px; font-size: 14px; color: var(--ink); overflow: auto; }
+.notice .body p { margin: 0; }
 .notice .body small { display: block; margin-top: 8px; color: var(--muted); font-size: 12px; }
-.notice .foot { display: flex; border-top: 1px solid var(--line); font-size: 13px; }
+.notice .foot { display: flex; border-top: 1px solid var(--line); font-size: 13px; flex: none; }
 .notice .foot button { flex: 1; background: #f8fafc; border: 0; padding: 9px; font: inherit; cursor: pointer; }
 .notice .foot button + button { border-left: 1px solid var(--line); }
 
@@ -143,8 +148,7 @@ a { color: inherit; }
   .foot-links { gap: 14px; }
   .foot-info span { display: block; }
   .foot-info .sep { display: none; }
-  .notice-layer { top: 64px; left: 10px; right: 10px; flex-direction: column; }
-  .notice { width: 100%; }
+  .notice-layer { top: 57px; --cols: 1 !important; --pw: calc(100vw - 24px); grid-template-columns: var(--pw); place-content: start center; padding: 12px; }
   .board .hide-m { display: none; }
   .index table { font-size: 13px; }
   .mock-bar span { display: none; }
