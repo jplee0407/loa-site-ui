@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>LOA 참조권 구매 | CAS 번호·물질명 검색</title>
 <meta name="description" content="화평법 등록에 필요한 LOA 참조권을 CAS 번호나 물질명으로 찾아보세요.">
-<link rel="stylesheet" href="../assets/style.css?v=19">
+<link rel="stylesheet" href="../assets/style.css?v=20">
 </head>
 <body class="fold-foot" data-screen="SCR-P-01" data-title="메인 B안 기존(청록): A안 + 이용 절차" data-home="SCR-P-01-B.html">
 <header id="site-head"></header>
@@ -16,9 +16,10 @@
     <p class="lead">화평법 등록에 필요한 LOA 참조권을 물질별로 찾아보세요.</p>
     <form id="search-form" class="search" role="search" action="SCR-P-02.html">
       <label for="q" class="sr" style="position:absolute;left:-9999px">검색어</label>
-      <input id="q" name="q" type="search" placeholder="CAS 번호 또는 물질명 (예: 7440-02-0, 니켈)" autocomplete="off">
+      <input id="q" name="q" type="search" aria-describedby="search-help" placeholder="CAS 번호 또는 물질명 (예: 7440-02-0, 니켈)" autocomplete="off">
       <button type="submit">검색</button>
     </form>
+    <p id="search-help" class="search-help">여러 CAS 번호를 한 번에 찾을 때는 세미콜론(;)으로 구분해 입력하세요. 예: 7440-02-0; 108-88-3</p>
     <p id="search-msg" class="search-msg" aria-live="polite"></p>
   </div>
 </section>
@@ -35,6 +36,6 @@
 </main>
 <footer id="site-foot"></footer>
 <div id="notice-layer" class="notice-layer"></div>
-<script src="../assets/app.js?v=19"></script>
+<script src="../assets/app.js?v=20"></script>
 </body>
 </html>
