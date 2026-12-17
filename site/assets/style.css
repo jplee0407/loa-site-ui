@@ -44,6 +44,12 @@ a { color: inherit; }
 /* 메인 */
 .hero { background: linear-gradient(180deg, #eaf5f3 0%, #fff 100%); padding: 96px 0 72px; text-align: center; }
 .hero.compact { padding: 72px 0 40px; }
+/* A안: 첫 화면에는 바닥글이 보이지 않고 조금 내려야 보이게 */
+.fold-foot > main { min-height: calc(100vh - 65px); }
+.fold-foot .hero { min-height: calc(100vh - 65px); display: flex; align-items: center; }
+.fold-foot .hero .wrap { width: 100%; }
+/* B안: 절차 카드를 검색창 쪽으로 올림 */
+.hero.with-guide { padding-bottom: 28px; }
 .hero h1 { margin: 0 0 10px; font-size: 40px; font-weight: 800; letter-spacing: -1px; color: var(--navy); }
 .hero p.lead { margin: 0 0 32px; color: var(--muted); font-size: 17px; }
 .search { max-width: 640px; margin: 0 auto; display: flex; border: 2px solid var(--navy); border-radius: 999px; background: #fff; overflow: hidden; }
