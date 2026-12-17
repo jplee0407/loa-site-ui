@@ -91,8 +91,8 @@ a { color: inherit; }
 
 /* 공지사항 메뉴 New 깜빡임 */
 .notice-link { display: inline-flex; align-items: center; gap: 5px; }
-.new-badge { background: #e8590c; color: #fff; font-size: 10px; font-weight: 800; line-height: 16px; padding: 0 5px; border-radius: 4px; animation: blink 1s steps(2, start) infinite; }
-@keyframes blink { to { visibility: hidden; } }
+.new-badge { background: #e8590c; color: #fff; font-size: 10px; font-weight: 800; line-height: 16px; padding: 0 5px; border-radius: 4px; animation: blink 1.2s ease-in-out infinite alternate; }
+@keyframes blink { from { opacity: 1; } to { opacity: .25; } }
 @media (prefers-reduced-motion: reduce) { .new-badge { animation: none; } }
 
 /* 공지사항 목록·상세 */
