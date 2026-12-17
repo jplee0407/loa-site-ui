@@ -10,6 +10,20 @@
   var title = body.dataset.title || "";
   var isMember = store.get("mock.member") === "1";
 
+  // 예시 공지 (작성일은 오늘 기준 며칠 전으로 계산해서 New 표시를 볼 수 있게 함)
+  function ymd(d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
+  function daysAgo(n) { var d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - n); return d; }
+  var NOTICES = [
+    { id: 4, ago: 0, popup: true, target: "전체", title: "연말 견적·구매신청 처리 일정 안내", body: "12월 29일부터 31일까지 접수된 구매신청은 1월 2일부터 순서대로 연락드립니다. 견적서 발급은 연휴 중에도 이용할 수 있습니다." },
+    { id: 3, ago: 1, popup: true, target: "전체", title: "신규 판매물질 등록 안내", body: "판매물질 5종이 새로 등록되었습니다. 물질명이나 CAS 번호로 검색해 확인해 주세요." },
+    { id: 2, ago: 2, popup: true, target: "회원", title: "구매신청서 양식 변경 안내 (회원 대상)", body: "통화별 구매신청서 양식이 일부 변경되었습니다. 이전에 내려받은 신청서는 다시 작성해 주세요." },
+    { id: 1, ago: 20, popup: false, target: "전체", title: "LOA 참조권 구매 사이트 오픈 안내", body: "LOA 참조권 구매 사이트를 오픈했습니다. 회원가입 후 금액 확인과 견적서 발급을 이용할 수 있습니다." }
+  ];
+  NOTICES.forEach(function (n) { n.date = ymd(daysAgo(n.ago)); n.isNew = n.ago < 3; n.end = ymd(daysAgo(n.ago - 14)); });
+  var visibleNotices = NOTICES.filter(function (n) { return n.target === "전체" || isMember; });
+  var hasNew = visibleNotices.some(function (n) { return n.isNew; });
+  window.MOCK_NOTICES = visibleNotices;
+
   // 머리글
   var head = document.getElementById("site-head");
   if (head) {
@@ -20,7 +34,7 @@
     head.innerHTML =
       '<div class="wrap"><a class="logo" href="' + (body.dataset.home || "SCR-P-01.html") + '" aria-label="LOAHUB LOA 참조권 구매 홈">' +
       '<svg class="brand-icon" viewBox="-22 -24 44 48" aria-hidden="true"><polygon points="0,-20 17.3,-10 17.3,10 0,20 -17.3,10 -17.3,-10" fill="none" stroke="#0d6b63" stroke-width="3.2" stroke-linejoin="round"/><g stroke="#0d6b63" stroke-width="2.4"><line x1="0" y1="0" x2="0" y2="-20"/><line x1="0" y1="0" x2="17.3" y2="10"/><line x1="0" y1="0" x2="-17.3" y2="10"/></g><circle r="6" fill="#0d6b63"/><circle cx="0" cy="-20" r="4" fill="#2bb3a3"/><circle cx="17.3" cy="10" r="4" fill="#2bb3a3"/><circle cx="-17.3" cy="10" r="4" fill="#2bb3a3"/></svg><span class="brand"><b>LOA</b>HUB</span><span class="svc">LOA 참조권 구매</span></a>' +
-      '<nav class="head-nav" aria-label="주요 메뉴">' + (isMember ? '<a class="cart-link" href="SCR-M-05.html">장바구니 <span class="cart-count">2</span></a>' : "") + right + "</nav></div>";
+      '<nav class="head-nav" aria-label="주요 메뉴"><a class="notice-link" href="SCR-P-06.html">공지사항' + (hasNew ? '<span class="new-badge" aria-label="새 공지">New</span>' : "") + "</a>" + (isMember ? '<a class="cart-link" href="SCR-M-05.html">장바구니 <span class="cart-count">2</span></a>' : "") + right + "</nav></div>";
   }
 
   // 바닥글
@@ -41,6 +55,7 @@
     "<b>" + screen + "</b><span>" + title + "</span>" +
     '<button type="button" data-view="0" aria-pressed="' + !isMember + '">비회원</button>' +
     '<button type="button" data-view="1" aria-pressed="' + isMember + '">회원</button>' +
+    '<button type="button" data-act="popreset" title="오늘 하루 보지 않기를 지우고 팝업을 다시 띄웁니다">팝업 다시</button>' +
     '<a href="' + (body.dataset.index || "../index.html") + '">화면 목록</a>';
   body.appendChild(bar);
 
@@ -49,6 +64,7 @@
     if (!t) return;
     if (t.dataset.view) { store.set("mock.member", t.dataset.view); location.reload(); }
     else if (t.dataset.act === "logout") { e.preventDefault(); store.set("mock.member", "0"); location.reload(); }
+    else if (t.dataset.act === "popreset") { NOTICES.forEach(function (n) { store.set("mock.notice.hide." + n.id, ""); }); location.reload(); }
     else if (t.dataset.act === "company") { e.preventDefault(); alert("목업: 회사 홈페이지(기업소개)를 새 창으로 엽니다."); }
     else if (t.dataset.q) { e.preventDefault(); go(t.dataset.q); }
   });
@@ -67,19 +83,23 @@
     });
   }
 
-  // 공지 팝업 (SCR-P-03 예시 1건)
+  // 공지 팝업 (SCR-P-03): 처음 접속 시 게시 중인 팝업 공지를 모두 띄우고, 겹치지 않게 바둑판식으로 놓음
   var layer = document.getElementById("notice-layer");
-  var today = new Date().toISOString().slice(0, 10);
-  if (layer && store.get("mock.notice.hide") !== today) {
-    layer.innerHTML =
-      '<section class="notice" role="dialog" aria-labelledby="n1"><h2 id="n1">[공지] 연말 견적 문의 안내</h2>' +
-      '<div class="body">예시 공지입니다. 12월 29일 ~ 31일에 접수된 구매신청은 1월 2일부터 순서대로 연락드립니다.<br><small style="color:#5d6573">공개 대상: 전체 · 게시 기간: 2026-12-17 ~ 2026-12-31</small></div>' +
-      '<div class="foot"><button type="button" data-n="today">오늘 하루 보지 않기</button><button type="button" data-n="close">닫기</button></div></section>';
+  var today = ymd(new Date());
+  if (layer) {
+    var pops = visibleNotices.filter(function (n) { return n.popup && store.get("mock.notice.hide." + n.id) !== today; });
+    layer.innerHTML = pops.map(function (n) {
+      return '<section class="notice" role="dialog" aria-labelledby="np' + n.id + '" data-id="' + n.id + '">' +
+        '<h2 id="np' + n.id + '">' + n.title + "</h2>" +
+        '<div class="body">' + n.body + '<small>공개 대상: ' + n.target + " · 게시 기간: " + n.date + " ~ " + n.end + "</small></div>" +
+        '<div class="foot"><button type="button" data-n="today">오늘 하루 보지 않기</button><button type="button" data-n="close">닫기</button></div></section>';
+    }).join("");
     layer.addEventListener("click", function (e) {
       var b = e.target.closest("[data-n]");
       if (!b) return;
-      if (b.dataset.n === "today") store.set("mock.notice.hide", today);
-      layer.innerHTML = "";
+      var box = b.closest(".notice");
+      if (b.dataset.n === "today") store.set("mock.notice.hide." + box.dataset.id, today);
+      box.remove();
     });
   }
 })();

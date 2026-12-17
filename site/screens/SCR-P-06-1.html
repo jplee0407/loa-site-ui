@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>공지사항 | LOA 참조권 구매</title>
+<meta name="description" content="LOA 참조권 구매 사이트의 공지사항입니다.">
+<link rel="stylesheet" href="../assets/style.css?v=12">
+</head>
+<body data-screen="SCR-P-06-1" data-title="공지사항 상세" data-home="SCR-P-01-A.html">
+<header id="site-head"></header>
+<main>
+<section class="page"><div class="wrap">
+  <h1>공지사항</h1>
+  <article class="article" id="art"></article>
+  <ul class="pager" id="pager"></ul>
+  <p class="btn-row"><a class="btn" href="SCR-P-06.html">목록</a></p>
+</div></section>
+</main>
+<footer id="site-foot"></footer>
+<script src="../assets/app.js?v=12"></script>
+<script>
+var list = window.MOCK_NOTICES;
+var id = +(new URLSearchParams(location.search).get("id") || list[0].id);
+var i = list.findIndex(function (n) { return n.id === id; }); if (i < 0) i = 0;
+var n = list[i];
+document.title = n.title + " | 공지사항 | LOA 참조권 구매";
+document.getElementById("art").innerHTML = '<h2>' + n.title + (n.isNew ? ' <span class="new-badge" aria-label="새 공지">New</span>' : '') + '</h2>' +
+  '<div class="meta"><span>작성일 ' + n.date + '</span><span>공개 대상 ' + n.target + '</span></div>' +
+  '<div class="text"><p>' + n.body + '</p><p style="color:#5d6573">(예시 공지 내용입니다.)</p></div>';
+var prev = list[i - 1], next = list[i + 1];
+document.getElementById("pager").innerHTML =
+  '<li><span>이전글</span>' + (prev ? '<a href="?id=' + prev.id + '">' + prev.title + '</a>' : '이전 글이 없습니다.') + '</li>' +
+  '<li><span>다음글</span>' + (next ? '<a href="?id=' + next.id + '">' + next.title + '</a>' : '다음 글이 없습니다.') + '</li>';
+</script>
+</body>
+</html>
