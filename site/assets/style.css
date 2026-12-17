@@ -54,7 +54,7 @@ a { color: inherit; }
 .examples { margin-top: 10px; font-size: 14px; color: var(--muted); }
 .examples a { margin: 0 6px; color: var(--navy-2); }
 
-.guide { padding: 24px 0 88px; }
+.guide { padding: 0 0 72px; }
 .steps { list-style: none; padding: 0; margin: 0 auto; max-width: 900px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; counter-reset: s; }
 .steps li { border: 1px solid var(--line); border-radius: var(--radius); padding: 22px 20px; background: #fff; counter-increment: s; }
 .steps li::before { content: counter(s); display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--navy); color: #fff; font-weight: 700; font-size: 14px; margin-bottom: 10px; }
