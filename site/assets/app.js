@@ -20,7 +20,7 @@
     head.innerHTML =
       '<div class="wrap"><a class="logo" href="' + (body.dataset.home || "SCR-P-01.html") + '" aria-label="LOAHUB LOA 참조권 구매 홈">' +
       '<svg class="brand-icon" viewBox="-22 -24 44 48" aria-hidden="true"><polygon points="0,-20 17.3,-10 17.3,10 0,20 -17.3,10 -17.3,-10" fill="none" stroke="#0d6b63" stroke-width="3.2" stroke-linejoin="round"/><g stroke="#0d6b63" stroke-width="2.4"><line x1="0" y1="0" x2="0" y2="-20"/><line x1="0" y1="0" x2="17.3" y2="10"/><line x1="0" y1="0" x2="-17.3" y2="10"/></g><circle r="6" fill="#0d6b63"/><circle cx="0" cy="-20" r="4" fill="#2bb3a3"/><circle cx="17.3" cy="10" r="4" fill="#2bb3a3"/><circle cx="-17.3" cy="10" r="4" fill="#2bb3a3"/></svg><span class="brand"><b>LOA</b>HUB</span><span class="svc">LOA 참조권 구매</span></a>' +
-      '<nav class="head-nav" aria-label="주요 메뉴"><a class="cart-link" href="SCR-M-05.html" data-act="cart">장바구니 <span class="cart-count">' + (isMember ? 2 : 0) + "</span></a>" + right + "</nav></div>";
+      '<nav class="head-nav" aria-label="주요 메뉴">' + (isMember ? '<a class="cart-link" href="SCR-M-05.html">장바구니 <span class="cart-count">2</span></a>' : "") + right + "</nav></div>";
   }
 
   // 바닥글
@@ -49,7 +49,6 @@
     if (!t) return;
     if (t.dataset.view) { store.set("mock.member", t.dataset.view); location.reload(); }
     else if (t.dataset.act === "logout") { e.preventDefault(); store.set("mock.member", "0"); location.reload(); }
-    else if (t.dataset.act === "cart" && !isMember) { e.preventDefault(); location.href = "SCR-P-02-1.html?from=cart"; }
     else if (t.dataset.act === "company") { e.preventDefault(); alert("목업: 회사 홈페이지(기업소개)를 새 창으로 엽니다."); }
     else if (t.dataset.q) { e.preventDefault(); go(t.dataset.q); }
   });
