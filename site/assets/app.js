@@ -18,7 +18,7 @@
       : '<a href="SCR-M-01.html">로그인</a><a href="SCR-M-02.html">회원가입</a>';
     head.className = "site-head";
     head.innerHTML =
-      '<div class="wrap"><a class="logo" href="' + (body.dataset.home || "SCR-P-01.html") + '"><strong>TO21</strong><span>LOA 참조권 구매</span></a>' +
+      '<div class="wrap"><a class="logo" href="' + (body.dataset.home || "SCR-P-01.html") + '"><strong>LOA 참조권 구매</strong></a>' +
       '<nav class="head-nav" aria-label="주요 메뉴"><a class="cart-link" href="SCR-M-05.html" data-act="cart">장바구니 <span class="cart-count">' + (isMember ? 2 : 0) + "</span></a>" + right + "</nav></div>";
   }
 
@@ -27,7 +27,7 @@
   if (foot) {
     foot.className = "site-foot";
     foot.innerHTML =
-      '<div class="wrap"><div class="foot-logo">TO21<small>회사 로고 자리</small></div><div>' +
+      '<div class="wrap"><div class="foot-logo"><img src="' + (body.dataset.assets || "../assets") + '/img/logo-to21-footer.png" alt="티오이십일" width="117" height="40"></div><div>' +
       '<nav class="foot-links" aria-label="바닥글 메뉴"><a href="#" data-act="company">기업소개</a><a href="SCR-P-05.html">개인정보처리방침</a><a href="SCR-P-04.html">이용약관</a></nav>' +
       '<div class="foot-info"><p><span>(○○○○○) ○○시 ○○구 ○○로 ○○</span><span class="sep"> / </span><span>TEL ○○-○○○-○○○○</span><span class="sep"> / </span><span>FAX ○○-○○○-○○○○</span><span class="sep"> / </span><span>대표 이메일 ○○○@○○○</span></p>' +
       "<p>Copyright 2026 TO21. All Rights Reserved.</p></div></div></div>";

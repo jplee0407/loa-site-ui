@@ -28,7 +28,7 @@ a { color: inherit; }
 .site-head { border-bottom: 1px solid var(--line); background: #fff; }
 .site-head .wrap { display: flex; align-items: center; justify-content: space-between; height: 64px; gap: 16px; }
 .logo { display: flex; align-items: baseline; gap: 8px; text-decoration: none; }
-.logo strong { font-size: 22px; font-weight: 800; color: var(--navy); letter-spacing: -.5px; }
+.logo strong { font-size: 20px; font-weight: 800; color: var(--navy); letter-spacing: -.5px; }
 .logo span { font-size: 14px; color: var(--muted); }
 .head-nav { display: flex; align-items: center; gap: 18px; font-size: 14px; }
 .head-nav a { text-decoration: none; color: var(--ink); }
@@ -62,8 +62,8 @@ a { color: inherit; }
 /* 바닥글 */
 .site-foot { background: var(--foot); color: #a9c2be; padding: 28px 0; font-size: 14px; }
 .site-foot .wrap { display: flex; gap: 48px; align-items: flex-start; }
-.foot-logo { color: #8fb3ad; font-weight: 800; font-size: 26px; letter-spacing: -.5px; line-height: 1; padding-right: 20px; border-right: 1px solid #335a55; }
-.foot-logo small { display: block; font-size: 11px; font-weight: 500; letter-spacing: 0; margin-top: 4px; }
+.foot-logo { padding-right: 24px; border-right: 1px solid #335a55; line-height: 0; }
+.foot-logo img { height: 40px; width: auto; }
 .foot-links { display: flex; gap: 40px; margin-bottom: 10px; }
 .foot-links a { color: #fff; text-decoration: none; font-weight: 600; }
 .foot-info p { margin: 2px 0; }
