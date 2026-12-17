@@ -91,7 +91,7 @@ a { color: inherit; }
 .notice .body p { margin: 0; }
 .notice .body small { display: block; margin-top: 8px; color: var(--muted); font-size: 12px; }
 .notice .foot { display: flex; border-top: 1px solid var(--line); font-size: 13px; flex: none; }
-.notice .foot button { flex: 1; background: #f8fafc; border: 0; padding: 9px; font: inherit; cursor: pointer; }
+.notice .foot button { flex: 1; background: #f8fafc; border: 0; padding: 9px 4px; font: inherit; font-size: 12px; white-space: nowrap; cursor: pointer; }
 .notice .foot button + button { border-left: 1px solid var(--line); }
 
 /* 공지사항 메뉴 New 깜빡임 */
