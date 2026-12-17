@@ -84,6 +84,8 @@
       var q = form.q.value.trim();
       var msg = document.getElementById("search-msg");
       if (!q) { msg.textContent = "CAS 번호나 물질명을 입력해 주세요."; form.q.focus(); return; }
+      var parts = q.split(";").map(function (x) { return x.trim(); }).filter(Boolean);
+      if (parts.length > 5) { msg.textContent = "CAS 번호는 한 번에 최대 5개까지 입력할 수 있습니다. (지금 " + parts.length + "개)"; form.q.focus(); return; }
       msg.textContent = "";
       go(q);
     });
