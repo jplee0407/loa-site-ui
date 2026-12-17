@@ -106,4 +106,5 @@ a { color: inherit; }
   .foot-info .sep { display: none; }
   .notice { left: 12px; right: 12px; width: auto; top: 72px; }
   .index table { font-size: 13px; }
+  .mock-bar span { display: none; }
 }
