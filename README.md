@@ -1,1 +1,43 @@
-# loa-site-ui
+# LOA 참조권 구매사이트 화면 목업
+
+LOA 참조권 구매사이트의 화면(UI) 목업과 화면 설명을 모아 두는 저장소입니다. 2026년 12월 17일 규제본부 회의에서 정한 요구사항을 바탕으로 만듭니다.
+
+- 목업 보기: https://jplee0407.github.io/loa-site-ui/ (목업을 올리면 열립니다)
+- 목업은 화면 흐름을 확인하기 위한 것입니다. 데이터는 모두 예시이며, 실제 검색·저장·메일 발송은 하지 않습니다.
+
+## 문서
+
+| 문서 | 내용 |
+| --- | --- |
+| [docs/requirements.md](docs/requirements.md) | 요구사항: 기능(FR-01~51), 비기능(NFR-01~08), 제외 범위, 확인 필요 사항 |
+| [docs/screen-list.md](docs/screen-list.md) | 화면 31개 목록, 화면 ID 규칙, 화면 이동 흐름, 화면별 관련 요구사항 |
+| [docs/screens/](docs/screens/) | 화면 설명. 화면 하나에 파일 하나 (`SCR-xx.md`) |
+
+## 폴더 구조
+
+```
+README.md
+docs/
+  requirements.md        요구사항
+  screen-list.md         화면 목록
+  screens/SCR-xx.md      화면 설명 (화면별 1개)
+site/                    GitHub Pages로 공개하는 목업
+  index.html             화면 목록 (각 목업으로 이동)
+  screens/SCR-xx.html    화면 목업 (화면별 1개)
+  assets/                공통 스타일, 스크립트, 예시 데이터
+```
+
+## 작업 순서
+
+1. 요구사항 분석서(원본)를 기준으로 `docs/requirements.md`를 맞춥니다.
+2. 화면을 만들기 전에 `docs/screens/SCR-xx.md`를 쓰고 확인을 받습니다.
+3. 확인된 화면 설명대로 `site/screens/SCR-xx.html` 목업을 만듭니다.
+4. 목업을 보고 바뀐 점은 화면 설명과 요구사항에 다시 반영합니다.
+
+진행 순서: 메인 2안 → 구매자 화면(SCR-P, SCR-M) → 관리자 화면(SCR-A)
+
+## 작성 규칙
+
+- 화면 ID는 `SCR-구분-번호`입니다(P 공통·비회원, M 회원, A 관리자). 자세한 규칙은 [screen-list.md](docs/screen-list.md)에 있습니다.
+- 공개 저장소이므로 메일 주소, 실제 가격, 실제 고객·거래처 정보, 계약서 원본은 올리지 않습니다. 예시 데이터만 씁니다.
+- 글자는 한글로 쓰고 이미지로 넣지 않습니다. PC와 모바일 화면을 모두 확인합니다.
