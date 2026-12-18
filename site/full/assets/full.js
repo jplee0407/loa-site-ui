@@ -928,11 +928,9 @@
     ], M, { tools: '<select class="field" id="f-k"><option value="">판매 구분 전체</option><option>판매</option><option>비판매</option></select><select class="field" id="f-c"><option value="">화산협 구분 전체</option><option>화산협</option><option>비화산협</option></select><select class="field" id="f-s"><option value="">상태 전체</option><option>판매중</option><option>판매중지</option></select><select class="field" id="f-a"><option value="">신청서 문구 전체</option><option value="p">개별 문구만</option><option value="c">공통만</option></select><a class="btn sm primary" href="SCR-A-04-1.html">상품 등록</a><a class="btn sm" href="SCR-A-04-2.html">엑셀 일괄 등록</a>',
       filter: function (r) { return (!st.s || r.status === st.s) && (!st.k || (st.k === "판매") === r.sale) && (!st.c || (r.sale && kciaLabel(r) === st.c)) && (!st.a || (r.sale && (st.a === "p") === (appDiff(r).length > 0))); } });
     $("#f-a").addEventListener("change", function () { st.a = this.value; g.redraw(); });
-    var cntP = M.filter(function (r) { return r.sale && appDiff(r).length; }).length; var nt2 = document.createElement("p"); nt2.className = "muted"; nt2.style.cssText = "font-size:13px;margin:6px 0 0"; nt2.innerHTML = "신청서 문구 현황: 판매물질 " + M.filter(function (r) { return r.sale; }).length + "개 중 <b>개별 문구 " + cntP + "개</b> (공통 양식과 다른 칸이 있는 상품)."; $("#g").appendChild(nt2);
     $("#f-s").addEventListener("change", function () { st.s = this.value; g.redraw(); });
     $("#f-k").addEventListener("change", function () { st.k = this.value; g.redraw(); });
     $("#f-c").addEventListener("change", function () { st.c = this.value; g.redraw(); });
-    var nt = document.createElement("p"); nt.className = "muted"; nt.style.cssText = "font-size:13px;margin:6px 0 0"; nt.textContent = "판매중지·판매 재개·삭제는 [수정]을 눌러 상품 등록·수정 화면에서 합니다."; $("#g").appendChild(nt);
     if (body.dataset.open === "hist") priceHist(M[0]);
     document.addEventListener("click", function (e) { var h = e.target.closest("[data-hist]"); if (h) priceHist(mById(h.dataset.hist)); });
   };
