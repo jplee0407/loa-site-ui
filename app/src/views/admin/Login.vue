@@ -7,7 +7,7 @@
       <button class="btn primary" :disabled="busy">인증하고 로그인</button><div class="btns" style="justify-content:space-between"><button class="link" type="button" @click="go">코드 다시 받기</button><button class="link" type="button" @click="reset">처음으로</button></div>
       <span class="hint">테스트 단계: 메일 대신 표시 → <b class="tcode">{{ step2.test_code }}</b> (수신메일 조회에도 기록) · 비밀번호와 코드를 합쳐 5번 틀리면 계정이 잠깁니다.</span></form>
     <div v-else id="alocked"><div class="center-msg"><div class="big">🔒</div><h2 style="font-size:18px">계정이 잠겼습니다</h2><p class="muted" style="font-size:14px">{{ err }}</p></div><button class="btn ghost" style="width:100%" @click="reset">처음으로</button></div>
-    <p id="afind" style="text-align:right;margin:12px 0 0;font-size:14px"><router-link to="/todo/SCR-A-01-1" style="color:#2563eb">아이디·비밀번호 찾기</router-link></p>
+    <p id="afind" style="text-align:right;margin:12px 0 0;font-size:14px"><router-link to="/admin/find" style="color:#2563eb">아이디·비밀번호 찾기</router-link></p>
   </div></div>
   <MockBar />
 </template>

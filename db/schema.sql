@@ -112,7 +112,8 @@ CREATE TABLE tb_product (
   quote_note    text,                            -- 견적서 [견적 설명] (CFG-07)
   del_yn        char(1)      NOT NULL DEFAULT 'N',
   reg_dt        timestamp    NOT NULL,
-  upd_dt        timestamp
+  upd_dt        timestamp,
+  upd_admin_id  bigint                           -- 최종 수정자
 );
 
 -- CFG-05 상품 가격 ([별지 2] 항목별)

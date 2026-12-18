@@ -4,7 +4,7 @@
   <div class="a-body">
     <nav class="a-nav" :class="{ mini }" id="anav" aria-label="관리자 메뉴"><button class="a-fold" type="button" title="메뉴 접기/펴기" aria-label="메뉴 접기/펴기" @click="mini = !mini">{{ mini ? '›' : '‹' }}</button>
       <div v-for="g in ADMIN_MENU" :key="g.key" class="a-grp" :class="{ open: isOpen(g), 'has-on': has(g) }"><button class="a-top" type="button" :aria-expanded="isOpen(g)" :title="g.group" @click="toggle(g)"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" v-html="ICON[g.key]"></svg><span class="a-lbl">{{ g.group }}</span><span class="a-car" aria-hidden="true">▾</span></button>
-        <div class="a-sub"><router-link v-for="[path, id, t] in g.items" :key="path" :to="'/admin/' + path" :class="{ on: $route.path === '/admin/' + path }">{{ t }}</router-link></div></div>
+        <div class="a-sub"><router-link v-for="[path, id, t] in g.items" :key="path" :to="'/admin/' + path" :class="{ on: $route.path === '/admin/' + path || $route.meta.parent === path }">{{ t }}</router-link></div></div>
     </nav>
     <main class="a-main"><router-view /></main>
   </div>
@@ -22,7 +22,7 @@ const ICON = {
 const user = ref(null), router = useRouter(), route = useRoute();
 const LS = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
 const mini = ref(LS('loa.nav.mini', false)), closed = reactive(LS('loa.nav.closed', {}));
-const has = g => g.items.some(([p]) => route.path === '/admin/' + p);
+const has = g => g.items.some(([p]) => route.path === '/admin/' + p || route.meta.parent === p);
 const isOpen = g => has(g) || !closed[g.key];
 function toggle(g) { if (mini.value) { mini.value = false; return; } closed[g.key] = isOpen(g); try { localStorage.setItem('loa.nav.closed', JSON.stringify(closed)); } catch (e) {} }
 watch(mini, v => { document.documentElement.style.setProperty('--nav-w', (v ? 64 : 230) + 'px'); try { localStorage.setItem('loa.nav.mini', JSON.stringify(v)); } catch (e) {} }, { immediate: true });

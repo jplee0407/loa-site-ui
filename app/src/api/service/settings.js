@@ -25,3 +25,4 @@ export async function saveQuoteSetting({ setting, fees }) {
   await audit('UPDATE', '견적서 양식'); return { ok: true };
 }
 export async function getCodes(grp) { return (await rows('tb_code')).filter(c => !grp || c.code_grp === grp).sort((a, b) => a.sort_ord - b.sort_ord); }
+export async function getPriceItems() { return (await rows('tb_price_item')).slice().sort((a, b) => a.sort_ord - b.sort_ord); }
