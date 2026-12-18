@@ -491,9 +491,12 @@
       { key: "co", label: "구매업체" }, { label: "물질", v: function (r) { return mById(r.mid).name; } }, { label: "CAS", v: function (r) { return mById(r.mid).cas; } },
       { label: "톤수", v: function (r) { return BANDS[r.band]; } }, { label: "금액", v: amount, cls: "right" }, { key: "date", label: "업로드일" },
       { key: "status", label: "상태", render: function (r) { return '<span class="tag ' + (r.status === "취소" ? "no" : "ok") + '">' + r.status + "</span>"; } },
-      { key: "owner", label: "실무 담당자", render: function (r) { return '<select class="field owner-sel" data-doc="' + r.doc + '"' + (isLead ? "" : ' disabled title="본부장/팀장만 바꿀 수 있습니다"') + ' aria-label="실무 담당자" style="min-width:110px;padding:6px 8px">' + ["김담당", "이담당", "박담당"].map(function (n) { return "<option" + (n === r.owner ? " selected" : "") + ">" + n + "</option>"; }).join("") + "</select>"; } }
+      { key: "owner", label: "실무 담당자", render: function (r) { return '<select class="field owner-sel" autocomplete="off" data-doc="' + r.doc + '"' + (isLead ? "" : ' disabled title="본부장/팀장만 바꿀 수 있습니다"') + ' aria-label="실무 담당자" style="min-width:110px;padding:6px 8px">' + ["김담당", "이담당", "박담당"].map(function (n) { return "<option" + (n === r.owner ? " selected" : "") + ">" + n + "</option>"; }).join("") + "</select>"; } }
     ], REQS, { tools: mineFilterTools('<input class="field" id="f-cas" placeholder="CAS 번호"><input class="field" type="date" aria-label="시작일"><span>~</span><input class="field" type="date" aria-label="종료일"><select class="field" id="f-st"><option value="">상태 전체</option><option>접수완료</option><option>취소</option></select>') + '<button class="btn sm primary" id="xls">엑셀 다운로드(정산용)</button>',
       dateKey: "date", filter: function (r) { return (!st.cas || mById(r.mid).cas.indexOf(st.cas) > -1) && (!st.s || r.status === st.s) && (!st.mine || r.owner === ADMIN.name); } });
+    function resync() { OWN = store.get("full.req.owner", {}); REQS.forEach(function (r) { if (OWN[r.doc]) r.owner = OWN[r.doc]; }); $all(".owner-sel").forEach(function (sl) { var r = REQS.filter(function (x) { return x.doc === sl.dataset.doc; })[0]; if (r) sl.value = r.owner; }); }
+    window.addEventListener("pageshow", function () { setTimeout(resync, 0); });
+    window.addEventListener("focus", resync);
     document.addEventListener("change", function (e) {
       var sel = e.target.closest(".owner-sel"); if (!sel) return;
       var r = REQS.filter(function (x) { return x.doc === sel.dataset.doc; })[0], old = r.owner; setOwner(r, sel.value);
@@ -510,9 +513,12 @@
     $("#doc").textContent = r.doc;
     $("#info").innerHTML = "<dl class=\"kv\"><dt>문서번호</dt><dd>" + r.doc + "</dd><dt>물질</dt><dd>" + esc(m.name) + " (" + m.cas + ")</dd><dt>등록 톤수</dt><dd>" + BANDS[r.band] + "</dd><dt>금액</dt><dd>" + amount(r) + (m.cur !== "KRW" ? " (원화 환산 약 " + num(toKRW(m.prices[r.band], m.cur)) + "원)" : "") + "</dd><dt>업로드일</dt><dd>" + r.date + "</dd><dt>상태</dt><dd>" + r.status + "</dd></dl>";
     $("#buyer").innerHTML = "<dl class=\"kv\"><dt>상호</dt><dd>" + r.co + "</dd><dt>대표자</dt><dd>김대표</dd><dt>사업자등록번호</dt><dd>123-45-67890</dd><dt>담당자</dt><dd>" + r.buyer + "</dd><dt>연락처</dt><dd>010-0000-0000</dd><dt>이메일</dt><dd>buyer@example.com</dd></dl><p class=\"muted\" style=\"font-size:12px\">신청 시점 정보로 따로 저장되어 회원이 탈퇴해도 남습니다.</p>";
-    var sel = $("#owner"); sel.innerHTML = ["김담당", "이담당", "박담당"].map(function (n) { return "<option" + (n === r.owner ? " selected" : "") + ">" + n + "</option>"; }).join("");
+    var sel = $("#owner"); sel.setAttribute("autocomplete", "off"); sel.innerHTML = ["김담당", "이담당", "박담당"].map(function (n) { return "<option" + (n === r.owner ? " selected" : "") + ">" + n + "</option>"; }).join("");
     sel.disabled = !isLead; $("#owner-save").disabled = !isLead;
     $("#owner-note").textContent = isLead ? "변경하면 새 담당자에게 메일이 갑니다." : "물질 담당자가 자동 지정됩니다. 변경은 본부장/팀장만 할 수 있습니다(상단 '권한 바꿔 보기').";
+    function resync1() { OWN = store.get("full.req.owner", {}); if (OWN[r.doc]) r.owner = OWN[r.doc]; sel.value = r.owner; }
+    window.addEventListener("pageshow", function () { setTimeout(resync1, 0); });
+    window.addEventListener("focus", resync1);
     $("#owner-save").addEventListener("click", function () {
       if (sel.value === r.owner) { toast("이미 " + r.owner + " 님이 담당자입니다."); return; }
       var old = r.owner; setOwner(r, sel.value); toast(r.doc + ": " + old + " → " + sel.value + " · " + sel.value + " 님에게 메일을 보냈습니다.");
