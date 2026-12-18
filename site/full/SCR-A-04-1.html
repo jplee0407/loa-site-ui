@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>상품 등록·수정 | LOAHUB 관리자</title>
-<link rel="stylesheet" href="../assets/style.css?v=41">
-<link rel="stylesheet" href="assets/full.css?v=41">
+<link rel="stylesheet" href="../assets/style.css?v=42">
+<link rel="stylesheet" href="assets/full.css?v=42">
 </head>
 <body class="c-blue admin" data-screen="SCR-A-04-1" data-title="상품 등록·수정" data-index="index.html">
 <div id="a-head"></div>
@@ -14,15 +14,18 @@
 <main class="a-main">
 <h1 id="ttl">상품 등록</h1><form id="pform" class="panel"><div class="form">
 <label class="req">물질명</label><input id="p-name"><label class="req">CAS No.</label><input id="p-cas"><span class="hint err" id="dup"></span><label class="req">KE 번호</label><input id="p-ke">
-<label>구분</label><select id="p-sale"><option>판매</option><option>비판매</option></select>
+<label>판매 구분</label><select id="p-sale"><option>판매</option><option>비판매</option></select>
+<label>화산협 구분</label><select id="p-kcia"><option value="화산협">화산협 (한국화학산업협회, KCIA)</option><option value="비화산협">비화산협</option></select><span class="hint">화산협 물질은 화산협 참조권 구매신청서·워터마크, 비화산협 물질은 티오이십일 양식·워터마크를 씁니다.</span>
 <label>최대 톤수</label><select id="p-max"><option value="0">1~10톤</option><option value="1">10~100톤</option><option value="2">100~1,000톤</option><option value="3">1,000톤 이상</option></select>
-<label>통화</label><select id="p-cur"><option value="KRW">원화</option><option value="EUR">유로</option><option value="USD">달러</option></select>
-<label>담당자</label><select id="p-owner"><option>김담당</option><option>이담당</option><option>박담당</option></select></div>
-<h2 style="margin-top:20px">톤수 구간별 가격 <small class="muted">판매물질만</small></h2><div class="form" id="prices"></div>
+<label>담당자</label><div><select id="p-owner" class="field" style="max-width:200px"><option>김담당</option><option>이담당</option><option>박담당</option></select> <span class="muted" id="p-oinfo" style="font-size:13px"></span></div>
+<label>견적서 비고</label><textarea id="p-memo" placeholder="견적서 [견적 설명]에 들어갈 물질별 안내 문구" style="min-height:90px"></textarea><span class="hint">'정부수입인지 수수료 제외' 문구는 모든 견적서에 공통으로 들어갑니다(견적서 양식 관리).</span></div>
+<h2 style="margin-top:20px">가격 <small class="muted">참조권 구매신청서 [별지 2] 참조권 구매항목별 비용 · 판매물질만 · 금액이 없어도 항목은 남고 나중에 넣을 수 있습니다</small></h2><div id="prices"></div>
+<p class="muted" style="font-size:12px">시험자료 참조권에서 금액이 없는 구간은 판매하지 않는 구간으로 보고 구매자가 고를 수 없습니다. 견적서·신청서 항목표에는 '-'로 나옵니다.</p>
+<div class="panel subpanel" id="p-state" hidden><h2>판매 상태 <span id="p-st"></span></h2><div class="btns"><button class="btn" type="button" id="p-toggle">판매중지</button><button class="btn danger" type="button" id="p-del">상품 삭제</button></div><p class="muted" style="font-size:12px;margin:6px 0 0">판매중지하면 검색 결과에 나오지 않고 상품 목록의 상태가 '판매중지'로 바뀝니다.</p></div>
 <div class="btns end" style="margin-top:16px"><a class="btn ghost" href="SCR-A-04.html">목록</a><button class="btn primary">저장</button></div></form>
 <div class="panel"><h2>가격 변동 이력</h2><div id="ph"></div></div>
 </main></div>
-<script src="../assets/app.js?v=41"></script>
-<script src="assets/full.js?v=41"></script>
+<script src="../assets/app.js?v=42"></script>
+<script src="assets/full.js?v=42"></script>
 </body>
 </html>

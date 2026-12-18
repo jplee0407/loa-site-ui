@@ -17,23 +17,64 @@
 
   // ---------- 예시 데이터 ----------
   var BANDS = ["1~10톤", "10~100톤", "100~1,000톤", "1,000톤 이상"];
-  var FX = { EUR: 1450, USD: 1350, date: today() }; // 예시 환율
+  var FX = { EUR: 1450, date: today(), src: "한국수출입은행 매매기준율(예시)" }; // 예시 환율 (달러는 쓰지 않음)
+  // 참조권 구매신청서 [별지 2] 참조권 구매항목별 비용의 항목 (FR-41)
+  var ITEMS = [
+    { k: "op", g: 1, n: "협의체 운영비용", t: "-", need: "필수" },
+    { k: "t0", g: 1, n: "시험자료 참조권", t: "1톤 이상-10톤 미만", band: 0 },
+    { k: "t1", g: 1, n: "시험자료 참조권", t: "10톤 이상-100톤 미만", band: 1 },
+    { k: "t2", g: 1, n: "시험자료 참조권", t: "100톤 이상-1,000톤 미만", band: 2 },
+    { k: "t3", g: 1, n: "시험자료 참조권", t: "1,000톤 이상", band: 3 },
+    { k: "risk", g: 1, n: "위해성에 관한 자료 - 유해성 파트(공통)", t: "10톤 이상", need: "10톤 이상 자동" },
+    { k: "adm", g: 1, n: "컨설팅 기관의 참조권 행정비용", t: "-", need: "필수" },
+    { k: "doc", g: 2, n: "개별등록서류 작성 대행", t: "-", need: "선택" },
+    { k: "exp", g: 2, n: "위해성에 관한 자료 - 노출 시나리오 작성", t: "10톤 이상", need: "선택, α" }
+  ];
+  var GROUPS = { 1: "협의체 참조권 구매", 2: "물질 등록 컨설팅" };
+  function P(op, t, risk, adm, doc, cur) { // cur: 시험자료 통화
+    return { op: [op, "KRW"], t0: [t[0], cur], t1: [t[1], cur], t2: [t[2], cur], t3: [t[3], cur], risk: [risk, "KRW"], adm: [adm, "KRW"], doc: [doc, "KRW"], exp: [null, "KRW"] };
+  }
+  var OWNERS = { "김담당": { tel: "02-0000-0001", email: "kim@example.com" }, "이담당": { tel: "02-0000-0002", email: "lee@example.com" }, "박담당": { tel: "02-0000-0003", email: "park@example.com" } };
+  var MEMO = "※ 본 견적은 협의체의 공동등록 비용을 기준으로 산출한 것임.\n※ 노출 시나리오 작성(α): 등록하려는 용도당 300만원(비발암), 전문가/소비자 용도가 있으면 용도당 100만원 추가(부가세 별도).";
   var M = [
-    { id: 1, name: "니켈", en: "Nickel", cas: "7440-02-0", ke: "KE-예시0001", max: 3, sale: true, cur: "KRW", prices: [3000000, 6500000, 12000000, 21000000], owner: "김담당", status: "판매중" },
-    { id: 2, name: "톨루엔", en: "Toluene", cas: "108-88-3", ke: "KE-예시0002", max: 3, sale: true, cur: "EUR", prices: [2100, 4200, 8800, 15500], owner: "이담당", status: "판매중" },
-    { id: 3, name: "벤젠", en: "Benzene", cas: "71-43-2", ke: "KE-예시0003", max: 2, sale: false, cur: "KRW", prices: [], owner: "박담당", status: "판매중" },
-    { id: 4, name: "포름알데히드", en: "Formaldehyde", cas: "50-00-0", ke: "KE-예시0004", max: 2, sale: true, cur: "USD", prices: [1800, 3600, 7400], owner: "김담당", status: "판매중" },
-    { id: 5, name: "메탄올", en: "Methanol", cas: "67-56-1", ke: "KE-예시0005", max: 3, sale: false, cur: "KRW", prices: [], owner: "이담당", status: "판매중" },
-    { id: 6, name: "크실렌", en: "Xylene", cas: "1330-20-7", ke: "KE-예시0006", max: 1, sale: true, cur: "KRW", prices: [2500000, 5200000], owner: "박담당", status: "판매중" },
-    { id: 7, name: "황산", en: "Sulfuric acid", cas: "7664-93-9", ke: "KE-예시0007", max: 3, sale: true, cur: "EUR", prices: [1900, 3900, 7600, 13800], owner: "김담당", status: "판매중지" },
-    { id: 8, name: "염화수소", en: "Hydrogen chloride", cas: "7647-01-0", ke: "KE-예시0008", max: 2, sale: false, cur: "KRW", prices: [], owner: "이담당", status: "판매중" }
+    { id: 1, name: "니켈", en: "Nickel", cas: "7440-02-0", ke: "KE-예시0001", max: 3, sale: true, kcia: true, price: P(9800000, [1200000, 2600000, 2600000, null], 5400000, 2000000, 2000000, "KRW"), owner: "김담당", status: "판매중", memo: MEMO },
+    { id: 2, name: "톨루엔", en: "Toluene", cas: "108-88-3", ke: "KE-예시0002", max: 3, sale: true, kcia: true, price: P(7500000, [5800, 6900, 14200, 14200], 1300000, 2000000, 2000000, "EUR"), owner: "이담당", status: "판매중", memo: MEMO + "\n※ 시험자료 참조권은 유로로 표시하며, 원화 환산은 견적일 환율을 적용함." },
+    { id: 3, name: "벤젠", en: "Benzene", cas: "71-43-2", ke: "KE-예시0003", max: 2, sale: false, kcia: false, price: {}, owner: "박담당", status: "판매중", memo: "" },
+    { id: 4, name: "포름알데히드", en: "Formaldehyde", cas: "50-00-0", ke: "KE-예시0004", max: 2, sale: true, kcia: false, price: P(6000000, [900000, 2100000, null, null], 3000000, 2000000, 2000000, "KRW"), owner: "김담당", status: "판매중", memo: MEMO },
+    { id: 5, name: "메탄올", en: "Methanol", cas: "67-56-1", ke: "KE-예시0005", max: 3, sale: false, kcia: false, price: {}, owner: "이담당", status: "판매중", memo: "" },
+    { id: 6, name: "크실렌", en: "Xylene", cas: "1330-20-7", ke: "KE-예시0006", max: 1, sale: true, kcia: false, price: P(5200000, [800000, 1900000, null, null], 2500000, 2000000, 2000000, "KRW"), owner: "박담당", status: "판매중", memo: MEMO },
+    { id: 7, name: "황산", en: "Sulfuric acid", cas: "7664-93-9", ke: "KE-예시0007", max: 3, sale: true, kcia: true, price: P(6100000, [4300, 5100, 9800, 9800], 1100000, 2000000, 2000000, "EUR"), owner: "김담당", status: "판매중지", memo: MEMO },
+    { id: 8, name: "염화수소", en: "Hydrogen chloride", cas: "7647-01-0", ke: "KE-예시0008", max: 2, sale: false, kcia: false, price: {}, owner: "이담당", status: "판매중", memo: "" }
   ];
   function mById(id) { return M.filter(function (m) { return m.id === +id; })[0]; }
   function maxTon(m) { return BANDS[m.max]; }
-  function curLabel(c) { return c === "KRW" ? "원" : c === "EUR" ? "유로" : "달러"; }
-  function money(v, c) { return c === "KRW" ? num(v) + "원" : (c === "EUR" ? "€" : "$") + num(v); }
-  function toKRW(v, c) { return c === "KRW" ? v : Math.round(v * FX[c]); }
-  function template(c) { return c === "KRW" ? "원화 양식" : c === "EUR" ? "원화+유로 양식" : "원화+달러 양식"; }
+  function money(v, c) { return v == null ? "-" : c === "EUR" ? "€" + num(v) : num(v) + "원"; }
+  function toKRW(v, c) { return v == null ? 0 : c === "EUR" ? Math.round(v * FX.EUR) : v; }
+  function hasEUR(m) { return Object.keys(m.price || {}).some(function (k) { return m.price[k][1] === "EUR"; }); }
+  function curLabel(m) { return !m.sale ? "-" : hasEUR(m) ? "원+유로" : "원"; }
+  function kciaLabel(m) { return m.kcia ? "화산협" : "비화산협"; }
+  // 참조권 구매신청서 양식: 구분과 통화로 정함 (FR-26)
+  function template(m) { return !m.kcia ? "티오이십일 양식" : hasEUR(m) ? "화산협 원화+유로 양식" : "화산협 원화 양식"; }
+  function watermark(m) { return m.kcia ? "화산협(KCIA)" : "티오이십일(TO21)"; }
+  function bandOk(m, i) { var p = m.price["t" + i]; return i <= m.max && p && p[0] != null; } // 금액 없는 구간은 판매 안 함 (FR-62)
+  // 견적 항목 계산: 필수 + 고른 톤수 + 10톤 이상이면 위해성 자료 + 선택 항목 (FR-14, FR-63)
+  function calc(m, band, opt) {
+    opt = opt || {};
+    var keys = ["op", "t" + band]; if (band >= 1) keys.push("risk"); keys.push("adm"); if (opt.doc) keys.push("doc"); if (opt.exp) keys.push("exp");
+    var lines = keys.map(function (k) {
+      var it = ITEMS.filter(function (x) { return x.k === k; })[0], p = (m.price || {})[k] || [null, "KRW"];
+      var alpha = k === "exp" && p[0] == null;
+      return { k: k, g: it.g, n: it.n + (it.band != null ? " (" + BANDS[it.band] + ")" : ""), v: p[0], cur: p[1], alpha: alpha, krw: alpha ? 0 : toKRW(p[0], p[1]) };
+    });
+    var krw = lines.reduce(function (s, l) { return s + l.krw; }, 0);
+    return { lines: lines, krw: krw, eur: lines.some(function (l) { return l.cur === "EUR" && l.v != null; }), alpha: lines.some(function (l) { return l.alpha; }) };
+  }
+  function amtText(mid, band, opt) { var m = mById(mid); if (!m.sale) return "-"; var c = calc(m, band, opt); return (c.eur ? "약 " : "") + num(c.krw) + "원" + (c.alpha ? " + α" : ""); }
+  function optText(opt) { opt = opt || {}; var a = []; if (opt.doc) a.push("개별서류 대행"); if (opt.exp) a.push("노출 시나리오"); return a.join(", ") || "-"; }
+  // 견적서 공통 설정 (SCR-A-12, FR-64)
+  var QSET_DEF = { co: "㈜티오이십일", bizno: "000-00-00000", ceo: "○○○", addr: "서울특별시 ○○구 ○○대로 000", tel: "02-0000-0000", term: "계약일부터 등록 통지일까지", pay: "관련 규정에 준함", valid: "1 개월", notes: "※ 부가세는 별도입니다." };
+  var QLOCK = "※ 정부수입인지(행정수수료) 비용은 포함되어 있지 않음 (기업 규모에 따라 구매 후 스캔본 회신 요청)";
+  function qset() { var s = store.get("full.qset", {}); var o = {}; Object.keys(QSET_DEF).forEach(function (k) { o[k] = s[k] != null ? s[k] : QSET_DEF[k]; }); return o; }
   var ME = { name: "홍길동", company: "예시화학(주)", ceo: "김대표", bizno: "123-45-67890", addr: "서울시 ○○구 ○○로 123", phone: "010-0000-0000", email: "user@example.com", id: "hong01" };
 
   // 견적 카트
@@ -121,19 +162,28 @@
   }
   function detail(m) {
     if (!isMember) return loginGuide();
+    var first = -1; for (var j = 0; j <= m.max; j++) if (!m.sale || bandOk(m, j)) { first = j; break; }
     var opts = BANDS.slice(0, m.max + 1).map(function (b, i) {
-      var price = m.sale && m.prices[i] != null ? '<span class="price">' + money(m.prices[i], m.cur) + (m.cur !== "KRW" ? ' <small class="muted">(약 ' + num(toKRW(m.prices[i], m.cur)) + "원)</small>" : "") + "</span>" : "";
-      return '<label><span><input type="radio" name="band" value="' + i + '"' + (i === 0 ? " checked" : "") + "> " + b + "</span>" + price + "</label>";
+      var ok = !m.sale || bandOk(m, i);
+      var price = m.sale ? (ok ? '<span class="price">' + money(m.price["t" + i][0], m.price["t" + i][1]) + "</span>" : '<span class="muted" style="font-size:12px">판매하지 않는 구간</span>') : "";
+      return '<label' + (ok ? "" : ' class="off"') + '><span><input type="radio" name="band" value="' + i + '"' + (i === first ? " checked" : "") + (ok ? "" : " disabled") + "> " + b + "</span>" + price + "</label>";
     }).join("");
+    var optHtml = m.sale ? '<p style="font-weight:700;margin:14px 0 6px">선택 항목</p><div class="opts"><label class="check"><input type="checkbox" name="o-doc"> 개별등록서류 작성 대행 <small class="muted">(' + money(m.price.doc[0], m.price.doc[1]) + ')</small></label><label class="check"><input type="checkbox" name="o-exp"> 노출 시나리오 작성 <small class="muted">(별도 협의 α)</small></label></div><div id="brk" style="margin-top:12px"></div>' : "";
     var mm = modal("물질 상세", '<dl class="kv"><dt>화학물질명</dt><dd>' + esc(m.name) + " <small class=\"muted\">" + esc(m.en) + "</small></dd><dt>CAS 번호</dt><dd>" + m.cas + "</dd><dt>KE 번호</dt><dd>" + m.ke + "</dd><dt>최대 등록톤수</dt><dd>" + maxTon(m) + "</dd></dl>" +
-      '<p style="font-weight:700;margin:0 0 8px">등록 톤수 선택</p><div class="tons">' + opts + "</div>" +
-      (m.sale ? '<p class="muted" style="font-size:12px;margin-top:10px">' + (m.cur !== "KRW" ? "원화 금액은 " + FX.date + " 예시 환율로 환산한 참고 금액입니다." : "금액은 부가세 별도입니다.") + "</p>" : '<p class="note">이 물질은 문의로 진행합니다. 톤수를 고르고 [문의하기]를 누르면 담당자가 연락드립니다.</p>'),
-      m.sale ? '<button class="btn ghost" data-close>닫기</button><button class="btn primary" data-act="add">견적 카트에 담기</button>' : '<button class="btn ghost" data-close>닫기</button><button class="btn primary" data-act="ask">문의하기</button>');
+      '<p style="font-weight:700;margin:0 0 8px">등록 톤수 선택</p><div class="tons">' + opts + "</div>" + optHtml +
+      (m.sale ? '<p class="muted" style="font-size:12px;margin-top:10px">필수 항목(협의체 운영비용, 행정비용)은 항상 포함되고, 10톤 이상을 고르면 위해성 자료(유해성 파트)가 자동으로 들어갑니다. 금액은 부가세 별도' + (hasEUR(m) ? ", 원화는 " + FX.date + " " + FX.src + " 환산" : "") + "입니다.</p>" : '<p class="note">이 물질은 문의로 진행합니다. 톤수를 고르고 [문의하기]를 누르면 담당자가 연락드립니다.</p>'),
+      m.sale ? '<button class="btn ghost" data-close>닫기</button><button class="btn primary" data-act="add">견적 카트에 담기</button>' : '<button class="btn ghost" data-close>닫기</button><button class="btn primary" data-act="ask">문의하기</button>', m.sale);
+    function cur() { var r = $("input[name=band]:checked", mm); return { band: r ? +r.value : 0, opt: { doc: !!($("[name=o-doc]", mm) || {}).checked, exp: !!($("[name=o-exp]", mm) || {}).checked } }; }
+    function brk() {
+      if (!m.sale) return; var s = cur(), c = calc(m, s.band, s.opt);
+      $("#brk", mm).innerHTML = '<table class="grid mini"><thead><tr><th>항목</th><th class="right">금액</th></tr></thead><tbody>' + c.lines.map(function (l) { return "<tr><td>" + esc(l.n) + '</td><td class="right">' + (l.alpha ? "별도 협의(α)" : money(l.v, l.cur) + (l.cur === "EUR" && l.v != null ? ' <small class="muted">(약 ' + num(l.krw) + "원)</small>" : "")) + "</td></tr>"; }).join("") + '</tbody><tfoot><tr><th>합계 (부가세 별도)</th><th class="right">' + (c.eur ? "약 " : "") + num(c.krw) + "원" + (c.alpha ? " + α" : "") + "</th></tr></tfoot></table>";
+    }
+    mm.addEventListener("change", brk); brk();
     mm.addEventListener("click", function (e) {
       var b = e.target.closest("[data-act]"); if (!b) return;
-      var band = +$("input[name=band]:checked", mm).value;
-      if (b.dataset.act === "add") { cart.push({ mid: m.id, band: band }); saveCart(); mm.close(); var t = modal("견적 카트에 담았습니다", "<p>" + esc(m.name) + " · " + BANDS[band] + "</p>", '<button class="btn ghost" data-close>계속 검색</button><a class="btn primary" href="SCR-M-05.html">견적 카트 보기</a>'); }
-      else { mm.close(); askDone(m, band); }
+      var s = cur();
+      if (b.dataset.act === "add") { cart.push({ mid: m.id, band: s.band, opt: s.opt }); saveCart(); mm.close(); modal("견적 카트에 담았습니다", "<p>" + esc(m.name) + " · " + BANDS[s.band] + (optText(s.opt) !== "-" ? " · " + optText(s.opt) : "") + "</p>", '<button class="btn ghost" data-close>계속 검색</button><a class="btn primary" href="SCR-M-05.html">견적 카트 보기</a>'); }
+      else { mm.close(); askDone(m, s.band); }
     });
     return mm;
   }
@@ -286,24 +336,55 @@
 
   function needMember() { if (!isMember) { $("main").innerHTML = '<section class="page"><div class="wrap"><div class="empty">회원만 이용할 수 있는 화면입니다.<br><br><a class="btn primary" href="SCR-M-01.html?next=' + encodeURIComponent(location.pathname.split("/").pop()) + '">로그인</a> <span class="muted">(오른쪽 아래 표시줄에서 [회원]을 눌러도 됩니다)</span></div></div></section>'; return false; } return true; }
 
-  function quoteDoc(items, no) {
-    var sums = {}; var krw = 0;
-    var rows = items.map(function (it, i) {
-      var m = mById(it.mid), p = m.prices[it.band];
-      sums[m.cur] = (sums[m.cur] || 0) + p; krw += toKRW(p, m.cur);
-      return "<tr><td>" + (i + 1) + "</td><td>" + esc(m.name) + "</td><td>" + m.cas + "</td><td>" + BANDS[it.band] + '</td><td class="right">' + money(p, m.cur) + '</td><td class="right">' + num(toKRW(p, m.cur)) + "원</td></tr>";
+  // 견적서: 물질별(개별) 양식과 통합(여러 물질) 양식 (FR-17, FR-64)
+  function supplierBox(owner) {
+    var s = qset(), o = OWNERS[owner] || OWNERS["김담당"];
+    return '<table class="qsup"><tr><th rowspan="5" class="vt">공<br>급<br>자</th><th>상호</th><td>' + esc(s.co) + "</td></tr><tr><th>담당자</th><td>" + esc(owner) + "</td></tr><tr><th>연락처</th><td>" + o.tel + " · " + o.email + "</td></tr><tr><th>사업자등록번호</th><td>" + esc(s.bizno) + "</td></tr><tr><th>대표자</th><td>" + esc(s.ceo) + ' <span class="seal">(인)</span></td></tr></table>';
+  }
+  function notesHtml(memos) {
+    var s = qset(), fxLine = "※ 유로 항목의 원화 환산: " + FX.date + " " + FX.src + " 1 EUR = " + num(FX.EUR) + "원";
+    return '<div class="qnotes">' + (memos.length ? "<h3>[견적 설명]</h3>" + memos.map(function (x) { return "<p><b>" + esc(x.t) + "</b><br>" + esc(x.memo).replace(/\n/g, "<br>") + "</p>"; }).join("") : "") +
+      "<h3>[비고]</h3><p>" + esc(QLOCK) + "<br>" + esc(s.notes).replace(/\n/g, "<br>") + (memos.some(function (x) { return x.eur; }) ? "<br>" + fxLine : "") + "</p></div>";
+  }
+  function quoteFoot() { var s = qset(); return '<div class="qfoot">' + esc(s.addr) + " · Tel " + esc(s.tel) + '<span class="logo">TO21</span></div>'; }
+  function quoteDoc(items, no, kind) {
+    var s = qset();
+    items = items.map(function (it) { return { mid: it.mid, band: it.band, opt: it.opt || {} }; });
+    if (items.length === 1 && kind !== "통합") {
+      var it = items[0], m = mById(it.mid), c = calc(m, it.band, it.opt), gi = 0;
+      var rows = [1, 2].map(function (g) {
+        var ls = c.lines.filter(function (l) { return l.g === g; }); if (!ls.length) return "";
+        gi++;
+        return '<tr class="grp"><td colspan="4">' + gi + ". " + GROUPS[g] + (g === 1 ? " (CAS No. " + m.cas + ")" : "") + "</td></tr>" + ls.map(function (l) {
+          return '<tr><td class="ind">• ' + esc(l.n) + '</td><td class="right">' + (l.alpha ? "α" : money(l.v, l.cur)) + '</td><td class="center">1</td><td class="right b">' + (l.alpha ? "별도 협의(α)" : num(l.krw) + (l.cur === "EUR" && l.v != null ? '<br><small class="muted">€' + num(l.v) + " × " + num(FX.EUR) + "</small>" : "")) + "</td></tr>";
+        }).join("");
+      }).join("");
+      return '<div class="doc qdoc"><h2>견 적 서</h2><div class="docno">견적번호 ' + no + "</div>" +
+        '<div class="qhead"><div><p class="to"><b>' + esc(ME.company) + '</b><br><u>' + esc(ME.name) + " 귀하</u></p><p>아래와 같이 견적합니다.</p></div>" + supplierBox(m.owner) + "</div>" +
+        '<div class="qinfo"><span>◎ 용역기간 : ' + esc(s.term) + "</span><span>◎ 대금지불조건 : " + esc(s.pay) + "</span><span>◎ 납품장소 : " + esc(ME.company) + "</span><span>◎ 견적일자 : " + today() + "</span><span><b>◎ 금액 : " + num(c.krw) + " 원 (VAT 별도)" + (c.alpha ? " + α" : "") + "</b></span><span>◎ 견적유효기간 : " + esc(s.valid) + "</span></div>" +
+        '<table class="qtab"><thead><tr><th>구분</th><th class="right">단가</th><th class="center">건수(종)</th><th class="right">금액(원)</th></tr></thead><tbody>' + rows + '</tbody><tfoot><tr><th colspan="3" class="center">총 계 (VAT 별도)</th><th class="right">' + num(c.krw) + (c.alpha ? " + α" : "") + "</th></tr></tfoot></table>" +
+        notesHtml([{ t: "1. " + m.en + " (CAS No. " + m.cas + ") 참조권 구매", memo: m.memo, eur: c.eur }]) + quoteFoot() + "</div>";
+    }
+    var tot = 0, anyA = false, memos = [];
+    var rows2 = items.map(function (it) {
+      var m = mById(it.mid), c = calc(m, it.band, it.opt);
+      var ref = c.lines.filter(function (l) { return l.g === 1; }).reduce(function (a, l) { return a + l.krw; }, 0);
+      var d = c.lines.filter(function (l) { return l.k === "doc"; })[0], x = c.lines.filter(function (l) { return l.k === "exp"; })[0];
+      tot += c.krw; anyA = anyA || c.alpha; if (c.eur) memos.push({ eur: true });
+      return "<tr><td>" + m.cas + "</td><td>" + esc(m.en) + "</td><td>" + BANDS[it.band] + '</td><td class="right">' + num(ref) + (c.eur ? "<br><small class=\"muted\">유로 포함, 원화 환산</small>" : "") + '</td><td class="right">' + (d ? num(d.krw) : "-") + '</td><td class="right">' + (x ? (x.alpha ? "α" : num(x.krw)) : "-") + '</td><td class="right b">' + num(c.krw) + (c.alpha ? " + α" : "") + "</td></tr>";
     }).join("");
-    return '<div class="doc"><h2>견 적 서</h2><div class="docno">견적번호 ' + no + " · 발행일 " + today() + "</div>" +
-      "<table><tr><th>수신</th><td>" + ME.company + " " + ME.name + ' 님</td><th>발행</th><td>㈜티오이십일</td></tr></table>' +
-      '<table><thead><tr><th style="width:6%">No</th><th>물질</th><th>CAS</th><th>등록 톤수</th><th class="right">금액(원래 통화)</th><th class="right">원화 환산</th></tr></thead><tbody>' + rows + "</tbody></table>" +
-      '<p class="sum">합계: ' + Object.keys(sums).map(function (c) { return money(sums[c], c); }).join(" + ") + " (원화 환산 약 " + num(krw) + "원)</p>" +
-      '<p class="muted" style="font-size:12px">원화 환산은 발행일(' + FX.date + ") 기준 예시 환율(EUR " + num(FX.EUR) + "원, USD " + num(FX.USD) + "원)입니다. 세부 금액 구성(자료비·위해성 자료·행정 비용 등)은 현업 견적서 양식을 받아 반영합니다.</p></div>";
+    return '<div class="doc qdoc"><h2>견 적 서</h2><div class="docno">견적번호 ' + no + " · " + today() + "</div>" +
+      '<div class="qhead"><div><p class="to"><b>' + esc(ME.company) + ' 귀중</b></p><dl class="kv sm"><dt>등록번호</dt><dd>' + ME.bizno + "</dd><dt>담당자</dt><dd>" + esc(ME.name) + " 귀하</dd><dt>이메일</dt><dd>" + ME.email + "</dd><dt>견적유효기간</dt><dd>" + esc(s.valid) + "</dd></dl></div>" + supplierBox(mById(items[0].mid).owner) + "</div>" +
+      '<p class="center b" style="margin:6px 0">*** 하기와 같이 견적합니다 ***</p><p class="right muted" style="font-size:12px;margin:0">(단위: 원)</p>' +
+      '<table class="qtab"><thead><tr><th rowspan="2">CAS No.</th><th rowspan="2">물질명</th><th rowspan="2">등록톤수</th><th rowspan="2" class="right">참조권<br>구매비용</th><th colspan="2" class="center">컨설팅비용</th><th rowspan="2" class="right">금액</th></tr><tr><th class="right">개별서류<br>작성대행</th><th class="right">노출평가</th></tr></thead><tbody>' + rows2 + '</tbody><tfoot><tr><th colspan="6" class="center">총 계 (VAT 별도)</th><th class="right">₩ ' + num(tot) + (anyA ? " + α" : "") + "</th></tr></tfoot></table>" +
+      '<p class="muted" style="font-size:12px">참조권 구매비용 = 협의체 운영비용 + 시험자료 참조권 + 위해성 자료(유해성 파트, 10톤 이상) + 컨설팅 기관의 참조권 행정비용</p>' +
+      notesHtml([]) + (memos.length ? '<p class="muted" style="font-size:12px">※ 유로 항목의 원화 환산: ' + FX.date + " " + FX.src + " 1 EUR = " + num(FX.EUR) + "원</p>" : "") + quoteFoot() + "</div>";
   }
   function openQuote(items, kind) {
     var seq = store.get("full.qseq", 0) + 1; store.set("full.qseq", seq);
     var no = "Q-" + ymdCompact() + "-" + ("00" + seq).slice(-3);
     var hist = store.get("full.quotes", []); hist.unshift({ no: no, date: today(), kind: kind, items: items }); store.set("full.quotes", hist);
-    return modal("견적서 보기", quoteDoc(items, no), '<button class="btn ghost" data-close>닫기</button><button class="btn primary" onclick="window.print()">출력</button>', true);
+    return modal("견적서 보기", quoteDoc(items, no, kind), '<button class="btn ghost" data-close>닫기</button><button class="btn primary" onclick="window.print()">출력</button>', true);
   }
 
   init["SCR-M-05"] = function () {
@@ -311,10 +392,10 @@
     function draw() {
       var el = $("#cart");
       if (!cart.length) { el.innerHTML = '<div class="empty">견적 카트가 비어 있습니다. <a href="SCR-P-02.html">물질 검색</a></div>'; return; }
-      el.innerHTML = '<div class="grid-wrap"><table class="grid"><thead><tr><th><input type="checkbox" id="chk-all" checked aria-label="전체 선택"></th><th>물질</th><th>CAS</th><th>등록 톤수</th><th>양식</th><th class="right">금액</th><th class="right">원화 환산</th><th></th><th></th></tr></thead><tbody>' +
+      el.innerHTML = '<div class="grid-wrap"><table class="grid"><thead><tr><th><input type="checkbox" id="chk-all" checked aria-label="전체 선택"></th><th>물질</th><th>CAS</th><th>등록 톤수</th><th>선택 항목</th><th>양식</th><th class="right">금액(원화, 부가세 별도)</th><th></th><th></th></tr></thead><tbody>' +
         cart.map(function (it, i) {
-          var m = mById(it.mid), p = m.prices[it.band];
-          return '<tr' + (it.done ? ' class="done-row"' : "") + '><td><input type="checkbox" class="chk" value="' + i + '" checked aria-label="선택"></td><td><b>' + esc(m.name) + "</b>" + (it.done ? ' <span class="tag ok" title="날인본을 올려 접수된 품목입니다. 필요 없으면 삭제하세요.">신청 완료</span>' : "") + "</td><td>" + m.cas + "</td><td>" + BANDS[it.band] + '</td><td><span class="tag">' + template(m.cur) + '</span></td><td class="right">' + money(p, m.cur) + '</td><td class="right">' + num(toKRW(p, m.cur)) + '원</td><td><a class="btn sm" href="SCR-M-06.html?i=' + i + '">구매신청서 작성</a></td><td><button class="btn sm ghost" data-del="' + i + '">삭제</button></td></tr>';
+          var m = mById(it.mid);
+          return '<tr' + (it.done ? ' class="done-row"' : "") + '><td><input type="checkbox" class="chk" value="' + i + '" checked aria-label="선택"></td><td><b>' + esc(m.name) + "</b>" + (it.done ? ' <span class="tag ok" title="날인본을 올려 접수된 품목입니다. 필요 없으면 삭제하세요.">신청 완료</span>' : "") + "</td><td>" + m.cas + "</td><td>" + BANDS[it.band] + "</td><td>" + optText(it.opt) + '</td><td><span class="tag">' + template(m) + '</span></td><td class="right">' + amtText(it.mid, it.band, it.opt) + '</td><td><a class="btn sm" href="SCR-M-06.html?i=' + i + '">참조권 구매신청서 작성</a></td><td><button class="btn sm ghost" data-del="' + i + '">삭제</button></td></tr>';
         }).join("") + "</tbody></table></div>";
     }
     draw();
@@ -332,28 +413,41 @@
     if (body.dataset.open === "quote" && cart.length) openQuote(cart.slice(), "통합");
   };
 
+  // 참조권 구매신청서: 화산협(원화 / 원화+유로) · 티오이십일 양식, 워터마크 (FR-26, FR-65)
+  function appDoc(m, it) {
+    var c = calc(m, it.band, it.opt), toc = !m.kcia, party = toc ? "협약당사자" : "규약당사자";
+    var on = {}; c.lines.forEach(function (l) { on[l.k] = true; });
+    var agree = ITEMS.map(function (x, i) {
+      var head = i === 0 ? '<td rowspan="6">협의체 참조권</td>' : i === 6 ? '<td rowspan="3">컨설팅 수수료</td>' : "";
+      return "<tr>" + head + "<td>" + x.n + (x.need === "필수" ? "(필수)" : x.need === "선택" || x.need === "선택, α" ? "(선택)" : "") + "</td><td>" + x.t + '</td><td class="center b">' + (on[x.k] ? "O" : "-") + "</td></tr>";
+    }).join("");
+    var cost = ITEMS.map(function (x, i) {
+      var p = m.price[x.k] || [null, "KRW"];
+      var head = i === 0 ? '<td rowspan="6">협의체 참조권</td>' : i === 6 ? '<td rowspan="3">컨설팅 수수료</td>' : "";
+      return "<tr>" + head + "<td>" + x.n + "</td><td>" + x.t + '</td><td class="right">' + (x.k === "exp" && p[0] == null ? "α" : money(p[0], p[1])) + "</td></tr>";
+    }).join("");
+    return '<div class="doc appdoc"><div class="wm" aria-hidden="true">' + (m.kcia ? "KCIA" : "TO21") + '</div><h2 style="letter-spacing:0;font-size:18px">“[' + esc(m.en) + ", CAS No. " + m.cas + '] 협의체” 참조권 구매 신청서</h2><div class="docno" id="docno">문서번호: 다운로드할 때 새로 매겨집니다</div>' +
+      '<p class="fixed">“[' + esc(m.en) + ", CAS No. " + m.cas + "] 협의체 " + party + "가 아닌 공동제출의무자(이하 “구매자”)” <input type=\"text\" data-req value=\"" + esc(ME.company) + '" aria-label="업체명"> (<input type="text" data-req value="' + esc(ME.addr) + '" style="min-width:260px" aria-label="주소">)는 화평법에 따른 해당 화학물질의 등록을 위하여 참조권 부여 권한을 위임받은 “판매자”' + (toc ? "" : " ㈜티오이십일") + "에게 참조권 구매를 신청하며 아래 약관에 동의합니다.</p>" +
+      '<p class="fixed muted">&lt; 약 관 &gt; 제1조(목적) · 제2조(용어의 정의) · 제3조(참조권 구매의 범위) · 제4조(참조권 구매자의 의무) · 제5조(참조권 판매자의 의무) · 제6조(분쟁해결) — 고정 문구, 관리자 \'참조권 구매신청서 양식 관리\'의 본문이 들어갑니다.</p>' +
+      '<p class="center"><input type="date" data-req value="' + today() + '" aria-label="계약일"> <small class="muted">계약일, 기본값 오늘</small></p>' +
+      '<h3 class="center">&lt; 구매 동의사항 &gt;</h3><p class="muted" style="font-size:12px;margin:0">고른 톤수와 선택 항목으로 자동 표시됩니다. 바꾸려면 견적 카트에서 다시 담아 주세요.</p><table class="agree"><thead><tr><th>구매항목</th><th></th><th>등록 톤수구간</th><th class="center">구매동의</th></tr></thead><tbody>' + agree + "</tbody></table>" +
+      '<table><tr><th>' + party + "가 아닌<br>공동제출의무자<br>&lt;참조권 구매자&gt;</th><td>업체명 : <b>" + esc(ME.company) + '</b><br>선임번호(해당 시) : <input type="text" placeholder="선택"><br>주 소 : <b>' + esc(ME.addr) + '</b><br>대표이사 : <input type="text" data-req value="' + esc(ME.ceo) + '" aria-label="대표이사"> (인)</td></tr></table>' +
+      '<h3>[별지 2] 참조권 구매항목별 비용 <small class="muted">(단위: 원' + (hasEUR(m) ? "·유로" : "") + ', 부가세 별도)</small></h3><table class="agree"><thead><tr><th>구매항목</th><th></th><th>등록 톤수구간</th><th class="right">비용</th></tr></thead><tbody>' + cost + "</tbody></table>" +
+      '<p class="sum">이번 신청 금액: ' + (c.eur ? "약 " : "") + num(c.krw) + "원" + (c.alpha ? " + α" : "") + " (부가세 별도)" + (c.eur ? ' <small class="muted">' + FX.date + " 환율 환산</small>" : "") + "</p></div>";
+  }
   init["SCR-M-06"] = function () {
     if (!needMember()) return;
-    var it = cart[+(qs("i") || 0)] || { mid: 1, band: 1 };
-    var m = mById(it.mid), p = m.prices[it.band];
-    $("#tpl").textContent = template(m.cur);
-    $("#app").innerHTML = '<div class="doc"><h2>공동제출 등록신청자료 활용 계약서</h2><div class="docno" id="docno">문서번호: 다운로드할 때 새로 매겨집니다</div>' +
-      '<p class="fixed">㈜티오이십일(이하 "갑")과 아래 "을"은 <b>' + esc(m.name) + " (CAS No. " + m.cas + ")</b>의 공동제출 등록신청자료 활용에 관하여 다음과 같이 계약을 체결한다. <span class=\"muted\">(고정 문구 예시 — 실제 문구는 관리자 '계약서 양식 관리'에서 관리)</span></p>" +
-      "<table><tr><th>상호</th><td><input type=\"text\" data-req value=\"" + ME.company + '"></td></tr><tr><th>대표자</th><td><input type="text" data-req value="' + ME.ceo + '"></td></tr><tr><th>사업자등록번호</th><td><input type="text" data-req value="' + ME.bizno + '"></td></tr><tr><th>주소</th><td><input type="text" data-req value="' + ME.addr + '" style="width:100%"></td></tr>' +
-      '<tr><th>담당자 / 연락처</th><td><input type="text" data-req value="' + ME.name + '"> <input type="text" data-req value="' + ME.phone + '"></td></tr>' +
-      "<tr><th>등록 톤수</th><td>" + BANDS.slice(0, m.max + 1).map(function (b, i) { return '<label style="margin-right:12px"><input type="radio" name="tb" ' + (i === it.band ? "checked" : "disabled") + "> " + b + "</label>"; }).join("") + "</td></tr>" +
-      '<tr><th>위해성 자료 포함</th><td><label><input type="checkbox"> 10톤 이상 위해성 자료 포함 (선택)</label></td></tr>' +
-      '<tr><th>계약 금액</th><td class="sum">' + money(p, m.cur) + (m.cur !== "KRW" ? " (원화 환산 약 " + num(toKRW(p, m.cur)) + "원)" : "") + "</td></tr>" +
-      '<tr><th>계약일</th><td><input type="date" data-req value="' + today() + '"> <small class="muted">기본값은 오늘, 바꿀 수 있습니다</small></td></tr><tr><th>비고 (선택)</th><td><input type="text" style="width:100%"></td></tr></table>' +
-      '<p class="fixed">제1조(목적) … 제2조(활용 범위) … 제3조(비용 및 정산) … <span class="muted">(고정 문구는 고칠 수 없음)</span></p>' +
-      '<p class="fixed">[별첨] 개인정보·사업자 정보 활용 동의서 — 동의 기간 5년</p><div class="stamp">을 : <b>' + ME.company + "</b> (인)</div></div>";
+    var it = cart[+(qs("i") || 0)] || { mid: 1, band: 1, opt: {} };
+    var m = mById(it.mid);
+    $("#tpl").textContent = template(m) + " · 워터마크 " + watermark(m);
+    $("#app").innerHTML = appDoc(m, it);
     function check() {
       var bad = $all("[data-req]").filter(function (i) { var b = !i.value.trim(); i.classList.toggle("invalid", b); return b; });
       $("#app-msg").textContent = bad.length ? "필수 항목 " + bad.length + "개가 비어 있습니다. 붉게 표시된 칸을 채워 주세요." : "";
       return !bad.length;
     }
     $("#save").addEventListener("click", function () { if (check()) toast("저장했습니다. (서버 저장)"); });
-    $("#preview").addEventListener("click", function () { if (!check()) return; modal("미리보기", $("#app").innerHTML.replace(/<input type="text"[^>]*value="([^"]*)"[^>]*>/g, "<b>$1</b>"), '<button class="btn primary" data-close>닫기</button>', true); });
+    $("#preview").addEventListener("click", function () { if (!check()) return; var h = $("#app").cloneNode(true); $all("input", h).forEach(function (i) { var b = document.createElement("b"); b.textContent = i.value || "-"; i.replaceWith(b); }); modal("미리보기 (" + template(m) + ")", h.innerHTML, '<button class="btn primary" data-close>닫기</button>', true); });
     $("#pdf").addEventListener("click", function () {
       if (!check()) return;
       var key = "full.appv." + m.id, v = store.get(key, 0) + 1; store.set(key, v);
@@ -361,7 +455,7 @@
       $("#docno").textContent = "문서번호: " + no;
       var ph = $("#issued .muted"); if (ph) ph.remove();
       var li = document.createElement("li"); li.innerHTML = "<b>" + no + "</b> · " + new Date().toLocaleTimeString("ko-KR") + " 다운로드"; $("#issued").prepend(li);
-      modal("PDF를 내려받았습니다", "<p>문서번호 <b>" + no + "</b>로 구매신청서 PDF가 만들어졌습니다(목업이라 실제 파일은 없습니다).</p><p>출력해 날인한 뒤 <b>바로 아래 [날인본 업로드]</b>로 올리거나, 나중에 <b>마이페이지 구매목록</b>에서 올릴 수 있습니다. 다시 내려받으면 새 문서번호가 붙습니다.</p>", '<button class="btn ghost" data-close>나중에 올리기</button><button class="btn primary" data-goup>날인본 업로드</button>').addEventListener("click", function (ev) { if (ev.target.closest("[data-goup]")) { ev.currentTarget.close(); uploadPopup({ doc: no, mid: m.id, band: it.band }); } });
+      modal("PDF를 내려받았습니다", "<p>문서번호 <b>" + no + "</b>로 참조권 구매신청서 PDF가 만들어졌습니다(목업이라 실제 파일은 없습니다). 양식: <b>" + template(m) + "</b>, 워터마크: <b>" + watermark(m) + "</b></p><p>출력해 날인한 뒤 <b>바로 아래 [날인본 업로드]</b>로 올리거나, 나중에 <b>마이페이지 구매목록</b>에서 올릴 수 있습니다. 다시 내려받으면 새 문서번호가 붙습니다.</p>", '<button class="btn ghost" data-close>나중에 올리기</button><button class="btn primary" data-goup>날인본 업로드</button>').addEventListener("click", function (ev) { if (ev.target.closest("[data-goup]")) { ev.currentTarget.close(); uploadPopup({ doc: no, mid: m.id, band: it.band }); } });
     });
   };
 
@@ -378,7 +472,7 @@
       { key: "doc", label: "문서번호", render: function (r) { return '<a href="SCR-M-07-1.html?id=' + r.id + '">' + r.doc + "</a>"; } },
       { label: "물질", v: function (r) { return mById(r.mid).name; } }, { label: "CAS", v: function (r) { return mById(r.mid).cas; } },
       { label: "등록 톤수", v: function (r) { return BANDS[r.band]; } },
-      { label: "금액", v: function (r) { var m = mById(r.mid); return money(m.prices[r.band], m.cur); } },
+      { label: "금액", v: function (r) { return amtText(r.mid, r.band, r.opt); } },
       { key: "date", label: "신청일" },
       { key: "status", label: "상태", render: function (r) { return '<span class="tag ' + stCls(r.status) + '">' + r.status + "</span>"; } },
       { label: "날인본", v: function (r) { return r.file || ""; }, render: function (r) { return r.status === "취소" ? '<span class="muted">-</span>' : r.file ? '<span class="tag ok">업로드 완료</span>' : '<button class="btn sm primary" data-upl="' + r.id + '">날인본 업로드</button>'; } },
@@ -395,14 +489,14 @@
       { label: "물질", v: function (r) { return r.items.map(function (i) { return mById(i.mid).name + "(" + BANDS[i.band] + ")"; }).join(", "); }, cls: "wrap" },
       { label: "", nosort: true, render: function (r, i) { return '<button class="btn sm" data-qv="' + r.no + '">다시 보기</button>'; } }
     ], qh);
-    document.addEventListener("click", function (e) { var b = e.target.closest("[data-qv]"); if (b) { var r = qh.filter(function (x) { return x.no === b.dataset.qv; })[0]; modal("견적서 보기", quoteDoc(r.items, r.no), '<button class="btn ghost" data-close>닫기</button><button class="btn primary" onclick="window.print()">출력</button>', true); } });
+    document.addEventListener("click", function (e) { var b = e.target.closest("[data-qv]"); if (b) { var r = qh.filter(function (x) { return x.no === b.dataset.qv; })[0]; modal("견적서 보기", quoteDoc(r.items, r.no, r.kind), '<button class="btn ghost" data-close>닫기</button><button class="btn primary" onclick="window.print()">출력</button>', true); } });
   };
 
   init["SCR-M-07-1"] = function () {
     if (!needMember()) return;
     var p = PURCHASES.filter(function (x) { return x.id === (qs("id") || "P-0003"); })[0] || PURCHASES[0];
     var m = mById(p.mid);
-    $("#pinfo").innerHTML = "<dl class=\"kv\"><dt>구매건 ID</dt><dd>" + p.id + "</dd><dt>문서번호</dt><dd>" + p.doc + "</dd><dt>물질</dt><dd>" + esc(m.name) + " (" + m.cas + ")</dd><dt>등록 톤수</dt><dd>" + BANDS[p.band] + "</dd><dt>금액</dt><dd>" + money(m.prices[p.band], m.cur) + "</dd><dt>상태</dt><dd><span class=\"tag " + stCls(p.status) + "\">" + p.status + "</span></dd><dt>올린 날인본</dt><dd id=\"fname\"></dd></dl>";
+    $("#pinfo").innerHTML = "<dl class=\"kv\"><dt>구매건 ID</dt><dd>" + p.id + "</dd><dt>문서번호</dt><dd>" + p.doc + "</dd><dt>물질</dt><dd>" + esc(m.name) + " (" + m.cas + ")</dd><dt>등록 톤수</dt><dd>" + BANDS[p.band] + "</dd><dt>금액</dt><dd>" + amtText(p.mid, p.band, p.opt) + "</dd><dt>상태</dt><dd><span class=\"tag " + stCls(p.status) + "\">" + p.status + "</span></dd><dt>올린 날인본</dt><dd id=\"fname\"></dd></dl>";
     var fileUrl = "";
     function showFile(name) { $("#fname").innerHTML = name ? '<a href="#" id="fdown" title="내려받기">⬇ ' + esc(name) + "</a>" : '<span class="muted">아직 올리지 않음</span>'; }
     showFile(p.file);
@@ -423,14 +517,14 @@
       uploadDone();
     });
     $("#cancel").addEventListener("click", function () {
-      var mm = modal("구매신청을 취소할까요?", "<p>취소하면 담당자에게 취소 메일이 가고, 이 건은 '취소'로 남습니다. 정보를 고쳐 구매신청서를 다시 작성해 올리면 새 구매건으로 진행됩니다.</p>", '<button class="btn ghost" data-close>아니요</button><button class="btn danger" data-ok>취소하기</button>');
-      mm.addEventListener("click", function (e) { if (e.target.closest("[data-ok]")) { mm.close(); p.status = "취소"; markCart(p.mid, p.band, false); $("#pinfo .tag").textContent = "취소"; $("#pinfo .tag").className = "tag no"; $("#cancel").hidden = true; var li = document.createElement("li"); li.textContent = today() + " 구매자 취소 · 취소 메일 발송"; $("#hist").prepend(li); modal("취소되었습니다", '<p>다시 작성하려면 견적 카트에서 구매신청서를 새로 작성해 주세요.</p>', '<a class="btn primary" href="SCR-M-05.html">견적 카트로</a>'); } });
+      var mm = modal("구매신청을 취소할까요?", "<p>취소하면 담당자에게 취소 메일이 가고, 이 건은 '취소'로 남습니다. 정보를 고쳐 참조권 구매신청서를 다시 작성해 올리면 새 구매건으로 진행됩니다.</p>", '<button class="btn ghost" data-close>아니요</button><button class="btn danger" data-ok>취소하기</button>');
+      mm.addEventListener("click", function (e) { if (e.target.closest("[data-ok]")) { mm.close(); p.status = "취소"; markCart(p.mid, p.band, false); $("#pinfo .tag").textContent = "취소"; $("#pinfo .tag").className = "tag no"; $("#cancel").hidden = true; var li = document.createElement("li"); li.textContent = today() + " 구매자 취소 · 취소 메일 발송"; $("#hist").prepend(li); modal("취소되었습니다", '<p>다시 작성하려면 견적 카트에서 참조권 구매신청서를 새로 작성해 주세요.</p>', '<a class="btn primary" href="SCR-M-05.html">견적 카트로</a>'); } });
     });
     if (body.dataset.open === "done") uploadDone();
   };
   function uploadPopup(p, onDone) {
     var m = mById(p.mid);
-    var mm = modal("날인본 업로드", '<dl class="kv"><dt>문서번호</dt><dd>' + p.doc + "</dd><dt>물질</dt><dd>" + esc(m.name) + " · " + BANDS[p.band] + '</dd></dl><p class="muted" style="font-size:14px">출력해 날인한 구매신청서 스캔본(PDF·JPG)을 올려 주세요. 문서번호가 같은지 확인해 주세요.</p><input class="field" type="file" id="upf" accept=".pdf,.jpg,.png"><p class="err" id="upe"></p>', '<button class="btn ghost" data-close>나중에</button><button class="btn primary" data-up>업로드</button>');
+    var mm = modal("날인본 업로드", '<dl class="kv"><dt>문서번호</dt><dd>' + p.doc + "</dd><dt>물질</dt><dd>" + esc(m.name) + " · " + BANDS[p.band] + '</dd></dl><p class="muted" style="font-size:14px">출력해 날인한 참조권 구매신청서 스캔본(PDF·JPG)을 올려 주세요. 문서번호가 같은지 확인해 주세요.</p><input class="field" type="file" id="upf" accept=".pdf,.jpg,.png"><p class="err" id="upe"></p>', '<button class="btn ghost" data-close>나중에</button><button class="btn primary" data-up>업로드</button>');
     mm.addEventListener("click", function (e) {
       if (!e.target.closest("[data-up]")) return;
       var f = $("#upf", mm).files[0];
@@ -471,7 +565,7 @@
   var NAV = [
     ["buy", "구매·견적", [["SCR-A-02", "구매요청 관리"], ["SCR-A-03", "견적발급 이력"], ["SCR-A-05", "문의 이력"]]],
     ["prod", "상품", [["SCR-A-04", "상품 목록"], ["SCR-A-04-1", "상품 등록"], ["SCR-A-04-2", "엑셀 일괄 등록"]]],
-    ["ops", "회원·운영", [["SCR-A-06", "회원 목록"], ["SCR-A-07", "공지 관리"], ["SCR-A-08", "계약서 양식 관리"], ["SCR-A-09", "수신메일 조회"], ["SCR-A-10", "관리자 계정 관리"]]],
+    ["ops", "회원·운영", [["SCR-A-06", "회원 목록"], ["SCR-A-07", "공지 관리"], ["SCR-A-08", "참조권 구매신청서 양식"], ["SCR-A-12", "견적서 양식 관리"], ["SCR-A-09", "수신메일 조회"], ["SCR-A-10", "관리자 계정 관리"]]],
     ["sec", "보안", [["SCR-A-11", "감사로그"]]]
   ];
   if (body.classList.contains("admin") && $("#a-head")) {
@@ -517,7 +611,7 @@
   var OWN = store.get("full.req.owner", {});
   REQS.forEach(function (r) { if (OWN[r.doc]) r.owner = OWN[r.doc]; });
   function setOwner(r, name) { r.owner = name; OWN[r.doc] = name; store.set("full.req.owner", OWN); }
-  function amount(r) { var m = mById(r.mid); return money(m.prices[r.band], m.cur); }
+  function amount(r) { return amtText(r.mid, r.band, r.opt); }
   init["SCR-A-01-1"] = function () { init["SCR-M-03"](); };
   // 관리자 2단계 로그인 (FR-61): 비밀번호 → 메일 인증코드, 합쳐 5번 틀리면 잠금
   init["SCR-A-01"] = function () {
@@ -573,7 +667,7 @@
   init["SCR-A-02-1"] = function () {
     var r = REQS.filter(function (x) { return x.doc === qs("doc"); })[0] || REQS[0], m = mById(r.mid);
     $("#doc").textContent = r.doc;
-    $("#info").innerHTML = "<dl class=\"kv\"><dt>문서번호</dt><dd>" + r.doc + "</dd><dt>물질</dt><dd>" + esc(m.name) + " (" + m.cas + ")</dd><dt>등록 톤수</dt><dd>" + BANDS[r.band] + "</dd><dt>금액</dt><dd>" + amount(r) + (m.cur !== "KRW" ? " (원화 환산 약 " + num(toKRW(m.prices[r.band], m.cur)) + "원)" : "") + "</dd><dt>업로드일</dt><dd>" + r.date + "</dd><dt>상태</dt><dd>" + r.status + "</dd></dl>";
+    $("#info").innerHTML = "<dl class=\"kv\"><dt>문서번호</dt><dd>" + r.doc + "</dd><dt>물질</dt><dd>" + esc(m.name) + " (" + m.cas + ")</dd><dt>등록 톤수</dt><dd>" + BANDS[r.band] + "</dd><dt>금액</dt><dd>" + amount(r) + " <small class=\"muted\">(" + template(m) + ")</small>" + "</dd><dt>업로드일</dt><dd>" + r.date + "</dd><dt>상태</dt><dd>" + r.status + "</dd></dl>";
     $("#buyer").innerHTML = "<dl class=\"kv\"><dt>상호</dt><dd>" + r.co + "</dd><dt>대표자</dt><dd>김대표</dd><dt>사업자등록번호</dt><dd>123-45-67890</dd><dt>담당자</dt><dd>" + r.buyer + "</dd><dt>연락처</dt><dd>010-0000-0000</dd><dt>이메일</dt><dd>buyer@example.com</dd></dl><p class=\"muted\" style=\"font-size:12px\">신청 시점 정보로 따로 저장되어 회원이 탈퇴해도 남습니다.</p>";
     var sel = $("#owner"); sel.setAttribute("autocomplete", "off"); sel.innerHTML = ["김담당", "이담당", "박담당"].map(function (n) { return "<option" + (n === r.owner ? " selected" : "") + ">" + n + "</option>"; }).join("");
     sel.disabled = !isLead; $("#owner-save").disabled = !isLead;
@@ -598,54 +692,69 @@
       { key: "no", label: "견적번호" }, { key: "co", label: "업체" }, { key: "buyer", label: "담당자" },
       { label: "물질", v: function (r) { return r.items.map(function (i) { return mById(i.mid).name; }).join(", "); } },
       { label: "톤수", v: function (r) { return r.items.map(function (i) { return BANDS[i.band]; }).join(", "); } },
-      { label: "금액", v: function (r) { return r.items.map(function (i) { var m = mById(i.mid); return money(m.prices[i.band], m.cur); }).join(" + "); } },
+      { label: "금액", v: function (r) { return r.items.map(function (i) { return amtText(i.mid, i.band, i.opt); }).join(" + "); } },
       { key: "date", label: "발행일" },
       { label: "", nosort: true, render: function (r) { return '<button class="btn sm" data-re="' + r.no + '">재출력</button>'; } }
     ], rows, { tools: mineFilterTools('<input class="field" id="f-cas" placeholder="CAS 번호"><input class="field" type="date" aria-label="시작일"><span>~</span><input class="field" type="date" aria-label="종료일">'), dateKey: "date",
       filter: function (r) { return (!st.mine || r.owner === ADMIN.name) && (!st.cas || r.items.some(function (i) { return mById(i.mid).cas.indexOf(st.cas) > -1; })); } });
     $(".mine").addEventListener("change", function () { st.mine = this.checked; g.redraw(); });
     $("#f-cas").addEventListener("input", function () { st.cas = this.value.trim(); g.redraw(); });
-    document.addEventListener("click", function (e) { var b = e.target.closest("[data-re]"); if (b) { var r = rows.filter(function (x) { return x.no === b.dataset.re; })[0]; modal("견적서 재출력", quoteDoc(r.items, r.no), '<button class="btn ghost" data-close>닫기</button><button class="btn primary" onclick="window.print()">출력</button>', true); } });
+    document.addEventListener("click", function (e) { var b = e.target.closest("[data-re]"); if (b) { var r = rows.filter(function (x) { return x.no === b.dataset.re; })[0]; modal("견적서 재출력", quoteDoc(r.items, r.no, r.kind), '<button class="btn ghost" data-close>닫기</button><button class="btn primary" onclick="window.print()">출력</button>', true); } });
   };
   M.forEach(function (m, i) { m.created = "2026-11-" + ("0" + (3 + i * 2)).slice(-2); m.updated = i % 3 === 0 ? today() : "2026-12-" + ("0" + (1 + i)).slice(-2); m.editor = ["김담당", "최팀장", "이담당", "박담당"][i % 4]; });
-  function priceHist(m) {
+  function itemName(k) { var x = ITEMS.filter(function (i) { return i.k === k; })[0]; return x.n + (x.band != null ? " " + BANDS[x.band] : ""); }
+  function histRows(m) {
     var rows = [];
-    m.prices.forEach(function (p, i) { rows.push({ d: m.updated, b: BANDS[i], f: money(Math.round(p * 0.95), m.cur), t: money(p, m.cur), u: m.editor }); if (i < 2) rows.push({ d: m.created, b: BANDS[i], f: "-", t: money(Math.round(p * 0.95), m.cur), u: "김담당" }); });
+    ["op", "t0", "t1", "adm"].forEach(function (k, i) { var p = (m.price || {})[k]; if (!p || p[0] == null) return; rows.push({ d: m.updated, b: itemName(k), f: money(Math.round(p[0] * 0.95), p[1]), t: money(p[0], p[1]), u: m.editor }); if (i < 2) rows.push({ d: m.created, b: itemName(k), f: "-", t: money(Math.round(p[0] * 0.95), p[1]), u: "김담당" }); });
+    return rows;
+  }
+  function priceHist(m) {
     var mm = modal("가격 변동 이력 – " + m.name + " (" + m.cas + ")", '<div id="phg"></div>', '<a class="btn ghost" href="SCR-A-04-1.html?id=' + m.id + '">상품 수정</a><button class="btn primary" data-close>닫기</button>', true);
-    grid($("#phg", mm), [{ key: "d", label: "변경일" }, { key: "b", label: "톤수 구간" }, { key: "f", label: "변경 전" }, { key: "t", label: "변경 후" }, { key: "u", label: "변경자" }], rows, { noFind: true });
+    grid($("#phg", mm), [{ key: "d", label: "변경일" }, { key: "b", label: "항목" }, { key: "f", label: "변경 전" }, { key: "t", label: "변경 후" }, { key: "u", label: "변경자" }], histRows(m), { noFind: true });
     return mm;
   }
+  var STAT = store.get("full.pstat", {}); M.forEach(function (m) { if (STAT[m.id]) m.status = STAT[m.id]; });
   init["SCR-A-04"] = function () {
-    var st = { s: "", k: "" };
+    var st = { s: "", k: "", c: "" };
     var g = grid($("#g"), [
       { key: "name", label: "물질명" }, { key: "cas", label: "CAS No." }, { key: "ke", label: "KE 번호" },
-      { label: "구분", v: function (r) { return r.sale ? "판매" : "비판매"; } },
-      { label: "최대 톤수", v: function (r) { return maxTon(r); } }, { label: "통화", v: function (r) { return curLabel(r.cur); } },
+      { label: "판매 구분", v: function (r) { return r.sale ? "판매" : "비판매"; } },
+      { label: "구분", v: function (r) { return r.sale ? kciaLabel(r) : "-"; }, render: function (r) { return r.sale ? '<span class="tag ' + (r.kcia ? "blue" : "") + '">' + kciaLabel(r) + "</span>" : '<span class="muted">-</span>'; } },
+      { label: "최대 톤수", v: function (r) { return maxTon(r); } }, { label: "통화", v: function (r) { return curLabel(r); } },
       { key: "owner", label: "담당자" },
       { key: "created", label: "최초 등록일" }, { key: "updated", label: "최종 수정일" }, { key: "editor", label: "수정자" },
       { label: "가격 이력", nosort: true, render: function (r) { return r.sale ? '<button class="btn sm ghost" data-hist="' + r.id + '">이력 보기</button>' : '<span class="muted">-</span>'; } },
-      { key: "status", label: "판매 상태", render: function (r) { return '<span class="tag ' + (r.status === "판매중" ? "ok" : "no") + '">' + r.status + "</span>"; } },
-      { label: "", nosort: true, render: function (r) { return '<div class="btns"><a class="btn sm" href="SCR-A-04-1.html?id=' + r.id + '">수정</a><button class="btn sm ghost" data-toggle="' + r.id + '">' + (r.status === "판매중" ? "판매중지" : "판매 재개") + '</button><button class="btn sm danger" data-del="' + r.id + '">삭제</button></div>'; } }
-    ], M, { tools: '<select class="field" id="f-k"><option value="">구분 전체</option><option>판매</option><option>비판매</option></select><select class="field" id="f-s"><option value="">상태 전체</option><option>판매중</option><option>판매중지</option></select><a class="btn sm primary" href="SCR-A-04-1.html">상품 등록</a><a class="btn sm" href="SCR-A-04-2.html">엑셀 일괄 등록</a>',
-      filter: function (r) { return (!st.s || r.status === st.s) && (!st.k || (st.k === "판매") === r.sale); } });
+      { key: "status", label: "상태", render: function (r) { return '<span class="tag ' + (r.status === "판매중" ? "ok" : "no") + '">' + r.status + "</span>"; } },
+      { label: "", nosort: true, render: function (r) { return '<a class="btn sm" href="SCR-A-04-1.html?id=' + r.id + '">수정</a>'; } }
+    ], M, { tools: '<select class="field" id="f-k"><option value="">판매 구분 전체</option><option>판매</option><option>비판매</option></select><select class="field" id="f-c"><option value="">화산협 구분 전체</option><option>화산협</option><option>비화산협</option></select><select class="field" id="f-s"><option value="">상태 전체</option><option>판매중</option><option>판매중지</option></select><a class="btn sm primary" href="SCR-A-04-1.html">상품 등록</a><a class="btn sm" href="SCR-A-04-2.html">엑셀 일괄 등록</a>',
+      filter: function (r) { return (!st.s || r.status === st.s) && (!st.k || (st.k === "판매") === r.sale) && (!st.c || (r.sale && kciaLabel(r) === st.c)); } });
     $("#f-s").addEventListener("change", function () { st.s = this.value; g.redraw(); });
     $("#f-k").addEventListener("change", function () { st.k = this.value; g.redraw(); });
+    $("#f-c").addEventListener("change", function () { st.c = this.value; g.redraw(); });
+    var nt = document.createElement("p"); nt.className = "muted"; nt.style.cssText = "font-size:13px;margin:6px 0 0"; nt.textContent = "판매중지·판매 재개·삭제는 [수정]을 눌러 상품 등록·수정 화면에서 합니다."; $("#g").appendChild(nt);
     if (body.dataset.open === "hist") priceHist(M[0]);
-    document.addEventListener("click", function (e) {
-      var h = e.target.closest("[data-hist]"); if (h) { priceHist(mById(h.dataset.hist)); return; }
-      var t = e.target.closest("[data-toggle]"); if (t) { var m = mById(t.dataset.toggle); m.status = m.status === "판매중" ? "판매중지" : "판매중"; g.redraw(); toast(m.name + ": " + m.status); return; }
-      var d = e.target.closest("[data-del]"); if (d) { var mm = modal("상품 삭제", "<p>" + esc(mById(d.dataset.del).name) + "을(를) 삭제할까요? 이미 발급된 견적·구매 기록은 남습니다.</p>", '<button class="btn ghost" data-close>취소</button><button class="btn danger" data-ok>삭제</button>'); mm.addEventListener("click", function (ev) { if (ev.target.closest("[data-ok]")) { M.splice(M.indexOf(mById(d.dataset.del)), 1); mm.close(); g.redraw(); } }); }
-    });
+    document.addEventListener("click", function (e) { var h = e.target.closest("[data-hist]"); if (h) priceHist(mById(h.dataset.hist)); });
   };
   init["SCR-A-04-1"] = function () {
     var m = mById(qs("id") || 0);
     $("#ttl").textContent = m ? "상품 수정" : "상품 등록";
-    if (m) { $("#p-name").value = m.name; $("#p-cas").value = m.cas; $("#p-ke").value = m.ke; $("#p-max").value = m.max; $("#p-cur").value = m.cur; $("#p-sale").value = m.sale ? "판매" : "비판매"; $("#p-owner").value = m.owner; }
-    $("#prices").innerHTML = BANDS.map(function (b, i) { return '<label>' + b + '</label><input class="field" inputmode="numeric" value="' + (m && m.prices[i] != null ? m.prices[i] : "") + '" placeholder="금액">'; }).join("");
+    function ownerInfo() { var o = OWNERS[$("#p-owner").value]; $("#p-oinfo").textContent = o.tel + " · " + o.email + " (견적서 위쪽에 표시)"; }
+    if (m) { $("#p-name").value = m.name; $("#p-cas").value = m.cas; $("#p-ke").value = m.ke; $("#p-max").value = m.max; $("#p-sale").value = m.sale ? "판매" : "비판매"; $("#p-kcia").value = m.kcia ? "화산협" : "비화산협"; $("#p-owner").value = m.owner; $("#p-memo").value = m.memo || ""; }
+    $("#p-owner").addEventListener("change", ownerInfo); ownerInfo();
+    $("#prices").innerHTML = '<table class="grid"><thead><tr><th>구매항목</th><th>항목</th><th>등록 톤수구간</th><th>구분</th><th style="width:110px">통화</th><th style="width:200px">금액</th></tr></thead><tbody>' + ITEMS.map(function (x, i) {
+      var p = (m && m.price[x.k]) || [null, "KRW"];
+      return "<tr>" + (i === 0 ? '<td rowspan="6">협의체 참조권</td>' : i === 6 ? '<td rowspan="3">컨설팅 수수료</td>' : "") + "<td>" + x.n + "</td><td>" + x.t + '</td><td class="muted">' + (x.need || "구간 1개 선택") + '</td><td><select class="field" aria-label="통화"><option value="KRW"' + (p[1] === "KRW" ? " selected" : "") + '>원</option><option value="EUR"' + (p[1] === "EUR" ? " selected" : "") + '>유로</option></select></td><td><input class="field" inputmode="numeric" value="' + (p[0] != null ? p[0] : "") + '" placeholder="' + (x.k === "exp" ? "비우면 α(별도 협의)" : "금액 없음(나중에 입력)") + '" aria-label="' + x.n + ' 금액"></td></tr>';
+    }).join("") + "</tbody></table>";
+    function stat() { var s = m ? m.status : "판매중"; $("#p-st").innerHTML = '<span class="tag ' + (s === "판매중" ? "ok" : "no") + '">' + s + "</span>"; $("#p-toggle").textContent = s === "판매중" ? "판매중지" : "판매 재개"; }
+    $("#p-state").hidden = !m;
+    if (m) {
+      stat();
+      $("#p-toggle").addEventListener("click", function () { m.status = m.status === "판매중" ? "판매중지" : "판매중"; STAT[m.id] = m.status; store.set("full.pstat", STAT); stat(); toast(m.name + ": " + m.status + (m.status === "판매중지" ? " · 검색 결과에 나오지 않습니다." : "")); });
+      $("#p-del").addEventListener("click", function () { var mm = modal("상품 삭제", "<p>" + esc(m.name) + "을(를) 삭제할까요? 이미 발급된 견적·구매 기록은 남습니다.</p>", '<button class="btn ghost" data-close>취소</button><button class="btn danger" data-ok>삭제</button>'); mm.addEventListener("click", function (ev) { if (ev.target.closest("[data-ok]")) { mm.close(); toast("삭제했습니다."); setTimeout(function () { location.href = "SCR-A-04.html"; }, 600); } }); });
+    }
     $("#p-cas").addEventListener("blur", function () { var dup = M.filter(function (x) { return x.cas === $("#p-cas").value.trim() && x !== m; })[0]; $("#dup").textContent = dup ? "이미 등록된 CAS 번호입니다 (" + dup.name + "). 저장하면 기존 상품을 갱신합니다." : ""; });
     $("#pform").addEventListener("submit", function (e) { e.preventDefault(); toast("저장했습니다. 등록자: " + ADMIN.name + " · " + new Date().toLocaleString("ko-KR")); });
-    grid($("#ph"), [{ key: "d", label: "변경일" }, { key: "b", label: "톤수 구간" }, { key: "f", label: "변경 전" }, { key: "t", label: "변경 후" }, { key: "u", label: "변경자" }],
-      m ? [{ d: "2026-12-01", b: BANDS[0], f: money(m.sale ? Math.round((m.prices[0] || 0) * 0.9) : 0, m.cur), t: money(m.prices[0] || 0, m.cur), u: "김담당" }, { d: "2026-11-15", b: BANDS[1], f: "-", t: money(m.prices[1] || 0, m.cur), u: "최팀장" }] : [], { noFind: true });
+    grid($("#ph"), [{ key: "d", label: "변경일" }, { key: "b", label: "항목" }, { key: "f", label: "변경 전" }, { key: "t", label: "변경 후" }, { key: "u", label: "변경자" }], m && m.sale ? histRows(m) : [], { noFind: true });
   };
   init["SCR-A-04-2"] = function () {
     var lis = $all(".stepper li"), secs = $all(".step");
@@ -684,7 +793,7 @@
     var T = today(), plus3 = (function () { var d = new Date(); d.setDate(d.getDate() + 3); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); })();
     var rows = [
       { t: "연말 견적·구매신청 처리 일정 안내", pop: true, ps: T, pe: plus3, tg: "전체", files: ["연말_처리일정.pdf"], d: T, by: "최팀장" },
-      { t: "구매신청서 양식 변경 안내 (회원 대상)", pop: true, ps: "2026-12-16", pe: "2026-12-19", tg: "회원", files: ["구매신청서_변경내역.pdf", "양식_비교표.xlsx"], d: "2026-12-16", by: "김담당" },
+      { t: "참조권 구매신청서 양식 변경 안내 (회원 대상)", pop: true, ps: "2026-12-16", pe: "2026-12-19", tg: "회원", files: ["참조권 구매신청서_변경내역.pdf", "양식_비교표.xlsx"], d: "2026-12-16", by: "김담당" },
       { t: "LOA 참조권 구매 사이트 오픈 안내", pop: false, tg: "전체", files: [], d: "2026-11-27", by: "최팀장" }
     ];
     function form(r) {
@@ -708,9 +817,50 @@
     $("#new").addEventListener("click", function () { bind(modal("공지 등록", form(), '<button class="btn ghost" data-close>취소</button><button class="btn primary" data-close>등록</button>', true)); });
     document.addEventListener("click", function (e) { var b = e.target.closest("[data-ed]"); if (b) bind(modal("공지 수정", form(rows.filter(function (r) { return r.t === b.dataset.ed; })[0]), '<button class="btn danger" data-close>삭제</button><button class="btn ghost" data-close>취소</button><button class="btn primary" data-close>저장</button>', true)); });
   };
+  // 참조권 구매신청서 양식 관리 (FR-49, FR-65)
+  var FORMS = [
+    { k: "kw", n: "화산협 원화 양식", file: "(KCIA) 참조권 구매 신청서_원화.docx", wm: "KCIA", party: "규약당사자", use: "화산협 물질 · 가격 항목이 모두 원화" },
+    { k: "ke", n: "화산협 원화+유로 양식", file: "(KCIA) 참조권 구매 신청서_원화+유로.docx", wm: "KCIA", party: "규약당사자", use: "화산협 물질 · 유로 항목이 있음" },
+    { k: "to", n: "티오이십일 양식", file: "(TO21) 참조권 구매 신청서.hwp", wm: "TO21", party: "협약당사자", use: "비화산협 물질" }
+  ];
   init["SCR-A-08"] = function () {
-    $all(".tabs button").forEach(function (t) { t.addEventListener("click", function () { $all(".tabs button").forEach(function (x) { x.classList.toggle("on", x === t); }); $("#tplname").textContent = t.textContent; }); });
-    $("#tsave").addEventListener("click", function () { toast("저장했습니다. 다음 구매신청서부터 적용됩니다."); });
+    var cur = 0, ver = store.get("full.formver", { kw: 3, ke: 2, to: 1 });
+    var FIELDS = [
+      { n: "업체명", ph: "{{업체명}}", req: true, auto: "회원정보(업체명)" }, { n: "주소", ph: "{{주소}}", req: true, auto: "회원정보(사업장 주소)" },
+      { n: "대표이사", ph: "{{대표이사}}", req: true, auto: "회원정보(대표자명)" }, { n: "선임번호(해당 시)", ph: "{{선임번호}}", req: false, auto: "-" },
+      { n: "계약일", ph: "{{계약일}}", req: true, auto: "오늘 날짜" }, { n: "물질명·CAS No.", ph: "{{물질}}", req: true, auto: "상품 정보" },
+      { n: "구매 동의사항 O/-", ph: "{{구매동의}}", req: true, auto: "고른 톤수·선택 항목" }, { n: "[별지 2] 가격표", ph: "{{별지2}}", req: true, auto: "상품 가격" }
+    ];
+    function draw() {
+      var f = FORMS[cur];
+      $all("#ftabs button").forEach(function (b, i) { b.classList.toggle("on", i === cur); });
+      $("#f-use").textContent = f.use; $("#f-file").textContent = f.file; $("#f-ver").textContent = "v" + ver[f.k];
+      $("#f-wm").textContent = f.wm; $("#f-wmname").textContent = f.wm === "KCIA" ? "watermark_kcia.png (예시)" : "watermark_to21.png (예시)";
+      $("#f-body").innerHTML = '<p style="text-align:center"><b>“[{{물질}}] 협의체” 참조권 구매 신청서</b></p><p>“[{{물질}}] 협의체 ' + f.party + '가 아닌 공동제출의무자(이하 “구매자”) <span class="ph">{{업체명}}</span>(<span class="ph">{{주소}}</span>)”는 “화학물질의 등록 및 평가 등에 관한 법률”(이하 “화평법”)에 따른 해당 화학물질의 등록을 위하여 … 참조권 구매를 신청하며 아래 약관에 동의합니다.</p><p style="text-align:center">&lt; 약 관 &gt;</p><p><b>제1조 (목적)</b> 본 참조권 구매 약관(이하 “본 약관”)은 “판매자”가 “구매자”에게 화평법에 따른 화학물질 등록을 할 수 있도록 공동제출 등록신청자료의 참조권 판매 관련 사항을 정하는 것을 목적으로 한다.</p><p><b>제2조 (용어의 정의)</b> …</p><p style="text-align:center"><span class="ph">{{계약일}}</span></p><p style="text-align:center">&lt; 구매 동의사항 &gt; <span class="ph">{{구매동의}}</span></p><table><tr><th>' + f.party + '가 아닌 공동제출의무자</th><td>업체명 : <span class="ph">{{업체명}}</span><br>선임번호(해당 시) : <span class="ph">{{선임번호}}</span><br>대표이사 : <span class="ph">{{대표이사}}</span> (인)</td></tr></table><p>[별지 2] 참조권 구매항목별 비용 <span class="ph">{{별지2}}</span></p>';
+      $("#f-hist").innerHTML = ["v" + ver[f.k] + " · 2026-12-18 · 최팀장 · 제4조 7항 신설 문구 반영", "v" + Math.max(1, ver[f.k] - 1) + " · 2026-11-20 · 김담당 · 최초 등록"].slice(0, ver[f.k] > 1 ? 2 : 1).map(function (x) { return "<li>" + x + "</li>"; }).join("");
+    }
+    $all("#ftabs button").forEach(function (b, i) { b.addEventListener("click", function () { cur = i; draw(); }); });
+    grid($("#f-fields"), [{ key: "n", label: "입력 항목" }, { key: "ph", label: "본문 자리표시" }, { label: "필수", v: function (r) { return r.req ? "필수" : "선택"; }, render: function (r) { return '<label class="check"><input type="checkbox"' + (r.req ? " checked" : "") + "> 필수</label>"; } }, { key: "auto", label: "미리 채우는 값" }], FIELDS, { noFind: true });
+    $("#f-body").addEventListener("paste", function () { setTimeout(function () { toast("Word에서 붙여 넣은 표와 서식을 그대로 반영했습니다."); }, 0); });
+    $("#f-up").addEventListener("change", function () { if (this.files[0]) { $("#f-file").textContent = this.files[0].name; toast("원본 파일을 올렸습니다. 본문은 붙여 넣어 편집하세요."); } });
+    $("#f-wmup").addEventListener("change", function () { if (this.files[0]) { $("#f-wmname").textContent = this.files[0].name; toast("워터마크 이미지를 바꿨습니다."); } });
+    $("#f-ins").addEventListener("change", function () { if (!this.value) return; $("#f-body").focus(); document.execCommand("insertHTML", false, '<span class="ph">' + this.value + "</span>&nbsp;"); this.value = ""; });
+    $("#f-prev").addEventListener("click", function () { var f = FORMS[cur]; modal("미리보기 – " + f.n, '<div class="doc appdoc"><div class="wm" aria-hidden="true">' + f.wm + "</div>" + $("#f-body").innerHTML.replace(/\{\{업체명\}\}/g, "예시화학(주)").replace(/\{\{대표이사\}\}/g, "김대표").replace(/\{\{주소\}\}/g, "서울시 ○○구 ○○로 123").replace(/\{\{계약일\}\}/g, today()).replace(/\{\{물질\}\}/g, "Nickel, CAS No. 7440-02-0") + "</div>", '<button class="btn primary" data-close>닫기</button>', true); });
+    $("#f-save").addEventListener("click", function () { var f = FORMS[cur]; ver[f.k]++; store.set("full.formver", ver); draw(); toast(f.n + " v" + ver[f.k] + " 저장 · 다음 신청서부터 적용, 이미 발급한 신청서는 그대로입니다."); });
+    draw();
+  };
+  // 견적서 양식 관리 (FR-64)
+  init["SCR-A-12"] = function () {
+    var s = qset();
+    Object.keys(QSET_DEF).forEach(function (k) { var el = $("#q-" + k); if (el) el.value = s[k]; });
+    $("#q-lock").textContent = QLOCK;
+    function collect() { var o = {}; Object.keys(QSET_DEF).forEach(function (k) { var el = $("#q-" + k); if (el) o[k] = el.value; }); return o; }
+    $("#qform").addEventListener("submit", function (e) { e.preventDefault(); store.set("full.qset", collect()); toast("저장했습니다. 다음에 발급하는 견적서부터 적용됩니다."); });
+    $all("[data-qprev]").forEach(function (b) { b.addEventListener("click", function () {
+      store.set("full.qset", collect());
+      var items = b.dataset.qprev === "one" ? [{ mid: 2, band: 1, opt: { doc: true } }] : [{ mid: 1, band: 1, opt: { doc: true, exp: true } }, { mid: 2, band: 0, opt: {} }, { mid: 6, band: 1, opt: { doc: true } }];
+      modal("미리보기 – " + (b.dataset.qprev === "one" ? "물질별 견적서" : "통합 견적서"), quoteDoc(items, "Q-미리보기", b.dataset.qprev === "one" ? "물질별" : "통합"), '<button class="btn primary" data-close>닫기</button>', true);
+    }); });
   };
   init["SCR-A-09"] = function () {
     var rows = [{ k: "날인본 업로드", to: "K-REACH 대표 메일, 김담당", sub: "[LOA] 날인본 업로드 – 예시화학(주) / 니켈", at: today() + " 11:02" }, { k: "문의", to: "K-REACH 대표 메일", sub: "[LOA] 비판매물질 문의 – 가나소재(주) / 벤젠", at: today() + " 10:12" }, { k: "취소", to: "K-REACH 대표 메일, 이담당", sub: "[LOA] 구매신청 취소 – 예시화학(주) / 톨루엔", at: "2026-12-06 14:30" }, { k: "담당자 지정", to: "박담당", sub: "[LOA] 구매요청 담당 지정 – 다라케미칼 / 크실렌", at: "2026-12-12 13:50" }];
@@ -741,7 +891,7 @@
     var rows = [
       { at: T + " 11:05:12", who: "김담당", typ: "관리자", act: "메일 발송", tgt: "날인본 업로드 알림", detail: "받는 사람: K-REACH 대표 메일, 김담당 · 문서번호 A-" + ymdCompact() + "-0001-v2", ip: "10.0.0.21", res: "성공" },
       { at: T + " 11:04:58", who: "hong01 (예시화학(주))", typ: "회원", act: "행위", tgt: "구매건 P-0003", detail: "날인본 업로드 (날인본_니켈.pdf)", ip: "203.0.113.7", res: "성공" },
-      { at: T + " 10:58:40", who: "hong01 (예시화학(주))", typ: "회원", act: "행위", tgt: "구매신청서", detail: "PDF 다운로드 · 새 문서번호 A-" + ymdCompact() + "-0001-v2", ip: "203.0.113.7", res: "성공" },
+      { at: T + " 10:58:40", who: "hong01 (예시화학(주))", typ: "회원", act: "행위", tgt: "참조권 구매신청서", detail: "PDF 다운로드 · 새 문서번호 A-" + ymdCompact() + "-0001-v2", ip: "203.0.113.7", res: "성공" },
       { at: T + " 10:41:03", who: "최팀장", typ: "관리자", act: "행위", tgt: "구매요청 A-20261212-0006-v1", detail: "실무 담당자 변경 김담당 → 박담당", ip: "10.0.0.11", res: "성공" },
       { at: T + " 10:40:12", who: "최팀장", typ: "관리자", act: "메뉴 접근", tgt: "구매요청 상세", detail: "SCR-A-02-1 조회", ip: "10.0.0.11", res: "성공" },
       { at: T + " 10:39:55", who: "최팀장", typ: "관리자", act: "로그인", tgt: "관리자 사이트", detail: "로그인 성공", ip: "10.0.0.11", res: "성공" },

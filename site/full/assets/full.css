@@ -250,3 +250,36 @@ body.admin { background: #f1f5f9; }
 .a-login [hidden] { display: none !important; }
 #acode, #alogin { grid-template-columns: 1fr !important; } #acode .btns { display: flex; }
 .a-login .form .hint { grid-column: auto; margin-top: 0; }
+/* v0.8: 항목별 가격, 견적서 2종, 참조권 구매신청서 양식 */
+.tons label.off { opacity: .55; }
+.opts { display: grid; gap: 6px; }
+.grid.mini td, .grid.mini th { padding: 6px 8px; font-size: 13px; }
+.grid.mini tfoot th { background: #f1f5f9; }
+.qdoc { font-size: 13px; line-height: 1.6; }
+.qdoc h2 { border: 2px solid #0f172a; padding: 8px; letter-spacing: 12px; }
+.qhead { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; margin: 10px 0; }
+.qhead .to { font-size: 15px; margin: 0 0 18px; }
+.qdoc .qsup { width: auto; min-width: 330px; margin: 0; }
+.qdoc .qsup th { width: auto; font-weight: 600; text-align: center; }
+.qdoc .qsup .vt { width: 26px; line-height: 1.3; }
+.qdoc .seal { color: #dc2626; font-weight: 700; }
+.qinfo { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 20px; margin: 12px 0; }
+.qdoc .qtab th { background: #e8eef7; text-align: center; width: auto; }
+.qdoc .qtab tr.grp td { font-weight: 700; border-bottom: 0; }
+.qdoc .qtab td.ind { padding-left: 22px; }
+.qdoc .qtab tfoot th { background: #dbe7fb; }
+.qdoc .right { text-align: right; } .qdoc .center, .center { text-align: center; } .b { font-weight: 700; }
+.qnotes h3 { font-size: 15px; margin: 14px 0 4px; }
+.qnotes p { margin: 0 0 8px; }
+.qfoot { margin-top: 18px; border: 1px solid #0f172a; padding: 8px 12px; display: flex; justify-content: space-between; font-size: 12px; }
+.qfoot .logo { font-weight: 800; color: #1d4ed8; }
+.appdoc { position: relative; overflow: hidden; }
+.appdoc .wm { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 120px; font-weight: 900; color: rgba(37, 99, 235, .07); transform: rotate(-30deg); pointer-events: none; letter-spacing: 8px; }
+.appdoc .agree th { width: auto; }
+.appdoc h3 { font-size: 15px; margin: 16px 0 6px; }
+.editor { border: 1px solid #cbd5e1; border-radius: 8px; padding: 14px 18px; min-height: 280px; background: #fff; line-height: 1.7; font-size: 14px; }
+.editor table, .appdoc table.x { border-collapse: collapse; width: 100%; } .editor th, .editor td { border: 1px solid #cbd5e1; padding: 6px 8px; }
+.ph { background: #dbeafe; color: #1d4ed8; border-radius: 4px; padding: 0 4px; font-weight: 600; }
+.wm-prev { height: 90px; border: 1px dashed #cbd5e1; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 40px; font-weight: 900; color: rgba(37, 99, 235, .2); transform: none; }
+.lockline { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 8px 12px; font-size: 14px; }
+@media (max-width: 760px) { .qhead { flex-direction: column; } .qinfo { grid-template-columns: 1fr; } }
