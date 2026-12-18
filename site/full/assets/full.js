@@ -698,6 +698,8 @@
     $("#f-t").addEventListener("change", function () { st.t = this.value; g.redraw(); });
     $("#f-r").addEventListener("change", function () { st.r = this.value; g.redraw(); });
   };
+  // 뒤로/앞으로 가기로 돌아온 화면도 최신 저장값으로 다시 그림(브라우저가 예전 화면을 그대로 보여주지 않게)
+  window.addEventListener("pageshow", function (e) { if (e.persisted) location.reload(); });
   var ALIAS = { "SCR-M-02-1": "SCR-M-02", "SCR-M-07-3": "SCR-M-07", "SCR-A-04-3": "SCR-A-04", "SCR-A-05-1": "SCR-A-05", "SCR-P-02-1": "SCR-P-02", "SCR-M-04": "SCR-P-02", "SCR-M-04-1": "SCR-P-02", "SCR-M-05-1": "SCR-M-05", "SCR-M-07-2": "SCR-M-07-1" };
   var key = ALIAS[PAGE] || PAGE;
   if (init[key]) init[key]();
