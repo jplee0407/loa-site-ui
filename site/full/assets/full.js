@@ -438,16 +438,16 @@
   function wmBg(txt) { // 워터마크: PNG 배경 반복 (PDF에도 그대로 들어감). 실제 서비스는 관리자에서 올린 이미지 사용
     if (!WMC[txt]) { var c = document.createElement("canvas"); c.width = 460; c.height = 330; var g = c.getContext("2d"); g.translate(230, 165); g.rotate(-Math.PI / 6); g.font = "900 104px Arial, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "rgba(37,99,235,0.11)"; g.fillText(txt, 0, 0); WMC[txt] = c.toDataURL("image/png"); }
     return "url(" + WMC[txt] + ")"; }
-  function fill(s, v) { return esc(s).replace(/\{\{(\S+?)\}\}/g, function (_, k) { return v[k] != null ? "<b>" + esc(v[k]) + "</b>" : "{{" + k + "}}"; }); }
+  function fill(s, v) { return esc(s).replace(/\{\{(\S+?)\}\}/g, function (_, k) { return v[k] != null ? esc(v[k]) : "{{" + k + "}}"; /* 문장 안 값은 태그 없이 (PDF 겹침 방지) */ }); }
   function agreeRows(m, st, withCtl) {
     function pr(k) { var p = m.price[k] || [null, "KRW"]; return k === "exp" && p[0] == null ? "α (별도 협의)" : money(p[0], p[1]); }
     var on = { op: true, adm: true, doc: st.opt.doc, exp: st.opt.exp, risk: st.opt.risk }; on["t" + st.band] = true;
     return ITEMS.map(function (x, i) {
       var head = i === 0 ? '<td rowspan="6">협의체 참조권</td>' : i === 6 ? '<td rowspan="3">컨설팅 수수료</td>' : "", ctl;
-      var name = x.n + (x.band === 0 ? "<br>(등록 톤수구간 선택 1)" : "") + (x.need === "필수" ? "(필수)" : x.need === "선택" || x.need === "선택, α" ? "(선택)" : "");
+      var name = x.n + (x.need === "필수" ? "(필수)" : x.need === "선택" || x.need === "선택, α" ? "(선택)" : "");
       if (!withCtl) ctl = '<b>' + (on[x.k] ? "O" : "-") + "</b>";
       else if (x.band != null) ctl = bandOk(m, x.band) ? '<label class="check"><input type="radio" name="ag-band" value="' + x.band + '"' + (x.band === st.band ? " checked" : "") + '> 동의</label>' : '<span class="muted">판매 안 함</span>';
-      else if (x.need === "필수") ctl = '<b>O</b> <small class="muted">필수</small>';
+      else if (x.need === "필수") ctl = '<label class="check" title="필수 항목은 바꿀 수 없습니다"><input type="checkbox" checked disabled> 동의 <small class="muted">(필수)</small></label>';
       else if (x.k === "risk") ctl = '<label class="check"><input type="checkbox" name="ag-risk"' + (st.opt.risk ? " checked" : "") + (st.band >= 1 ? "" : " disabled") + '> 동의</label>';
       else ctl = '<label class="check"><input type="checkbox" name="ag-' + x.k + '"' + (on[x.k] ? " checked" : "") + '> 동의</label>';
       return "<tr>" + head + "<td>" + name + "</td><td>" + x.t + "</td>" + (withCtl ? '<td class="right">' + pr(x.k) + "</td>" : "") + '<td class="center">' + ctl + "</td></tr>";
@@ -464,7 +464,7 @@
     var v = { "물질": "[" + m.en + ", CAS No. " + m.cas + "]", "업체명": st.b.co, "주소": st.b.addr, "계약일": st.b.date.replace(/^(\d+)-(\d+)-(\d+)$/, "$1년 $2월 $3일") };
     function sec(list) { return list.map(function (x) { var t = fill(x[1], v); return x[0] === "t" ? '<h2 class="ftitle">' + t + "</h2>" : x[0] === "h" ? "<h3>" + t + "</h3>" : x[0] === "c" ? '<p class="center">' + t + "</p>" : "<p>" + t + "</p>"; }).join(""); }
     var c = calc(m, st.band, Object.assign({}, st.opt, { noStamp: true }));
-    return '<div class="a4doc" style="background-image:' + wmBg(m.kcia ? "KCIA" : "TO21") + '">' + (no ? '<div class="a4no">문서번호 ' + no + "</div>" : "") + sec(F.head) +
+    return '<div class="a4doc" style="word-break:keep-all;overflow-wrap:break-word;background-image:' + wmBg(m.kcia ? "KCIA" : "TO21") + '">' + (no ? '<div class="a4no">문서번호 ' + no + "</div>" : "") + sec(F.head) +
       '<div class="keep"><h3 class="center">&lt; 구매 동의사항 &gt;</h3><table class="ftab"><thead><tr><th>구매항목</th><th></th><th>등록 톤수구간</th><th>구매동의</th></tr></thead><tbody>' + agreeRows(m, st, false) + "</tbody></table>" +
       '<table class="ftab"><tr><th style="width:32%">' + party + "가 아닌<br>공동제출의무자<br>&lt;참조권 구매자&gt;</th><td>업체명 : <b>" + esc(st.b.co) + "</b><br>선임번호(해당 시) : <b>" + esc(st.b.no || "") + "</b><br>주 소 : <b>" + esc(st.b.addr) + "</b><br>대표이사 : <b>" + esc(st.b.ceo) + '</b> <span class="seal">(인)</span></td></tr></table></div>' +
       '<div class="pbreak"></div>' + sec(F.b1) +
@@ -474,7 +474,7 @@
   }
   // A4 PDF: html2pdf(cdnjs) → 실패하면 인쇄 창(PDF로 저장)
   function savePdf(el, name) {
-    function run() { window.html2pdf().set({ margin: 0, filename: name, image: { type: "jpeg", quality: 0.95 }, html2canvas: { scale: 2, useCORS: true, scrollX: 0, scrollY: 0 }, jsPDF: { unit: "mm", format: "a4", orientation: "portrait" }, pagebreak: { mode: ["css", "legacy"], before: ".pbreak", avoid: [".keep", "table", "p", "h3", ".qhead", ".qinfo"] } }).from(el).save(); }
+    function run() { el.classList.add("pdfmode"); window.html2pdf().set({ margin: [14, 0, 14, 0], filename: name, image: { type: "jpeg", quality: 0.95 }, html2canvas: { scale: 2, useCORS: true, scrollX: 0, scrollY: 0, x: 0, y: 0, foreignObjectRendering: true }, jsPDF: { unit: "mm", format: "a4", orientation: "portrait" }, pagebreak: { mode: ["css", "legacy"], before: ".pbreak", avoid: [".keep", "table", "p", "h3", ".qhead", ".qinfo"] } }).from(el).save().then(function () { el.classList.remove("pdfmode"); }); }
     if (window.html2pdf) return run();
     var s = document.createElement("script"); s.src = "assets/vendor/html2pdf.bundle.min.js";
     s.onload = run; s.onerror = function () { toast("PDF 도구를 불러오지 못해 인쇄 창을 엽니다. 'PDF로 저장'을 고르세요."); document.body.classList.add("print-one"); el.classList.add("print-me"); window.print(); setTimeout(function () { el.classList.remove("print-me"); document.body.classList.remove("print-one"); }, 500); };

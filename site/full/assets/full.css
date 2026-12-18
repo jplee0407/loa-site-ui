@@ -292,7 +292,7 @@ body.admin { background: #f1f5f9; }
 .a4doc, .qdoc { width: 210mm; max-width: 100%; min-height: 296mm; box-sizing: border-box; padding: 16mm 15mm; margin: 0 auto; background-color: #fff; font-size: 12.5px; line-height: 1.65; color: #0f172a; }
 .qdoc { border: 1px solid #e2e8f0; }
 .a4doc { border: 1px solid #e2e8f0; background-repeat: repeat; position: relative; }
-.a4doc .a4no { position: absolute; top: 8mm; right: 15mm; font-size: 11px; color: #64748b; }
+.a4doc .a4no { text-align: right; font-size: 11px; color: #64748b; margin-bottom: 4px; }
 .a4doc .ftitle { text-align: center; font-size: 18px; margin: 4px 0 14px; letter-spacing: 0; }
 .a4doc h3 { font-size: 13.5px; margin: 12px 0 4px; }
 .a4doc p { margin: 0 0 6px; }
@@ -317,3 +317,16 @@ body.admin { background: #f1f5f9; }
   .modal header, .modal footer, #site-head, #site-foot, .mockbar { display: none !important; }
   .a4doc, .qdoc { border: 0; width: 210mm; }
 }
+/* v1.0.1: PDF 쪽 여백, 상품 등록 구분 */
+.a4doc.pdfmode, .qdoc.pdfmode { min-height: 0; padding-top: 2mm; padding-bottom: 2mm; border: 0; }
+.a4doc, .qdoc, .a4doc p, .a4doc td, .qdoc td { word-break: keep-all; overflow-wrap: break-word; } /* 한글이 단어 중간에서 줄바뀌면 PDF에서 글자가 겹치는 문제 방지 */
+.a4doc.pdfmode h3, .a4doc.pdfmode .ftitle, .a4doc.pdfmode th { font-weight: 700; }
+.agree input[disabled][checked] { accent-color: #64748b; }
+.catnav { position: sticky; top: 0; z-index: 5; display: flex; gap: 6px; flex-wrap: wrap; background: #f8fafc; padding: 10px 0; margin-bottom: 4px; }
+.catnav a { padding: 6px 14px; border: 1px solid #cbd5e1; border-radius: 999px; background: #fff; font-size: 14px; color: #1e3a8a; text-decoration: none; }
+.catnav a:hover { background: #eff6ff; border-color: #93c5fd; }
+.panel.cat { border-left: 4px solid #2563eb; scroll-margin-top: 60px; }
+.panel.cat h2 { display: flex; align-items: center; gap: 8px; }
+.catno { display: inline-flex; width: 26px; height: 26px; border-radius: 50%; background: #2563eb; color: #fff; font-size: 14px; align-items: center; justify-content: center; }
+.savebar { margin: 4px 0 16px; }
+.html2pdf__container { left: 0 !important; right: auto !important; margin: 0 !important; } /* PDF 변환 위치 고정 */
