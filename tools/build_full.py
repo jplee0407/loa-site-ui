@@ -1,7 +1,7 @@
 # 전체 목업(B안 C1 블루) 페이지 생성기: python3 tools/build_full.py
 import os, re
 ROOT = os.path.join(os.path.dirname(__file__), '..', 'site', 'full')
-V = '51'
+V = '52'
 os.makedirs(ROOT, exist_ok=True)
 
 def buyer(sid, title, main, desc='LOA 참조권 구매', extra_body='', popups=False, pre='', post='', noindex=False):
@@ -206,18 +206,20 @@ files['SCR-A-03'] = admin('SCR-A-03', '견적발급 이력', '<h1>견적발급 �
 files['SCR-A-04'] = admin('SCR-A-04', '상품 목록', '<h1>상품 목록</h1><div id="g"></div>')
 files['SCR-A-04-3'] = files['SCR-A-04'].replace('data-screen="SCR-A-04" data-title="상품 목록"', 'data-screen="SCR-A-04-3" data-title="가격 변동 이력 팝업" data-open="hist"')
 files['SCR-A-04-1'] = admin('SCR-A-04-1', '상품 등록·수정', '''<h1 id="ttl">상품 등록</h1><form id="pform">
-<nav class="catnav" aria-label="입력 구분"><a href="#c-prod">① 상품</a><a href="#c-quote">② 견적</a><a href="#c-app">③ 참조권 구매신청서</a><a href="#c-price">④ 가격</a></nav>
-<section class="panel cat" id="c-prod"><h2><span class="catno">1</span>상품 <small class="muted">물질 기본 정보와 판매 구분</small></h2><div class="form">
+<nav class="catnav" aria-label="입력 구분"><a href="#c-prod">① 상품</a><a href="#c-price">② 가격</a><a href="#c-quote">③ 견적</a><a href="#c-app">④ 참조권 구매신청서</a></nav>
+<section class="panel cat" id="c-prod"><h2><span class="catno">1</span>상품 <small class="muted">물질 기본 정보와 판매 구분</small><button class="btn sm primary sec-save" type="button" data-sec="상품">상품 저장</button></h2><div class="form">
 <label class="req">물질명</label><input id="p-name"><label class="req">CAS No.</label><input id="p-cas"><span class="hint err" id="dup"></span><label class="req">KE 번호</label><input id="p-ke">
 <label>판매 구분</label><select id="p-sale"><option>판매</option><option>비판매</option></select>
 <label>화산협 구분</label><select id="p-kcia"><option value="화산협">화산협 (한국화학산업협회, KCIA)</option><option value="비화산협">비화산협</option></select><span class="hint">화산협 물질은 화산협 참조권 구매신청서·워터마크, 비화산협 물질은 티오이십일 양식·워터마크를 씁니다.</span>
 <label>최대 톤수</label><select id="p-max"><option value="0">1~10톤</option><option value="1">10~100톤</option><option value="2">100~1,000톤</option><option value="3">1,000톤 이상</option></select>
 <label>실무 담당자</label><div><select id="p-owner" class="field" style="max-width:200px"><option>김담당</option><option>이담당</option><option>박담당</option></select> <span class="muted" style="font-size:13px">알림 메일·내 담당 필터 기준</span></div></div>
 <div class="subpanel" id="p-state" hidden><h3>판매 상태 <span id="p-st"></span></h3><div class="btns"><button class="btn" type="button" id="p-toggle">판매중지</button><button class="btn danger" type="button" id="p-del">상품 삭제</button></div><p class="muted" style="font-size:12px;margin:6px 0 0">판매중지하면 검색 결과에 나오지 않고 상품 목록의 상태가 '판매중지'로 바뀝니다.</p></div></section>
-<section class="panel cat" id="c-quote"><h2><span class="catno">2</span>견적 <small class="muted">견적서에 들어가는 정보</small></h2><div class="form">
+<section class="panel cat" id="c-price"><h2><span class="catno">2</span>가격 <small class="muted">참조권 구매신청서 [별지 2] 참조권 구매항목별 비용 · 판매물질만</small><button class="btn sm primary sec-save" type="button" data-sec="가격">가격 저장</button></h2><div id="prices"></div>
+<p class="muted" style="font-size:12px">금액이 없어도 항목은 남고 나중에 넣을 수 있습니다. 시험자료 참조권에서 금액이 없는 구간은 판매하지 않는 구간으로 보고 구매자가 고를 수 없습니다. 견적서·신청서 항목표에는 '-'로 나옵니다.</p></section>
+<section class="panel cat" id="c-quote"><h2><span class="catno">3</span>견적 <small class="muted">견적서에 들어가는 정보</small><button class="btn sm primary sec-save" type="button" data-sec="견적">견적 저장</button></h2><div class="form">
 <label class="req">견적 담당자</label><div class="inline" style="flex-wrap:wrap"><select class="field" id="q-name" style="max-width:240px"></select><input class="field" id="q-title" readonly placeholder="직책" style="max-width:90px"><input class="field" id="q-tel" readonly placeholder="회사 전화번호" style="max-width:150px"><input class="field" id="q-mail" readonly placeholder="이메일" style="max-width:200px"></div><span class="hint">관리자 계정에서 고르면 직책·회사 전화번호·이메일이 자동으로 들어가고, 구매자가 보는 견적서 오른쪽 위에 표시됩니다(주로 팀장).</span>
 <label>견적서 비고</label><textarea id="p-memo" placeholder="견적서 [견적 설명]에 들어갈 물질별 안내 문구" style="min-height:90px"></textarea><span class="hint">전자수입인지(행정수수료)는 회원의 기업 구분에 따라 견적서에 자동으로 들어갑니다(금액은 견적서 양식 관리).</span></div></section>
-<section class="panel cat" id="c-app"><h2><span class="catno">3</span>참조권 구매신청서 <small class="muted">물질마다 다른 부분만 넣습니다 · 비워 두면(공통 따름) 공통 양식 내용이 들어갑니다</small></h2>
+<section class="panel cat" id="c-app"><h2><span class="catno">4</span>참조권 구매신청서 <small class="muted">물질마다 다른 부분만 넣습니다 · 비워 두면(공통 따름) 공통 양식 내용이 들어갑니다</small><button class="btn sm primary sec-save" type="button" data-sec="참조권 구매신청서">참조권 구매신청서 저장</button></h2>
 <div class="tri-grid">
 <div class="tri" data-f="foot"><div class="tri-h"><b>[별지 2] 판매 범위 각주</b><span class="seg3"><label><input type="radio" name="a-foot" value="inh"> 공통 따름</label><label><input type="radio" name="a-foot" value="cus"> 직접 입력</label><label><input type="radio" name="a-foot" value="hide"> 표시 안 함</label></span></div><textarea class="field" id="a-foot" placeholder="예) * 협의체의 최대 등록 톤수구간은 100톤 이상 1,000톤 미만으로 등록함에 따라 본 협의체는 1,000톤 미만 참조권만 판매"></textarea><div class="inh" id="i-foot"></div></div>
 <div class="tri" data-f="notes"><div class="tri-h"><b>[별지 2] 비고 항목</b> <small class="muted">한 줄에 한 항목, 번호는 자동</small><span class="seg3"><label><input type="radio" name="a-notes" value="inh"> 공통 따름</label><label><input type="radio" name="a-notes" value="cus"> 직접 입력</label><label><input type="radio" name="a-notes" value="hide"> 표시 안 함</label></span></div><textarea class="field" id="a-notes" style="min-height:120px"></textarea><div class="inh" id="i-notes"></div></div>
@@ -226,9 +228,8 @@ files['SCR-A-04-1'] = admin('SCR-A-04-1', '상품 등록·수정', '''<h1 id="tt
 </div>
 <div class="btns" style="margin-top:12px"><button class="btn" type="button" id="a-prev">📄 신청서 미리보기</button><span class="muted" style="font-size:12px">저장 전 입력 내용으로 공통 양식과 합쳐 보여 줍니다. 노란색은 이 상품에서 넣은 부분입니다.</span></div>
 <p class="muted" style="font-size:12px;margin:8px 0 0">약관·별지 1·별지 3 같은 공통 문구는 '참조권 신청서 양식관리'에서 고칩니다.</p></section>
-<section class="panel cat" id="c-price"><h2><span class="catno">4</span>가격 <small class="muted">참조권 구매신청서 [별지 2] 참조권 구매항목별 비용 · 판매물질만</small></h2><div id="prices"></div>
-<p class="muted" style="font-size:12px">금액이 없어도 항목은 남고 나중에 넣을 수 있습니다. 시험자료 참조권에서 금액이 없는 구간은 판매하지 않는 구간으로 보고 구매자가 고를 수 없습니다. 견적서·신청서 항목표에는 '-'로 나옵니다.</p></section>
-<div class="btns end savebar"><a class="btn ghost" href="SCR-A-04.html">목록</a><button class="btn primary">저장</button></div></form>
+
+<div class="btns end savebar"><a class="btn ghost" href="SCR-A-04.html">목록</a><button class="btn primary">전체저장</button></div></form>
 <div class="panel"><h2>가격 변동 이력</h2><div id="ph"></div></div>''')
 files['SCR-A-04-2'] = admin('SCR-A-04-2', '엑셀 일괄 등록', '''<h1>엑셀 일괄 등록</h1><ol class="stepper"><li>양식 내려받기</li><li>파일 올리기</li><li>확인</li><li>완료</li></ol>
 <section class="step panel"><h2>1. 양식 내려받기</h2><p class="muted">현업이 제공하는 상품 등록 엑셀 양식을 내려받아 채웁니다(양식 확정 필요).</p><div class="btns"><button class="btn" type="button" onclick="alert('목업: 상품 등록 엑셀 양식을 내려받습니다.')">양식 다운로드</button><button class="btn primary" data-step="1" type="button">다음</button></div></section>

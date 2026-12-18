@@ -901,6 +901,12 @@
       $("#p-del").addEventListener("click", function () { var mm = modal("상품 삭제", "<p>" + esc(m.name) + "을(를) 삭제할까요? 이미 발급된 견적·구매 기록은 남습니다.</p>", '<button class="btn ghost" data-close>취소</button><button class="btn danger" data-ok>삭제</button>'); mm.addEventListener("click", function (ev) { if (ev.target.closest("[data-ok]")) { mm.close(); toast("삭제했습니다."); setTimeout(function () { location.href = "SCR-A-04.html"; }, 600); } }); });
     }
     $("#p-cas").addEventListener("blur", function () { var dup = M.filter(function (x) { return x.cas === $("#p-cas").value.trim() && x !== m; })[0]; $("#dup").textContent = dup ? "이미 등록된 CAS 번호입니다 (" + dup.name + "). 저장하면 기존 상품을 갱신합니다." : ""; });
+    $all(".sec-save").forEach(function (b) { b.addEventListener("click", function () {
+      var sec = b.dataset.sec;
+      if (m && sec === "견적") { PQM[m.id] = $("#q-name").value; store.set("full.pqm", PQM); m.qm = qmOf(PQM[m.id]); }
+      if (m && sec === "참조권 구매신청서") { m.app = window.__readApp(); PAPP[m.id] = m.app; store.set("full.papp", PAPP); }
+      toast("'" + sec + "' 항목만 저장했습니다. 수정자: " + ADMIN.name + " · " + new Date().toLocaleTimeString("ko-KR"));
+    }); });
     $("#pform").addEventListener("submit", function (e) { e.preventDefault(); if (m) { PQM[m.id] = $("#q-name").value; store.set("full.pqm", PQM); m.qm = qmOf(PQM[m.id]); m.app = window.__readApp(); PAPP[m.id] = m.app; store.set("full.papp", PAPP); } toast("저장했습니다. 구매자가 견적서를 볼 때 견적 담당자 " + $("#q-name").value + "의 정보가 들어갑니다."); });
     grid($("#ph"), [{ key: "d", label: "변경일" }, { key: "b", label: "항목" }, { key: "f", label: "변경 전" }, { key: "t", label: "변경 후" }, { key: "u", label: "변경자" }], m && m.sale ? histRows(m) : [], { noFind: true });
   };

@@ -397,3 +397,15 @@ body.admin .tri { padding: 8px 10px; } body.admin .tri-grid { gap: 8px; }
 body.admin .catnav { padding: 6px 0; } body.admin .catnav a { padding: 4px 11px; font-size: 13px; }
 body.admin .note { padding: 8px 12px; font-size: 13px; }
 .qdoc .qseal { height: 34px; vertical-align: middle; margin-left: -8px; }
+/* 상품 등록: 항목별 저장 버튼 */
+.panel.cat h2 .sec-save { margin-left: auto; }
+/* 회원 화면: 목록·입력창 위아래 간격 조금 줄임 */
+body:not(.admin) .page table.grid th, body:not(.admin) .page table.grid td { padding: 8px 10px; }
+body:not(.admin) .page .form { gap: 9px 14px; }
+body:not(.admin) .page .form input, body:not(.admin) .page .form select, body:not(.admin) .page .form textarea, body:not(.admin) .page .field { padding: 8px 10px; }
+body:not(.admin) .page .panel { padding: 16px 18px; margin-bottom: 12px; }
+body:not(.admin) .page .btn { padding: 8px 15px; }
+body:not(.admin) .page .btn.sm { padding: 4px 9px; }
+body:not(.admin) .page h1 { margin-bottom: 14px; }
+body:not(.admin) .buyer .bline { margin: 4px 0; }
+body.admin .subpanel { padding: 8px 12px; margin-top: 8px; } body.admin .subpanel h3 { margin: 0 0 6px; font-size: 14px; }
