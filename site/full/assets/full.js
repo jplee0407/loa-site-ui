@@ -89,7 +89,11 @@
   // 견적서 공통 설정 (SCR-A-12, FR-64)
   var QSET_DEF = { co: "(주)티오이십일", bizno: "119-81-34254", ceo: "박현수", zip: "06631", addr: "서울특별시 서초구 서초대로 350, 2층(서초동, 동아빌라트 2타운)", tel: "02-6005-1200", fax: "02-6005-1299", url: "http://www.to21.co.kr", term: "계약일부터 등록 통지일까지", pay: "관련 규정에 준함", valid: "1 개월", notes: "※ 부가세는 별도입니다. 전자수입인지(행정수수료)는 부가세 대상이 아닙니다.", stl: "200000", stm: "100000", sts: "40000" };
   function stampFor(size) { var s = qset(); return +(size === "대기업(중견기업)" ? s.stl : size === "중소기업(소기업)" ? s.sts : s.stm) || 0; }
-  function qset() { var s = store.get("full.qset2", {}); var o = {}; Object.keys(QSET_DEF).forEach(function (k) { o[k] = s[k] != null ? s[k] : QSET_DEF[k]; }); return o; }
+  function qset() { var s = store.get("full.qset2", {}); var o = {}; Object.keys(QSET_DEF).forEach(function (k) { o[k] = s[k] != null ? s[k] : QSET_DEF[k]; }); var sl = seller(); SELLER_KEYS.forEach(function (k) { o[k] = sl[k]; }); return o; }
+  // 판매자(티오이십일) 정보 (SCR-A-13, FR-73): 견적서 공급자·하단 회사 정보, 사이트 하단에 함께 쓴다
+  var SELLER_KEYS = ["co", "bizno", "ceo", "zip", "addr", "tel", "fax", "email", "url"];
+  var SELLER_LABEL = { co: "법인명", bizno: "사업자등록번호", ceo: "대표자", zip: "우편번호", addr: "주소", tel: "대표 전화", fax: "팩스", email: "대표 이메일", url: "홈페이지" };
+  function seller() { var s = store.get("full.seller", {}), o = {}; SELLER_KEYS.forEach(function (k) { o[k] = s[k] != null ? s[k] : (k === "email" ? "kreach@to21.co.kr" : QSET_DEF[k]); }); return o; }
   var ME = { size: "중소기업(중기업)", name: "홍길동", company: "예시화학(주)", ceo: "김대표", bizno: "123-45-67890", addr: "서울시 ○○구 ○○로 123", phone: "010-0000-0000", email: "user@example.com", id: "hong01" };
 
   // 견적 카트
@@ -363,9 +367,10 @@
   function supplierBox(m) {
     var s = qset(), o = m.qm || QM;
     return '<div class="qsupw"><table class="qsup"><colgroup><col style="width:9%"><col style="width:33%"><col></colgroup>' +
-      '<tr><th rowspan="5" class="vt">공<br>급<br>자</th><th>상 호</th><td>' + esc(s.co) + "</td></tr>" +
+      '<tr><th rowspan="6" class="vt">공<br>급<br>자</th><th>상 호</th><td>' + esc(s.co) + "</td></tr>" +
       "<tr><th>담 당 자</th><td>" + qmName(o) + "</td></tr>" +
-      "<tr><th>연 락 처</th><td>" + esc(o.tel) + "<br><small>" + esc(o.email) + "</small></td></tr>" +
+      "<tr><th>전 화 번 호</th><td>" + esc(o.tel) + "</td></tr>" +
+      "<tr><th>이 메 일</th><td>" + esc(o.email) + "</td></tr>" +
       "<tr><th>사업자등록번호</th><td>" + esc(s.bizno) + "</td></tr>" +
       '<tr><th>대 표 자</th><td class="sealcell">' + esc(s.ceo) + ' <span class="in">(인)</span>' + sealImg() + "</td></tr></table></div>";
   }
@@ -767,7 +772,7 @@
   var NAV = [
     ["buy", "구매·견적", [["SCR-A-02", "구매요청 관리"], ["SCR-A-03", "견적발급 이력"], ["SCR-A-05", "문의 이력"]]],
     ["prod", "상품", [["SCR-A-04", "상품 목록"], ["SCR-A-04-1", "개별 상품등록"], ["SCR-A-04-2", "엑셀 일괄 등록"]]],
-    ["ops", "회원·운영", [["SCR-A-06", "회원 목록"], ["SCR-A-07", "공지 관리"], ["SCR-A-08", "참조권 신청서 양식관리"], ["SCR-A-12", "견적서 양식 관리"], ["SCR-A-09", "수신메일 조회"], ["SCR-A-10", "관리자 계정 관리"]]],
+    ["ops", "회원·운영", [["SCR-A-06", "회원 목록"], ["SCR-A-07", "공지 관리"], ["SCR-A-08", "참조권 신청서 양식관리"], ["SCR-A-12", "견적서 양식 관리"], ["SCR-A-13", "판매자 정보 관리"], ["SCR-A-09", "수신메일 조회"], ["SCR-A-10", "관리자 계정 관리"]]],
     ["sec", "보안", [["SCR-A-11", "감사로그"]]]
   ];
   if (body.classList.contains("admin") && $("#a-head")) {
@@ -1087,6 +1092,7 @@
   // 견적서 양식 관리 (FR-64)
   init["SCR-A-12"] = function () {
     var s = qset();
+    $("#q-seller").innerHTML = '<table class="kvt">' + ["co", "bizno", "ceo", "addr", "tel", "fax"].map(function (k) { return "<tr><th>" + SELLER_LABEL[k] + "</th><td>" + esc((k === "addr" ? s.zip + " " : "") + s[k]) + "</td></tr>"; }).join("") + "</table>";
     Object.keys(QSET_DEF).forEach(function (k) { var el = $("#q-" + k); if (el) el.value = s[k]; });
     function collect() { var o = {}; Object.keys(QSET_DEF).forEach(function (k) { var el = $("#q-" + k); if (el) o[k] = el.value; }); return o; }
     $("#qform").addEventListener("submit", function (e) { e.preventDefault(); store.set("full.qset2", collect()); toast("저장했습니다. 다음에 발급하는 견적서부터 적용됩니다."); });
@@ -1096,6 +1102,26 @@
       quoteModal("미리보기 – " + (b.dataset.qprev === "one" ? "물질별 견적서" : "통합 견적서"), items, "Q-미리보기", b.dataset.qprev === "one" ? "물질별" : "통합");
     }); });
   };
+  init["SCR-A-13"] = function () {
+    var s = seller(), hist = store.get("full.sellerhist", [{ at: "2026-12-18 09:30", by: "최팀장", what: "최초 등록" }]);
+    SELLER_KEYS.forEach(function (k) { var el = $("#s-" + k); if (el) el.value = s[k]; });
+    if (window.WMIMG) { $("#s-logo").src = WMIMG.qlogo || WMIMG.logo; $("#s-seal").src = WMIMG.seal; }
+    function drawHist() { $("#s-hist").innerHTML = '<div class="grid-wrap"><table class="grid"><thead><tr><th>일시</th><th>수정자</th><th>바뀐 항목</th></tr></thead><tbody>' + hist.map(function (h) { return "<tr><td>" + h.at + "</td><td>" + esc(h.by) + "</td><td class=\"wrap\">" + esc(h.what) + "</td></tr>"; }).join("") + "</tbody></table></div>"; }
+    drawHist();
+    if (!isLead) { $all("#sform input, #sform button, #sform label.btn").forEach(function (x) { x.disabled = true; if (x.tagName === "LABEL") x.classList.add("disabled"); }); var nt = document.createElement("p"); nt.className = "muted"; nt.style.cssText = "font-size:13px;margin:6px 0 0"; nt.textContent = "판매자 정보 수정은 본부장/팀장만 할 수 있습니다. 오른쪽 위 [권한 바꿔 보기]로 확인해 보세요."; $("#sform .actions").appendChild(nt); }
+    $all("#sform input[type=file]").forEach(function (f) { f.addEventListener("change", function () { if (!f.files[0]) return; var img = $(f.dataset.img), r = new FileReader(); r.onload = function () { img.src = r.result; }; r.readAsDataURL(f.files[0]); toast("목업: 이미지를 바꿨습니다(운영은 서버에 저장)."); }); });
+    $("#sform").addEventListener("submit", function (e) {
+      e.preventDefault(); var n = {}, ch = [];
+      SELLER_KEYS.forEach(function (k) { n[k] = $("#s-" + k).value.trim(); if (n[k] !== s[k]) ch.push(SELLER_LABEL[k]); });
+      if (!n.co || !n.bizno || !n.ceo || !n.addr || !n.tel) { toast("법인명·사업자등록번호·대표자·주소·대표 전화는 꼭 넣어 주세요."); return; }
+      if (!ch.length) { toast("바뀐 내용이 없습니다."); return; }
+      store.set("full.seller", n); s = n; hist.unshift({ at: today() + " " + new Date().toTimeString().slice(0, 5), by: "최팀장", what: ch.join(", ") }); store.set("full.sellerhist", hist); drawHist(); syncFoot();
+      toast("저장했습니다. 다음에 발급하는 견적서와 사이트 하단에 바로 적용됩니다.");
+    });
+  };
+  // 사이트 하단 회사 정보도 판매자 정보에서
+  function syncFoot() { var p = $("#site-foot .foot-info p"); if (!p) return; var s = seller(); p.innerHTML = "<span>" + esc(s.zip + " " + s.addr) + '</span><span class="sep"> </span><span>Tel. ' + esc(s.tel) + '</span><span class="sep"> </span><span>Fax. ' + esc(s.fax) + "</span>"; }
+  setTimeout(syncFoot, 0);
   init["SCR-A-09"] = function () {
     var rows = [{ k: "날인본 업로드", to: "K-REACH 대표 메일, 김담당", sub: "[LOA] 날인본 업로드 – 예시화학(주) / 니켈", at: today() + " 11:02" }, { k: "문의", to: "K-REACH 대표 메일", sub: "[LOA] 비판매물질 문의 – 가나소재(주) / 벤젠", at: today() + " 10:12" }, { k: "취소", to: "K-REACH 대표 메일, 이담당", sub: "[LOA] 구매신청 취소 – 예시화학(주) / 톨루엔", at: "2026-12-06 14:30" }, { k: "담당자 지정", to: "박담당", sub: "[LOA] 구매요청 담당 지정 – 다라케미칼 / 크실렌", at: "2026-12-12 13:50" }];
     var st = { k: "" };

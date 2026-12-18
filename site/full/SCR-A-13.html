@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>판매자 정보 관리 | LOAHUB 관리자</title>
+<link rel="stylesheet" href="../assets/style.css?v=58">
+<link rel="stylesheet" href="assets/full.css?v=58">
+</head>
+<body class="c-blue admin" data-screen="SCR-A-13" data-title="판매자 정보 관리" data-index="index.html">
+<div id="a-head"></div>
+<div class="a-body"><div id="a-nav"></div>
+<main class="a-main">
+<h1>판매자 정보 관리</h1><p class="muted" style="margin:-8px 0 14px;font-size:14px">판매자(티오이십일) 회사 정보입니다. 견적서의 공급자 정보·하단 회사 정보와 사이트 하단 회사 정보에 함께 쓰입니다. 수정은 본부장/팀장만 할 수 있고, 이미 발급한 견적서는 발급 당시 정보를 그대로 둡니다.</p>
+<form id="sform"><div class="two"><div class="panel"><h2>회사 정보</h2><div class="form" style="grid-template-columns:120px 1fr">
+<label class="req">법인명</label><input id="s-co"><label class="req">사업자등록번호</label><input id="s-bizno" placeholder="000-00-00000"><label class="req">대표자</label><input id="s-ceo">
+<label>우편번호</label><input id="s-zip" style="max-width:140px"><label class="req">주소</label><input id="s-addr"><label class="req">대표 전화</label><input id="s-tel"><label>팩스</label><input id="s-fax"><label>대표 이메일</label><input id="s-email" type="email"><label>홈페이지</label><input id="s-url"></div></div>
+<div class="panel"><h2>로고·직인</h2><div class="imgset"><div><div class="imgbox"><img id="s-logo" alt="로고"></div><label class="btn sm ghost">로고 바꾸기<input type="file" accept="image/png,image/jpeg" hidden data-img="#s-logo"></label><small class="muted">견적서 하단 · PNG(배경 투명) 권장</small></div>
+<div><div class="imgbox"><img id="s-seal" alt="직인"></div><label class="btn sm ghost">직인 바꾸기<input type="file" accept="image/png" hidden data-img="#s-seal"></label><small class="muted">견적서 대표자 옆 · PNG(배경 투명)</small></div></div></div></div>
+<div class="actions"><button class="btn primary">저장</button></div></form>
+<div class="panel" style="margin-top:12px"><h2>변경 이력</h2><div id="s-hist"></div></div>
+</main></div>
+<script src="../assets/app.js?v=58"></script>
+<script src="assets/forms-data.js?v=58"></script>
+<script src="assets/wm-data.js?v=58"></script>
+<script src="assets/full.js?v=58"></script>
+</body>
+</html>
