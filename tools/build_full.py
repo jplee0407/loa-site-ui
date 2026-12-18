@@ -1,7 +1,7 @@
 # 전체 목업(B안 C1 블루) 페이지 생성기: python3 tools/build_full.py
 import os, re
 ROOT = os.path.join(os.path.dirname(__file__), '..', 'site', 'full')
-V = '48'
+V = '49'
 os.makedirs(ROOT, exist_ok=True)
 
 def buyer(sid, title, main, desc='LOA 참조권 구매', extra_body='', popups=False, pre='', post='', noindex=False):
@@ -215,8 +215,15 @@ files['SCR-A-04-1'] = admin('SCR-A-04-1', '상품 등록·수정', '''<h1 id="tt
 <section class="panel cat" id="c-quote"><h2><span class="catno">2</span>견적 <small class="muted">견적서에 들어가는 정보</small></h2><div class="form">
 <label class="req">견적 담당자</label><div class="inline" style="flex-wrap:wrap"><select class="field" id="q-name" style="max-width:240px"></select><input class="field" id="q-title" readonly placeholder="직책" style="max-width:90px"><input class="field" id="q-tel" readonly placeholder="회사 전화번호" style="max-width:150px"><input class="field" id="q-mail" readonly placeholder="이메일" style="max-width:200px"></div><span class="hint">관리자 계정에서 고르면 직책·회사 전화번호·이메일이 자동으로 들어가고, 구매자가 보는 견적서 오른쪽 위에 표시됩니다(주로 팀장).</span>
 <label>견적서 비고</label><textarea id="p-memo" placeholder="견적서 [견적 설명]에 들어갈 물질별 안내 문구" style="min-height:90px"></textarea><span class="hint">전자수입인지(행정수수료)는 회원의 기업 구분에 따라 견적서에 자동으로 들어갑니다(금액은 견적서 양식 관리).</span></div></section>
-<section class="panel cat" id="c-app"><h2><span class="catno">3</span>참조권 구매신청서 <small class="muted">등록 시기에 따라 물질마다 다른 문구</small></h2><div class="form">
-<label>신청서 물질별 문구</label><textarea id="p-appmemo" placeholder="[별지 2] 비용 안내, α 기준 등" style="min-height:110px"></textarea><span class="hint">참조권 구매신청서 [별지 2] 아래에 들어갑니다. 약관 등 공통 문구는 '참조권 구매신청서 양식 관리'에서 고칩니다.</span></div></section>
+<section class="panel cat" id="c-app"><h2><span class="catno">3</span>참조권 구매신청서 <small class="muted">물질마다 다른 부분만 넣습니다 · 비워 두면(공통 따름) 공통 양식 내용이 들어갑니다</small></h2>
+<div class="tri-grid">
+<div class="tri" data-f="foot"><div class="tri-h"><b>[별지 2] 판매 범위 각주</b><span class="seg3"><label><input type="radio" name="a-foot" value="inh"> 공통 따름</label><label><input type="radio" name="a-foot" value="cus"> 직접 입력</label><label><input type="radio" name="a-foot" value="hide"> 표시 안 함</label></span></div><textarea class="field" id="a-foot" placeholder="예) * 협의체의 최대 등록 톤수구간은 100톤 이상 1,000톤 미만으로 등록함에 따라 본 협의체는 1,000톤 미만 참조권만 판매"></textarea><div class="inh" id="i-foot"></div></div>
+<div class="tri" data-f="notes"><div class="tri-h"><b>[별지 2] 비고 항목</b> <small class="muted">한 줄에 한 항목, 번호는 자동</small><span class="seg3"><label><input type="radio" name="a-notes" value="inh"> 공통 따름</label><label><input type="radio" name="a-notes" value="cus"> 직접 입력</label><label><input type="radio" name="a-notes" value="hide"> 표시 안 함</label></span></div><textarea class="field" id="a-notes" style="min-height:120px"></textarea><div class="inh" id="i-notes"></div></div>
+<div class="tri" data-f="alpha"><div class="tri-h"><b>α(노출 시나리오) 안내 박스</b><span class="seg3"><label><input type="radio" name="a-alpha" value="inh"> 공통 따름</label><label><input type="radio" name="a-alpha" value="cus"> 직접 입력</label><label><input type="radio" name="a-alpha" value="hide"> 표시 안 함</label></span></div><select class="field" id="a-alpha" style="max-width:260px"><option value="nc">비발암만 (300만원)</option><option value="ncc">비발암+발암 (300만원 / 350만원)</option></select><div class="inh" id="i-alpha"></div></div>
+<div class="tri"><div class="tri-h"><b>표에서 뺄 항목</b> <small class="muted">기본은 '-'로 표시. 원본에서 줄을 뺀 물질만 체크</small></div><div id="a-hide" class="hide-list"></div></div>
+</div>
+<div class="btns" style="margin-top:12px"><button class="btn" type="button" id="a-prev">📄 신청서 미리보기</button><span class="muted" style="font-size:12px">저장 전 입력 내용으로 공통 양식과 합쳐 보여 줍니다. 노란색은 이 상품에서 넣은 부분입니다.</span></div>
+<p class="muted" style="font-size:12px;margin:8px 0 0">약관·별지 1·별지 3 같은 공통 문구는 '참조권 신청서 양식관리'에서 고칩니다.</p></section>
 <section class="panel cat" id="c-price"><h2><span class="catno">4</span>가격 <small class="muted">참조권 구매신청서 [별지 2] 참조권 구매항목별 비용 · 판매물질만</small></h2><div id="prices"></div>
 <p class="muted" style="font-size:12px">금액이 없어도 항목은 남고 나중에 넣을 수 있습니다. 시험자료 참조권에서 금액이 없는 구간은 판매하지 않는 구간으로 보고 구매자가 고를 수 없습니다. 견적서·신청서 항목표에는 '-'로 나옵니다.</p></section>
 <div class="btns end savebar"><a class="btn ghost" href="SCR-A-04.html">목록</a><button class="btn primary">저장</button></div></form>
