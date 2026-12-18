@@ -49,7 +49,7 @@
     foot.className = "site-foot";
     foot.innerHTML =
       '<div class="wrap"><div class="foot-logo"><img src="' + (body.dataset.assets || "../assets") + '/img/logo-to21-footer.png" alt="티오이십일" width="76" height="26"></div><div>' +
-      '<nav class="foot-links" aria-label="바닥글 메뉴"><a href="#" data-act="company">기업소개</a><a href="SCR-P-05.html">개인정보처리방침</a><a href="SCR-P-04.html">이용약관</a></nav>' +
+      '<nav class="foot-links" aria-label="바닥글 메뉴"><a href="https://www.to21.co.kr/" target="_blank" rel="noopener">기업소개</a><a href="SCR-P-05.html">개인정보처리방침</a><a href="SCR-P-04.html">이용약관</a></nav>' +
       '<div class="foot-info"><p><span>06631 서울시 서초구 서초대로 350, 2층(서초동, 동아빌라트)</span><span class="sep"> </span><span>Tel. 82-2-6005-1200</span><span class="sep"> </span><span>Fax. 82-2-6005-1299</span></p>' +
       "<p>COPYRIGHT ⓒ TO21. ALL RIGHTS RESERVED.</p></div></div></div>";
   }
@@ -71,7 +71,6 @@
     if (t.dataset.view) { store.set("mock.member", t.dataset.view); location.reload(); }
     else if (t.dataset.act === "logout") { e.preventDefault(); store.set("mock.member", "0"); location.reload(); }
     else if (t.dataset.act === "popreset") { NOTICES.forEach(function (n) { store.set("mock.notice.hide." + n.id, ""); }); location.reload(); }
-    else if (t.dataset.act === "company") { e.preventDefault(); alert("목업: 회사 홈페이지(기업소개)를 새 창으로 엽니다."); }
     else if (t.dataset.q) { e.preventDefault(); go(t.dataset.q); }
   });
 
@@ -101,7 +100,7 @@
     layer.innerHTML = pops.map(function (n) {
       return '<section class="notice" role="dialog" aria-labelledby="np' + n.id + '" data-id="' + n.id + '">' +
         '<h2 id="np' + n.id + '">' + n.title + "</h2>" +
-        '<div class="body"><p>' + n.body + '</p><small>공개 대상: ' + n.target + " · 게시 기간: " + n.date + " ~ " + n.end + "</small></div>" +
+        '<div class="body"><p>' + n.body + "</p></div>" +
         '<div class="foot"><button type="button" data-n="today">오늘 하루 보지 않기</button><button type="button" data-n="close">닫기</button></div></section>';
     }).join("");
     // 개수에 맞춰 열 수를 정함: 4개 이하는 한 줄, 5~8개는 두 줄(위아래 같은 개수에 가깝게)

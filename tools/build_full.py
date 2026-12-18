@@ -1,7 +1,7 @@
 # 전체 목업(B안 C1 블루) 페이지 생성기: python3 tools/build_full.py
 import os, re
 ROOT = os.path.join(os.path.dirname(__file__), '..', 'site', 'full')
-V = '33'
+V = '34'
 os.makedirs(ROOT, exist_ok=True)
 
 def buyer(sid, title, main, desc='LOA 참조권 구매', extra_body='', popups=False, pre='', post='', noindex=False):
@@ -104,20 +104,29 @@ files['SCR-M-01'] = buyer('SCR-M-01', '로그인', page('로그인', '''<div cla
 <div class="links"><a href="SCR-M-03.html">아이디·비밀번호 찾기</a><a href="SCR-M-02.html">회원가입</a></div></div>'''))
 
 # ---- M-02 회원가입
+TERMS_BOX = open(os.path.join(os.path.dirname(__file__), 'content', 'terms_box.html'), encoding='utf-8').read()
+CONSENT = open(os.path.join(os.path.dirname(__file__), 'content', 'consent.html'), encoding='utf-8').read()
+PWRULE = '<ul class="pw-rules" data-for="{id}" aria-live="polite"><li data-r="len">8~20자</li><li data-r="alpha">영문 포함</li><li data-r="digit">숫자 포함</li><li data-r="space">공백 없음</li><li data-r="noid">아이디와 다르게</li></ul>'
 files['SCR-M-02'] = buyer('SCR-M-02', '회원가입', page('회원가입', '''<ol class="stepper"><li>약관 동의</li><li>기업 정보</li><li>담당자 정보</li><li>완료</li></ol>
 <section class="step panel"><h2>약관 동의</h2>
-<label class="check"><input type="checkbox" id="agree-all"> <b>전체 동의</b></label>
-<label class="check" style="margin-top:12px"><input type="checkbox" required> <span class="req">이용약관 동의</span></label><div class="terms-box">이용약관 요약 … (자리표시) <a href="SCR-P-04.html">전문 보기</a></div>
-<label class="check"><input type="checkbox" required> <span class="req">개인정보 수집·이용 동의</span></label><div class="terms-box">수집 항목: 이름, 휴대폰, 이메일, 사업자 정보 / 목적: 회원 관리, 견적·구매 진행 / 보관: 탈퇴 후 법정 기간 (자리표시) <a href="SCR-P-05.html">전문 보기</a></div>
+<label class="check agree-all"><input type="checkbox" id="agree-all"> <b>아래 약관에 모두 동의합니다.</b></label>
+<div class="agree"><div class="agree-h"><label class="check"><input type="checkbox" class="agree-c" required> <span><b>이용약관 동의</b> <em class="must">(필수)</em></span></label><a href="SCR-P-04.html" target="_blank" rel="noopener">전문 보기</a></div>
+<div class="terms-box legal-box" tabindex="0" aria-label="이용약관 내용">''' + TERMS_BOX + '''</div></div>
+<div class="agree"><div class="agree-h"><label class="check"><input type="checkbox" class="agree-c" required> <span><b>개인정보 수집·이용 동의</b> <em class="must">(필수)</em></span></label><a href="SCR-P-05.html" target="_blank" rel="noopener">개인정보처리방침</a></div>
+<div class="terms-box legal-box" tabindex="0" aria-label="개인정보 수집·이용 동의 내용">''' + CONSENT + '''</div></div>
+<p class="muted" style="font-size:13px">두 항목 모두 동의해야 가입할 수 있습니다.</p>
 <p class="err"></p><div class="btns end"><button class="btn primary" data-step="1" type="button">다음</button></div></section>
 <section class="step panel" hidden><h2>기업 정보 <small class="muted">구매신청서에 들어갑니다</small></h2><div class="form">
-<label class="req" for="bizno">사업자등록번호</label><div class="inline"><input class="field" id="bizno" required placeholder="000-00-00000"><button class="btn sm" id="bizcheck" type="button">확인</button></div>
-<span class="hint" id="bizmsg">이미 가입된 회사면 같은 회사의 서브 아이디로 가입됩니다. (예시: 123-45-67890)</span>
+<label class="req" for="bizno">사업자등록번호</label><input id="bizno" required placeholder="000-00-00000">
+<span class="hint">같은 회사에서 담당자마다 각자 아이디로 가입할 수 있습니다.</span>
 <label class="req">업체명</label><input required><label class="req">대표자명</label><input required><label class="req">사업장 주소</label><input required>
 <label class="req">사업자등록증</label><input type="file" required accept=".pdf,.jpg,.png"></div>
 <p class="err"></p><div class="btns end"><button class="btn ghost" data-step="0" type="button">이전</button><button class="btn primary" data-step="2" type="button">다음</button></div></section>
 <section class="step panel" hidden><h2>담당자 정보</h2><div class="form">
-<label class="req">아이디</label><input required autocomplete="username"><label class="req">비밀번호</label><input type="password" required autocomplete="new-password"><label class="req">비밀번호 확인</label><input type="password" required>
+<label class="req" for="uid">아이디</label><div class="inline"><input class="field" id="uid" required autocomplete="username" placeholder="영문·숫자 4~20자"><button class="btn sm" id="idcheck" type="button">중복 확인</button></div><span class="hint" id="idmsg">아이디만 다르면 같은 회사도 가입할 수 있습니다. (예시로 hong01은 이미 쓰는 아이디)</span>
+<label class="req" for="pw1">비밀번호</label><input id="pw1" type="password" required autocomplete="new-password" data-pw>
+<div class="hint">''' + PWRULE.format(id='pw1') + '''</div>
+<label class="req" for="pw2">비밀번호 확인</label><input id="pw2" type="password" required autocomplete="new-password" data-pw2="pw1"><span class="hint" id="pw2msg"></span>
 <label class="req">이름</label><input required><label class="req">휴대폰</label><input required placeholder="010-0000-0000"><label class="req">이메일</label><input type="email" required><span class="hint">아이디·비밀번호 찾기에 쓰입니다.</span></div>
 <p class="err"></p><div class="btns end"><button class="btn ghost" data-step="1" type="button">이전</button><button class="btn primary" data-step="3" type="button">가입하기</button></div></section>
 <section class="step panel" hidden><div class="center-msg"><div class="big">🎉</div><h2>회원가입이 완료되었습니다</h2><p>로그인하면 물질 상세, 금액 확인, 견적서 발급을 이용할 수 있습니다.</p><div class="btns center"><a class="btn primary" href="SCR-M-01.html">로그인</a></div></div></section>'''))
@@ -141,8 +150,8 @@ files['SCR-M-06'] = buyer('SCR-M-06', '구매신청서 작성', page('구매신�
 
 # ---- M-07 구매목록, M-07-1 상세, M-07-2 업로드 완료
 files['SCR-M-07'] = buyer('SCR-M-07', '마이페이지 – 구매목록', page('마이페이지', '''<div class="tabs" style="margin-top:-6px"><a class="on" href="SCR-M-07.html">구매목록</a><a href="SCR-M-08.html">내 정보</a></div>
-<div class="tabs" style="border:0;margin-bottom:6px"><button class="on" data-tab="buy" type="button">구매 이력</button><button data-tab="quo" type="button">견적 이력</button></div>
-<div class="tabpane" id="buy"></div><div class="tabpane" id="quo" hidden></div>'''))
+<div class="panel subpanel"><div class="seg tabs" role="tablist" aria-label="구매목록 보기"><button class="on" data-tab="buy" type="button" role="tab">구매 이력</button><button data-tab="quo" type="button" role="tab">견적 이력</button></div>
+<div class="tabpane" id="buy"></div><div class="tabpane" id="quo" hidden></div></div>'''))
 detail = page('구매건 자세히 보기', '''<div class="two"><div class="panel"><h2>구매 정보</h2><div id="pinfo"></div><div class="btns"><button class="btn danger" id="cancel" type="button" hidden>구매신청 취소</button></div></div>
 <div><div class="panel" id="upload-area"><h2>날인본 업로드</h2><p class="muted" style="font-size:14px">구매신청서를 출력해 날인한 뒤 스캔본(PDF·JPG)을 올려 주세요. 올리면 담당자에게 알림이 가고 사이트 안의 절차는 끝납니다.</p>
 <form id="upform" class="inline"><input class="field" type="file" name="file" accept=".pdf,.jpg,.png"><button class="btn primary">업로드</button></form><p id="upmsg" class="err"></p></div>
@@ -154,7 +163,7 @@ files['SCR-M-07-2'] = buyer('SCR-M-07-2', '업로드 완료 안내', detail, ext
 # ---- M-08 내 정보
 files['SCR-M-08'] = buyer('SCR-M-08', '내 정보', page('마이페이지', '''<div class="tabs" style="margin-top:-6px"><a href="SCR-M-07.html">구매목록</a><a class="on" href="SCR-M-08.html">내 정보</a></div>
 <div class="two"><form class="panel save"><h2>담당자 정보</h2><div class="form" style="grid-template-columns:110px 1fr"><label>아이디</label><input value="hong01" disabled><label>이름</label><input value="홍길동"><label>휴대폰</label><input value="010-0000-0000"><label>이메일</label><input value="user@example.com"></div><div class="btns end" style="margin-top:12px"><button class="btn primary">저장</button></div></form>
-<form class="panel save"><h2>비밀번호 변경</h2><div class="form" style="grid-template-columns:110px 1fr"><label>현재 비밀번호</label><input type="password"><label>새 비밀번호</label><input type="password"><label>새 비밀번호 확인</label><input type="password"></div><div class="btns end" style="margin-top:12px"><button class="btn primary">변경</button></div></form></div>
+<form class="panel" id="pwform"><h2>비밀번호 변경</h2><div class="form" style="grid-template-columns:120px 1fr"><label>현재 비밀번호</label><input type="password" id="pw0" autocomplete="current-password"><label>새 비밀번호</label><input type="password" id="pw1" data-pw autocomplete="new-password"><div class="hint">''' + PWRULE.format(id="pw1") + '''</div><label>새 비밀번호 확인</label><input type="password" id="pw2" data-pw2="pw1" autocomplete="new-password"><span class="hint" id="pw2msg"></span></div><p class="err" id="pwerr"></p><div class="btns end" style="margin-top:12px"><button class="btn primary">변경</button></div></form></div>
 <div class="panel"><h2>기업 정보</h2><dl class="kv"><dt>업체명</dt><dd>예시화학(주)</dd><dt>사업자등록번호</dt><dd>123-45-67890</dd><dt>대표자</dt><dd>김대표</dd><dt>사업자등록증</dt><dd>사업자등록증.pdf</dd></dl><p class="muted" style="font-size:13px">기업 정보 변경은 담당자에게 요청해 주세요.</p></div>
 <div class="btns end"><button class="btn danger" id="withdraw" type="button">회원 탈퇴</button></div>'''))
 
@@ -206,6 +215,7 @@ files['SCR-A-08'] = admin('SCR-A-08', '계약서 양식 관리', '''<h1>계약�
 <div class="btns end" style="margin-top:12px"><button class="btn" type="button" onclick="alert('목업: 입력 칸이 들어간 미리보기를 엽니다.')">미리보기</button><button class="btn primary" id="tsave" type="button">저장</button></div></div>''')
 files['SCR-A-09'] = admin('SCR-A-09', '수신메일 조회', '<h1>수신메일 조회</h1><div id="g"></div>')
 files['SCR-A-10'] = admin('SCR-A-10', '관리자 계정 관리', '<h1>관리자 계정 관리</h1><p class="note" id="lead-note" hidden>계정 추가·수정은 본부장/팀장만 할 수 있습니다. 상단 [권한 바꿔 보기]로 확인해 보세요.</p><div id="g"></div>')
+files['SCR-A-11'] = admin('SCR-A-11', '감사로그', '<h1>감사로그</h1><p class="muted" style="margin:-8px 0 14px;font-size:14px">관리자와 회원의 로그인, 메뉴 접근, 주요 행위(등록·수정·삭제·다운로드·업로드·담당자 변경 등), 메일 발송 내역을 기록합니다. 기록은 수정·삭제할 수 없습니다.</p><div id="g"></div>')
 
 for sid, html in files.items():
     open(os.path.join(ROOT, sid + '.html'), 'w', encoding='utf-8').write(html)
@@ -213,8 +223,8 @@ for sid, html in files.items():
 # ---- 목록 페이지
 groups = [
     ('공통·비회원 (P)', [('SCR-P-01', '메인(검색)', 'B안 C1 블루, 처음 접속 시 공지 팝업'), ('SCR-P-02', '검색 결과', '여러 CAS(;) 최대 5개, 상세 보기'), ('SCR-P-02-1', '로그인 안내 팝업', '비회원이 상세를 누를 때'), ('SCR-P-03', '공지 팝업', '목업은 1개 표시(운영 시 최대 8개, 바둑판식)'), ('SCR-P-04', '이용약관', ''), ('SCR-P-05', '개인정보처리방침', ''), ('SCR-P-06', '공지사항 목록', '3일간 New'), ('SCR-P-06-1', '공지사항 상세', '')]),
-    ('회원 (M)', [('SCR-M-01', '로그인', ''), ('SCR-M-02', '회원가입', '약관 → 기업 → 담당자 → 완료'), ('SCR-M-03', '아이디·비밀번호 찾기', ''), ('SCR-M-04', '물질 상세 팝업', '톤수 선택 → 금액 → 장바구니'), ('SCR-M-04-1', '문의 완료 안내', '비판매물질'), ('SCR-M-05', '장바구니', '통합 / 물질별 견적서'), ('SCR-M-05-1', '견적서 보기', '원래 통화 + 원화 환산'), ('SCR-M-06', '구매신청서 작성', '필수 검사, 문서번호 버전'), ('SCR-M-07', '마이페이지 – 구매목록', '구매·견적 이력'), ('SCR-M-07-1', '구매건 자세히 보기', '날인본 업로드, 취소'), ('SCR-M-07-2', '업로드 완료 안내', ''), ('SCR-M-08', '내 정보', '수정, 비밀번호, 탈퇴')]),
-    ('관리자 (A)', [('SCR-A-01', '관리자 로그인', ''), ('SCR-A-02', '구매요청 이력', '내 담당, 정산 엑셀'), ('SCR-A-02-1', '구매요청 상세', '신청서·날인본, 담당자 지정'), ('SCR-A-03', '견적발급 이력', '재출력'), ('SCR-A-04', '상품 목록', '판매중지·재개·삭제'), ('SCR-A-04-1', '상품 등록·수정', '가격 변동 이력'), ('SCR-A-04-2', '엑셀 일괄 등록', '갱신·신규 확인'), ('SCR-A-05', '문의 이력', ''), ('SCR-A-06', '회원 목록', '탈퇴 필터'), ('SCR-A-07', '공지 관리', ''), ('SCR-A-08', '계약서 양식 관리', '통화별'), ('SCR-A-09', '수신메일 조회', ''), ('SCR-A-10', '관리자 계정 관리', '권한')]),
+    ('회원 (M)', [('SCR-M-01', '로그인', ''), ('SCR-M-02', '회원가입', '약관 전문 동의 → 기업 → 담당자(아이디 중복·비밀번호 규칙) → 완료'), ('SCR-M-03', '아이디·비밀번호 찾기', ''), ('SCR-M-04', '물질 상세 팝업', '톤수 선택 → 금액 → 장바구니'), ('SCR-M-04-1', '문의 완료 안내', '비판매물질'), ('SCR-M-05', '장바구니', '통합 / 물질별 견적서'), ('SCR-M-05-1', '견적서 보기', '원래 통화 + 원화 환산'), ('SCR-M-06', '구매신청서 작성', '필수 검사, 문서번호 버전'), ('SCR-M-07', '마이페이지 – 구매목록', '구매·견적 이력'), ('SCR-M-07-1', '구매건 자세히 보기', '날인본 업로드, 취소'), ('SCR-M-07-2', '업로드 완료 안내', ''), ('SCR-M-08', '내 정보', '수정, 비밀번호, 탈퇴')]),
+    ('관리자 (A)', [('SCR-A-01', '관리자 로그인', ''), ('SCR-A-02', '구매요청 이력', '내 담당, 정산 엑셀'), ('SCR-A-02-1', '구매요청 상세', '신청서·날인본, 담당자 지정'), ('SCR-A-03', '견적발급 이력', '재출력'), ('SCR-A-04', '상품 목록', '판매중지·재개·삭제'), ('SCR-A-04-1', '상품 등록·수정', '가격 변동 이력'), ('SCR-A-04-2', '엑셀 일괄 등록', '갱신·신규 확인'), ('SCR-A-05', '문의 이력', ''), ('SCR-A-06', '회원 목록', '탈퇴 필터'), ('SCR-A-07', '공지 관리', ''), ('SCR-A-08', '계약서 양식 관리', '통화별'), ('SCR-A-09', '수신메일 조회', ''), ('SCR-A-10', '관리자 계정 관리', '권한'), ('SCR-A-11', '감사로그', '로그인·메뉴 접근·행위·메일 발송 기록')]),
 ]
 rows = ''
 for g, items in groups:
@@ -224,7 +234,7 @@ open(os.path.join(ROOT, 'index.html'), 'w', encoding='utf-8').write(f'''<!DOCTYP
 <title>전체 목업 | LOA 참조권 구매</title><link rel="stylesheet" href="../assets/style.css?v={V}"></head>
 <body class="index c-blue"><main class="wrap">
 <h1>LOA 참조권 구매 – 전체 화면 목업 <small style="font-size:14px;color:#64748b">B안 · C1 블루</small></h1>
-<p style="color:#64748b">요구사항 분석서 v0.2 기준 33개 화면 · 예시 데이터이며 실제 저장·메일 발송은 하지 않습니다.</p>
+<p style="color:#64748b">요구사항 분석서 v0.3 기준 34개 화면 · 예시 데이터이며 실제 저장·메일 발송은 하지 않습니다.</p>
 <ul style="color:#334155;font-size:14px;line-height:1.8">
 <li>시작: <a href="SCR-P-01.html">구매자 메인</a> · <a href="SCR-A-01.html">관리자 로그인</a></li>
 <li>오른쪽 아래 표시줄에서 <b>비회원/회원</b> 보기를 바꿀 수 있습니다. 관리자 화면은 상단 <b>권한 바꿔 보기</b>로 본부장/팀장·실무 담당자 화면을 비교합니다.</li>

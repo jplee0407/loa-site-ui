@@ -120,6 +120,25 @@
     return modal("문의가 접수되었습니다", '<div class="center-msg"><div class="big">✉️</div><p><b>' + esc(m.name) + " (" + m.cas + ") · " + BANDS[band] + "</b></p><p>담당자가 연락드리겠습니다.</p><p class=\"muted\" style=\"font-size:13px\">문의 내용은 K-REACH 대표 메일로 전달되었습니다.</p></div>", '<button class="btn primary" data-close>확인</button>');
   }
 
+  // 비밀번호 규칙: 8~20자, 영문 포함, 숫자 포함, 공백 없음, 아이디와 다르게(아이디를 포함하지 않음)
+  function pwCheck(pw, uid) {
+    return { len: pw.length >= 8 && pw.length <= 20, alpha: /[A-Za-z]/.test(pw), digit: /[0-9]/.test(pw), space: pw.length > 0 && !/\s/.test(pw), noid: pw.length > 0 && (!uid || pw.toLowerCase().indexOf(uid.toLowerCase()) < 0) };
+  }
+  function pwOK(r) { return r.len && r.alpha && r.digit && r.space && r.noid; }
+  function bindPw(getUid) {
+    var p1 = $("[data-pw]"), p2 = $("[data-pw2]"), ul = $(".pw-rules");
+    if (!p1) return function () { return true; };
+    function upd() {
+      var r = pwCheck(p1.value, getUid ? getUid() : ME.id);
+      $all("li", ul).forEach(function (li) { li.className = p1.value ? (r[li.dataset.r] ? "ok" : "no") : ""; });
+      var m = $("#pw2msg");
+      if (m) m.innerHTML = !p2.value ? "" : p2.value === p1.value ? '<span style="color:#16a34a">비밀번호가 일치합니다.</span>' : '<span class="err">비밀번호가 일치하지 않습니다.</span>';
+      return pwOK(r) && p2.value === p1.value;
+    }
+    p1.addEventListener("input", upd); p2.addEventListener("input", upd);
+    return function () { var ok = upd(); p1.classList.toggle("invalid", !pwOK(pwCheck(p1.value, getUid ? getUid() : ME.id))); p2.classList.toggle("invalid", p2.value !== p1.value || !p2.value); return ok; };
+  }
+
   // ---------- 화면별 ----------
   var init = {};
 
@@ -155,27 +174,37 @@
   };
 
   init["SCR-M-02"] = function () {
-    var step = 0, secs = $all(".step"), lis = $all(".stepper li");
+    var step = 0, secs = $all(".step"), lis = $all(".stepper li"), idChecked = false;
+    var pwValid = bindPw(function () { return $("#uid").value.trim(); });
     function show(n) {
       step = n; secs.forEach(function (s, i) { s.hidden = i !== n; });
       lis.forEach(function (l, i) { l.className = i < n ? "done" : i === n ? "on" : ""; }); window.scrollTo(0, 0);
     }
     function valid(sec) {
-      var ok = true;
+      var ok = true, msg = "필수 항목(*)을 모두 입력하거나 동의해 주세요.";
       $all("[required]", sec).forEach(function (i) { var bad = i.type === "checkbox" ? !i.checked : !i.value.trim(); i.classList.toggle("invalid", bad); if (bad) ok = false; });
-      $(".err", sec).textContent = ok ? "" : "필수 항목(*)을 모두 입력하거나 동의해 주세요.";
+      if (ok && sec.contains($("#uid"))) {
+        if (!idChecked) { ok = false; msg = "아이디 중복 확인을 해 주세요."; }
+        else if (!pwValid()) { ok = false; msg = "비밀번호 규칙을 모두 지키고, 확인 칸에 같은 비밀번호를 입력해 주세요."; }
+      }
+      $(".err", sec).textContent = ok ? "" : msg;
       return ok;
     }
-    $("#agree-all").addEventListener("change", function () { $all(".step:first-of-type input[type=checkbox]").forEach(function (c) { c.checked = $("#agree-all").checked; }); });
+    var all = $("#agree-all"), each = $all(".agree-c");
+    all.addEventListener("change", function () { each.forEach(function (c) { c.checked = all.checked; c.classList.remove("invalid"); }); });
+    each.forEach(function (c) { c.addEventListener("change", function () { all.checked = each.every(function (x) { return x.checked; }); }); });
     document.addEventListener("click", function (e) {
       var b = e.target.closest("[data-step]"); if (!b) return;
       var n = +b.dataset.step;
       if (n > step && !valid(secs[step])) return;
       show(n);
     });
-    $("#bizcheck").addEventListener("click", function () {
-      var v = $("#bizno").value.trim();
-      $("#bizmsg").innerHTML = !v ? '<span class="err">사업자등록번호를 입력해 주세요.</span>' : v === "123-45-67890" ? "이미 가입된 회사입니다. 같은 회사의 <b>서브 아이디</b>로 가입되며, 기업 정보는 기존 정보를 씁니다." : "가입할 수 있는 사업자등록번호입니다.";
+    $("#uid").addEventListener("input", function () { idChecked = false; $("#idmsg").textContent = "아이디만 다르면 같은 회사도 가입할 수 있습니다. (예시로 hong01은 이미 쓰는 아이디)"; });
+    $("#idcheck").addEventListener("click", function () {
+      var v = $("#uid").value.trim(), m = $("#idmsg");
+      if (!/^[A-Za-z0-9]{4,20}$/.test(v)) { idChecked = false; m.innerHTML = '<span class="err">아이디는 영문·숫자 4~20자로 입력해 주세요.</span>'; return; }
+      if (v.toLowerCase() === "hong01") { idChecked = false; m.innerHTML = '<span class="err">이미 사용 중인 아이디입니다. 다른 아이디를 입력해 주세요.</span>'; return; }
+      idChecked = true; m.innerHTML = '<span style="color:#16a34a">사용할 수 있는 아이디입니다.</span>';
     });
     show(0);
   };
@@ -245,7 +274,7 @@
       "<tr><th>등록 톤수</th><td>" + BANDS.slice(0, m.max + 1).map(function (b, i) { return '<label style="margin-right:12px"><input type="radio" name="tb" ' + (i === it.band ? "checked" : "disabled") + "> " + b + "</label>"; }).join("") + "</td></tr>" +
       '<tr><th>위해성 자료 포함</th><td><label><input type="checkbox"> 10톤 이상 위해성 자료 포함 (선택)</label></td></tr>' +
       '<tr><th>계약 금액</th><td class="sum">' + money(p, m.cur) + (m.cur !== "KRW" ? " (원화 환산 약 " + num(toKRW(p, m.cur)) + "원)" : "") + "</td></tr>" +
-      '<tr><th>계약일</th><td><input type="date" data-req></td></tr><tr><th>비고 (선택)</th><td><input type="text" style="width:100%"></td></tr></table>' +
+      '<tr><th>계약일</th><td><input type="date" data-req value="' + today() + '"> <small class="muted">기본값은 오늘, 바꿀 수 있습니다</small></td></tr><tr><th>비고 (선택)</th><td><input type="text" style="width:100%"></td></tr></table>' +
       '<p class="fixed">제1조(목적) … 제2조(활용 범위) … 제3조(비용 및 정산) … <span class="muted">(고정 문구는 고칠 수 없음)</span></p>' +
       '<p class="fixed">[별첨] 개인정보·사업자 정보 활용 동의서 — 동의 기간 5년</p><div class="stamp">을 : <b>' + ME.company + "</b> (인)</div></div>";
     function check() {
@@ -323,6 +352,15 @@
       mm.addEventListener("click", function (e) { if (e.target.closest("[data-ok]")) { if (!$("#wd-ok", mm).checked) { toast("확인란에 체크해 주세요."); return; } try { localStorage.setItem("mock.member", "0"); } catch (x) {} location.href = "SCR-P-01.html"; } });
     });
     $all("form.save").forEach(function (f) { f.addEventListener("submit", function (e) { e.preventDefault(); toast("저장했습니다."); }); });
+    var pwValid = bindPw(function () { return ME.id; });
+    $("#pwform").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var err = $("#pwerr");
+      if (!$("#pw0").value) { err.textContent = "현재 비밀번호를 입력해 주세요."; return; }
+      if (!pwValid()) { err.textContent = "새 비밀번호 규칙을 모두 지키고, 확인 칸에 같은 비밀번호를 입력해 주세요."; return; }
+      if ($("#pw0").value === $("#pw1").value) { err.textContent = "현재 비밀번호와 다른 비밀번호를 입력해 주세요."; return; }
+      err.textContent = ""; this.reset(); $all(".pw-rules li").forEach(function (li) { li.className = ""; }); $("#pw2msg").textContent = ""; toast("비밀번호를 변경했습니다.");
+    });
   };
 
   // ---------- 관리자 ----------
@@ -330,13 +368,15 @@
   var ICON = {
     buy: '<path d="M3 4h2l2.2 10.2a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.2L20 8H6.2"/><circle cx="9.5" cy="19.5" r="1.3"/><circle cx="17" cy="19.5" r="1.3"/>',
     prod: '<path d="M12 3 3.5 7.5v9L12 21l8.5-4.5v-9L12 3Z"/><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9"/>',
+    sec: '<path d="M12 3 4.5 6v5.5c0 4.6 3.1 8.4 7.5 9.5 4.4-1.1 7.5-4.9 7.5-9.5V6L12 3Z"/><path d="m9 12 2 2 4-4"/>',
     ops: '<circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><path d="M16 5.2a3 3 0 0 1 0 5.6M18 14.3c1.4.7 2.3 2.2 2.6 4.7"/>'
   };
   function svg(k) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICON[k] + "</svg>"; }
   var NAV = [
     ["buy", "구매·견적", [["SCR-A-02", "구매요청 이력"], ["SCR-A-03", "견적발급 이력"], ["SCR-A-05", "문의 이력"]]],
     ["prod", "상품", [["SCR-A-04", "상품 목록"], ["SCR-A-04-1", "상품 등록"], ["SCR-A-04-2", "엑셀 일괄 등록"]]],
-    ["ops", "회원·운영", [["SCR-A-06", "회원 목록"], ["SCR-A-07", "공지 관리"], ["SCR-A-08", "계약서 양식 관리"], ["SCR-A-09", "수신메일 조회"], ["SCR-A-10", "관리자 계정 관리"]]]
+    ["ops", "회원·운영", [["SCR-A-06", "회원 목록"], ["SCR-A-07", "공지 관리"], ["SCR-A-08", "계약서 양식 관리"], ["SCR-A-09", "수신메일 조회"], ["SCR-A-10", "관리자 계정 관리"]]],
+    ["sec", "보안", [["SCR-A-11", "감사로그"]]]
   ];
   if (body.classList.contains("admin") && $("#a-head")) {
     $("#a-head").outerHTML = '<header class="a-head"><span class="brand"><b>LOA</b>HUB 관리자</span><span class="tagline">LOA 참조권 구매 · 검색엔진 노출 차단</span><span class="sp"></span><span style="font-size:13px">' + ADMIN.name + " (" + ADMIN.role + ') </span><button class="btn sm ghost" style="color:#cbd5e1;border-color:#334155;background:none" id="role-sw">권한 바꿔 보기</button><a href="SCR-A-01.html">로그아웃</a></header>';
@@ -507,6 +547,37 @@
     document.addEventListener("click", function (e) { var b = e.target.closest("[data-ed]"); if (b && !b.disabled) modal("관리자 계정 수정", form(rows.filter(function (r) { return r.n === b.dataset.ed; })[0]), '<button class="btn ghost" data-close>취소</button><button class="btn primary" data-close>저장</button>'); });
   };
 
+  init["SCR-A-11"] = function () {
+    var T = today();
+    var rows = [
+      { at: T + " 11:05:12", who: "김담당", typ: "관리자", act: "메일 발송", tgt: "날인본 업로드 알림", detail: "받는 사람: K-REACH 대표 메일, 김담당 · 문서번호 A-" + ymdCompact() + "-0001-v2", ip: "10.0.0.21", res: "성공" },
+      { at: T + " 11:04:58", who: "hong01 (예시화학(주))", typ: "회원", act: "행위", tgt: "구매건 P-0003", detail: "날인본 업로드 (날인본_니켈.pdf)", ip: "203.0.113.7", res: "성공" },
+      { at: T + " 10:58:40", who: "hong01 (예시화학(주))", typ: "회원", act: "행위", tgt: "구매신청서", detail: "PDF 다운로드 · 새 문서번호 A-" + ymdCompact() + "-0001-v2", ip: "203.0.113.7", res: "성공" },
+      { at: T + " 10:41:03", who: "최팀장", typ: "관리자", act: "행위", tgt: "구매요청 A-20261212-0006-v1", detail: "실무 담당자 변경 김담당 → 박담당", ip: "10.0.0.11", res: "성공" },
+      { at: T + " 10:40:12", who: "최팀장", typ: "관리자", act: "메뉴 접근", tgt: "구매요청 상세", detail: "SCR-A-02-1 조회", ip: "10.0.0.11", res: "성공" },
+      { at: T + " 10:39:55", who: "최팀장", typ: "관리자", act: "로그인", tgt: "관리자 사이트", detail: "로그인 성공", ip: "10.0.0.11", res: "성공" },
+      { at: T + " 10:12:30", who: "lee77 (가나소재(주))", typ: "회원", act: "메일 발송", tgt: "비판매물질 문의", detail: "벤젠 · 10~100톤 · K-REACH 대표 메일", ip: "198.51.100.4", res: "성공" },
+      { at: T + " 09:51:08", who: "김담당", typ: "관리자", act: "행위", tgt: "상품 니켈", detail: "10~100톤 가격 변경 6,500,000 → 6,800,000원", ip: "10.0.0.21", res: "성공" },
+      { at: T + " 09:50:31", who: "김담당", typ: "관리자", act: "행위", tgt: "구매요청 이력", detail: "정산용 엑셀 다운로드 (2026-12-01 ~ " + T + ")", ip: "10.0.0.21", res: "성공" },
+      { at: T + " 09:45:02", who: "김담당", typ: "관리자", act: "로그인", tgt: "관리자 사이트", detail: "로그인 성공", ip: "10.0.0.21", res: "성공" },
+      { at: T + " 09:44:40", who: "admin", typ: "관리자", act: "로그인", tgt: "관리자 사이트", detail: "비밀번호 오류 (1회)", ip: "192.0.2.55", res: "실패" },
+      { at: T + " 09:30:11", who: "hong01 (예시화학(주))", typ: "회원", act: "로그인", tgt: "구매자 사이트", detail: "로그인 성공", ip: "203.0.113.7", res: "성공" },
+      { at: "2026-12-17 17:20:44", who: "최팀장", typ: "관리자", act: "행위", tgt: "관리자 계정 박담당", detail: "계정 추가 (권한: 실무 담당자)", ip: "10.0.0.11", res: "성공" },
+      { at: "2026-12-17 16:02:19", who: "jung5 (마바산업(주))", typ: "회원", act: "행위", tgt: "회원 정보", detail: "회원 탈퇴", ip: "198.51.100.9", res: "성공" }
+    ];
+    var st = { a: "", t: "", r: "" };
+    function tagFor(a) { return { "로그인": "blue", "메뉴 접근": "", "행위": "ok", "메일 발송": "blue" }[a] || ""; }
+    var g = grid($("#g"), [
+      { key: "at", label: "일시" }, { key: "typ", label: "사용자 구분" }, { key: "who", label: "사용자" },
+      { key: "act", label: "구분", render: function (r) { return '<span class="tag ' + tagFor(r.act) + '">' + r.act + "</span>"; } },
+      { key: "tgt", label: "대상" }, { key: "detail", label: "내용", cls: "wrap" }, { key: "ip", label: "IP" },
+      { key: "res", label: "결과", render: function (r) { return '<span class="tag ' + (r.res === "실패" ? "no" : "ok") + '">' + r.res + "</span>"; } }
+    ], rows, { tools: '<input class="field" type="date" aria-label="시작일"><span>~</span><input class="field" type="date" aria-label="종료일"><select class="field" id="f-a"><option value="">구분 전체</option><option>로그인</option><option>메뉴 접근</option><option>행위</option><option>메일 발송</option></select><select class="field" id="f-t"><option value="">사용자 전체</option><option>관리자</option><option>회원</option></select><select class="field" id="f-r"><option value="">결과 전체</option><option>성공</option><option>실패</option></select><button class="btn sm" type="button" onclick="alert(\'목업: 조회 조건의 감사로그를 엑셀로 내려받습니다.\')">엑셀 다운로드</button>',
+      filter: function (r) { return (!st.a || r.act === st.a) && (!st.t || r.typ === st.t) && (!st.r || r.res === st.r); } });
+    $("#f-a").addEventListener("change", function () { st.a = this.value; g.redraw(); });
+    $("#f-t").addEventListener("change", function () { st.t = this.value; g.redraw(); });
+    $("#f-r").addEventListener("change", function () { st.r = this.value; g.redraw(); });
+  };
   var ALIAS = { "SCR-P-02-1": "SCR-P-02", "SCR-M-04": "SCR-P-02", "SCR-M-04-1": "SCR-P-02", "SCR-M-05-1": "SCR-M-05", "SCR-M-07-2": "SCR-M-07-1" };
   var key = ALIAS[PAGE] || PAGE;
   if (init[key]) init[key]();
