@@ -409,3 +409,11 @@ body:not(.admin) .page .btn.sm { padding: 4px 9px; }
 body:not(.admin) .page h1 { margin-bottom: 14px; }
 body:not(.admin) .buyer .bline { margin: 4px 0; }
 body.admin .subpanel { padding: 8px 12px; margin-top: 8px; } body.admin .subpanel h3 { margin: 0 0 6px; font-size: 14px; }
+
+/* 회원·비회원: 회사 정보 푸터는 첫 화면 아래(스크롤해야 보임). 높이는 창 크기에 맞춰 자동 */
+body:not(.admin) > main { min-height: calc(100vh - var(--headh, 65px) + 1px); min-height: calc(100dvh - var(--headh, 65px) + 1px); }
+/* 마이페이지: 표 도구(검색 등)를 구매 이력/견적 이력 버튼과 같은 줄로 */
+body:not(.admin) .subpanel { position: relative; }
+body:not(.admin) .subpanel > .tabpane > .grid-tools { position: absolute; top: 16px; right: 18px; margin: 0; }
+body:not(.admin) .subpanel > .tabpane > .grid-tools .field { padding-top: 7px; padding-bottom: 7px; }
+body:not(.admin) .subpanel > .seg.tabs { margin-bottom: 12px; }

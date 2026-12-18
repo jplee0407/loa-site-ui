@@ -172,6 +172,10 @@
     return { redraw: function () { state.page = 1; draw(); }, rows: rows };
   }
 
+  // 푸터를 첫 화면 아래로: 상단 메뉴 높이를 재서 본문 최소 높이에 반영 (창 크기 바뀌면 다시 계산)
+  function fitHead() { var h = document.getElementById("site-head"); if (h) document.documentElement.style.setProperty("--headh", h.offsetHeight + "px"); }
+  window.addEventListener("load", fitHead); window.addEventListener("resize", fitHead); setTimeout(fitHead, 0);
+
   // ---------- 구매자: 로그인 안내 / 물질 상세 ----------
   function loginGuide(next) {
     return modal("로그인 후 볼 수 있습니다", '<div class="center-msg"><div class="big">🔒</div><p>물질 상세 정보와 금액은 회원만 볼 수 있습니다.<br>로그인하거나 회원가입을 해 주세요.</p></div>',
