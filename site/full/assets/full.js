@@ -468,13 +468,15 @@
       '<div class="keep"><h3 class="center">&lt; 구매 동의사항 &gt;</h3><table class="ftab"><thead><tr><th>구매항목</th><th></th><th>등록 톤수구간</th><th>구매동의</th></tr></thead><tbody>' + agreeRows(m, st, false) + "</tbody></table>" +
       '<table class="ftab"><tr><th style="width:32%">' + party + "가 아닌<br>공동제출의무자<br>&lt;참조권 구매자&gt;</th><td>업체명 : <b>" + esc(st.b.co) + "</b><br>선임번호(해당 시) : <b>" + esc(st.b.no || "") + "</b><br>주 소 : <b>" + esc(st.b.addr) + "</b><br>대표이사 : <b>" + esc(st.b.ceo) + '</b> <span class="seal">(인)</span></td></tr></table></div>' +
       '<div class="pbreak"></div>' + sec(F.b1) +
-      '<div class="keep"><h3>[별지 2] 참조권 구매항목별 비용</h3><p class="right" style="margin:0;font-size:12px">(단위 : 원' + (hasEUR(m) ? "·외화" : "") + ', 부가세 별도)</p><table class="ftab"><thead><tr><th>구매항목</th><th></th><th>등록 톤수구간</th><th>비용</th></tr></thead><tbody>' + costRows(m) + "</tbody></table></div>" +
+      '<div class="pbreak"></div><div class="keep"><h3>[별지 2] 참조권 구매항목별 비용</h3><p class="right" style="margin:0;font-size:12px">(단위 : 원' + (hasEUR(m) ? "·외화" : "") + ', 부가세 별도)</p><table class="ftab"><thead><tr><th>구매항목</th><th></th><th>등록 톤수구간</th><th>비용</th></tr></thead><tbody>' + costRows(m) + "</tbody></table></div>" +
       (m.appmemo ? "<p>" + esc(m.appmemo).replace(/\n/g, "<br>") + "</p>" : "") +
-      '<p class="fsum">신청 금액(구매 동의 항목 합계): ' + (c.eur ? "약 " : "") + num(c.krw) + "원" + (c.alpha ? " + α" : "") + " (부가세 별도)</p>" + sec(F.b3) + "</div>";
+      '<div class="pbreak"></div>' + sec(F.b3) + "</div>";
   }
   // A4 PDF: html2pdf(cdnjs) → 실패하면 인쇄 창(PDF로 저장)
-  function savePdf(el, name) {
-    function run() { el.classList.add("pdfmode"); window.html2pdf().set({ margin: [14, 0, 14, 0], filename: name, image: { type: "jpeg", quality: 0.95 }, html2canvas: { scale: 2, useCORS: true, scrollX: 0, scrollY: 0, x: 0, y: 0, foreignObjectRendering: true }, jsPDF: { unit: "mm", format: "a4", orientation: "portrait" }, pagebreak: { mode: ["css", "legacy"], before: ".pbreak", avoid: [".keep", "table", "p", "h3", ".qhead", ".qinfo"] } }).from(el).save().then(function () { el.classList.remove("pdfmode"); }); }
+  function savePdf(el, name, frame) {
+    function run() { el.classList.add("pdfmode"); var w = window.html2pdf().set({ margin: [14, 0, 14, 0], filename: name, image: { type: "jpeg", quality: 0.95 }, html2canvas: { scale: 2, useCORS: true, scrollX: 0, scrollY: 0, x: 0, y: 0, foreignObjectRendering: true }, jsPDF: { unit: "mm", format: "a4", orientation: "portrait" }, pagebreak: { mode: ["css", "legacy"], before: ".pbreak", avoid: [".keep", "table", "p", "h3", ".qhead", ".qinfo"] } }).from(el).toPdf();
+      if (frame) w = w.get("pdf").then(function (pdf) { var n = pdf.internal.getNumberOfPages(); pdf.setDrawColor(40, 40, 40); pdf.setLineWidth(0.4); for (var i = 1; i <= n; i++) { pdf.setPage(i); pdf.rect(9, 9, 192, 279); } }); // 원본 신청서처럼 쪽마다 네모 테두리
+      w.save().then(function () { el.classList.remove("pdfmode"); }); }
     if (window.html2pdf) return run();
     var s = document.createElement("script"); s.src = "assets/vendor/html2pdf.bundle.min.js";
     s.onload = run; s.onerror = function () { toast("PDF 도구를 불러오지 못해 인쇄 창을 엽니다. 'PDF로 저장'을 고르세요."); document.body.classList.add("print-one"); el.classList.add("print-me"); window.print(); setTimeout(function () { el.classList.remove("print-me"); document.body.classList.remove("print-one"); }, 500); };
@@ -489,16 +491,16 @@
     $("#tpl").textContent = template(m) + " · 워터마크 " + watermark(m);
     $("#app").innerHTML = '<div class="panel"><h2>' + esc(m.name) + ' <small class="muted">' + esc(m.en) + " · CAS No. " + m.cas + "</small></h2>" +
       '<h3 class="center" style="margin:6px 0">&lt; 구매 동의사항 &gt;</h3><p class="muted" style="font-size:13px;margin:0 0 8px">견적 카트에서 고른 값으로 미리 체크했습니다. 바꾸면 금액이 다시 계산됩니다. 시험자료 참조권은 1개 구간만 고릅니다.</p>' +
-      '<div class="grid-wrap"><table class="grid agree" id="agree"><thead><tr><th>구매항목</th><th></th><th>등록 톤수구간</th><th class="right">비용</th><th class="center">구매동의</th></tr></thead><tbody>' + agreeRows(m, st, true) + "</tbody></table></div>" +
+      '<div class="grid-wrap"><table class="grid agree" id="agree"><thead><tr><th>구매항목</th><th></th><th>등록 톤수구간</th><th class="right">비용</th><th class="center">구매동의</th></tr></thead><tbody>' + agreeRows(m, st, true) + '</tbody><tfoot><tr><th colspan="3" class="right">이번 신청 금액 합계 <small class="muted">(구매 동의 항목, 부가세 별도)</small></th><th class="right" colspan="2" id="appsum"></th></tr></tfoot></table></div>' +
       '<table class="grid buyer" style="margin-top:12px"><tr><th style="width:26%">' + (m.kcia ? "규약당사자" : "협약당사자") + '가 아닌<br>공동제출의무자<br>&lt;참조권 구매자&gt;</th><td><div class="bline">업체명 : <input class="field" data-req data-k="co" value="' + esc(st.b.co) + '" aria-label="업체명"></div><div class="bline">선임번호(해당 시) : <input class="field" data-k="no" placeholder="선택" aria-label="선임번호"></div><div class="bline">주 소 : <input class="field wide" data-req data-k="addr" value="' + esc(st.b.addr) + '" aria-label="주소"></div><div class="bline">대표이사 : <input class="field" data-req data-k="ceo" value="' + esc(st.b.ceo) + '" aria-label="대표이사"> (인)</div><div class="bline">계약일 : <input class="field" type="date" data-req data-k="date" value="' + st.b.date + '" aria-label="계약일"></div><small class="muted">회원가입 정보로 미리 채웠고 고칠 수 있습니다.</small></td></tr></table>' +
-      '<p class="sum" id="appsum" style="margin-top:12px"></p></div>';
+      '</div>';
     function read() {
       var r = $("input[name=ag-band]:checked"); st.band = r ? +r.value : st.band;
       var risk = $("input[name=ag-risk]"); if (risk) { if (st.band >= 1 && risk.disabled) risk.checked = true; risk.disabled = st.band < 1; if (st.band < 1) risk.checked = false; }
       st.opt = { doc: !!($("input[name=ag-doc]") || {}).checked, exp: !!($("input[name=ag-exp]") || {}).checked, risk: st.band >= 1 && !!(risk && risk.checked) };
       $all("#app [data-k]").forEach(function (i) { st.b[i.dataset.k] = i.value.trim(); });
       var c = calc(m, st.band, Object.assign({}, st.opt, { noStamp: true }));
-      $("#appsum").innerHTML = "이번 신청 금액: " + (c.eur ? "약 " : "") + num(c.krw) + "원" + (c.alpha ? " + α" : "") + " (부가세 별도)" + (c.eur ? ' <small class="muted">' + FX.date + " 환율 환산</small>" : "");
+      $("#appsum").innerHTML = (c.eur ? "약 " : "") + num(c.krw) + "원" + (c.alpha ? " + α" : "") + (c.eur ? '<br><small class="muted">' + FX.date + " 환율 환산</small>" : "");
     }
     function lock(on) { $("#preview").disabled = on; $("#pdf").disabled = on; $("#savemsg").textContent = on ? (saved ? "바뀐 내용이 있습니다. 다시 저장해야 미리보기와 PDF 다운로드를 할 수 있습니다." : "저장하면 미리보기와 PDF 다운로드를 할 수 있습니다.") : "저장했습니다. 미리보기로 확인하고 PDF로 내려받을 수 있습니다."; }
     read(); lock(true);
@@ -513,7 +515,7 @@
     function newNo() { var key = "full.appv." + m.id, v = store.get(key, 0) + 1; store.set(key, v); return "A-" + ymdCompact() + "-" + ("000" + m.id).slice(-4) + "-v" + v; }
     function download() {
       var no = newNo(), box = document.createElement("div"); box.className = "pdf-stage"; box.innerHTML = fullApp(m, saved, no); document.body.appendChild(box);
-      savePdf(box.firstChild, "참조권 구매신청서_" + m.cas + "_" + no + ".pdf"); setTimeout(function () { box.remove(); }, 8000);
+      savePdf(box.firstChild, "참조권 구매신청서_" + m.cas + "_" + no + ".pdf", true); setTimeout(function () { box.remove(); }, 8000);
       var ph = $("#issued .muted"); if (ph) ph.remove();
       var li = document.createElement("li"); li.innerHTML = "<b>" + no + "</b> · " + new Date().toLocaleTimeString("ko-KR") + " 다운로드 · " + template(m); $("#issued").prepend(li);
       modal("PDF를 내려받았습니다", "<p>문서번호 <b>" + no + "</b>로 A4 참조권 구매신청서 PDF를 만들었습니다. 양식: <b>" + template(m) + "</b>, 워터마크: <b>" + watermark(m) + "</b></p><p>출력해 날인한 뒤 <b>[날인본 업로드]</b>로 올리거나, 나중에 <b>마이페이지 구매목록</b>에서 올릴 수 있습니다. 다시 내려받으면 새 문서번호가 붙습니다.</p>", '<button class="btn ghost" data-close>나중에 올리기</button><button class="btn primary" data-goup>날인본 업로드</button>').addEventListener("click", function (ev) { if (ev.target.closest("[data-goup]")) { ev.currentTarget.close(); uploadPopup({ doc: no, mid: m.id, band: saved.band }); } });

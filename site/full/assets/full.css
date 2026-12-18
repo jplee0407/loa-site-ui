@@ -340,3 +340,10 @@ body.admin { background: #f1f5f9; }
 .a-sub a { margin: 0; padding: 5px 10px 5px 34px; font-size: 13.5px; line-height: 1.35; border-radius: 6px; }
 .a-sub a.on::before { left: 18px; }
 .a-nav.mini .a-top { padding: 7px 0; }
+/* 신청서: 원본처럼 문서 둘레 네모 박스(미리보기), PDF는 쪽마다 테두리를 그림 */
+.a4doc { border: 0; outline: 1.5px solid #334155; outline-offset: -9mm; }
+.a4doc.pdfmode { outline: 0; }
+.modal .a4doc .pbreak { border-top: 1px dashed #94a3b8; margin: 14px -15mm; }
+.a4doc.pdfmode .pbreak { border: 0; margin: 0; height: 8mm; } /* 쪽 나눔 오차 흡수 */
+#agree tfoot th { background: #eff6ff; font-size: 15px; }
+#agree tfoot #appsum { font-size: 16px; color: #1e3a8a; }
