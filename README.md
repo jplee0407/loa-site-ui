@@ -3,7 +3,7 @@
 LOA 참조권 구매사이트의 화면(UI) 목업과 화면 설명을 모아 두는 저장소입니다. 2026년 12월 17일 규제본부 회의에서 정한 요구사항을 바탕으로 만듭니다.
 
 - 목업 보기: https://jplee0407.github.io/loa-site-ui/ (메인 디자인 비교)
-- 전체 화면 목업: https://jplee0407.github.io/loa-site-ui/full/ (B안 · C1 블루로 34개 화면, 최종 판단용)
+- 전체 화면 목업: https://jplee0407.github.io/loa-site-ui/full/ (B안 · C1 블루로 39개 화면, 최종 판단용)
 - 목업은 화면 흐름을 확인하기 위한 것입니다. 데이터는 모두 예시이며, 실제 검색·저장·메일 발송은 하지 않습니다.
 
 ## 문서
@@ -38,9 +38,11 @@ site/                    GitHub Pages로 공개하는 목업
 
 ### 요구사항이 바뀌거나 새로 생길 때
 
-1. 담당자(이재필)가 회의록을 정리해 전달합니다.
+변경 요청은 항상 **요구사항 분석서 → MD 파일 → 목업** 순서로 반영합니다.
+
+1. 담당자(이재필)가 회의록이나 요청 사항을 전달합니다.
 2. 회의록 내용을 요구사항 분석서(원본)에 먼저 반영하고, 버전과 개정 이력을 올립니다.
-3. 같은 내용을 `docs/requirements.md`, `docs/screen-list.md`, 관련 `docs/screens/SCR-xx.md`에 반영합니다.
+3. 같은 내용을 `docs/requirements.md`, `docs/screen-list.md`(`tools/sync_req.py`로 맞춤), 관련 `docs/screens/SCR-xx.md`에 반영합니다.
 4. 이미 만든 목업이 영향을 받으면 목업도 고칩니다.
 
 진행 순서: 메인 2안 → 구매자 화면(SCR-P, SCR-M) → 관리자 화면(SCR-A)
