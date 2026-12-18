@@ -1,5 +1,6 @@
 # 관리자 화면 자동 테스트 (로컬 데이터 모드): 권한별 동작 + 관리자 설정이 구매자 화면에 반영되는지
-import asyncio, sys
+import asyncio, sys, os
+GH = os.environ.get('GH_LAG')  # 값이 있으면 GitHub 저장소 흉내(읽기 지연 초)로 실행
 from playwright.async_api import async_playwright
 U = sys.argv[1] if len(sys.argv) > 1 else 'http://localhost:4173/loa-site-ui/app/'
 R = []
@@ -19,7 +20,9 @@ async def detail(pg, q):
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(); c = await b.new_context(viewport={'width': 1400, 'height': 900}, accept_downloads=True)
-        await c.add_init_script("try{localStorage.setItem('loa.datamode','local');Object.keys(localStorage).filter(k=>k.startsWith('loa.notice')).forEach(k=>localStorage.setItem(k,new Date().toISOString().slice(0,10)))}catch(e){}")
+        if GH:
+            sys.path.insert(0, os.path.dirname(__file__)); from fakegh import FakeGH; g = FakeGH(os.environ.get('GH_DATA', '../data'), float(GH)); await c.route('https://api.github.com/**', g.handle)
+        await c.add_init_script(("try{localStorage.setItem('loa.ghtoken','fake');localStorage.removeItem('loa.datamode');" if GH else "try{localStorage.setItem('loa.datamode','local');") + "Object.keys(localStorage).filter(k=>k.startsWith('loa.notice')).forEach(k=>localStorage.setItem(k,new Date().toISOString().slice(0,10)))}catch(e){}")
         pg = await c.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
         await pg.goto(U); await W(pg, 500); await pg.evaluate("Object.keys(localStorage).filter(k=>k.startsWith('loadb:')||k.startsWith('loadf:')).forEach(k=>localStorage.removeItem(k)); sessionStorage.clear()")
 

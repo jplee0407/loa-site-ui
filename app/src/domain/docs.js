@@ -32,7 +32,8 @@ export async function toDataUrl(url) { if (!url) return ''; if (url.startsWith('
 export function docs(data) { return createDocs({ BANDS, GROUPS, QM: { name: '', title: '', tel: '', email: '' }, ...data }); }
 // A4 PDF (목업 savePdf 와 같은 설정)
 export async function savePdf(el, name, frame) {
-  const { default: html2pdf } = await import('html2pdf.js');
+  let html2pdf; try { ({ default: html2pdf } = await import('html2pdf.js')); }
+  catch (e) { try { if (sessionStorage.getItem('loa.reloaded') !== '1') { sessionStorage.setItem('loa.reloaded', '1'); location.reload(); } } catch (x) {} throw new Error('새 버전이 배포되어 화면을 다시 불러옵니다. 다시 안 되면 Ctrl+F5로 새로고침해 주세요.'); }
   let target = el, box = null;
   if (el.classList.contains('qdoc')) { box = document.createElement('div'); box.className = 'pdf-stage'; target = el.cloneNode(true); box.appendChild(target); document.body.appendChild(box); target.classList.add('pdfmode'); el.__paginate && el.__paginate(target); }
   target.classList.add('pdfmode');
