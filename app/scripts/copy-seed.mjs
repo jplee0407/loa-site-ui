@@ -1,7 +1,11 @@
-// 로컬 모드용: data/files(로고·직인 등)를 public/seed/files 로 복사
+// 빌드 전 준비: ① 목업 디자인(CSS·이미지)을 그대로 가져옴 → 화면이 목업과 같게 유지 ② 로컬 모드용 초기 파일 복사
 import fs from 'node:fs'; import path from 'node:path';
-const here = path.dirname(new URL(import.meta.url).pathname);
-const src = path.resolve(here, '../../data/files'), dst = path.resolve(here, '../public/seed/files');
+const here = path.dirname(new URL(import.meta.url).pathname), root = path.resolve(here, '../..');
+const cp = (a, b) => { fs.mkdirSync(path.dirname(b), { recursive: true }); fs.copyFileSync(a, b); };
+cp(path.join(root, 'site/assets/style.css'), path.join(here, '../src/styles/mock/style.css'));
+cp(path.join(root, 'site/full/assets/full.css'), path.join(here, '../src/styles/mock/full.css'));
+for (const f of fs.readdirSync(path.join(root, 'site/assets/img'))) cp(path.join(root, 'site/assets/img', f), path.join(here, '../public/img', f));
+const src = path.join(root, 'data/files'), dst = path.join(here, '../public/seed/files');
 fs.rmSync(dst, { recursive: true, force: true }); fs.mkdirSync(dst, { recursive: true });
 for (const f of fs.readdirSync(src)) fs.copyFileSync(path.join(src, f), path.join(dst, f));
-console.log('seed files copied:', fs.readdirSync(dst).length);
+console.log('mock css/img + seed files copied');

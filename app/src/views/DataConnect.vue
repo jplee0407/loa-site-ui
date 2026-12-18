@@ -1,9 +1,9 @@
 <template>
-  <section class="wrap" style="padding:30px 20px;max-width:760px">
+  <section class="page"><div class="wrap" style="max-width:760px">
     <h1>데이터 연결 (테스트용)</h1>
     <p class="muted">테스트 데이터는 공개 저장소 <a :href="repoUrl" target="_blank" rel="noopener">{{ R.owner }}/{{ R.repo }}</a>의 파일(테이블마다 1개)에 저장됩니다. 저장하려면 테스트용 토큰을 넣으세요. 토큰은 이 브라우저에만 보관됩니다.</p>
     <div class="panel">
-      <div class="form">
+      <div class="form" style="grid-template-columns:120px 1fr">
         <label>데이터 모드</label>
         <div class="modes"><label v-for="m in modes" :key="m[0]"><input type="radio" v-model="mode" :value="m[0]"> {{ m[1] }}</label></div>
         <label>테스트용 토큰</label>
@@ -15,7 +15,7 @@
       <h2>로컬 데이터</h2><p class="muted small">로컬 모드는 이 브라우저에만 저장합니다(개발·자동 테스트용). 처음 상태로 되돌릴 수 있습니다.</p>
       <button class="btn ghost" @click="reset">로컬 데이터 초기화</button>
     </div>
-  </section>
+  </div></section>
 </template>
 <script setup>
 import { ref } from 'vue';

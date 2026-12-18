@@ -5,16 +5,16 @@ import AdminLayout from '@/layouts/AdminLayout.vue';
 const Todo = () => import('@/views/Todo.vue');
 // 화면 ID는 요구사항 분석서 7장(SCR-xx)과 같다
 export const ADMIN_MENU = [
-  { group: '구매·견적', items: [['requests', 'SCR-A-02', '구매요청 관리'], ['quotes', 'SCR-A-03', '견적발급 이력'], ['inquiries', 'SCR-A-05', '문의 이력']] },
-  { group: '상품', items: [['products', 'SCR-A-04', '상품 목록'], ['product-new', 'SCR-A-04-1', '개별 상품등록'], ['product-excel', 'SCR-A-04-2', '엑셀 일괄 등록']] },
-  { group: '회원·운영', items: [['members', 'SCR-A-06', '회원 목록'], ['notices', 'SCR-A-07', '공지 관리'], ['forms', 'SCR-A-08', '참조권 신청서 양식관리'], ['quote-setting', 'SCR-A-12', '견적서 양식 관리'], ['seller', 'SCR-A-13', '판매자 정보 관리'], ['mails', 'SCR-A-09', '수신메일 조회'], ['admins', 'SCR-A-10', '관리자 계정 관리']] },
-  { group: '보안', items: [['audit', 'SCR-A-11', '감사로그']] }
+  { key: 'buy', group: '구매·견적', items: [['requests', 'SCR-A-02', '구매요청 관리'], ['quotes', 'SCR-A-03', '견적발급 이력'], ['inquiries', 'SCR-A-05', '문의 이력']] },
+  { key: 'prod', group: '상품', items: [['products', 'SCR-A-04', '상품 목록'], ['product-new', 'SCR-A-04-1', '개별 상품등록'], ['product-excel', 'SCR-A-04-2', '엑셀 일괄 등록']] },
+  { key: 'ops', group: '회원·운영', items: [['members', 'SCR-A-06', '회원 목록'], ['notices', 'SCR-A-07', '공지 관리'], ['forms', 'SCR-A-08', '참조권 신청서 양식관리'], ['quote-setting', 'SCR-A-12', '견적서 양식 관리'], ['seller', 'SCR-A-13', '판매자 정보 관리'], ['mails', 'SCR-A-09', '수신메일 조회'], ['admins', 'SCR-A-10', '관리자 계정 관리']] },
+  { key: 'sec', group: '보안', items: [['audit', 'SCR-A-11', '감사로그']] }
 ];
 const adminChildren = ADMIN_MENU.flatMap(g => g.items).map(([path, id, title]) => ({ path, name: 'a-' + path, meta: { id, title }, component: { seller: () => import('@/views/admin/Seller.vue'), 'quote-setting': () => import('@/views/admin/QuoteSetting.vue') }[path] || Todo }));
 const routes = [
   { path: '/', component: BuyerLayout, children: [
-    { path: '', name: 'home', meta: { id: 'SCR-P-01', title: '메인(검색)' }, component: () => import('@/views/buyer/Home.vue') },
-    { path: 'search', name: 'search', meta: { id: 'SCR-P-02', title: '검색 결과' }, component: () => import('@/views/buyer/Home.vue') },
+    { path: '', name: 'home', meta: { id: 'SCR-P-01', title: '메인(검색)', foldFoot: true }, component: () => import('@/views/buyer/Home.vue') },
+    { path: 'search', name: 'search', meta: { id: 'SCR-P-02', title: '검색 결과' }, component: () => import('@/views/buyer/Search.vue') },
     { path: 'login', name: 'login', meta: { id: 'SCR-M-01', title: '로그인' }, component: () => import('@/views/buyer/Login.vue') },
     { path: 'connect', name: 'connect', meta: { id: 'TEST', title: '데이터 연결' }, component: () => import('@/views/DataConnect.vue') },
     { path: 'todo/:id', name: 'todo', meta: { title: '준비 중' }, component: Todo }

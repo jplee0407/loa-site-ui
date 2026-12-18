@@ -1,28 +1,31 @@
 <template>
-  <div class="admin">
-    <header class="atop"><router-link to="/admin" class="alogo"><b>LOA</b>HUB 관리자</router-link><span class="muted2">테스트 버전 · 데이터: {{ modeLabel }}</span>
-      <span class="sp"></span><span v-if="user">{{ user.name }} ({{ user.role === 'LEAD' ? '본부장/팀장' : '실무 담당자' }})</span><router-link to="/connect" class="lnk">데이터 연결</router-link><a href="#" class="lnk" @click.prevent="out">로그아웃</a></header>
-    <div class="abody">
-      <nav class="anav"><div v-for="g in ADMIN_MENU" :key="g.group"><p>{{ g.group }}</p><router-link v-for="[path, id, t] in g.items" :key="path" :to="'/admin/' + path">{{ t }}</router-link></div></nav>
-      <main class="amain"><div class="sid">{{ $route.meta.id }}</div><router-view /></main>
-    </div>
+  <header class="a-head"><span class="brand"><b>LOA</b>HUB 관리자</span><span class="tagline">LOA 참조권 구매 · 검색엔진 노출 차단</span><span class="sp"></span>
+    <span v-if="user" style="font-size:13px">{{ user.name }} ({{ user.role === 'LEAD' ? '본부장/팀장' : '실무 담당자' }}) </span><a href="#" @click.prevent="out">로그아웃</a></header>
+  <div class="a-body">
+    <nav class="a-nav" :class="{ mini }" id="anav" aria-label="관리자 메뉴"><button class="a-fold" type="button" title="메뉴 접기/펴기" aria-label="메뉴 접기/펴기" @click="mini = !mini">{{ mini ? '›' : '‹' }}</button>
+      <div v-for="g in ADMIN_MENU" :key="g.key" class="a-grp" :class="{ open: isOpen(g), 'has-on': has(g) }"><button class="a-top" type="button" :aria-expanded="isOpen(g)" :title="g.group" @click="toggle(g)"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" v-html="ICON[g.key]"></svg><span class="a-lbl">{{ g.group }}</span><span class="a-car" aria-hidden="true">▾</span></button>
+        <div class="a-sub"><router-link v-for="[path, id, t] in g.items" :key="path" :to="'/admin/' + path" :class="{ on: $route.path === '/admin/' + path }">{{ t }}</router-link></div></div>
+    </nav>
+    <main class="a-main"><router-view /></main>
   </div>
+  <MockBar />
 </template>
 <script setup>
-import { ref, onMounted } from 'vue'; import { useRouter } from 'vue-router';
-import { ADMIN_MENU } from '@/router'; import { api } from '@/api'; import { dataMode } from '@/config';
-const user = ref(null); const router = useRouter();
-const modeLabel = { github: '읽기·쓰기', readonly: '읽기 전용', local: '로컬', rest: '운영' }[dataMode()];
-onMounted(async () => { user.value = await api.me(); });
+import { ref, reactive, watch, onMounted } from 'vue'; import { useRouter, useRoute } from 'vue-router';
+import { ADMIN_MENU } from '@/router'; import { api } from '@/api'; import MockBar from '@/components/MockBar.vue'; import { setBodyClass } from '@/composables/body';
+const ICON = {
+  buy: '<path d="M3 4h2l2.2 10.2a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.2L20 8H6.2"/><circle cx="9.5" cy="19.5" r="1.3"/><circle cx="17" cy="19.5" r="1.3"/>',
+  prod: '<path d="M12 3 3.5 7.5v9L12 21l8.5-4.5v-9L12 3Z"/><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9"/>',
+  sec: '<path d="M12 3 4.5 6v5.5c0 4.6 3.1 8.4 7.5 9.5 4.4-1.1 7.5-4.9 7.5-9.5V6L12 3Z"/><path d="m9 12 2 2 4-4"/>',
+  ops: '<circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><path d="M16 5.2a3 3 0 0 1 0 5.6M18 14.3c1.4.7 2.3 2.2 2.6 4.7"/>'
+};
+const user = ref(null), router = useRouter(), route = useRoute();
+const LS = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
+const mini = ref(LS('loa.nav.mini', false)), closed = reactive(LS('loa.nav.closed', {}));
+const has = g => g.items.some(([p]) => route.path === '/admin/' + p);
+const isOpen = g => has(g) || !closed[g.key];
+function toggle(g) { if (mini.value) { mini.value = false; return; } closed[g.key] = isOpen(g); try { localStorage.setItem('loa.nav.closed', JSON.stringify(closed)); } catch (e) {} }
+watch(mini, v => { document.documentElement.style.setProperty('--nav-w', (v ? 64 : 230) + 'px'); try { localStorage.setItem('loa.nav.mini', JSON.stringify(v)); } catch (e) {} }, { immediate: true });
+onMounted(async () => { setBodyClass('c-blue admin'); user.value = await api.me(); });
 async function out() { await api.logout(); router.push('/admin/login'); }
 </script>
-<style scoped>
-.admin { min-height: 100vh; background: var(--bg); }
-.atop { height: 52px; background: #0f172a; color: #fff; display: flex; align-items: center; gap: 16px; padding: 0 20px; font-size: 14px; }
-.alogo { color: #fff; text-decoration: none; font-size: 18px; } .alogo b { color: var(--accent); } .muted2 { color: #94a3b8; font-size: 12.5px; } .sp { flex: 1; } .lnk { color: #cbd5e1; text-decoration: none; }
-.abody { display: grid; grid-template-columns: 220px 1fr; min-height: calc(100vh - 52px); }
-.anav { background: #fff; border-right: 1px solid var(--line); padding: 12px 8px; font-size: 14px; }
-.anav p { margin: 12px 10px 4px; font-weight: 700; } .anav a { display: block; padding: 5px 14px; border-radius: 8px; color: var(--ink); text-decoration: none; }
-.anav a.router-link-active { background: var(--navy); color: #fff; }
-.amain { padding: 18px 24px; position: relative; } .sid { position: absolute; right: 24px; top: 18px; font-size: 12px; color: var(--muted); }
-</style>

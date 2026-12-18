@@ -4,8 +4,9 @@ import { restCall } from './rest';
 import * as auth from './service/auth';
 import * as settings from './service/settings';
 import * as products from './service/products';
+import * as notices from './service/notices';
 import { fileUrl as fUrl, writable, resetLocal } from './store/db';
-const SERVICE = { ...auth, ...settings, ...products };
+const SERVICE = { ...auth, ...settings, ...products, ...notices };
 export async function call(op, payload) {
   if (dataMode() === 'rest') return restCall(op, payload);
   const fn = SERVICE[op]; if (!fn) throw new Error('정의되지 않은 기능: ' + op);

@@ -1,16 +1,19 @@
 <template>
-  <section class="wrap" style="padding:40px 20px;max-width:440px">
+  <section class="page"><div class="wrap">
     <h1>로그인</h1>
-    <form class="panel" @submit.prevent="go">
-      <div class="form" style="grid-template-columns:90px 1fr"><label>아이디</label><input class="field" v-model="id" autocomplete="username" required><label>비밀번호</label><input class="field" type="password" v-model="pw" autocomplete="current-password" required></div>
-      <div class="actions"><button class="btn primary" :disabled="busy">로그인</button></div>
-      <p class="muted small">테스트 계정: hong01 / test1234!</p>
-    </form>
-  </section>
+    <div class="auth panel"><form id="login-form" class="form" @submit.prevent="go">
+      <label for="uid">아이디</label><input id="uid" name="uid" v-model="id" autocomplete="username">
+      <label for="pw">비밀번호</label><input id="pw" name="pw" type="password" v-model="pw" autocomplete="current-password">
+      <p id="login-msg" class="err" style="margin:0">{{ err }}</p>
+      <button class="btn primary" type="submit" :disabled="busy">로그인</button></form>
+      <div class="links"><router-link to="/todo/SCR-M-03">아이디·비밀번호 찾기</router-link><router-link to="/todo/SCR-M-02">회원가입</router-link></div>
+      <p class="muted" style="font-size:12px;margin:10px 0 0">테스트 계정: hong01 / test1234!</p></div>
+  </div></section>
 </template>
 <script setup>
 import { ref } from 'vue'; import { useRouter, useRoute } from 'vue-router';
-import { api } from '@/api'; import { run } from '@/composables/ui'; import { refreshSession } from '@/composables/session';
-const id = ref(''), pw = ref(''), busy = ref(false); const router = useRouter(), route = useRoute();
-async function go() { busy.value = true; try { await run(() => api.memberLogin({ login_id: id.value.trim(), password: pw.value })); await refreshSession(); router.push(route.query.next || '/'); } finally { busy.value = false; } }
+import { api } from '@/api'; import { refreshSession } from '@/composables/session';
+const id = ref(''), pw = ref(''), err = ref(''), busy = ref(false); const router = useRouter(), route = useRoute();
+async function go() { if (!id.value.trim() || !pw.value) { err.value = '아이디와 비밀번호를 입력해 주세요.'; return; } busy.value = true; err.value = '';
+  try { await api.memberLogin({ login_id: id.value.trim(), password: pw.value }); await refreshSession(); router.push(route.query.next || '/'); } catch (e) { err.value = e.message; } finally { busy.value = false; } }
 </script>

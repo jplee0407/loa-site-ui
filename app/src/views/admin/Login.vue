@@ -1,23 +1,25 @@
 <template>
-  <section class="wrap" style="padding:60px 20px;max-width:460px">
-    <h1>관리자 로그인</h1>
-    <form v-if="!step2" class="panel" @submit.prevent="go">
-      <div class="form" style="grid-template-columns:90px 1fr"><label>아이디</label><input class="field" v-model="id" required><label>비밀번호</label><input class="field" type="password" v-model="pw" required></div>
-      <div class="actions"><button class="btn primary" :disabled="busy">다음</button></div>
-      <p class="muted small">테스트 계정: lead(본부장/팀장), kim(실무 담당자) / test1234!</p>
-    </form>
-    <form v-else class="panel" @submit.prevent="verify">
-      <p>{{ step2.email }}로 보낸 6자리 인증코드를 넣어 주세요. (5분간 유효)</p>
-      <p class="note warn small">테스트 단계: 메일 대신 여기에 표시합니다 → <b>{{ step2.test_code }}</b> (수신메일 조회에도 기록됨)</p>
-      <input class="field" v-model="code" inputmode="numeric" maxlength="6" required>
-      <div class="actions"><button type="button" class="btn ghost" @click="step2 = null">처음으로</button><button class="btn primary" :disabled="busy">로그인</button></div>
-    </form>
-  </section>
+  <div class="a-login"><div class="card">
+    <h1 style="font-size:22px;margin:0 0 4px"><b style="color:#2563eb">LOA</b>HUB 관리자</h1><p class="muted" style="margin:0 0 18px;font-size:13px">별도 주소 · 검색엔진에 노출되지 않습니다</p>
+    <form v-if="!step2 && !locked" id="alogin" class="form" style="grid-template-columns:1fr" @submit.prevent="go"><label>아이디</label><input v-model="id" autocomplete="username"><label>비밀번호</label><input id="apw" type="password" v-model="pw" autocomplete="current-password"><p class="err" id="aerr">{{ err }}</p><button class="btn primary" :disabled="busy">로그인</button><span class="hint">테스트 계정: lead(본부장/팀장), kim(실무 담당자) / test1234!</span></form>
+    <form v-else-if="step2 && !locked" id="acode" class="form" style="grid-template-columns:1fr" @submit.prevent="verify"><div class="note" style="margin:0">🔐 2단계 인증 · 등록된 관리자 메일 <b>{{ mask(step2.email) }}</b>로 6자리 인증코드를 보냈습니다.</div>
+      <label for="acodev">인증코드</label><div class="inline"><input class="field" id="acodev" v-model="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="6자리"><span class="timer muted" id="atimer">{{ timer }}</span></div><p class="err" id="acerr">{{ err }}</p>
+      <button class="btn primary" :disabled="busy">인증하고 로그인</button><div class="btns" style="justify-content:space-between"><button class="link" type="button" @click="go">코드 다시 받기</button><button class="link" type="button" @click="reset">처음으로</button></div>
+      <span class="hint">테스트 단계: 메일 대신 표시 → <b class="tcode">{{ step2.test_code }}</b> (수신메일 조회에도 기록) · 비밀번호와 코드를 합쳐 5번 틀리면 계정이 잠깁니다.</span></form>
+    <div v-else id="alocked"><div class="center-msg"><div class="big">🔒</div><h2 style="font-size:18px">계정이 잠겼습니다</h2><p class="muted" style="font-size:14px">{{ err }}</p></div><button class="btn ghost" style="width:100%" @click="reset">처음으로</button></div>
+    <p id="afind" style="text-align:right;margin:12px 0 0;font-size:14px"><router-link to="/todo/SCR-A-01-1" style="color:#2563eb">아이디·비밀번호 찾기</router-link></p>
+  </div></div>
+  <MockBar />
 </template>
 <script setup>
-import { ref } from 'vue'; import { useRouter, useRoute } from 'vue-router';
-import { api } from '@/api'; import { run } from '@/composables/ui';
-const id = ref(''), pw = ref(''), code = ref(''), step2 = ref(null), busy = ref(false); const router = useRouter(), route = useRoute();
-async function go() { busy.value = true; try { step2.value = await run(() => api.adminLogin({ login_id: id.value.trim(), password: pw.value })); } finally { busy.value = false; } }
-async function verify() { busy.value = true; try { await run(() => api.verifyAdminCode({ login_id: id.value.trim(), code: code.value })); router.push(route.query.next || '/admin'); } finally { busy.value = false; } }
+import { ref, onMounted, onUnmounted } from 'vue'; import { useRouter, useRoute } from 'vue-router';
+import { api } from '@/api'; import MockBar from '@/components/MockBar.vue'; import { setBodyClass } from '@/composables/body';
+const id = ref(''), pw = ref(''), code = ref(''), step2 = ref(null), busy = ref(false), err = ref(''), locked = ref(false), timer = ref('05:00'); const router = useRouter(), route = useRoute();
+let t, left = 300;
+const mask = e => (e || '').replace(/^(.{2}).*(@.*)$/, '$1***$2');
+function tick() { clearInterval(t); left = 300; t = setInterval(() => { left = Math.max(0, left - 1); timer.value = String(Math.floor(left / 60)).padStart(2, '0') + ':' + String(left % 60).padStart(2, '0'); }, 1000); }
+async function go() { busy.value = true; err.value = ''; try { step2.value = await api.adminLogin({ login_id: id.value.trim(), password: pw.value }); code.value = ''; tick(); } catch (e) { err.value = e.message; if (e.code === 'LOCKED') locked.value = true; } finally { busy.value = false; } }
+async function verify() { busy.value = true; err.value = ''; try { await api.verifyAdminCode({ login_id: id.value.trim(), code: code.value }); router.push(route.query.next || '/admin'); } catch (e) { err.value = e.message; if (e.code === 'LOCKED') locked.value = true; } finally { busy.value = false; } }
+function reset() { step2.value = null; locked.value = false; err.value = ''; pw.value = ''; }
+onMounted(() => setBodyClass('c-blue')); onUnmounted(() => clearInterval(t));
 </script>

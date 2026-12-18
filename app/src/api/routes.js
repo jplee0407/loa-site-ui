@@ -14,5 +14,6 @@ export const ROUTES = {
   saveQuoteSetting: ['PUT', '/admin/settings/quote'],
   searchProducts: ['GET', '/products'],
   getProductDetail: ['GET', '/products/{product_id}'],
-  previewAmount: ['POST', '/products/{product_id}/amount']
+  previewAmount: ['POST', '/products/{product_id}/amount'],
+  listNotices: ['GET', '/notices']
 };

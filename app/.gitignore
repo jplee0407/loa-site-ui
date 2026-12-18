@@ -1,3 +1,5 @@
 node_modules
 dist
 public/seed
+public/img
+src/styles/mock
