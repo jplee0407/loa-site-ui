@@ -421,7 +421,7 @@
       '<div class="q2head keep"><div class="q2l"><p class="dt">' + korDate() + '</p><p class="co">' + esc(ME.company) + "&nbsp;&nbsp;귀중</p>" +
       kv([["등 록 번 호", ME.bizno], ["담 당 자", esc(ME.name) + " 귀하"], ["이 메 일", ME.email], ["견 적 번 호", no], ["납 품 장 소", esc(ME.company)], ["유 효 기 간", esc(s.valid)]]) + "</div>" +
       '<div class="q2r"><div class="q2co">' + (window.WMIMG && WMIMG.qmark ? '<img src="' + WMIMG.qmark + '" alt="">' : "") + '<span class="nm">' + esc(s.co) + "</span></div>" +
-      kv([["등 록 번 호", esc(s.bizno)], ["주 소", esc(s.addr)], ["전 화 번 호", esc(s.tel)], ["팩 스 번 호", esc(s.fax || "-")], ["담 당 자", qmName(o0) + " (" + esc(o0.tel) + ")"], ["이 메 일", esc(o0.email)], ["대 표", esc(s.ceo) + ' <span class="in">(印)</span>' + sealImg("qseal q2seal")]]) + "</div></div>" +
+      kv([["등 록 번 호", esc(s.bizno)], ["주 소", esc(s.addr)], ["전 화 번 호", esc(s.tel)], ["팩 스 번 호", esc(s.fax || "-")], ["담 당 자", qmName(o0) + " (" + esc(o0.tel) + ")"], ["이 메 일", esc(o0.email)], ["대 표", esc(s.ceo) + ' <span class="in sealat">(印)' + sealImg("qseal q2seal") + "</span>"]]) + "</div></div>" +
       '<p class="q2lead">*** 하기와 같이 견적합니다 ***</p><p class="unit">(단위: 원)</p>' +
       '<table class="qtab q2tab"><colgroup><col style="width:11%"><col style="width:16%"><col style="width:12%"><col style="width:13%"><col style="width:11%"><col style="width:11%"><col style="width:10%"><col style="width:16%"></colgroup>' +
       '<thead><tr><th rowspan="2">CAS No.</th><th rowspan="2">물질명</th><th rowspan="2">등록톤수</th><th rowspan="2">참조권<br>구매비용</th><th rowspan="2">수수료<br><small>(정부수입인지)</small></th><th colspan="2">컨설팅비용</th><th rowspan="2">금 액</th></tr><tr><th>개별서류<br>작성대행</th><th>노출평가</th></tr></thead><tbody>' + rows2 +

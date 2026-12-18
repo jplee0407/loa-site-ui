@@ -530,3 +530,7 @@ body:not(.admin) .subpanel > .seg.tabs { margin-bottom: 12px; }
 .kvt th { width: 120px; text-align: left; color: var(--muted); font-weight: 600; padding: 4px 0; vertical-align: top; }
 .kvt td { padding: 4px 0; }
 label.btn.disabled { opacity: .5; pointer-events: none; }
+/* 통합 견적서: 직인을 (印) 위에 */
+.qdoc .sealat { position: relative; display: inline-block; }
+.qdoc .q2seal { left: 50%; right: auto; top: 50%; transform: translate(-42%, -50%); height: 16mm; }
+.qdoc .q2seal { transform: translate(-30%, -28%); height: 15mm; }

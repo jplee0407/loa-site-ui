@@ -10,8 +10,9 @@ LOA 참조권 구매사이트의 화면(UI) 목업과 화면 설명을 모아 �
 
 | 문서 | 내용 |
 | --- | --- |
-| [docs/requirements.md](docs/requirements.md) | 요구사항: 기능(FR-01~51), 비기능(NFR-01~08), 제외 범위, 확인 필요 사항 |
-| [docs/screen-list.md](docs/screen-list.md) | 화면 31개 목록, 화면 ID 규칙, 화면 이동 흐름, 화면별 관련 요구사항 |
+| [docs/requirements.md](docs/requirements.md) | 요구사항: 기능(FR-01~73), 비기능(NFR-01~09), 관리자 설정 반영표(CFG), 제외 범위, 확인 필요 사항 |
+| [docs/admin-settings-test.md](docs/admin-settings-test.md) | 관리자 설정(CFG-01~10)이 구매자 화면·문서에 반영되는지 확인하는 테스트 체크리스트와 목업 저장 위치 |
+| [docs/screen-list.md](docs/screen-list.md) | 화면 41개 목록, 화면 ID 규칙, 화면 이동 흐름, 화면별 관련 요구사항 |
 | [docs/screens/](docs/screens/) | 화면 설명. 화면 하나에 파일 하나 (`SCR-xx.md`) |
 
 ## 폴더 구조
