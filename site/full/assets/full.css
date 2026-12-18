@@ -234,3 +234,14 @@ body.admin { background: #f1f5f9; }
 .form .check input, .form input[type=checkbox], .form input[type=radio] { width: auto; padding: 0; }
 .form .check { font-size: 14px; font-weight: 600; }
 [hidden] { display: none !important; }
+
+/* 목록 하단 페이지 정보 (관리자) */
+.pager-bar { display: flex; justify-content: flex-end; align-items: center; gap: 22px; flex-wrap: wrap; padding: 10px 6px; font-size: 13px; color: var(--ink); border: 1px solid var(--line); border-top: 0; border-radius: 0 0 10px 10px; background: #fff; }
+.grid-wrap + .pager-bar { margin-top: -1px; }
+.pager-bar select { margin-left: 6px; padding: 4px 6px; border: 1px solid #cbd5e1; border-radius: 6px; font: inherit; }
+.pager-bar .prange { font-weight: 600; }
+.pnav { display: inline-flex; align-items: center; gap: 6px; }
+.pnav button { border: 0; background: none; font-size: 15px; color: var(--ink); cursor: pointer; padding: 2px 6px; border-radius: 4px; }
+.pnav button:hover:not([disabled]) { background: #f1f5f9; }
+.pnav button[disabled] { color: #cbd5e1; cursor: default; }
+.pno { width: 48px; padding: 3px 6px; border: 1px solid #cbd5e1; border-radius: 6px; font: inherit; text-align: center; }

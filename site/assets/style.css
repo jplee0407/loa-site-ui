@@ -173,7 +173,9 @@ a { color: inherit; }
 
 /* 공지 첨부파일 */
 .att { list-style: none; margin: 10px 0 0; padding: 8px 10px; background: #f8fafc; border: 1px solid var(--line); border-radius: 8px; font-size: 13px; }
-.att li { margin: 2px 0; }
+.att li { margin: 2px 0; display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.att li a { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.att li small { flex: none; white-space: nowrap; }
 .att a { color: var(--navy); text-decoration: none; }
 .att a:hover { text-decoration: underline; }
 .att small { color: var(--muted); }

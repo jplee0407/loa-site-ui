@@ -62,9 +62,10 @@
   // 그리드: 정렬(머리글 클릭), 빠른 찾기, 건수 표시
   function grid(el, cols, rows, opt) {
     opt = opt || {};
-    var state = { key: null, dir: 1, q: "" };
+    var state = { key: null, dir: 1, q: "", page: 1, size: 20 };
+    var pager = opt.pager !== undefined ? opt.pager : (body.classList.contains("admin") && !opt.noFind);
     el.innerHTML = (opt.noFind ? "" : '<div class="grid-tools">' + (opt.tools || "") + '<span class="spacer"></span><input class="field gq" type="search" placeholder="표 안에서 찾기" aria-label="표 안에서 찾기"></div>') +
-      '<div class="grid-wrap"><table class="grid"><thead><tr>' + cols.map(function (c, i) { return "<th" + (c.nosort ? "" : ' data-sort="' + i + '"') + ">" + c.label + "</th>"; }).join("") + "</tr></thead><tbody></tbody></table></div><div class=\"grid-foot\"><span class=\"gcount\"></span></div>";
+      '<div class="grid-wrap"><table class="grid"><thead><tr>' + cols.map(function (c, i) { return "<th" + (c.nosort ? "" : ' data-sort="' + i + '"') + ">" + c.label + "</th>"; }).join("") + "</tr></thead><tbody></tbody></table></div>" + (pager ? '<div class="pager-bar"><label>페이지 크기 <select class="psize"><option>10</option><option selected>20</option><option>50</option><option>100</option><option>1000</option></select></label><span class="prange"></span><span class="pnav"><button type="button" data-pg="first" aria-label="처음">|&lsaquo;</button><button type="button" data-pg="prev" aria-label="이전">&lsaquo;</button><span>페이지 <input class="pno" type="number" min="1" value="1" aria-label="페이지 번호"> / <b class="ptotal">1</b></span><button type="button" data-pg="next" aria-label="다음">&rsaquo;</button><button type="button" data-pg="last" aria-label="마지막">&rsaquo;|</button></span></div>' : '<div class="grid-foot"><span class="gcount"></span></div>');
     var tb = $("tbody", el);
     function val(r, c) { return typeof c.v === "function" ? c.v(r) : r[c.key]; }
     function draw() {
@@ -72,14 +73,26 @@
         if (!state.q) return true;
         return cols.some(function (c) { return String(val(r, c) == null ? "" : val(r, c)).toLowerCase().indexOf(state.q) > -1; });
       });
+      if (opt.dateKey) {
+        var f = $('[aria-label="시작일"]', el), t = $('[aria-label="종료일"]', el);
+        list = list.filter(function (r) { var d = String(r[opt.dateKey]).slice(0, 10); return (!f || !f.value || d >= f.value) && (!t || !t.value || d <= t.value); });
+      }
       if (state.key !== null) {
         var c = cols[state.key];
         list.sort(function (a, b) { var x = val(a, c), y = val(b, c); return (x > y ? 1 : x < y ? -1 : 0) * state.dir; });
       }
+      var total = list.length, pages = 1, from = 0;
+      if (pager) {
+        pages = Math.max(1, Math.ceil(total / state.size)); if (state.page > pages) state.page = pages;
+        from = (state.page - 1) * state.size; list = list.slice(from, from + state.size);
+        $(".prange", el).textContent = total ? (from + 1) + " ~ " + (from + list.length) + " / " + total : "0 / 0";
+        $(".pno", el).value = state.page; $(".pno", el).max = pages; $(".ptotal", el).textContent = pages;
+        $all("[data-pg]", el).forEach(function (b) { b.disabled = (b.dataset.pg === "first" || b.dataset.pg === "prev") ? state.page <= 1 : state.page >= pages; });
+      }
       tb.innerHTML = list.length ? list.map(function (r) {
         return "<tr>" + cols.map(function (c) { return '<td class="' + (c.cls || "") + '">' + (c.render ? c.render(r) : esc(val(r, c))) + "</td>"; }).join("") + "</tr>";
       }).join("") : '<tr><td colspan="' + cols.length + '" class="empty">조건에 맞는 자료가 없습니다.</td></tr>';
-      $(".gcount", el).textContent = "총 " + list.length + "건";
+      var gc = $(".gcount", el); if (gc) gc.textContent = "총 " + total + "건";
     }
     $all("th[data-sort]", el).forEach(function (th) {
       th.addEventListener("click", function () {
@@ -88,9 +101,15 @@
         th.classList.add(state.dir === 1 ? "asc" : "desc"); draw();
       });
     });
-    var gq = $(".gq", el); if (gq) gq.addEventListener("input", function () { state.q = gq.value.trim().toLowerCase(); draw(); });
+    var gq = $(".gq", el); if (gq) gq.addEventListener("input", function () { state.q = gq.value.trim().toLowerCase(); state.page = 1; draw(); });
+    $all('input[type="date"]', el).forEach(function (d) { d.addEventListener("input", function () { state.page = 1; draw(); }); d.addEventListener("change", function () { state.page = 1; draw(); }); });
+    if (pager) {
+      $(".psize", el).addEventListener("change", function () { state.size = +this.value; state.page = 1; draw(); });
+      $(".pno", el).addEventListener("change", function () { state.page = Math.max(1, +this.value || 1); draw(); });
+      $all("[data-pg]", el).forEach(function (b) { b.addEventListener("click", function () { var k = b.dataset.pg; state.page = k === "first" ? 1 : k === "prev" ? state.page - 1 : k === "next" ? state.page + 1 : 1e9; draw(); }); });
+    }
     draw();
-    return { redraw: draw, rows: rows };
+    return { redraw: function () { state.page = 1; draw(); }, rows: rows };
   }
 
   // ---------- 구매자: 로그인 안내 / 물질 상세 ----------
@@ -319,27 +338,28 @@
   };
 
   var PURCHASES = [
-    { id: "P-0003", doc: "A-" + ymdCompact() + "-0001-v2", mid: 1, band: 1, date: today(), status: "진행 중", file: "" },
-    { id: "P-0002", doc: "A-20261210-0002-v1", mid: 2, band: 0, date: "2026-12-10", status: "진행 중", file: "날인본_톨루엔.pdf" },
+    { id: "P-0003", doc: "A-" + ymdCompact() + "-0001-v2", mid: 1, band: 1, date: today(), status: "업로드 대기", file: "" },
+    { id: "P-0002", doc: "A-20261210-0002-v1", mid: 2, band: 0, date: "2026-12-10", status: "접수완료", file: "날인본_톨루엔.pdf" },
     { id: "P-0001", doc: "A-20261205-0002-v1", mid: 2, band: 0, date: "2026-12-05", status: "취소", file: "날인본_톨루엔_오류.pdf" }
   ];
+  function stCls(st) { return st === "취소" ? "no" : st === "접수완료" ? "ok" : "blue"; }
   init["SCR-M-07"] = function () {
     if (!needMember()) return;
     $all(".tabs button").forEach(function (t) { t.addEventListener("click", function () { $all(".tabs button").forEach(function (x) { x.classList.toggle("on", x === t); }); $all(".tabpane").forEach(function (p) { p.hidden = p.id !== t.dataset.tab; }); }); });
-    grid($("#buy"), [
+    var buyG = grid($("#buy"), [
       { key: "doc", label: "문서번호", render: function (r) { return '<a href="SCR-M-07-1.html?id=' + r.id + '">' + r.doc + "</a>"; } },
       { label: "물질", v: function (r) { return mById(r.mid).name; } }, { label: "CAS", v: function (r) { return mById(r.mid).cas; } },
       { label: "등록 톤수", v: function (r) { return BANDS[r.band]; } },
       { label: "금액", v: function (r) { var m = mById(r.mid); return money(m.prices[r.band], m.cur); } },
       { key: "date", label: "신청일" },
-      { key: "status", label: "상태", render: function (r) { return '<span class="tag ' + (r.status === "취소" ? "no" : "blue") + '">' + r.status + "</span>"; } },
+      { key: "status", label: "상태", render: function (r) { return '<span class="tag ' + stCls(r.status) + '">' + r.status + "</span>"; } },
       { label: "날인본", v: function (r) { return r.file || ""; }, render: function (r) { return r.status === "취소" ? '<span class="muted">-</span>' : r.file ? '<span class="tag ok">업로드 완료</span>' : '<button class="btn sm primary" data-upl="' + r.id + '">날인본 업로드</button>'; } },
       { label: "", nosort: true, render: function (r) { return '<a class="btn sm ghost" href="SCR-M-07-1.html?id=' + r.id + '">자세히</a>'; } }
     ], PURCHASES, { tools: '<button class="btn sm ghost" onclick="alert(\'목업: 구매 이력을 엑셀로 내려받습니다(세부 구매 항목별 금액 포함).\')">엑셀 다운로드</button>' });
     var buyGrid = $("#buy");
     function waitNote() { var w = PURCHASES.filter(function (r) { return r.status !== "취소" && !r.file; }); var n = $("#wait-note"); n.hidden = !w.length; n.innerHTML = "📤 날인본을 올려야 할 구매신청이 <b>" + w.length + "건</b> 있습니다. 목록의 <b>[날인본 업로드]</b>를 누르면 바로 올릴 수 있습니다."; }
     waitNote();
-    document.addEventListener("click", function (e) { var b = e.target.closest("[data-upl]"); if (b) { var r = PURCHASES.filter(function (x) { return x.id === b.dataset.upl; })[0]; uploadPopup(r, function () { b.outerHTML = '<span class="tag ok">업로드 완료</span>'; waitNote(); }); } });
+    document.addEventListener("click", function (e) { var b = e.target.closest("[data-upl]"); if (b) { var r = PURCHASES.filter(function (x) { return x.id === b.dataset.upl; })[0]; uploadPopup(r, function () { buyG.redraw(); waitNote(); }); } });
     if (body.dataset.open === "upload") uploadPopup(PURCHASES[0], function () { location.reload(); });
     var qh = store.get("full.quotes", []).concat([{ no: "Q-20261210-002", date: "2026-12-10", kind: "통합", items: [{ mid: 2, band: 0 }, { mid: 6, band: 0 }] }, { no: "Q-20261205-001", date: "2026-12-05", kind: "물질별", items: [{ mid: 4, band: 1 }] }]);
     grid($("#quo"), [
@@ -354,7 +374,7 @@
     if (!needMember()) return;
     var p = PURCHASES.filter(function (x) { return x.id === (qs("id") || "P-0003"); })[0] || PURCHASES[0];
     var m = mById(p.mid);
-    $("#pinfo").innerHTML = "<dl class=\"kv\"><dt>구매건 ID</dt><dd>" + p.id + "</dd><dt>문서번호</dt><dd>" + p.doc + "</dd><dt>물질</dt><dd>" + esc(m.name) + " (" + m.cas + ")</dd><dt>등록 톤수</dt><dd>" + BANDS[p.band] + "</dd><dt>금액</dt><dd>" + money(m.prices[p.band], m.cur) + "</dd><dt>상태</dt><dd><span class=\"tag " + (p.status === "취소" ? "no" : "blue") + "\">" + p.status + "</span></dd><dt>올린 날인본</dt><dd id=\"fname\">" + (p.file || '<span class="muted">아직 올리지 않음</span>') + "</dd></dl>";
+    $("#pinfo").innerHTML = "<dl class=\"kv\"><dt>구매건 ID</dt><dd>" + p.id + "</dd><dt>문서번호</dt><dd>" + p.doc + "</dd><dt>물질</dt><dd>" + esc(m.name) + " (" + m.cas + ")</dd><dt>등록 톤수</dt><dd>" + BANDS[p.band] + "</dd><dt>금액</dt><dd>" + money(m.prices[p.band], m.cur) + "</dd><dt>상태</dt><dd><span class=\"tag " + stCls(p.status) + "\">" + p.status + "</span></dd><dt>올린 날인본</dt><dd id=\"fname\">" + (p.file || '<span class="muted">아직 올리지 않음</span>') + "</dd></dl>";
     var cancelled = p.status === "취소";
     $("#upload-area").hidden = cancelled || !!p.file;
     $("#cancel").hidden = cancelled || !p.file;
@@ -362,7 +382,7 @@
       e.preventDefault();
       var f = this.file.files[0];
       if (!f) { $("#upmsg").textContent = "날인한 스캔본 파일을 골라 주세요."; return; }
-      $("#fname").textContent = f.name; $("#upload-area").hidden = true; $("#cancel").hidden = false;
+      $("#fname").textContent = f.name; $("#upload-area").hidden = true; $("#cancel").hidden = false; p.status = "접수완료"; $("#pinfo .tag").textContent = "접수완료"; $("#pinfo .tag").className = "tag ok";
       var li = document.createElement("li"); li.textContent = today() + " 날인본 업로드 (" + f.name + ") · K-REACH 대표 메일로 알림"; $("#hist").prepend(li);
       uploadDone();
     });
@@ -379,11 +399,11 @@
       if (!e.target.closest("[data-up]")) return;
       var f = $("#upf", mm).files[0];
       if (!f) { $("#upe", mm).textContent = "날인한 스캔본 파일을 골라 주세요."; return; }
-      p.file = f.name; mm.close(); if (onDone) onDone(); uploadDone();
+      p.file = f.name; p.status = "접수완료"; mm.close(); if (onDone) onDone(); uploadDone();
     });
     return mm;
   }
-  function uploadDone() { return modal("업로드 완료", '<div class="center-msg"><div class="big">✅</div><p>날인본이 담당자에게 전달되었으며<br>연락드릴 예정입니다.</p></div>', '<a class="btn ghost" href="SCR-M-07.html">구매목록</a><button class="btn primary" data-close>확인</button>'); }
+  function uploadDone() { return modal("업로드 완료", '<div class="center-msg"><div class="big">✅</div><p>날인본이 담당자에게 전달되었으며,<br>담당자가 전화 또는 메일로 연락드릴 예정입니다.</p></div>', '<a class="btn ghost" href="SCR-M-07.html">구매목록</a><button class="btn primary" data-close>확인</button>'); }
 
   init["SCR-M-08"] = function () {
     if (!needMember()) return;
@@ -413,7 +433,7 @@
   };
   function svg(k) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICON[k] + "</svg>"; }
   var NAV = [
-    ["buy", "구매·견적", [["SCR-A-02", "구매요청 이력"], ["SCR-A-03", "견적발급 이력"], ["SCR-A-05", "문의 이력"]]],
+    ["buy", "구매·견적", [["SCR-A-02", "구매요청 관리"], ["SCR-A-03", "견적발급 이력"], ["SCR-A-05", "문의 이력"]]],
     ["prod", "상품", [["SCR-A-04", "상품 목록"], ["SCR-A-04-1", "상품 등록"], ["SCR-A-04-2", "엑셀 일괄 등록"]]],
     ["ops", "회원·운영", [["SCR-A-06", "회원 목록"], ["SCR-A-07", "공지 관리"], ["SCR-A-08", "계약서 양식 관리"], ["SCR-A-09", "수신메일 조회"], ["SCR-A-10", "관리자 계정 관리"]]],
     ["sec", "보안", [["SCR-A-11", "감사로그"]]]
@@ -450,12 +470,12 @@
   function mineFilterTools(extra) { return (extra || "") + '<label class="check" style="align-items:center"><input type="checkbox" class="mine"> 내 담당만</label>'; }
 
   var REQS = [
-    { doc: "A-" + ymdCompact() + "-0001-v2", co: "예시화학(주)", buyer: "홍길동", mid: 1, band: 1, date: today(), status: "진행 중", owner: "김담당" },
-    { doc: "A-20261214-0004-v1", co: "가나소재(주)", buyer: "이구매", mid: 4, band: 0, date: "2026-12-14", status: "진행 중", owner: "김담당" },
-    { doc: "A-20261212-0006-v1", co: "다라케미칼", buyer: "박구매", mid: 6, band: 1, date: "2026-12-12", status: "진행 중", owner: "박담당" },
-    { doc: "A-20261210-0002-v1", co: "예시화학(주)", buyer: "홍길동", mid: 2, band: 0, date: "2026-12-10", status: "진행 중", owner: "이담당" },
+    { doc: "A-" + ymdCompact() + "-0001-v2", co: "예시화학(주)", buyer: "홍길동", mid: 1, band: 1, date: today(), status: "접수완료", owner: "김담당" },
+    { doc: "A-20261214-0004-v1", co: "가나소재(주)", buyer: "이구매", mid: 4, band: 0, date: "2026-12-14", status: "접수완료", owner: "김담당" },
+    { doc: "A-20261212-0006-v1", co: "다라케미칼", buyer: "박구매", mid: 6, band: 1, date: "2026-12-12", status: "접수완료", owner: "박담당" },
+    { doc: "A-20261210-0002-v1", co: "예시화학(주)", buyer: "홍길동", mid: 2, band: 0, date: "2026-12-10", status: "접수완료", owner: "이담당" },
     { doc: "A-20261205-0002-v1", co: "예시화학(주)", buyer: "홍길동", mid: 2, band: 0, date: "2026-12-05", status: "취소", owner: "이담당" },
-    { doc: "A-20261201-0001-v3", co: "마바산업(주)", buyer: "정구매", mid: 1, band: 2, date: "2026-12-01", status: "진행 중", owner: "김담당" }
+    { doc: "A-20261201-0001-v3", co: "마바산업(주)", buyer: "정구매", mid: 1, band: 2, date: "2026-12-01", status: "접수완료", owner: "김담당" }
   ];
   function amount(r) { var m = mById(r.mid); return money(m.prices[r.band], m.cur); }
   init["SCR-A-01-1"] = function () { init["SCR-M-03"](); };
@@ -466,10 +486,16 @@
       { key: "doc", label: "문서번호", render: function (r) { return '<a href="SCR-A-02-1.html?doc=' + r.doc + '">' + r.doc + "</a>"; } },
       { key: "co", label: "구매업체" }, { label: "물질", v: function (r) { return mById(r.mid).name; } }, { label: "CAS", v: function (r) { return mById(r.mid).cas; } },
       { label: "톤수", v: function (r) { return BANDS[r.band]; } }, { label: "금액", v: amount, cls: "right" }, { key: "date", label: "업로드일" },
-      { key: "status", label: "상태", render: function (r) { return '<span class="tag ' + (r.status === "취소" ? "no" : "blue") + '">' + r.status + "</span>"; } },
-      { key: "owner", label: "실무 담당자" }
-    ], REQS, { tools: mineFilterTools('<input class="field" id="f-cas" placeholder="CAS 번호"><input class="field" type="date" aria-label="시작일"><span>~</span><input class="field" type="date" aria-label="종료일"><select class="field" id="f-st"><option value="">상태 전체</option><option>진행 중</option><option>취소</option></select>') + '<button class="btn sm primary" id="xls">엑셀 다운로드(정산용)</button>',
-      filter: function (r) { return (!st.cas || mById(r.mid).cas.indexOf(st.cas) > -1) && (!st.s || r.status === st.s) && (!st.mine || r.owner === ADMIN.name); } });
+      { key: "status", label: "상태", render: function (r) { return '<span class="tag ' + (r.status === "취소" ? "no" : "ok") + '">' + r.status + "</span>"; } },
+      { key: "owner", label: "실무 담당자", render: function (r) { return '<select class="field owner-sel" data-doc="' + r.doc + '"' + (isLead ? "" : ' disabled title="본부장/팀장만 바꿀 수 있습니다"') + ' aria-label="실무 담당자" style="min-width:110px;padding:6px 8px">' + ["김담당", "이담당", "박담당"].map(function (n) { return "<option" + (n === r.owner ? " selected" : "") + ">" + n + "</option>"; }).join("") + "</select>"; } }
+    ], REQS, { tools: mineFilterTools('<input class="field" id="f-cas" placeholder="CAS 번호"><input class="field" type="date" aria-label="시작일"><span>~</span><input class="field" type="date" aria-label="종료일"><select class="field" id="f-st"><option value="">상태 전체</option><option>접수완료</option><option>취소</option></select>') + '<button class="btn sm primary" id="xls">엑셀 다운로드(정산용)</button>',
+      dateKey: "date", filter: function (r) { return (!st.cas || mById(r.mid).cas.indexOf(st.cas) > -1) && (!st.s || r.status === st.s) && (!st.mine || r.owner === ADMIN.name); } });
+    document.addEventListener("change", function (e) {
+      var sel = e.target.closest(".owner-sel"); if (!sel) return;
+      var r = REQS.filter(function (x) { return x.doc === sel.dataset.doc; })[0], old = r.owner; r.owner = sel.value;
+      toast(r.doc + ": " + old + " → " + sel.value + " · " + sel.value + " 님에게 메일을 보냈습니다.");
+    });
+    if (!isLead) { var nt = document.createElement("p"); nt.className = "muted"; nt.style.cssText = "font-size:13px;margin:6px 0 0"; nt.textContent = "실무 담당자 변경은 본부장/팀장만 할 수 있습니다(상단 '권한 바꿔 보기')."; $("#g").appendChild(nt); }
     $("#f-cas").addEventListener("input", function () { st.cas = this.value.trim(); g.redraw(); });
     $("#f-st").addEventListener("change", function () { st.s = this.value; g.redraw(); });
     $(".mine").addEventListener("change", function () { st.mine = this.checked; g.redraw(); });
@@ -500,7 +526,7 @@
       { label: "금액", v: function (r) { return r.items.map(function (i) { var m = mById(i.mid); return money(m.prices[i.band], m.cur); }).join(" + "); } },
       { key: "date", label: "발행일" },
       { label: "", nosort: true, render: function (r) { return '<button class="btn sm" data-re="' + r.no + '">재출력</button>'; } }
-    ], rows, { tools: mineFilterTools('<input class="field" id="f-cas" placeholder="CAS 번호"><input class="field" type="date" aria-label="시작일"><span>~</span><input class="field" type="date" aria-label="종료일">'),
+    ], rows, { tools: mineFilterTools('<input class="field" id="f-cas" placeholder="CAS 번호"><input class="field" type="date" aria-label="시작일"><span>~</span><input class="field" type="date" aria-label="종료일">'), dateKey: "date",
       filter: function (r) { return (!st.mine || r.owner === ADMIN.name) && (!st.cas || r.items.some(function (i) { return mById(i.mid).cas.indexOf(st.cas) > -1; })); } });
     $(".mine").addEventListener("change", function () { st.mine = this.checked; g.redraw(); });
     $("#f-cas").addEventListener("input", function () { st.cas = this.value.trim(); g.redraw(); });
@@ -558,7 +584,7 @@
     var rows = [{ m: 3, co: "가나소재(주)", buyer: "이구매", band: 1, at: today() + " 10:12" }, { m: 5, co: "예시화학(주)", buyer: "홍길동", band: 0, at: "2026-12-15 15:40" }, { m: 8, co: "다라케미칼", buyer: "박구매", band: 2, at: "2026-12-11 09:05" }];
     var st = { mine: false };
     var g = grid($("#g"), [{ label: "물질", v: function (r) { return mById(r.m).name; } }, { label: "CAS", v: function (r) { return mById(r.m).cas; } }, { key: "co", label: "회사명" }, { key: "buyer", label: "문의자", render: function (r) { return '<button class="link" data-user="' + r.buyer + '">' + r.buyer + "</button>"; } }, { label: "톤수", v: function (r) { return BANDS[r.band]; } }, { key: "at", label: "문의 일시" }, { label: "물질 담당자", v: function (r) { return mById(r.m).owner; } }],
-      rows, { tools: mineFilterTools('<input class="field" type="date" aria-label="시작일"><span>~</span><input class="field" type="date" aria-label="종료일">'), filter: function (r) { return !st.mine || mById(r.m).owner === ADMIN.name; } });
+      rows, { tools: mineFilterTools('<input class="field" type="date" aria-label="시작일"><span>~</span><input class="field" type="date" aria-label="종료일">'), dateKey: "at", filter: function (r) { return !st.mine || mById(r.m).owner === ADMIN.name; } });
     $(".mine").addEventListener("change", function () { st.mine = this.checked; g.redraw(); });
     var U = { "이구매": { id: "lee77", co: "가나소재(주)", biz: "234-56-78901", ceo: "가대표", phone: "010-1111-2222", email: "lee@ganamat.example", join: "2026-11-20", last: today() + " 10:11", q: 3, b: 1 },
               "홍길동": { id: "hong01", co: "예시화학(주)", biz: "123-45-67890", ceo: "김대표", phone: "010-0000-0000", email: "hong@yesichem.example", join: "2026-11-02", last: today() + " 09:30", q: 2, b: 3 },
@@ -660,7 +686,7 @@
       { key: "tgt", label: "대상" }, { key: "detail", label: "내용", cls: "wrap" }, { key: "ip", label: "IP" },
       { key: "res", label: "결과", render: function (r) { return '<span class="tag ' + (r.res === "실패" ? "no" : "ok") + '">' + r.res + "</span>"; } }
     ], rows, { tools: '<input class="field" type="date" aria-label="시작일"><span>~</span><input class="field" type="date" aria-label="종료일"><select class="field" id="f-a"><option value="">구분 전체</option><option>로그인</option><option>메뉴 접근</option><option>행위</option><option>메일 발송</option></select><select class="field" id="f-t"><option value="">사용자 전체</option><option>관리자</option><option>회원</option></select><select class="field" id="f-r"><option value="">결과 전체</option><option>성공</option><option>실패</option></select><button class="btn sm" type="button" onclick="alert(\'목업: 조회 조건의 감사로그를 엑셀로 내려받습니다.\')">엑셀 다운로드</button>',
-      filter: function (r) { return (!st.a || r.act === st.a) && (!st.t || r.typ === st.t) && (!st.r || r.res === st.r); } });
+      dateKey: "at", filter: function (r) { return (!st.a || r.act === st.a) && (!st.t || r.typ === st.t) && (!st.r || r.res === st.r); } });
     $("#f-a").addEventListener("change", function () { st.a = this.value; g.redraw(); });
     $("#f-t").addEventListener("change", function () { st.t = this.value; g.redraw(); });
     $("#f-r").addEventListener("change", function () { st.r = this.value; g.redraw(); });
