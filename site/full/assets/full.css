@@ -287,3 +287,33 @@ body.admin { background: #f1f5f9; }
 .appdoc .buyer .bline { margin: 4px 0; }
 .appdoc .appmemo { font-size: 13px; color: #334155; background: #f8fafc; border-left: 3px solid #93c5fd; padding: 8px 12px; }
 .appdoc .agree .check { justify-content: center; }
+/* v1.0: A4 견적서·신청서 */
+.modal.a4m { width: min(900px, 100%); }
+.a4doc, .qdoc { width: 210mm; max-width: 100%; min-height: 296mm; box-sizing: border-box; padding: 16mm 15mm; margin: 0 auto; background-color: #fff; font-size: 12.5px; line-height: 1.65; color: #0f172a; }
+.qdoc { border: 1px solid #e2e8f0; }
+.a4doc { border: 1px solid #e2e8f0; background-repeat: repeat; position: relative; }
+.a4doc .a4no { position: absolute; top: 8mm; right: 15mm; font-size: 11px; color: #64748b; }
+.a4doc .ftitle { text-align: center; font-size: 18px; margin: 4px 0 14px; letter-spacing: 0; }
+.a4doc h3 { font-size: 13.5px; margin: 12px 0 4px; }
+.a4doc p { margin: 0 0 6px; }
+.a4doc .ftab { width: 100%; border-collapse: collapse; margin: 8px 0; }
+.a4doc .ftab th, .a4doc .ftab td { border: 1px solid #94a3b8; padding: 5px 8px; vertical-align: middle; background: transparent; }
+.a4doc .ftab th { background: rgba(241, 245, 249, .7); }
+.a4doc .center, .center { text-align: center; } .a4doc .right { text-align: right; }
+.a4doc .fsum { font-weight: 700; margin: 8px 0; }
+.a4doc .seal { color: #dc2626; }
+.pbreak { height: 0; }
+.pdf-stage { position: fixed; left: -10000px; top: 0; }
+.agree .check { justify-content: center; }
+.buyer .bline { margin: 6px 0; display: flex; align-items: center; gap: 8px; }
+.buyer .bline .field { max-width: 260px; } .buyer .bline .field.wide { max-width: 460px; }
+.buyer th { background: #f8fafc; }
+@media print {
+  @page { size: A4; margin: 0; }
+  body.print-one > * { display: none !important; }
+  body.print-one .pdf-stage, body:not(.print-one) .modal-back { display: block !important; position: static; left: 0; }
+  .modal-back { background: none !important; position: static !important; }
+  .modal { box-shadow: none !important; max-height: none !important; width: auto !important; }
+  .modal header, .modal footer, #site-head, #site-foot, .mockbar { display: none !important; }
+  .a4doc, .qdoc { border: 0; width: 210mm; }
+}

@@ -1,7 +1,7 @@
 # 전체 목업(B안 C1 블루) 페이지 생성기: python3 tools/build_full.py
 import os, re
 ROOT = os.path.join(os.path.dirname(__file__), '..', 'site', 'full')
-V = '43'
+V = '44'
 os.makedirs(ROOT, exist_ok=True)
 
 def buyer(sid, title, main, desc='LOA 참조권 구매', extra_body='', popups=False, pre='', post='', noindex=False):
@@ -24,6 +24,7 @@ def buyer(sid, title, main, desc='LOA 참조권 구매', extra_body='', popups=F
 <footer id="site-foot"></footer>
 {'<div id="notice-layer" class="notice-layer"></div>' if popups else ''}
 {pre}<script src="../assets/app.js?v={V}"></script>
+<script src="assets/forms-data.js?v={V}"></script>
 <script src="assets/full.js?v={V}"></script>
 {post}</body>
 </html>
@@ -47,6 +48,7 @@ def admin(sid, title, main):
 {main}
 </main></div>
 <script src="../assets/app.js?v={V}"></script>
+<script src="assets/forms-data.js?v={V}"></script>
 <script src="assets/full.js?v={V}"></script>
 </body>
 </html>
@@ -120,8 +122,8 @@ files['SCR-M-02'] = buyer('SCR-M-02', '회원가입', page('회원가입', '''<o
 <label class="req" for="bizno">사업자등록번호</label><input id="bizno" required placeholder="000-00-00000">
 <span class="hint">같은 회사에서 담당자마다 각자 아이디로 가입할 수 있습니다.</span>
 <label class="req">업체명</label><input required><label class="req">대표자명</label><input required>
-<label class="req" for="csize">기업 구분</label><select id="csize" required><option value="">선택해 주세요</option><option>대기업·중견기업</option><option>중기업</option><option>소기업</option></select>
-<span class="hint">견적서의 전자수입인지(행정수수료) 금액 기준입니다. 물질 1개당 대기업·중견기업 20만원, 중기업 10만원, 소기업 4만원.</span>
+<label class="req" for="csize">기업 구분</label><select id="csize" required><option value="">선택해 주세요</option><option>중소기업(소기업)</option><option>중소기업(중기업)</option><option>대기업(중견기업)</option></select>
+<span class="hint">견적서의 전자수입인지(행정수수료) 금액 기준입니다. 물질 1개당 중소기업(소기업) 4만원, 중소기업(중기업) 10만원, 대기업(중견기업) 20만원.</span>
 <label class="req">사업장 주소</label><div class="addr"><div class="inline"><input class="field" id="zip" required readonly placeholder="우편번호" style="max-width:140px"><button class="btn sm" id="addr-btn" type="button">주소 검색</button></div><input class="field" id="addr1" required readonly placeholder="도로명주소 (주소 검색으로 자동 입력)"><input class="field" id="addr2" placeholder="상세주소 (동·층·호)"></div>
 <span class="hint">행정안전부 도로명주소 API로 검색합니다. 우편번호와 도로명주소는 자동으로 들어가고 상세주소만 입력합니다.</span>
 <label class="req">사업자등록증</label><input type="file" required accept=".pdf,.jpg,.png"></div>
@@ -151,7 +153,8 @@ files['SCR-M-05-1'] = buyer('SCR-M-05-1', '견적서 보기', cart, extra_body='
 # ---- M-06 참조권 구매신청서
 files['SCR-M-06'] = buyer('SCR-M-06', '참조권 구매신청서 작성', page('참조권 구매신청서 작성', '''<div class="note">파란 밑줄 칸과 체크 항목만 입력할 수 있고 나머지 문구는 고칠 수 없습니다. 회원 정보로 미리 채웠습니다. <b>*필수</b> 칸이 비어 있으면 PDF가 발급되지 않습니다. 적용 양식: <b id="tpl"></b></div>
 <div id="app"></div><p id="app-msg" class="err" style="margin-top:10px"></p>
-<div class="btns end" style="margin-top:10px"><a class="btn ghost" href="SCR-M-05.html">견적 카트</a><button class="btn" id="save">저장</button><button class="btn primary" id="preview">미리보기 · PDF 다운로드</button></div>
+<div class="btns end" style="margin-top:10px"><a class="btn ghost" href="SCR-M-05.html">견적 카트</a><button class="btn primary" id="save">저장</button><button class="btn" id="preview" disabled>미리보기</button><button class="btn" id="pdf" disabled>PDF 다운로드</button></div>
+<p class="muted right" id="savemsg" style="font-size:13px;margin:6px 0 0"></p>
 <div class="panel" style="margin-top:16px"><h2>발급 이력 <small class="muted">다운로드할 때마다 새 문서번호</small></h2><ul class="timeline" id="issued"><li class="muted">아직 내려받은 신청서가 없습니다.</li></ul></div>''', '물질마다 한 장'))
 
 # ---- M-07 구매목록, M-07-1 상세, M-07-2 업로드 완료
@@ -172,7 +175,7 @@ files['SCR-M-07-2'] = buyer('SCR-M-07-2', '업로드 완료 안내', detail, ext
 files['SCR-M-08'] = buyer('SCR-M-08', '내 정보', page('마이페이지', '''<div class="tabs" style="margin-top:-6px"><a href="SCR-M-07.html">구매목록</a><a class="on" href="SCR-M-08.html">내 정보</a></div>
 <div class="two"><form class="panel save"><h2>담당자 정보</h2><div class="form" style="grid-template-columns:110px 1fr"><label>아이디</label><input value="hong01" disabled><label>이름</label><input value="홍길동"><label>휴대폰</label><input value="010-0000-0000"><label>이메일</label><input value="user@example.com"></div><div class="btns end" style="margin-top:12px"><button class="btn primary">저장</button></div></form>
 <form class="panel" id="pwform"><h2>비밀번호 변경</h2><div class="form" style="grid-template-columns:120px 1fr"><label>현재 비밀번호</label><input type="password" id="pw0" autocomplete="current-password"><label>새 비밀번호</label><input type="password" id="pw1" data-pw autocomplete="new-password"><div class="hint">''' + PWRULE.format(id="pw1") + '''</div><label>새 비밀번호 확인</label><input type="password" id="pw2" data-pw2="pw1" autocomplete="new-password"><span class="hint" id="pw2msg"></span></div><p class="err" id="pwerr"></p><div class="btns end" style="margin-top:12px"><button class="btn primary">변경</button></div></form></div>
-<div class="panel"><h2>기업 정보</h2><dl class="kv"><dt>업체명</dt><dd>예시화학(주)</dd><dt>사업자등록번호</dt><dd>123-45-67890</dd><dt>대표자</dt><dd>김대표</dd><dt>기업 구분</dt><dd>중기업</dd><dt>사업자등록증</dt><dd>사업자등록증.pdf</dd></dl><p class="muted" style="font-size:13px">기업 정보 변경은 담당자에게 요청해 주세요.</p></div>
+<div class="panel"><h2>기업 정보</h2><dl class="kv"><dt>업체명</dt><dd>예시화학(주)</dd><dt>사업자등록번호</dt><dd>123-45-67890</dd><dt>대표자</dt><dd>김대표</dd><dt>기업 구분</dt><dd>중소기업(중기업)</dd><dt>사업자등록증</dt><dd>사업자등록증.pdf</dd></dl><p class="muted" style="font-size:13px">기업 정보 변경은 담당자에게 요청해 주세요.</p></div>
 <div class="btns end"><button class="btn danger" id="withdraw" type="button">회원 탈퇴</button></div>'''))
 
 # ---- 관리자
@@ -206,7 +209,7 @@ files['SCR-A-04-1'] = admin('SCR-A-04-1', '상품 등록·수정', '''<h1 id="tt
 <label>화산협 구분</label><select id="p-kcia"><option value="화산협">화산협 (한국화학산업협회, KCIA)</option><option value="비화산협">비화산협</option></select><span class="hint">화산협 물질은 화산협 참조권 구매신청서·워터마크, 비화산협 물질은 티오이십일 양식·워터마크를 씁니다.</span>
 <label>최대 톤수</label><select id="p-max"><option value="0">1~10톤</option><option value="1">10~100톤</option><option value="2">100~1,000톤</option><option value="3">1,000톤 이상</option></select>
 <label>실무 담당자</label><div><select id="p-owner" class="field" style="max-width:200px"><option>김담당</option><option>이담당</option><option>박담당</option></select> <span class="muted" style="font-size:13px">알림 메일·내 담당 필터 기준</span></div>
-<label class="req">견적 담당자</label><div class="inline" style="flex-wrap:wrap"><input class="field" id="q-name" placeholder="이름(주로 팀장)" style="max-width:160px"><input class="field" id="q-tel" placeholder="회사 전화번호" style="max-width:170px"><input class="field" id="q-mail" placeholder="이메일" style="max-width:220px"></div><span class="hint">견적서 오른쪽 위 공급자 칸에 표시됩니다.</span>
+<label class="req">견적 담당자</label><div class="inline" style="flex-wrap:wrap"><select class="field" id="q-name" style="max-width:240px"></select><input class="field" id="q-title" readonly placeholder="직책" style="max-width:90px"><input class="field" id="q-tel" readonly placeholder="회사 전화번호" style="max-width:150px"><input class="field" id="q-mail" readonly placeholder="이메일" style="max-width:200px"></div><span class="hint">관리자 계정에서 고르면 직책·회사 전화번호·이메일이 자동으로 들어가고, 구매자가 보는 견적서 오른쪽 위에 표시됩니다(주로 팀장).</span>
 <label>신청서 물질별 문구</label><textarea id="p-appmemo" placeholder="등록 시기에 따라 물질마다 다른 참조권 구매신청서 문구 ([별지 2] 비용 안내, α 기준 등)" style="min-height:90px"></textarea><span class="hint">참조권 구매신청서 [별지 2] 아래에 들어갑니다.</span>
 <label>견적서 비고</label><textarea id="p-memo" placeholder="견적서 [견적 설명]에 들어갈 물질별 안내 문구" style="min-height:90px"></textarea><span class="hint">전자수입인지(행정수수료)는 회원의 기업 구분에 따라 견적서에 자동으로 들어갑니다(금액은 견적서 양식 관리).</span></div>
 <h2 style="margin-top:20px">가격 <small class="muted">참조권 구매신청서 [별지 2] 참조권 구매항목별 비용 · 판매물질만 · 금액이 없어도 항목은 남고 나중에 넣을 수 있습니다</small></h2><div id="prices"></div>
@@ -234,7 +237,7 @@ files['SCR-A-08'] = admin('SCR-A-08', '참조권 구매신청서 양식 관리',
 files['SCR-A-12'] = admin('SCR-A-12', '견적서 양식 관리', '''<h1>견적서 양식 관리</h1><p class="muted" style="margin:-8px 0 14px;font-size:14px">물질별·통합 견적서에 공통으로 들어가는 정보입니다. 표 배치는 2가지로 고정이고, 물질별 안내 문구는 상품 등록의 '견적서 비고'에서 넣습니다.</p>
 <form id="qform"><div class="two"><div class="panel"><h2>공급자 정보</h2><div class="form" style="grid-template-columns:120px 1fr"><label>상호</label><input id="q-co"><label>사업자등록번호</label><input id="q-bizno"><label>대표자</label><input id="q-ceo"><label>주소</label><input id="q-addr"><label>대표 연락처</label><input id="q-tel"><label>로고·직인</label><div><label class="btn sm ghost">로고 올리기<input type="file" hidden></label> <label class="btn sm ghost">직인 올리기<input type="file" hidden></label></div></div></div>
 <div class="panel"><h2>견적 조건</h2><div class="form" style="grid-template-columns:120px 1fr"><label>용역기간</label><input id="q-term"><label>대금지불조건</label><input id="q-pay"><label>견적유효기간</label><input id="q-valid"><label>담당자 정보</label><span class="muted" style="font-size:13px">상품마다 지정한 담당자(이름·연락처·이메일)가 자동으로 들어갑니다.</span></div></div></div>
-<div class="two"><div class="panel"><h2>전자수입인지(행정수수료) <small class="muted">물질 1개당, 회원 기업 구분 기준</small></h2><div class="form" style="grid-template-columns:140px 1fr"><label>대기업·중견기업</label><input id="q-stl" inputmode="numeric"><label>중기업</label><input id="q-stm" inputmode="numeric"><label>소기업</label><input id="q-sts" inputmode="numeric"></div><p class="muted" style="font-size:12px;margin:8px 0 0">금액이 바뀌면 여기서 고칩니다. 다음에 발급하는 견적서부터 적용됩니다.</p></div>
+<div class="two"><div class="panel"><h2>전자수입인지(행정수수료) <small class="muted">물질 1개당, 회원 기업 구분 기준</small></h2><div class="form" style="grid-template-columns:140px 1fr"><label>중소기업(소기업)</label><input id="q-sts" inputmode="numeric"><label>중소기업(중기업)</label><input id="q-stm" inputmode="numeric"><label>대기업(중견기업)</label><input id="q-stl" inputmode="numeric"></div><p class="muted" style="font-size:12px;margin:8px 0 0">금액이 바뀌면 여기서 고칩니다. 다음에 발급하는 견적서부터 적용됩니다.</p></div>
 <div class="panel"><h2>공통 비고</h2><textarea class="field" id="q-notes" style="min-height:120px"></textarea></div></div>
 <div class="btns end"><button class="btn" type="button" data-qprev="one">물질별 견적서 미리보기</button><button class="btn" type="button" data-qprev="all">통합 견적서 미리보기</button><button class="btn primary">저장</button></div></form>''')
 files['SCR-A-09'] = admin('SCR-A-09', '수신메일 조회', '<h1>수신메일 조회</h1><div id="g"></div>')
@@ -258,7 +261,7 @@ open(os.path.join(ROOT, 'index.html'), 'w', encoding='utf-8').write(f'''<!DOCTYP
 <title>전체 목업 | LOA 참조권 구매</title><link rel="stylesheet" href="../assets/style.css?v={V}"></head>
 <body class="index c-blue"><main class="wrap">
 <h1>LOA 참조권 구매 – 전체 화면 목업 <small style="font-size:14px;color:#64748b">B안 · C1 블루</small></h1>
-<p style="color:#64748b">요구사항 분석서 v0.9 기준 40개 화면 · 예시 데이터이며 실제 저장·메일 발송은 하지 않습니다.</p>
+<p style="color:#64748b">요구사항 분석서 v1.0 기준 40개 화면 · 예시 데이터이며 실제 저장·메일 발송은 하지 않습니다.</p>
 <ul style="color:#334155;font-size:14px;line-height:1.8">
 <li>시작: <a href="SCR-P-01.html">구매자 메인</a> · <a href="SCR-A-01.html">관리자 로그인</a></li>
 <li>오른쪽 아래 표시줄에서 <b>비회원/회원</b> 보기를 바꿀 수 있습니다. 관리자 화면은 상단 <b>권한 바꿔 보기</b>로 본부장/팀장·실무 담당자 화면을 비교합니다.</li>
