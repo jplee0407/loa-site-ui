@@ -477,6 +477,10 @@
     { doc: "A-20261205-0002-v1", co: "예시화학(주)", buyer: "홍길동", mid: 2, band: 0, date: "2026-12-05", status: "취소", owner: "이담당" },
     { doc: "A-20261201-0001-v3", co: "마바산업(주)", buyer: "정구매", mid: 1, band: 2, date: "2026-12-01", status: "접수완료", owner: "김담당" }
   ];
+  // 실무 담당자 변경 내용은 목록·상세가 같은 저장값을 씀
+  var OWN = store.get("full.req.owner", {});
+  REQS.forEach(function (r) { if (OWN[r.doc]) r.owner = OWN[r.doc]; });
+  function setOwner(r, name) { r.owner = name; OWN[r.doc] = name; store.set("full.req.owner", OWN); }
   function amount(r) { var m = mById(r.mid); return money(m.prices[r.band], m.cur); }
   init["SCR-A-01-1"] = function () { init["SCR-M-03"](); };
   init["SCR-A-01"] = function () { $("#alogin").addEventListener("submit", function (e) { e.preventDefault(); location.href = "SCR-A-02.html"; }); };
@@ -492,7 +496,7 @@
       dateKey: "date", filter: function (r) { return (!st.cas || mById(r.mid).cas.indexOf(st.cas) > -1) && (!st.s || r.status === st.s) && (!st.mine || r.owner === ADMIN.name); } });
     document.addEventListener("change", function (e) {
       var sel = e.target.closest(".owner-sel"); if (!sel) return;
-      var r = REQS.filter(function (x) { return x.doc === sel.dataset.doc; })[0], old = r.owner; r.owner = sel.value;
+      var r = REQS.filter(function (x) { return x.doc === sel.dataset.doc; })[0], old = r.owner; setOwner(r, sel.value);
       toast(r.doc + ": " + old + " → " + sel.value + " · " + sel.value + " 님에게 메일을 보냈습니다.");
     });
     if (!isLead) { var nt = document.createElement("p"); nt.className = "muted"; nt.style.cssText = "font-size:13px;margin:6px 0 0"; nt.textContent = "실무 담당자 변경은 본부장/팀장만 할 수 있습니다(상단 '권한 바꿔 보기')."; $("#g").appendChild(nt); }
@@ -509,7 +513,10 @@
     var sel = $("#owner"); sel.innerHTML = ["김담당", "이담당", "박담당"].map(function (n) { return "<option" + (n === r.owner ? " selected" : "") + ">" + n + "</option>"; }).join("");
     sel.disabled = !isLead; $("#owner-save").disabled = !isLead;
     $("#owner-note").textContent = isLead ? "변경하면 새 담당자에게 메일이 갑니다." : "물질 담당자가 자동 지정됩니다. 변경은 본부장/팀장만 할 수 있습니다(상단 '권한 바꿔 보기').";
-    $("#owner-save").addEventListener("click", function () { toast(sel.value + " 님으로 바꾸고 메일을 보냈습니다."); });
+    $("#owner-save").addEventListener("click", function () {
+      if (sel.value === r.owner) { toast("이미 " + r.owner + " 님이 담당자입니다."); return; }
+      var old = r.owner; setOwner(r, sel.value); toast(r.doc + ": " + old + " → " + sel.value + " · " + sel.value + " 님에게 메일을 보냈습니다.");
+    });
   };
   init["SCR-A-03"] = function () {
     var rows = [
