@@ -245,3 +245,4 @@ body.admin { background: #f1f5f9; }
 .pnav button:hover:not([disabled]) { background: #f1f5f9; }
 .pnav button[disabled] { color: #cbd5e1; cursor: default; }
 .pno { width: 48px; padding: 3px 6px; border: 1px solid #cbd5e1; border-radius: 6px; font: inherit; text-align: center; }
+.grid tr.done-row td { background: #f6fbf7; }

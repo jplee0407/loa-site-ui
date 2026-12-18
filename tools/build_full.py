@@ -1,7 +1,7 @@
 # 전체 목업(B안 C1 블루) 페이지 생성기: python3 tools/build_full.py
 import os, re
 ROOT = os.path.join(os.path.dirname(__file__), '..', 'site', 'full')
-V = '39'
+V = '40'
 os.makedirs(ROOT, exist_ok=True)
 
 def buyer(sid, title, main, desc='LOA 참조권 구매', extra_body='', popups=False, pre='', post='', noindex=False):
@@ -140,16 +140,16 @@ files['SCR-M-03'] = buyer('SCR-M-03', '아이디·비밀번호 찾기', page('�
 <div class="tabpane panel" id="t-id"><form class="form find-form" data-kind="id"><label>이름</label><input required><label>가입한 이메일</label><input type="email" required><button class="btn primary">이메일로 받기</button></form></div>
 <div class="tabpane panel" id="t-pw" hidden><form class="form find-form" data-kind="pw"><label>아이디</label><input required><label>가입한 이메일</label><input type="email" required><button class="btn primary">재설정 링크 받기</button></form></div></div>'''))
 
-# ---- M-05 장바구니 / M-05-1 견적서
-cart = page('장바구니', '''<div class="note">물질을 골라 <b>통합 견적서</b>(여러 물질 한 장) 또는 <b>물질별 견적서</b>를 받을 수 있습니다. 구매신청서는 물질마다 한 장씩 작성합니다. 같은 물질을 여러 번 신청할 수 있습니다.</div>
+# ---- M-05 견적 카트 / M-05-1 견적서
+cart = page('견적 카트', '''<div class="note">물질을 골라 <b>통합 견적서</b>(여러 물질 한 장) 또는 <b>물질별 견적서</b>를 받을 수 있습니다. 구매신청서는 물질마다 한 장씩 작성합니다. 같은 물질을 여러 번 신청할 수 있습니다. 날인본을 올린 품목은 <b>신청 완료</b>로 표시되며, 필요 없으면 직접 삭제하세요.</div>
 <div id="cart"></div><div class="btns end" style="margin-top:14px"><a class="btn ghost" href="SCR-P-02.html">물질 더 찾기</a><button class="btn" data-quote="each">물질별 견적서</button><button class="btn primary" data-quote="all">통합 견적서</button></div>''')
-files['SCR-M-05'] = buyer('SCR-M-05', '장바구니', cart)
+files['SCR-M-05'] = buyer('SCR-M-05', '견적 카트', cart)
 files['SCR-M-05-1'] = buyer('SCR-M-05-1', '견적서 보기', cart, extra_body=' data-open="quote"')
 
 # ---- M-06 구매신청서
 files['SCR-M-06'] = buyer('SCR-M-06', '구매신청서 작성', page('구매신청서 작성', '''<div class="note">파란 밑줄 칸과 체크 항목만 입력할 수 있고 나머지 문구는 고칠 수 없습니다. 회원 정보로 미리 채웠습니다. <b>*필수</b> 칸이 비어 있으면 PDF가 발급되지 않습니다. 적용 양식: <b id="tpl"></b></div>
 <div id="app"></div><p id="app-msg" class="err" style="margin-top:10px"></p>
-<div class="btns end" style="margin-top:10px"><a class="btn ghost" href="SCR-M-05.html">장바구니</a><button class="btn" id="save">저장</button><button class="btn" id="preview">미리보기</button><button class="btn primary" id="pdf">PDF 다운로드</button></div>
+<div class="btns end" style="margin-top:10px"><a class="btn ghost" href="SCR-M-05.html">견적 카트</a><button class="btn" id="save">저장</button><button class="btn" id="preview">미리보기</button><button class="btn primary" id="pdf">PDF 다운로드</button></div>
 <div class="panel" style="margin-top:16px"><h2>발급 이력 <small class="muted">다운로드할 때마다 새 문서번호</small></h2><ul class="timeline" id="issued"><li class="muted">아직 내려받은 신청서가 없습니다.</li></ul></div>''', '물질마다 한 장'))
 
 # ---- M-07 구매목록, M-07-1 상세, M-07-2 업로드 완료
@@ -238,7 +238,7 @@ for sid, html in files.items():
 # ---- 목록 페이지
 groups = [
     ('공통·비회원 (P)', [('SCR-P-01', '메인(검색)', 'B안 C1 블루, 처음 접속 시 공지 팝업'), ('SCR-P-02', '검색 결과', '여러 CAS(;) 최대 5개, 상세 보기'), ('SCR-P-02-1', '로그인 안내 팝업', '비회원이 상세를 누를 때'), ('SCR-P-03', '공지 팝업', '목업은 1개 표시(운영 시 최대 8개, 바둑판식)'), ('SCR-P-04', '이용약관', ''), ('SCR-P-05', '개인정보처리방침', ''), ('SCR-P-06', '공지사항 목록', '3일간 New'), ('SCR-P-06-1', '공지사항 상세', '')]),
-    ('회원 (M)', [('SCR-M-01', '로그인', ''), ('SCR-M-02', '회원가입', '약관 전문 동의 → 기업(주소 검색) → 담당자(아이디 중복·비밀번호 규칙·회사 이메일) → 완료'), ('SCR-M-02-1', '주소 검색 팝업', '도로명주소 API 검색 → 우편번호·주소 자동 입력'), ('SCR-M-03', '아이디·비밀번호 찾기', ''), ('SCR-M-04', '물질 상세 팝업', '톤수 선택 → 금액 → 장바구니'), ('SCR-M-04-1', '문의 완료 안내', '비판매물질'), ('SCR-M-05', '장바구니', '통합 / 물질별 견적서'), ('SCR-M-05-1', '견적서 보기', '원래 통화 + 원화 환산'), ('SCR-M-06', '구매신청서 작성', '필수 검사, 문서번호 버전'), ('SCR-M-07', '마이페이지 – 구매목록', '업로드 대기 안내, 목록에서 바로 날인본 업로드'), ('SCR-M-07-1', '구매건 자세히 보기', '날인본 업로드, 취소'), ('SCR-M-07-2', '업로드 완료 안내', ''), ('SCR-M-07-3', '날인본 업로드 팝업', '구매목록·PDF 다운로드 직후에서 바로 열림'), ('SCR-M-08', '내 정보', '수정, 비밀번호, 탈퇴')]),
+    ('회원 (M)', [('SCR-M-01', '로그인', ''), ('SCR-M-02', '회원가입', '약관 전문 동의 → 기업(주소 검색) → 담당자(아이디 중복·비밀번호 규칙·회사 이메일) → 완료'), ('SCR-M-02-1', '주소 검색 팝업', '도로명주소 API 검색 → 우편번호·주소 자동 입력'), ('SCR-M-03', '아이디·비밀번호 찾기', ''), ('SCR-M-04', '물질 상세 팝업', '톤수 선택 → 금액 → 견적 카트'), ('SCR-M-04-1', '문의 완료 안내', '비판매물질'), ('SCR-M-05', '견적 카트', '통합 / 물질별 견적서'), ('SCR-M-05-1', '견적서 보기', '원래 통화 + 원화 환산'), ('SCR-M-06', '구매신청서 작성', '필수 검사, 문서번호 버전'), ('SCR-M-07', '마이페이지 – 구매목록', '업로드 대기 안내, 목록에서 바로 날인본 업로드'), ('SCR-M-07-1', '구매건 자세히 보기', '날인본 업로드, 취소'), ('SCR-M-07-2', '업로드 완료 안내', ''), ('SCR-M-07-3', '날인본 업로드 팝업', '구매목록·PDF 다운로드 직후에서 바로 열림'), ('SCR-M-08', '내 정보', '수정, 비밀번호, 탈퇴')]),
     ('관리자 (A)', [('SCR-A-01', '관리자 로그인', ''), ('SCR-A-01-1', '관리자 아이디·비밀번호 찾기', '회사 이메일로 발송'), ('SCR-A-02', '구매요청 관리', '상태(접수완료/취소), 담당자 바로 변경, 정산 엑셀'), ('SCR-A-02-1', '구매요청 상세', '신청서·날인본, 담당자 지정'), ('SCR-A-03', '견적발급 이력', '재출력'), ('SCR-A-04', '상품 목록', '등록일·수정일·수정자, 가격 이력 바로 보기'), ('SCR-A-04-1', '상품 등록·수정', '가격 변동 이력'), ('SCR-A-04-2', '엑셀 일괄 등록', '갱신·신규 확인'), ('SCR-A-04-3', '가격 변동 이력 팝업', ''), ('SCR-A-05', '문의 이력', '문의자 누르면 상세'), ('SCR-A-05-1', '문의자 상세 팝업', ''), ('SCR-A-06', '회원 목록', '탈퇴 필터'), ('SCR-A-07', '공지 관리', '첨부파일, 팝업 기간 기본 3일'), ('SCR-A-08', '계약서 양식 관리', '통화별'), ('SCR-A-09', '수신메일 조회', ''), ('SCR-A-10', '관리자 계정 관리', '권한, 삭제(본부장/팀장만)'), ('SCR-A-11', '감사로그', '로그인·메뉴 접근·행위·메일 발송 기록')]),
 ]
 rows = ''

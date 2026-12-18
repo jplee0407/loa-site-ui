@@ -41,7 +41,7 @@
     head.innerHTML =
       '<div class="wrap"><a class="logo" href="' + (body.dataset.home || "SCR-P-01.html") + '" aria-label="LOAHUB LOA 참조권 구매 홈">' +
       '<svg class="brand-icon" viewBox="-22 -24 44 48" aria-hidden="true"><polygon class="bi-line" points="0,-20 17.3,-10 17.3,10 0,20 -17.3,10 -17.3,-10" fill="none" stroke-width="3.2" stroke-linejoin="round"/><g class="bi-line" stroke-width="2.4"><line x1="0" y1="0" x2="0" y2="-20"/><line x1="0" y1="0" x2="17.3" y2="10"/><line x1="0" y1="0" x2="-17.3" y2="10"/></g><circle class="bi-core" r="6"/><circle class="bi-node" cx="0" cy="-20" r="4"/><circle class="bi-node" cx="17.3" cy="10" r="4"/><circle class="bi-node" cx="-17.3" cy="10" r="4"/></svg><span class="brand"><b>LOA</b>HUB</span><span class="svc">LOA 참조권 구매</span></a>' +
-      '<nav class="head-nav" aria-label="주요 메뉴"><a class="notice-link" href="SCR-P-06.html">공지사항' + (hasNew ? '<span class="new-badge" aria-label="새 공지">New</span>' : "") + "</a>" + (isMember ? '<a class="cart-link" href="SCR-M-05.html">장바구니 <span class="cart-count">2</span></a>' : "") + right + "</nav></div>";
+      '<nav class="head-nav" aria-label="주요 메뉴"><a class="notice-link" href="SCR-P-06.html">공지사항' + (hasNew ? '<span class="new-badge" aria-label="새 공지">New</span>' : "") + "</a>" + (isMember ? '<a class="cart-link" href="SCR-M-05.html">견적 카트 <span class="cart-count">2</span></a>' : "") + right + "</nav></div>";
   }
 
   // 바닥글

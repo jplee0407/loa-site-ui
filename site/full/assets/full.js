@@ -36,10 +36,12 @@
   function template(c) { return c === "KRW" ? "원화 양식" : c === "EUR" ? "원화+유로 양식" : "원화+달러 양식"; }
   var ME = { name: "홍길동", company: "예시화학(주)", ceo: "김대표", bizno: "123-45-67890", addr: "서울시 ○○구 ○○로 123", phone: "010-0000-0000", email: "user@example.com", id: "hong01" };
 
-  // 장바구니
+  // 견적 카트
   var cart = store.get("full.cart", null);
-  if (!cart) { cart = [{ mid: 1, band: 1 }, { mid: 2, band: 0 }]; store.set("full.cart", cart); }
+  if (!cart) { cart = [{ mid: 1, band: 1 }, { mid: 2, band: 0, done: true }]; store.set("full.cart", cart); }
   function saveCart() { store.set("full.cart", cart); var c = $(".cart-count"); if (c) c.textContent = cart.length; }
+  // 날인본을 올리면(접수완료) 견적 카트 품목에 '신청 완료' 표시, 취소하면 표시 해제 (FR-59)
+  function markCart(mid, band, on) { for (var i = 0; i < cart.length; i++) { var c = cart[i]; if (c.mid === mid && c.band === band && !!c.done !== on) { if (on) c.done = true; else delete c.done; saveCart(); return; } } }
   var cc = $(".cart-count"); if (cc) cc.textContent = cart.length;
 
   // ---------- 공통 UI ----------
@@ -126,11 +128,11 @@
     var mm = modal("물질 상세", '<dl class="kv"><dt>화학물질명</dt><dd>' + esc(m.name) + " <small class=\"muted\">" + esc(m.en) + "</small></dd><dt>CAS 번호</dt><dd>" + m.cas + "</dd><dt>KE 번호</dt><dd>" + m.ke + "</dd><dt>최대 등록톤수</dt><dd>" + maxTon(m) + "</dd></dl>" +
       '<p style="font-weight:700;margin:0 0 8px">등록 톤수 선택</p><div class="tons">' + opts + "</div>" +
       (m.sale ? '<p class="muted" style="font-size:12px;margin-top:10px">' + (m.cur !== "KRW" ? "원화 금액은 " + FX.date + " 예시 환율로 환산한 참고 금액입니다." : "금액은 부가세 별도입니다.") + "</p>" : '<p class="note">이 물질은 문의로 진행합니다. 톤수를 고르고 [문의하기]를 누르면 담당자가 연락드립니다.</p>'),
-      m.sale ? '<button class="btn ghost" data-close>닫기</button><button class="btn primary" data-act="add">장바구니 담기</button>' : '<button class="btn ghost" data-close>닫기</button><button class="btn primary" data-act="ask">문의하기</button>');
+      m.sale ? '<button class="btn ghost" data-close>닫기</button><button class="btn primary" data-act="add">견적 카트에 담기</button>' : '<button class="btn ghost" data-close>닫기</button><button class="btn primary" data-act="ask">문의하기</button>');
     mm.addEventListener("click", function (e) {
       var b = e.target.closest("[data-act]"); if (!b) return;
       var band = +$("input[name=band]:checked", mm).value;
-      if (b.dataset.act === "add") { cart.push({ mid: m.id, band: band }); saveCart(); mm.close(); var t = modal("장바구니에 담았습니다", "<p>" + esc(m.name) + " · " + BANDS[band] + "</p>", '<button class="btn ghost" data-close>계속 검색</button><a class="btn primary" href="SCR-M-05.html">장바구니 보기</a>'); }
+      if (b.dataset.act === "add") { cart.push({ mid: m.id, band: band }); saveCart(); mm.close(); var t = modal("견적 카트에 담았습니다", "<p>" + esc(m.name) + " · " + BANDS[band] + "</p>", '<button class="btn ghost" data-close>계속 검색</button><a class="btn primary" href="SCR-M-05.html">견적 카트 보기</a>'); }
       else { mm.close(); askDone(m, band); }
     });
     return mm;
@@ -282,11 +284,11 @@
     if (!needMember()) return;
     function draw() {
       var el = $("#cart");
-      if (!cart.length) { el.innerHTML = '<div class="empty">장바구니가 비어 있습니다. <a href="SCR-P-02.html">물질 검색</a></div>'; return; }
+      if (!cart.length) { el.innerHTML = '<div class="empty">견적 카트가 비어 있습니다. <a href="SCR-P-02.html">물질 검색</a></div>'; return; }
       el.innerHTML = '<div class="grid-wrap"><table class="grid"><thead><tr><th><input type="checkbox" id="chk-all" checked aria-label="전체 선택"></th><th>물질</th><th>CAS</th><th>등록 톤수</th><th>양식</th><th class="right">금액</th><th class="right">원화 환산</th><th></th><th></th></tr></thead><tbody>' +
         cart.map(function (it, i) {
           var m = mById(it.mid), p = m.prices[it.band];
-          return '<tr><td><input type="checkbox" class="chk" value="' + i + '" checked aria-label="선택"></td><td><b>' + esc(m.name) + "</b></td><td>" + m.cas + "</td><td>" + BANDS[it.band] + '</td><td><span class="tag">' + template(m.cur) + '</span></td><td class="right">' + money(p, m.cur) + '</td><td class="right">' + num(toKRW(p, m.cur)) + '원</td><td><a class="btn sm" href="SCR-M-06.html?i=' + i + '">구매신청서 작성</a></td><td><button class="btn sm ghost" data-del="' + i + '">삭제</button></td></tr>';
+          return '<tr' + (it.done ? ' class="done-row"' : "") + '><td><input type="checkbox" class="chk" value="' + i + '" checked aria-label="선택"></td><td><b>' + esc(m.name) + "</b>" + (it.done ? ' <span class="tag ok" title="날인본을 올려 접수된 품목입니다. 필요 없으면 삭제하세요.">신청 완료</span>' : "") + "</td><td>" + m.cas + "</td><td>" + BANDS[it.band] + '</td><td><span class="tag">' + template(m.cur) + '</span></td><td class="right">' + money(p, m.cur) + '</td><td class="right">' + num(toKRW(p, m.cur)) + '원</td><td><a class="btn sm" href="SCR-M-06.html?i=' + i + '">구매신청서 작성</a></td><td><button class="btn sm ghost" data-del="' + i + '">삭제</button></td></tr>';
         }).join("") + "</tbody></table></div>";
     }
     draw();
@@ -365,16 +367,24 @@
     grid($("#quo"), [
       { key: "no", label: "견적번호" }, { key: "date", label: "발행일" }, { key: "kind", label: "구분" },
       { label: "물질", v: function (r) { return r.items.map(function (i) { return mById(i.mid).name + "(" + BANDS[i.band] + ")"; }).join(", "); }, cls: "wrap" },
-      { label: "", nosort: true, render: function (r, i) { return '<button class="btn sm" data-q="' + r.no + '">다시 보기</button>'; } }
+      { label: "", nosort: true, render: function (r, i) { return '<button class="btn sm" data-qv="' + r.no + '">다시 보기</button>'; } }
     ], qh);
-    document.addEventListener("click", function (e) { var b = e.target.closest("[data-q]"); if (b) { var r = qh.filter(function (x) { return x.no === b.dataset.q; })[0]; modal("견적서 보기", quoteDoc(r.items, r.no), '<button class="btn ghost" data-close>닫기</button><button class="btn primary" onclick="window.print()">출력</button>', true); } });
+    document.addEventListener("click", function (e) { var b = e.target.closest("[data-qv]"); if (b) { var r = qh.filter(function (x) { return x.no === b.dataset.qv; })[0]; modal("견적서 보기", quoteDoc(r.items, r.no), '<button class="btn ghost" data-close>닫기</button><button class="btn primary" onclick="window.print()">출력</button>', true); } });
   };
 
   init["SCR-M-07-1"] = function () {
     if (!needMember()) return;
     var p = PURCHASES.filter(function (x) { return x.id === (qs("id") || "P-0003"); })[0] || PURCHASES[0];
     var m = mById(p.mid);
-    $("#pinfo").innerHTML = "<dl class=\"kv\"><dt>구매건 ID</dt><dd>" + p.id + "</dd><dt>문서번호</dt><dd>" + p.doc + "</dd><dt>물질</dt><dd>" + esc(m.name) + " (" + m.cas + ")</dd><dt>등록 톤수</dt><dd>" + BANDS[p.band] + "</dd><dt>금액</dt><dd>" + money(m.prices[p.band], m.cur) + "</dd><dt>상태</dt><dd><span class=\"tag " + stCls(p.status) + "\">" + p.status + "</span></dd><dt>올린 날인본</dt><dd id=\"fname\">" + (p.file || '<span class="muted">아직 올리지 않음</span>') + "</dd></dl>";
+    $("#pinfo").innerHTML = "<dl class=\"kv\"><dt>구매건 ID</dt><dd>" + p.id + "</dd><dt>문서번호</dt><dd>" + p.doc + "</dd><dt>물질</dt><dd>" + esc(m.name) + " (" + m.cas + ")</dd><dt>등록 톤수</dt><dd>" + BANDS[p.band] + "</dd><dt>금액</dt><dd>" + money(m.prices[p.band], m.cur) + "</dd><dt>상태</dt><dd><span class=\"tag " + stCls(p.status) + "\">" + p.status + "</span></dd><dt>올린 날인본</dt><dd id=\"fname\"></dd></dl>";
+    var fileUrl = "";
+    function showFile(name) { $("#fname").innerHTML = name ? '<a href="#" id="fdown" title="내려받기">⬇ ' + esc(name) + "</a>" : '<span class="muted">아직 올리지 않음</span>'; }
+    showFile(p.file);
+    $("#fname").addEventListener("click", function (e) {
+      if (!e.target.closest("#fdown")) return; e.preventDefault();
+      if (fileUrl) { var a = document.createElement("a"); a.href = fileUrl; a.download = p.file; document.body.appendChild(a); a.click(); a.remove(); }
+      else toast("목업: 올린 날인본(" + p.file + ")을 내려받습니다.");
+    });
     var cancelled = p.status === "취소";
     $("#upload-area").hidden = cancelled || !!p.file;
     $("#cancel").hidden = cancelled || !p.file;
@@ -382,13 +392,13 @@
       e.preventDefault();
       var f = this.file.files[0];
       if (!f) { $("#upmsg").textContent = "날인한 스캔본 파일을 골라 주세요."; return; }
-      $("#fname").textContent = f.name; $("#upload-area").hidden = true; $("#cancel").hidden = false; p.status = "접수완료"; $("#pinfo .tag").textContent = "접수완료"; $("#pinfo .tag").className = "tag ok";
+      p.file = f.name; try { fileUrl = URL.createObjectURL(f); } catch (x) {} showFile(f.name); markCart(p.mid, p.band, true); $("#upload-area").hidden = true; $("#cancel").hidden = false; p.status = "접수완료"; $("#pinfo .tag").textContent = "접수완료"; $("#pinfo .tag").className = "tag ok";
       var li = document.createElement("li"); li.textContent = today() + " 날인본 업로드 (" + f.name + ") · K-REACH 대표 메일로 알림"; $("#hist").prepend(li);
       uploadDone();
     });
     $("#cancel").addEventListener("click", function () {
       var mm = modal("구매신청을 취소할까요?", "<p>취소하면 담당자에게 취소 메일이 가고, 이 건은 '취소'로 남습니다. 정보를 고쳐 구매신청서를 다시 작성해 올리면 새 구매건으로 진행됩니다.</p>", '<button class="btn ghost" data-close>아니요</button><button class="btn danger" data-ok>취소하기</button>');
-      mm.addEventListener("click", function (e) { if (e.target.closest("[data-ok]")) { mm.close(); $("#pinfo .tag").textContent = "취소"; $("#pinfo .tag").className = "tag no"; $("#cancel").hidden = true; var li = document.createElement("li"); li.textContent = today() + " 구매자 취소 · 취소 메일 발송"; $("#hist").prepend(li); modal("취소되었습니다", '<p>다시 작성하려면 장바구니에서 구매신청서를 새로 작성해 주세요.</p>', '<a class="btn primary" href="SCR-M-05.html">장바구니로</a>'); } });
+      mm.addEventListener("click", function (e) { if (e.target.closest("[data-ok]")) { mm.close(); p.status = "취소"; markCart(p.mid, p.band, false); $("#pinfo .tag").textContent = "취소"; $("#pinfo .tag").className = "tag no"; $("#cancel").hidden = true; var li = document.createElement("li"); li.textContent = today() + " 구매자 취소 · 취소 메일 발송"; $("#hist").prepend(li); modal("취소되었습니다", '<p>다시 작성하려면 견적 카트에서 구매신청서를 새로 작성해 주세요.</p>', '<a class="btn primary" href="SCR-M-05.html">견적 카트로</a>'); } });
     });
     if (body.dataset.open === "done") uploadDone();
   };
@@ -399,7 +409,7 @@
       if (!e.target.closest("[data-up]")) return;
       var f = $("#upf", mm).files[0];
       if (!f) { $("#upe", mm).textContent = "날인한 스캔본 파일을 골라 주세요."; return; }
-      p.file = f.name; p.status = "접수완료"; mm.close(); if (onDone) onDone(); uploadDone();
+      p.file = f.name; p.status = "접수완료"; markCart(p.mid, p.band, true); mm.close(); if (onDone) onDone(); uploadDone();
     });
     return mm;
   }
