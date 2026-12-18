@@ -1,0 +1,34 @@
+<template>
+  <section class="page"><div class="wrap"><h1>마이페이지</h1>
+    <div class="tabs" style="margin-top:-6px"><router-link class="on" to="/mypage">구매목록</router-link><router-link to="/myinfo">내 정보</router-link></div>
+    <div v-if="wait.length" class="note" id="wait-note">📤 날인본을 올려야 할 구매신청이 <b>{{ wait.length }}건</b> 있습니다. 목록의 <b>[날인본 업로드]</b>를 누르면 바로 올릴 수 있습니다.</div>
+    <div class="panel subpanel"><div class="seg tabs" role="tablist" aria-label="구매목록 보기"><button :class="{ on: tab === 'buy' }" type="button" role="tab" @click="tab = 'buy'">구매 이력</button><button :class="{ on: tab === 'quo' }" type="button" role="tab" @click="tab = 'quo'">견적 이력</button></div>
+      <div v-show="tab === 'buy'" class="tabpane" id="buy"><MockGrid :cols="bcols" :rows="apps" pager row-key="app_id" empty-text="구매 이력이 없습니다.">
+        <template #tools><button class="btn sm ghost" @click="excel">엑셀 다운로드</button></template>
+        <template #c0="{ row }"><router-link :to="'/mypage/' + row.app_id">{{ row.doc_no || '(PDF 발급 전)' }}</router-link></template>
+        <template #c3="{ row }">{{ BANDS[row.band_no] }}</template><template #c4="{ row }">{{ num(row.amount_krw) }}원</template><template #c5="{ row }">{{ ymd(row.reg_dt) }}</template>
+        <template #c6="{ row }"><span class="tag" :class="stCls(row.status_cd)">{{ ST[row.status_cd] }}</span></template>
+        <template #c7="{ row }"><span v-if="row.status_cd === 'CANCELED'" class="muted">-</span><span v-else-if="row.uploaded" class="tag ok">업로드 완료</span><button v-else class="btn sm primary" :data-upl="row.app_id" @click="up = row">날인본 업로드</button></template>
+        <template #c8="{ row }"><router-link class="btn sm ghost" :to="'/mypage/' + row.app_id">자세히</router-link></template></MockGrid></div>
+      <div v-show="tab === 'quo'" class="tabpane" id="quo"><MockGrid :cols="qcols" :rows="quotes" pager row-key="quote_id" empty-text="견적 이력이 없습니다.">
+        <template #c1="{ row }">{{ ymd(row.issue_dt) }}</template><template #c2="{ row }">{{ row.kind_cd === 'COMBINED' ? '통합' : '물질별' }}</template>
+        <template #c4="{ row }"><button class="btn sm" :data-qv="row.quote_no" @click="view(row)">다시 보기</button></template></MockGrid></div></div>
+  </div></section>
+  <UploadModal v-if="up" :app-id="up.app_id" :doc-no="up.doc_no" :name="up.product.name_ko" :band="BANDS[up.band_no]" @close="up = null" @done="up = null; done = true; load()" />
+  <UploadDone v-if="done" @close="done = false" />
+  <QuoteModal v-if="quote" :snapshot="quote" @close="quote = null" />
+</template>
+<script setup>
+import { ref, computed, onMounted } from 'vue';
+import MockGrid from '@/components/MockGrid.vue'; import UploadModal from '@/components/UploadModal.vue'; import UploadDone from '@/components/UploadDone.vue'; import QuoteModal from '@/components/QuoteModal.vue';
+import { api } from '@/api'; import { run } from '@/composables/ui'; import { BANDS, num, ymd } from '@/domain/format'; import { downloadCsv } from '@/composables/excel';
+const ST = { UPLOAD_WAIT: '업로드 대기', RECEIVED: '접수완료', CANCELED: '취소' }; const stCls = s => (s === 'CANCELED' ? 'no' : s === 'RECEIVED' ? 'ok' : 'blue');
+const bcols = [{ key: 'doc_no', label: '문서번호' }, { label: '물질', v: r => r.product.name_ko }, { label: 'CAS', v: r => r.product.cas_no }, { key: 'band_no', label: '등록 톤수' }, { key: 'amount_krw', label: '금액' }, { key: 'reg_dt', label: '신청일' }, { key: 'status_cd', label: '상태' }, { label: '날인본', v: r => (r.uploaded ? 1 : 0) }, { label: '', nosort: true }];
+const qcols = [{ key: 'quote_no', label: '견적번호' }, { key: 'issue_dt', label: '발행일' }, { key: 'kind_cd', label: '구분' }, { key: 'items', label: '물질', cls: 'wrap' }, { label: '', nosort: true }];
+const tab = ref('buy'), apps = ref([]), quotes = ref([]), up = ref(null), done = ref(false), quote = ref(null);
+const wait = computed(() => apps.value.filter(a => a.status_cd === 'UPLOAD_WAIT' && !a.uploaded && a.doc_no));
+async function load() { apps.value = await api.listMyApplications(); quotes.value = await api.listMyQuotes(); }
+async function view(r) { const q = await run(() => api.getQuote({ quote_no: r.quote_no })); quote.value = q.snapshot; }
+function excel() { downloadCsv('구매이력.csv', ['문서번호', '물질', 'CAS', '등록 톤수', '금액(원)', '신청일', '상태'], apps.value.map(a => [a.doc_no, a.product.name_ko, a.product.cas_no, BANDS[a.band_no], a.amount_krw, ymd(a.reg_dt), ST[a.status_cd]])); }
+onMounted(load);
+</script>

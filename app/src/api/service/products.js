@@ -20,7 +20,8 @@ export async function getProductDetail({ product_id }) {
   if (p.sale_yn !== 'Y') return base;
   const prices = priceMap(await rows('tb_product_price'), p.product_id), items = await rows('tb_price_item');
   const bands = [0, 1, 2, 3].filter(b => b <= p.max_band).map(b => ({ band: b, ok: bandOk(p, prices, b), price: prices['T' + b] || null }));
-  return { ...base, prices, items, bands, fx: FX };
+  const hide = (await rows('tb_product_app_text')).find(r => r.product_id === p.product_id && r.field_cd === 'HIDE_ITEMS');
+  return { ...base, prices, items, bands, fx: FX, hide_items: hide && hide.content_json ? JSON.parse(hide.content_json) : [] };
 }
 export async function previewAmount({ product_id, band, opt }) {
   const s = session(); const p = (await rows('tb_product')).find(x => x.product_id === +product_id);

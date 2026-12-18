@@ -17,7 +17,7 @@ import SearchForm from '@/components/SearchForm.vue'; import MockGrid from '@/co
 import { api } from '@/api'; import { run } from '@/composables/ui'; import { BANDS } from '@/domain/format';
 const route = useRoute(); const q = ref(''), list = ref([]), sel = ref(null);
 const cols = [{ key: 'name_ko', label: '화학물질명' }, { key: 'cas_no', label: 'CAS 번호' }, { key: 'ke_no', label: 'KE 번호' }, { key: 'max_band', label: '최대 등록톤수' }, { label: '', nosort: true, cls: 'right' }];
-async function load() { q.value = String(route.query.q || '').trim(); list.value = q.value ? await run(() => api.searchProducts({ q: q.value })) : []; }
+async function load() { sel.value = null; q.value = String(route.query.q || '').trim(); list.value = q.value ? await run(() => api.searchProducts({ q: q.value })) : []; }
 function open(p) { sel.value = p.product_id; }
 watch(() => route.query.q, load, { immediate: true });
 </script>

@@ -6,7 +6,7 @@
       <label for="pw">비밀번호</label><input id="pw" name="pw" type="password" v-model="pw" autocomplete="current-password">
       <p id="login-msg" class="err" style="margin:0">{{ err }}</p>
       <button class="btn primary" type="submit" :disabled="busy">로그인</button></form>
-      <div class="links"><router-link to="/todo/SCR-M-03">아이디·비밀번호 찾기</router-link><router-link to="/todo/SCR-M-02">회원가입</router-link></div>
+      <div class="links"><router-link to="/find">아이디·비밀번호 찾기</router-link><router-link to="/signup">회원가입</router-link></div>
       <p class="muted" style="font-size:12px;margin:10px 0 0">테스트 계정: hong01 / test1234!</p></div>
   </div></section>
 </template>

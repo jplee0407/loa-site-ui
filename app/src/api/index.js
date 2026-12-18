@@ -5,8 +5,12 @@ import * as auth from './service/auth';
 import * as settings from './service/settings';
 import * as products from './service/products';
 import * as notices from './service/notices';
+import * as member from './service/member';
+import * as trade from './service/trade';
+import * as files from './service/files';
+import * as context from './service/context';
 import { fileUrl as fUrl, writable, resetLocal } from './store/db';
-const SERVICE = { ...auth, ...settings, ...products, ...notices };
+const SERVICE = { ...auth, ...settings, ...products, ...notices, ...member, ...trade, ...files, ...context };
 export async function call(op, payload) {
   if (dataMode() === 'rest') return restCall(op, payload);
   const fn = SERVICE[op]; if (!fn) throw new Error('정의되지 않은 기능: ' + op);

@@ -16,6 +16,17 @@ const routes = [
     { path: '', name: 'home', meta: { id: 'SCR-P-01', title: '메인(검색)', foldFoot: true }, component: () => import('@/views/buyer/Home.vue') },
     { path: 'search', name: 'search', meta: { id: 'SCR-P-02', title: '검색 결과' }, component: () => import('@/views/buyer/Search.vue') },
     { path: 'login', name: 'login', meta: { id: 'SCR-M-01', title: '로그인' }, component: () => import('@/views/buyer/Login.vue') },
+    { path: 'terms', meta: { id: 'SCR-P-04', title: '이용약관', page: 'terms' }, component: () => import('@/views/buyer/StaticPage.vue') },
+    { path: 'privacy', meta: { id: 'SCR-P-05', title: '개인정보처리방침', page: 'privacy' }, component: () => import('@/views/buyer/StaticPage.vue') },
+    { path: 'notices', meta: { id: 'SCR-P-06', title: '공지사항 목록' }, component: () => import('@/views/buyer/Notices.vue') },
+    { path: 'notices/:id', meta: { id: 'SCR-P-06-1', title: '공지사항 상세' }, component: () => import('@/views/buyer/NoticeDetail.vue') },
+    { path: 'signup', meta: { id: 'SCR-M-02', title: '회원가입' }, component: () => import('@/views/buyer/Signup.vue') },
+    { path: 'find', meta: { id: 'SCR-M-03', title: '아이디·비밀번호 찾기' }, component: () => import('@/views/buyer/Find.vue') },
+    { path: 'cart', meta: { id: 'SCR-M-05', title: '견적 카트', member: true }, component: () => import('@/views/buyer/Cart.vue') },
+    { path: 'application', meta: { id: 'SCR-M-06', title: '참조권 구매신청서 작성', member: true }, component: () => import('@/views/buyer/Application.vue') },
+    { path: 'mypage', meta: { id: 'SCR-M-07', title: '마이페이지 – 구매목록', member: true }, component: () => import('@/views/buyer/MyPage.vue') },
+    { path: 'mypage/:id', meta: { id: 'SCR-M-07-1', title: '구매건 자세히 보기', member: true }, component: () => import('@/views/buyer/MyPurchase.vue') },
+    { path: 'myinfo', meta: { id: 'SCR-M-08', title: '내 정보', member: true }, component: () => import('@/views/buyer/MyInfo.vue') },
     { path: 'connect', name: 'connect', meta: { id: 'TEST', title: '데이터 연결' }, component: () => import('@/views/DataConnect.vue') },
     { path: 'todo/:id', name: 'todo', meta: { title: '준비 중' }, component: Todo }
   ] },
@@ -25,6 +36,7 @@ const routes = [
 const router = createRouter({ history: createWebHashHistory(), routes });
 router.beforeEach(async to => {
   document.title = (to.meta.title ? to.meta.title + ' | ' : '') + 'LOA 참조권 구매 (테스트)';
+  if (to.meta.member) { const s = await api.me(); if (!s || s.type !== 'MEMBER') return { name: 'login', query: { next: to.fullPath } }; }
   if (to.matched.some(r => r.meta.admin)) { const s = await api.me(); if (!s || s.type !== 'ADMIN') return { name: 'a-login', query: { next: to.fullPath } }; }
 });
 export default router;

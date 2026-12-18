@@ -1,0 +1,18 @@
+// 견적서·신청서를 그릴 때 필요한 관리자 설정을 한 번에 읽는다 (CFG-01~09)
+import { rows } from '../store/db';
+import { session } from './common';
+import { FX } from './products';
+import { mockItems, mockProduct, mockCommon, mockQset, mockMe } from '@/domain/docs';
+export async function loadDocData({ member_id } = {}) {
+  const [items, products, prices, appTexts, admins, common, alpha, seller, setting, fees, files, forms, formVers, members] = await Promise.all(['tb_price_item', 'tb_product', 'tb_product_price', 'tb_product_app_text', 'tb_admin', 'tb_app_common_text', 'tb_app_alpha', 'tb_seller', 'tb_quote_setting', 'tb_stamp_fee', 'tb_file', 'tb_app_form', 'tb_app_form_version', 'tb_member'].map(rows));
+  const s = session(); const mid = member_id || (s && s.type === 'MEMBER' ? s.id : null);
+  const { COMMONAPP, ALPHA } = mockCommon(common, alpha);
+  const fileOf = id => files.find(f => f.file_id === id) || null;
+  const body = fc => { const f = forms.find(x => x.form_cd === fc); const v = formVers.find(x => x.form_cd === fc && x.version_no === f.cur_version_no); return v ? JSON.parse(v.body_json) : { head: [], b1: [], b3: [] }; };
+  return {
+    ITEMS: mockItems(items), products: products.filter(p => p.del_yn === 'N').map(p => mockProduct(p, { prices, appTexts, admins })),
+    COMMONAPP, ALPHA, QSET: mockQset(seller[0], setting[0], fees), ME: mockMe(members.find(m => m.member_id === mid)), FX: { ...FX, date: new Date().toISOString().slice(0, 10), src: FX.source },
+    APPFORMS: { kc: body('KCIA'), to: body('TO21') }, forms: forms.map(f => ({ form_cd: f.form_cd, version_no: f.cur_version_no })),
+    imageFiles: { seal: fileOf(seller[0].seal_file_id), qlogo: fileOf(seller[0].logo_file_id), qmark: fileOf(7), kcia: fileOf((forms.find(f => f.form_cd === 'KCIA') || {}).watermark_file_id), to21: fileOf((forms.find(f => f.form_cd === 'TO21') || {}).watermark_file_id) }
+  };
+}
