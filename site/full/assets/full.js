@@ -450,7 +450,7 @@
       else if (x.need === "필수") ctl = '<label class="check" title="필수 항목은 바꿀 수 없습니다"><input type="checkbox" checked disabled> 동의 <small class="muted">(필수)</small></label>';
       else if (x.k === "risk") ctl = '<label class="check"><input type="checkbox" name="ag-risk"' + (st.opt.risk ? " checked" : "") + (st.band >= 1 ? "" : " disabled") + '> 동의</label>';
       else ctl = '<label class="check"><input type="checkbox" name="ag-' + x.k + '"' + (on[x.k] ? " checked" : "") + '> 동의</label>';
-      return "<tr>" + head + "<td>" + name + "</td><td>" + x.t + "</td>" + (withCtl ? '<td class="right">' + pr(x.k) + "</td>" : "") + '<td class="center">' + ctl + "</td></tr>";
+      return '<tr class="' + (i < 6 ? "g-ref" : "g-con") + (i === 6 ? " g-start" : "") + '">' + head + "<td>" + name + "</td><td>" + x.t + "</td>" + (withCtl ? '<td class="right">' + pr(x.k) + "</td>" : "") + '<td class="center">' + ctl + "</td></tr>";
     }).join("");
   }
   function costRows(m) {
@@ -634,8 +634,8 @@
   function svg(k) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICON[k] + "</svg>"; }
   var NAV = [
     ["buy", "구매·견적", [["SCR-A-02", "구매요청 관리"], ["SCR-A-03", "견적발급 이력"], ["SCR-A-05", "문의 이력"]]],
-    ["prod", "상품", [["SCR-A-04", "상품 목록"], ["SCR-A-04-1", "상품 등록"], ["SCR-A-04-2", "엑셀 일괄 등록"]]],
-    ["ops", "회원·운영", [["SCR-A-06", "회원 목록"], ["SCR-A-07", "공지 관리"], ["SCR-A-08", "참조권 구매신청서 양식"], ["SCR-A-12", "견적서 양식 관리"], ["SCR-A-09", "수신메일 조회"], ["SCR-A-10", "관리자 계정 관리"]]],
+    ["prod", "상품", [["SCR-A-04", "상품 목록"], ["SCR-A-04-1", "개별 상품등록"], ["SCR-A-04-2", "엑셀 일괄 등록"]]],
+    ["ops", "회원·운영", [["SCR-A-06", "회원 목록"], ["SCR-A-07", "공지 관리"], ["SCR-A-08", "참조권 신청서 양식관리"], ["SCR-A-12", "견적서 양식 관리"], ["SCR-A-09", "수신메일 조회"], ["SCR-A-10", "관리자 계정 관리"]]],
     ["sec", "보안", [["SCR-A-11", "감사로그"]]]
   ];
   if (body.classList.contains("admin") && $("#a-head")) {

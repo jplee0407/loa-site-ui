@@ -347,3 +347,10 @@ body.admin { background: #f1f5f9; }
 .a4doc.pdfmode .pbreak { border: 0; margin: 0; height: 8mm; } /* 쪽 나눔 오차 흡수 */
 #agree tfoot th { background: #eff6ff; font-size: 15px; }
 #agree tfoot #appsum { font-size: 16px; color: #1e3a8a; }
+/* 구매 동의사항: 협의체 참조권 / 컨설팅 수수료 색 구분 */
+#agree tr.g-ref td { background: #f5f9ff; }
+#agree tr.g-con td { background: #fffaf0; }
+#agree tr.g-ref td:first-child[rowspan] { background: #e3edfd; color: #1e3a8a; font-weight: 700; }
+#agree tr.g-con td:first-child[rowspan] { background: #fdefd5; color: #92400e; font-weight: 700; }
+#agree tr.g-start td { border-top: 2px solid #94a3b8; }
+.a4doc .ftab tr.g-start td { border-top: 2px solid #475569; }
