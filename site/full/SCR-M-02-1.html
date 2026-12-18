@@ -6,8 +6,8 @@
 <title>회원가입 | LOA 참조권 구매</title>
 <meta name="description" content="LOA 참조권 구매">
 <meta name="robots" content="noindex">
-<link rel="stylesheet" href="../assets/style.css?v=40">
-<link rel="stylesheet" href="assets/full.css?v=40">
+<link rel="stylesheet" href="../assets/style.css?v=41">
+<link rel="stylesheet" href="assets/full.css?v=41">
 </head>
 <body class="c-blue" data-screen="SCR-M-02-1" data-title="주소 검색 팝업" data-open="addr" data-home="SCR-P-01.html" data-index="index.html" data-assets="../assets">
 <header id="site-head"></header>
@@ -36,14 +36,14 @@
 <label class="req" for="pw1">비밀번호</label><input id="pw1" type="password" required autocomplete="new-password" data-pw>
 <div class="hint"><ul class="pw-rules" data-for="pw1" aria-live="polite"><li data-r="len">8~20자</li><li data-r="alpha">영문 포함</li><li data-r="digit">숫자 포함</li><li data-r="space">공백 없음</li><li data-r="noid">아이디와 다르게</li></ul></div>
 <label class="req" for="pw2">비밀번호 확인</label><input id="pw2" type="password" required autocomplete="new-password" data-pw2="pw1"><span class="hint" id="pw2msg"></span>
-<label class="req">이름</label><input required><label class="req">휴대폰</label><input required placeholder="010-0000-0000"><label class="req">회사 이메일</label><input type="email" required placeholder="name@company.co.kr"><span class="hint">회사 도메인 이메일을 입력해 주세요. 알림과 아이디·비밀번호 찾기에 쓰입니다.</span></div>
+<label class="req">이름</label><input required><label class="req">휴대폰</label><input required placeholder="010-0000-0000"><label class="req" for="email">회사 이메일</label><div class="inline"><input class="field" id="email" type="email" required placeholder="name@company.co.kr"><button class="btn sm" id="code-send" type="button">인증코드 받기</button></div><span class="hint">회사 도메인 이메일을 입력해 주세요. 가입 인증과 알림, 아이디·비밀번호 찾기에 쓰입니다.</span><label class="req" for="ecode">인증코드</label><div class="inline"><input class="field" id="ecode" inputmode="numeric" maxlength="6" placeholder="메일로 받은 6자리" disabled style="max-width:180px"><button class="btn sm" id="code-ok" type="button" disabled>확인</button><span class="timer muted" id="ecode-timer"></span></div><span class="hint" id="ecode-msg">로봇 가입을 막기 위해 메일로 받은 인증코드를 확인해야 가입할 수 있습니다. (목업 코드: 123456)</span></div>
 <p class="err"></p><div class="btns end"><button class="btn ghost" data-step="1" type="button">이전</button><button class="btn primary" data-step="3" type="button">가입하기</button></div></section>
 <section class="step panel" hidden><div class="center-msg"><div class="big">🎉</div><h2>회원가입이 완료되었습니다</h2><p>로그인하면 물질 상세, 금액 확인, 견적서 발급을 이용할 수 있습니다.</p><div class="btns center"><a class="btn primary" href="SCR-M-01.html">로그인</a></div></div></section>
 </div></section>
 </main>
 <footer id="site-foot"></footer>
 
-<script src="../assets/app.js?v=40"></script>
-<script src="assets/full.js?v=40"></script>
+<script src="../assets/app.js?v=41"></script>
+<script src="assets/full.js?v=41"></script>
 </body>
 </html>

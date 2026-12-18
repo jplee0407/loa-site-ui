@@ -207,10 +207,36 @@
       if (ok && sec.contains($("#uid"))) {
         if (!idChecked) { ok = false; msg = "아이디 중복 확인을 해 주세요."; }
         else if (!pwValid()) { ok = false; msg = "비밀번호 규칙을 모두 지키고, 확인 칸에 같은 비밀번호를 입력해 주세요."; }
+        else if (!mailOk) { ok = false; msg = "회사 이메일 인증코드를 확인해 주세요."; }
       }
       $(".err", sec).textContent = ok ? "" : msg;
       return ok;
     }
+    // 회사 이메일 인증코드 (FR-60): 5분 유효, 5번 틀리면 새 코드, 재발송 1분 뒤, 하루 5번
+    var mailOk = false, sent = 0, fails = 0, expire = 0, cool = 0, tmr = null;
+    function etick() {
+      var now = Date.now(), left = Math.max(0, Math.round((expire - now) / 1000)), cl = Math.max(0, Math.round((cool - now) / 1000));
+      $("#ecode-timer").textContent = mailOk ? "" : expire ? (left ? "남은 시간 " + String(Math.floor(left / 60)).padStart(2, "0") + ":" + String(left % 60).padStart(2, "0") : "만료됨") : "";
+      $("#code-send").disabled = mailOk || cl > 0; $("#code-send").textContent = cl > 0 ? "다시 받기 (" + cl + "초)" : sent ? "다시 받기" : "인증코드 받기";
+    }
+    $("#code-send").addEventListener("click", function () {
+      var em = $("#email").value.trim(), m = $("#ecode-msg");
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { m.innerHTML = '<span class="err">이메일 주소를 정확히 입력해 주세요.</span>'; return; }
+      if (sent >= 5) { m.innerHTML = '<span class="err">오늘은 이 이메일로 인증코드를 5번 받았습니다. 내일 다시 시도해 주세요.</span>'; return; }
+      sent++; fails = 0; expire = Date.now() + 300000; cool = Date.now() + 60000;
+      $("#ecode").disabled = false; $("#code-ok").disabled = false; $("#ecode").value = ""; $("#ecode").focus();
+      m.innerHTML = "<b>" + esc(em) + "</b>로 6자리 인증코드를 보냈습니다. 5분 안에 입력해 주세요. (오늘 " + sent + "/5회 · 목업 코드: 123456)";
+      clearInterval(tmr); tmr = setInterval(etick, 1000); etick();
+    });
+    $("#email").addEventListener("input", function () { if (mailOk) { mailOk = false; $("#ecode-msg").textContent = "이메일이 바뀌어 다시 인증해야 합니다."; } $("#ecode").disabled = true; $("#code-ok").disabled = true; expire = 0; etick(); });
+    $("#code-ok").addEventListener("click", function () {
+      var m = $("#ecode-msg"), v = $("#ecode").value.trim();
+      if (Date.now() > expire) { m.innerHTML = '<span class="err">인증코드가 만료되었습니다. [다시 받기]를 눌러 주세요.</span>'; return; }
+      if (v === "123456") { mailOk = true; clearInterval(tmr); $("#ecode").disabled = true; $("#code-ok").disabled = true; etick(); m.innerHTML = '<span style="color:#16a34a">✔ 이메일 인증이 완료되었습니다.</span>'; $(".err", secs[2]).textContent = ""; return; }
+      fails++;
+      if (fails >= 5) { expire = 0; $("#ecode").disabled = true; $("#code-ok").disabled = true; etick(); m.innerHTML = '<span class="err">인증코드를 5번 틀렸습니다. 새 인증코드를 받아 주세요.</span>'; return; }
+      m.innerHTML = '<span class="err">인증코드가 맞지 않습니다. (' + fails + '/5회)</span>';
+    });
     var all = $("#agree-all"), each = $all(".agree-c");
     all.addEventListener("change", function () { each.forEach(function (c) { c.checked = all.checked; c.classList.remove("invalid"); }); });
     each.forEach(function (c) { c.addEventListener("change", function () { all.checked = each.every(function (x) { return x.checked; }); }); });
@@ -493,7 +519,33 @@
   function setOwner(r, name) { r.owner = name; OWN[r.doc] = name; store.set("full.req.owner", OWN); }
   function amount(r) { var m = mById(r.mid); return money(m.prices[r.band], m.cur); }
   init["SCR-A-01-1"] = function () { init["SCR-M-03"](); };
-  init["SCR-A-01"] = function () { $("#alogin").addEventListener("submit", function (e) { e.preventDefault(); location.href = "SCR-A-02.html"; }); };
+  // 관리자 2단계 로그인 (FR-61): 비밀번호 → 메일 인증코드, 합쳐 5번 틀리면 잠금
+  init["SCR-A-01"] = function () {
+    var fails = +(store.get("full.afail", 0)), expire = 0, tmr = null;
+    function lockIf() { if (store.get("full.alock", false)) { $("#alogin").hidden = true; $("#acode").hidden = true; $("#afind").hidden = true; $("#alocked").hidden = false; return true; } return false; }
+    function fail(el) {
+      fails++; store.set("full.afail", fails);
+      if (fails >= 5) { store.set("full.alock", true); store.set("full.afail", 0); lockIf(); return; }
+      $(el).textContent = "맞지 않습니다. 5번 틀리면 계정이 잠깁니다. (" + fails + "/5회)";
+    }
+    function tick() { var l = Math.max(0, Math.round((expire - Date.now()) / 1000)); $("#atimer").textContent = l ? String(Math.floor(l / 60)).padStart(2, "0") + ":" + String(l % 60).padStart(2, "0") : "만료됨"; }
+    function send() { expire = Date.now() + 300000; clearInterval(tmr); tmr = setInterval(tick, 1000); tick(); $("#acodev").value = ""; $("#acodev").focus(); }
+    $("#areset").addEventListener("click", function () { store.set("full.alock", false); store.set("full.afail", 0); location.reload(); });
+    if (lockIf()) return;
+    $("#alogin").addEventListener("submit", function (e) {
+      e.preventDefault();
+      if ($("#apw").value !== "mock") { fail("#aerr"); return; }
+      $("#aerr").textContent = ""; $("#alogin").hidden = true; $("#afind").hidden = true; $("#acode").hidden = false; send();
+    });
+    $("#acode").addEventListener("submit", function (e) {
+      e.preventDefault();
+      if (Date.now() > expire) { $("#acerr").textContent = "인증코드가 만료되었습니다. [코드 다시 받기]를 눌러 주세요."; return; }
+      if ($("#acodev").value.trim() !== "123456") { fail("#acerr"); return; }
+      store.set("full.afail", 0); location.href = "SCR-A-02.html";
+    });
+    $("#aresend").addEventListener("click", function () { send(); $("#acerr").textContent = ""; toast("인증코드를 다시 보냈습니다."); });
+    $("#aback").addEventListener("click", function () { clearInterval(tmr); $("#acode").hidden = true; $("#alogin").hidden = false; $("#afind").hidden = false; });
+  };
   init["SCR-A-02"] = function () {
     var st = { cas: "", s: "", mine: false };
     var g = grid($("#g"), [
@@ -669,9 +721,9 @@
     document.addEventListener("click", function (e) { var b = e.target.closest("[data-v]"); if (b) modal("메일 보기", "<p><b>" + esc(b.dataset.v) + "</b></p><div class=\"note\">안녕하세요. LOA 참조권 구매 사이트에서 알림을 보냅니다.<br>업체, 물질, 톤수, 문서번호와 해당 건 바로가기 링크가 들어갑니다.<br><br><a href=\"SCR-A-02-1.html\">해당 건 바로가기 →</a></div>", '<button class="btn primary" data-close>닫기</button>', true); });
   };
   init["SCR-A-10"] = function () {
-    var rows = [{ n: "최팀장", d: "규제본부", r: "본부장/팀장", e: "lead@example.com", st: "사용" }, { n: "김담당", d: "규제본부", r: "실무 담당자", e: "kim@example.com", st: "사용" }, { n: "이담당", d: "규제본부", r: "실무 담당자", e: "lee@example.com", st: "사용" }, { n: "박담당", d: "IT부문", r: "실무 담당자", e: "park@example.com", st: "사용" }];
+    var rows = [{ n: "최팀장", d: "규제본부", r: "본부장/팀장", e: "lead@example.com", st: "사용" }, { n: "김담당", d: "규제본부", r: "실무 담당자", e: "kim@example.com", st: "사용" }, { n: "이담당", d: "규제본부", r: "실무 담당자", e: "lee@example.com", st: "사용" }, { n: "박담당", d: "IT부문", r: "실무 담당자", e: "park@example.com", st: "잠금" }];
     function form(r) { r = r || {}; return '<div class="form" style="grid-template-columns:110px 1fr"><label class="req">이름</label><input value="' + (r.n || "") + '"><label class="req">이메일</label><input value="' + (r.e || "") + '"><label>부서</label><input value="' + (r.d || "") + '"><label>권한</label><select><option' + (r.r === "본부장/팀장" ? " selected" : "") + '>본부장/팀장</option><option' + (r.r === "실무 담당자" ? " selected" : "") + '>실무 담당자</option></select><label>상태</label><select><option>사용</option><option>중지</option></select></div>'; }
-    var g = grid($("#g"), [{ key: "n", label: "이름" }, { key: "d", label: "부서" }, { key: "r", label: "권한" }, { key: "e", label: "이메일" }, { key: "st", label: "상태" }, { label: "", nosort: true, render: function (r) { return '<div class="btns"><button class="btn sm" data-ed="' + r.n + '"' + (isLead ? "" : " disabled") + '>수정</button><button class="btn sm danger" data-delac="' + r.n + '"' + (isLead && r.n !== ADMIN.name ? "" : " disabled") + ' title="' + (isLead ? (r.n === ADMIN.name ? "본인 계정은 삭제할 수 없습니다" : "계정 삭제") : "본부장/팀장만 삭제할 수 있습니다") + '">삭제</button></div>'; } }],
+    var g = grid($("#g"), [{ key: "n", label: "이름" }, { key: "d", label: "부서" }, { key: "r", label: "권한" }, { key: "e", label: "이메일" }, { key: "st", label: "상태", render: function (r) { return r.st === "잠금" ? '<span class="tag no" title="비밀번호·인증코드 5회 실패">🔒 잠금</span>' : r.st; } }, { label: "", nosort: true, render: function (r) { return '<div class="btns">' + (r.st === "잠금" ? '<button class="btn sm primary" data-unlock="' + r.n + '"' + (isLead ? "" : ' disabled title="본부장/팀장만 해제할 수 있습니다"') + '>잠금 해제</button>' : "") + '<button class="btn sm" data-ed="' + r.n + '"' + (isLead ? "" : " disabled") + '>수정</button><button class="btn sm danger" data-delac="' + r.n + '"' + (isLead && r.n !== ADMIN.name ? "" : " disabled") + ' title="' + (isLead ? (r.n === ADMIN.name ? "본인 계정은 삭제할 수 없습니다" : "계정 삭제") : "본부장/팀장만 삭제할 수 있습니다") + '">삭제</button></div>'; } }],
       rows, { tools: '<button class="btn sm primary" id="new"' + (isLead ? "" : " disabled") + ">계정 추가</button>" });
     if (!isLead) $("#lead-note").hidden = false;
     document.addEventListener("click", function (e) {
@@ -679,6 +731,7 @@
       var mm = modal("관리자 계정 삭제", "<p><b>" + esc(b.dataset.delac) + "</b> 계정을 삭제할까요? 삭제하면 로그인할 수 없고, 이 계정이 담당한 물질·구매요청의 담당자는 다시 지정해야 합니다. 활동 기록은 감사로그에 남습니다.</p>", '<button class="btn ghost" data-close>취소</button><button class="btn danger" data-ok>삭제</button>');
       mm.addEventListener("click", function (ev) { if (ev.target.closest("[data-ok]")) { var i = rows.findIndex(function (r) { return r.n === b.dataset.delac; }); rows.splice(i, 1); mm.close(); g.redraw(); toast("계정을 삭제했습니다. (감사로그 기록)"); } });
     });
+    document.addEventListener("click", function (e) { var b = e.target.closest("[data-unlock]"); if (!b || b.disabled) return; var r = rows.filter(function (x) { return x.n === b.dataset.unlock; })[0]; r.st = "사용"; g.redraw(); toast(r.n + " 계정 잠금을 해제했습니다. (감사로그 기록)"); });
     $("#new").addEventListener("click", function () { modal("관리자 계정 추가", form(), '<button class="btn ghost" data-close>취소</button><button class="btn primary" data-close>추가</button>'); });
     document.addEventListener("click", function (e) { var b = e.target.closest("[data-ed]"); if (b && !b.disabled) modal("관리자 계정 수정", form(rows.filter(function (r) { return r.n === b.dataset.ed; })[0]), '<button class="btn ghost" data-close>취소</button><button class="btn primary" data-close>저장</button>'); });
   };
@@ -697,6 +750,8 @@
       { at: T + " 09:50:31", who: "김담당", typ: "관리자", act: "행위", tgt: "구매요청 이력", detail: "정산용 엑셀 다운로드 (2026-12-01 ~ " + T + ")", ip: "10.0.0.21", res: "성공" },
       { at: T + " 09:45:02", who: "김담당", typ: "관리자", act: "로그인", tgt: "관리자 사이트", detail: "로그인 성공", ip: "10.0.0.21", res: "성공" },
       { at: T + " 09:44:40", who: "admin", typ: "관리자", act: "로그인", tgt: "관리자 사이트", detail: "비밀번호 오류 (1회)", ip: "192.0.2.55", res: "실패" },
+      { at: T + " 08:58:20", who: "박담당", typ: "관리자", act: "로그인", tgt: "관리자 사이트", detail: "인증코드 오류 5회 · 계정 잠금, 잠금 안내 메일 발송", ip: "192.0.2.80", res: "실패" },
+      { at: T + " 08:57:02", who: "박담당", typ: "관리자", act: "메일 발송", tgt: "2단계 인증", detail: "관리자 로그인 인증코드 발송", ip: "192.0.2.80", res: "성공" },
       { at: T + " 09:30:11", who: "hong01 (예시화학(주))", typ: "회원", act: "로그인", tgt: "구매자 사이트", detail: "로그인 성공", ip: "203.0.113.7", res: "성공" },
       { at: "2026-12-17 17:20:44", who: "최팀장", typ: "관리자", act: "행위", tgt: "관리자 계정 박담당", detail: "계정 추가 (권한: 실무 담당자)", ip: "10.0.0.11", res: "성공" },
       { at: "2026-12-17 16:02:19", who: "jung5 (마바산업(주))", typ: "회원", act: "행위", tgt: "회원 정보", detail: "회원 탈퇴", ip: "198.51.100.9", res: "성공" }

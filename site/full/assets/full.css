@@ -246,3 +246,7 @@ body.admin { background: #f1f5f9; }
 .pnav button[disabled] { color: #cbd5e1; cursor: default; }
 .pno { width: 48px; padding: 3px 6px; border: 1px solid #cbd5e1; border-radius: 6px; font: inherit; text-align: center; }
 .grid tr.done-row td { background: #f6fbf7; }
+.timer { font-size: 13px; white-space: nowrap; }
+.a-login [hidden] { display: none !important; }
+#acode, #alogin { grid-template-columns: 1fr !important; } #acode .btns { display: flex; }
+.a-login .form .hint { grid-column: auto; margin-top: 0; }

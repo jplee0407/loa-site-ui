@@ -1,7 +1,7 @@
 # 전체 목업(B안 C1 블루) 페이지 생성기: python3 tools/build_full.py
 import os, re
 ROOT = os.path.join(os.path.dirname(__file__), '..', 'site', 'full')
-V = '40'
+V = '41'
 os.makedirs(ROOT, exist_ok=True)
 
 def buyer(sid, title, main, desc='LOA 참조권 구매', extra_body='', popups=False, pre='', post='', noindex=False):
@@ -129,7 +129,7 @@ files['SCR-M-02'] = buyer('SCR-M-02', '회원가입', page('회원가입', '''<o
 <label class="req" for="pw1">비밀번호</label><input id="pw1" type="password" required autocomplete="new-password" data-pw>
 <div class="hint">''' + PWRULE.format(id='pw1') + '''</div>
 <label class="req" for="pw2">비밀번호 확인</label><input id="pw2" type="password" required autocomplete="new-password" data-pw2="pw1"><span class="hint" id="pw2msg"></span>
-<label class="req">이름</label><input required><label class="req">휴대폰</label><input required placeholder="010-0000-0000"><label class="req">회사 이메일</label><input type="email" required placeholder="name@company.co.kr"><span class="hint">회사 도메인 이메일을 입력해 주세요. 알림과 아이디·비밀번호 찾기에 쓰입니다.</span></div>
+<label class="req">이름</label><input required><label class="req">휴대폰</label><input required placeholder="010-0000-0000"><label class="req" for="email">회사 이메일</label><div class="inline"><input class="field" id="email" type="email" required placeholder="name@company.co.kr"><button class="btn sm" id="code-send" type="button">인증코드 받기</button></div><span class="hint">회사 도메인 이메일을 입력해 주세요. 가입 인증과 알림, 아이디·비밀번호 찾기에 쓰입니다.</span><label class="req" for="ecode">인증코드</label><div class="inline"><input class="field" id="ecode" inputmode="numeric" maxlength="6" placeholder="메일로 받은 6자리" disabled style="max-width:180px"><button class="btn sm" id="code-ok" type="button" disabled>확인</button><span class="timer muted" id="ecode-timer"></span></div><span class="hint" id="ecode-msg">로봇 가입을 막기 위해 메일로 받은 인증코드를 확인해야 가입할 수 있습니다. (목업 코드: 123456)</span></div>
 <p class="err"></p><div class="btns end"><button class="btn ghost" data-step="1" type="button">이전</button><button class="btn primary" data-step="3" type="button">가입하기</button></div></section>
 <section class="step panel" hidden><div class="center-msg"><div class="big">🎉</div><h2>회원가입이 완료되었습니다</h2><p>로그인하면 물질 상세, 금액 확인, 견적서 발급을 이용할 수 있습니다.</p><div class="btns center"><a class="btn primary" href="SCR-M-01.html">로그인</a></div></div></section>'''))
 
@@ -179,12 +179,12 @@ files['SCR-A-01'] = f'''<!DOCTYPE html>
 <link rel="stylesheet" href="../assets/style.css?v={V}"><link rel="stylesheet" href="assets/full.css?v={V}"></head>
 <body class="c-blue" data-screen="SCR-A-01" data-title="관리자 로그인" data-index="index.html"><div class="a-login"><div class="card">
 <h1 style="font-size:22px;margin:0 0 4px"><b style="color:#2563eb">LOA</b>HUB 관리자</h1><p class="muted" style="margin:0 0 18px;font-size:13px">별도 주소 · 검색엔진에 노출되지 않습니다</p>
-<form id="alogin" class="form" style="grid-template-columns:1fr"><label>아이디</label><input value="admin" autocomplete="username"><label>비밀번호</label><input type="password" value="mock" autocomplete="current-password"><button class="btn primary">로그인</button></form>
-<p style="text-align:right;margin:12px 0 0;font-size:14px"><a href="SCR-A-01-1.html" style="color:#2563eb">아이디·비밀번호 찾기</a></p>
+<form id="alogin" class="form" style="grid-template-columns:1fr"><label>아이디</label><input value="admin" autocomplete="username"><label>비밀번호</label><input id="apw" type="password" value="mock" autocomplete="current-password"><p class="err" id="aerr"></p><button class="btn primary">로그인</button><span class="hint">목업: 비밀번호 mock, 다른 값은 실패로 처리</span></form><form id="acode" class="form" style="grid-template-columns:1fr" hidden><div class="note" style="margin:0">🔐 2단계 인증 · 등록된 관리자 메일 <b>ad***@example.com</b>로 6자리 인증코드를 보냈습니다.</div><label for="acodev">인증코드</label><div class="inline"><input class="field" id="acodev" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="6자리"><span class="timer muted" id="atimer">05:00</span></div><p class="err" id="acerr"></p><button class="btn primary">인증하고 로그인</button><div class="btns" style="justify-content:space-between"><button class="link" type="button" id="aresend">코드 다시 받기</button><button class="link" type="button" id="aback">처음으로</button></div><span class="hint">목업 코드: 123456 · 비밀번호와 코드를 합쳐 5번 틀리면 계정이 잠깁니다.</span></form><div id="alocked" hidden><div class="center-msg"><div class="big">🔒</div><h2 style="font-size:18px">계정이 잠겼습니다</h2><p class="muted" style="font-size:14px">비밀번호 또는 인증코드를 5번 틀렸습니다.<br>본부장/팀장에게 잠금 해제를 요청해 주세요.<br>잠금 사실은 등록된 메일로 안내했습니다.</p><button class="btn ghost sm" type="button" id="areset">목업: 잠금 초기화</button></div></div>
+<p id="afind" style="text-align:right;margin:12px 0 0;font-size:14px"><a href="SCR-A-01-1.html" style="color:#2563eb">아이디·비밀번호 찾기</a></p>
 </div></div><script src="../assets/app.js?v={V}"></script><script src="assets/full.js?v={V}"></script></body></html>
 '''
 files['SCR-A-01-1'] = files['SCR-A-01'].replace('data-screen="SCR-A-01" data-title="관리자 로그인"', 'data-screen="SCR-A-01-1" data-title="관리자 아이디·비밀번호 찾기"').replace('<title>관리자 로그인 | LOAHUB</title>', '<title>관리자 아이디·비밀번호 찾기 | LOAHUB</title>').replace(
-    re.search(r'<form id="alogin".*?</p>', files['SCR-A-01'], re.S).group(0),
+    re.search(r'<form id="alogin".*?<p id="afind".*?</p>', files['SCR-A-01'], re.S).group(0),
     '''<div class="tabs"><button class="on" data-tab="t-id" type="button">아이디 찾기</button><button data-tab="t-pw" type="button">비밀번호 찾기</button></div>
 <div class="tabpane" id="t-id"><form class="form find-form" data-kind="id" style="grid-template-columns:1fr"><label>이름</label><input required><label>등록된 회사 이메일</label><input type="email" required><button class="btn primary">이메일로 아이디 받기</button></form></div>
 <div class="tabpane" id="t-pw" hidden><form class="form find-form" data-kind="pw" style="grid-template-columns:1fr"><label>아이디</label><input required><label>등록된 회사 이메일</label><input type="email" required><button class="btn primary">재설정 링크 받기</button></form></div>

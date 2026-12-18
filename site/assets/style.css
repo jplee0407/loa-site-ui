@@ -179,3 +179,4 @@ a { color: inherit; }
 .att a { color: var(--navy); text-decoration: none; }
 .att a:hover { text-decoration: underline; }
 .att small { color: var(--muted); }
+.cart-ico { flex: none; }

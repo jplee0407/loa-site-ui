@@ -6,8 +6,8 @@
 <title>공지사항 목록 | LOA 참조권 구매</title>
 <meta name="description" content="LOA 참조권 구매">
 <meta name="robots" content="noindex">
-<link rel="stylesheet" href="../assets/style.css?v=40">
-<link rel="stylesheet" href="assets/full.css?v=40">
+<link rel="stylesheet" href="../assets/style.css?v=41">
+<link rel="stylesheet" href="assets/full.css?v=41">
 </head>
 <body class="c-blue" data-screen="SCR-P-06" data-title="공지사항 목록" data-home="SCR-P-01.html" data-index="index.html" data-assets="../assets">
 <header id="site-head"></header>
@@ -19,8 +19,8 @@
 </main>
 <footer id="site-foot"></footer>
 
-<script src="../assets/app.js?v=40"></script>
-<script src="assets/full.js?v=40"></script>
+<script src="../assets/app.js?v=41"></script>
+<script src="assets/full.js?v=41"></script>
 <script>document.getElementById("rows").innerHTML = window.MOCK_NOTICES.map(function (n) { return '<tr><td class="c">' + n.id + '</td><td><a href="SCR-P-06-1.html?id=' + n.id + '">' + n.title + '</a>' + (n.files.length ? ' <span title="첨부파일" aria-label="첨부파일 있음">📎</span>' : '') + (n.isNew ? ' <span class="new-badge">New</span>' : '') + '</td><td class="c hide-m">' + n.target + '</td><td class="c">' + n.date + '</td></tr>'; }).join("");</script>
 </body>
 </html>
