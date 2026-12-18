@@ -1,0 +1,87 @@
+{
+ "table": "tb_price_item",
+ "next_id": null,
+ "rows": [
+  {
+   "item_cd": "OP",
+   "item_grp": 1,
+   "item_nm": "협의체 운영비용",
+   "tonnage_txt": "-",
+   "band_no": null,
+   "need_cd": "REQUIRED",
+   "sort_ord": 1
+  },
+  {
+   "item_cd": "T0",
+   "item_grp": 1,
+   "item_nm": "시험자료 참조권",
+   "tonnage_txt": "1톤 이상-10톤 미만",
+   "band_no": 0,
+   "need_cd": "BAND",
+   "sort_ord": 2
+  },
+  {
+   "item_cd": "T1",
+   "item_grp": 1,
+   "item_nm": "시험자료 참조권",
+   "tonnage_txt": "10톤 이상-100톤 미만",
+   "band_no": 1,
+   "need_cd": "BAND",
+   "sort_ord": 3
+  },
+  {
+   "item_cd": "T2",
+   "item_grp": 1,
+   "item_nm": "시험자료 참조권",
+   "tonnage_txt": "100톤 이상-1,000톤 미만",
+   "band_no": 2,
+   "need_cd": "BAND",
+   "sort_ord": 4
+  },
+  {
+   "item_cd": "T3",
+   "item_grp": 1,
+   "item_nm": "시험자료 참조권",
+   "tonnage_txt": "1,000톤 이상",
+   "band_no": 3,
+   "need_cd": "BAND",
+   "sort_ord": 5
+  },
+  {
+   "item_cd": "RISK",
+   "item_grp": 1,
+   "item_nm": "위해성에 관한 자료 - 유해성 파트(공통)",
+   "tonnage_txt": "10톤 이상",
+   "band_no": null,
+   "need_cd": "AUTO_10T",
+   "sort_ord": 6
+  },
+  {
+   "item_cd": "ADM",
+   "item_grp": 1,
+   "item_nm": "컨설팅 기관의 참조권 행정비용",
+   "tonnage_txt": "-",
+   "band_no": null,
+   "need_cd": "REQUIRED",
+   "sort_ord": 7
+  },
+  {
+   "item_cd": "DOC",
+   "item_grp": 2,
+   "item_nm": "개별등록서류 작성 대행",
+   "tonnage_txt": "-",
+   "band_no": null,
+   "need_cd": "OPTIONAL",
+   "sort_ord": 8
+  },
+  {
+   "item_cd": "EXP",
+   "item_grp": 2,
+   "item_nm": "위해성에 관한 자료 - 노출 시나리오 작성",
+   "tonnage_txt": "10톤 이상",
+   "band_no": null,
+   "need_cd": "OPTIONAL_ALPHA",
+   "sort_ord": 9
+  }
+ ]
+}

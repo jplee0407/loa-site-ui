@@ -1,0 +1,78 @@
+# API 명세 (테스트 단계 기능 = 운영 REST API)
+
+화면은 `app/src/api`의 `api.<기능>()`만 부릅니다. 테스트 단계에서는 같은 이름의 서비스 함수(`app/src/api/service/*.js`, 파일 DB)가 처리하고, 운영에서는 `app/src/api/routes.js`의 표대로 Spring Boot REST를 호출합니다. **Spring Boot 컨트롤러는 이 표의 경로·요청·응답대로 구현하고, 서비스 로직은 테스트 단계 서비스 함수를 기준으로 옮깁니다.**
+
+- 응답 형식(운영): `{ "data": ... }`, 오류 `{ "code": "BIZ|AUTH|FORBIDDEN|LOCKED", "message": "..." }` (HTTP 4xx)
+- 인증(운영): 세션 쿠키. `/admin/**`은 관리자, 회원 기능은 회원 로그인 필요. 표의 권한 칸 참고
+- 상태: ● 구현·테스트 완료 / ○ 예정 (단계 ②~④)
+
+## 인증·공통
+
+| 기능 | 메서드·경로 | 권한 | 요청 | 응답 | 테이블 | 요구사항 | 상태 |
+|---|---|---|---|---|---|---|---|
+| memberLogin | POST /auth/member/login | 누구나 | login_id, password | 세션 사용자 | tb_member, tb_audit_log | FR-12 | ● |
+| adminLogin | POST /auth/admin/login | 누구나 | login_id, password | need_code, email (테스트: test_code) | tb_admin, tb_auth_code, tb_mail_log | FR-61 | ● |
+| verifyAdminCode | POST /auth/admin/verify | 누구나 | login_id, code | 세션 사용자 | tb_auth_code, tb_admin | FR-61 | ● |
+| logout | POST /auth/logout | 로그인 | | | | | ● |
+| me | GET /auth/me | 누구나 | | 세션 사용자 또는 null | | | ● |
+| getCodes | GET /codes | 누구나 | code_grp | 코드 목록 | tb_code | | ● |
+| signupSendCode / signup | POST /auth/signup/code, POST /auth/signup | 누구나 | 이메일 / 가입 정보·코드·사업자등록증 | 회원 | tb_member, tb_auth_code, tb_file | FR-09~11, FR-54, FR-60 | ○ |
+| findId / resetPassword | POST /auth/find-id, POST /auth/reset-password | 누구나 | 이메일 | | tb_member, tb_mail_log | FR-12, FR-58 | ○ |
+| updateMyInfo / withdraw | PUT /me, DELETE /me | 회원 | | | tb_member | FR-13 | ○ |
+
+## 관리자 설정 (CFG)
+
+| 기능 | 메서드·경로 | 권한 | 테이블 | CFG | 상태 |
+|---|---|---|---|---|---|
+| getSeller | GET /settings/seller | 누구나 | tb_seller, tb_file | CFG-01 | ● |
+| saveSeller | PUT /admin/settings/seller | 본부장/팀장 | tb_seller, tb_seller_hist, tb_audit_log | CFG-01 | ● |
+| getSellerHist | GET /admin/settings/seller/history | 관리자 | tb_seller_hist | CFG-01 | ● |
+| uploadSellerImage | POST /admin/settings/seller/image | 본부장/팀장 | tb_file, tb_seller | CFG-01 | ○ |
+| getQuoteSetting, getStampFees | GET /settings/quote, GET /settings/stamp-fees | 누구나 | tb_quote_setting, tb_stamp_fee | CFG-02, 03 | ● |
+| saveQuoteSetting | PUT /admin/settings/quote | 관리자 | tb_quote_setting, tb_stamp_fee | CFG-02, 03 | ● |
+| listAdmins / saveAdmin / deleteAdmin / unlockAdmin | /admin/accounts | 본부장/팀장(조회는 관리자) | tb_admin | CFG-06 | ○ |
+| listForms / saveFormVersion | /admin/forms | 관리자 | tb_app_form, tb_app_form_version | CFG-09 | ○ |
+| listNotices / getNotice / saveNotice / deleteNotice | /notices, /admin/notices | 조회 누구나 / 관리자 | tb_notice, tb_file | CFG-10 | ○ |
+
+## 상품
+
+| 기능 | 메서드·경로 | 권한 | 테이블 | 요구사항 | 상태 |
+|---|---|---|---|---|---|
+| searchProducts | GET /products?q= | 누구나 (판매중지 제외) | tb_product | FR-01~03, FR-07 | ● |
+| getProductDetail | GET /products/{product_id} | 누구나 (금액은 회원만) | tb_product, tb_product_price, tb_price_item | FR-04, FR-05, FR-14 | ● |
+| previewAmount | POST /products/{product_id}/amount | 누구나 (전자수입인지는 회원 기업 구분) | + tb_stamp_fee, tb_member | FR-14, FR-62, FR-63, FR-66 | ● |
+| listProductsAdmin / getProductAdmin | GET /admin/products | 관리자 | tb_product 외 | FR-41, FR-69 | ○ |
+| saveProduct (섹션별·전체) | PUT /admin/products/{id} | 관리자 | tb_product, tb_product_price(+hist), tb_product_app_text | FR-41~44, FR-62, FR-67 | ○ |
+| previewApplicationForm | POST /admin/products/{id}/app-preview | 관리자 | | FR-68 | ○ |
+| importProductsExcel | POST /admin/products/import | 관리자 | tb_product, tb_product_price(+hist) | FR-40, FR-42 | ○ |
+| getPriceHistory | GET /admin/products/{id}/price-history | 관리자 | tb_product_price_hist | FR-43 | ○ |
+
+## 견적·신청·구매 (회원)
+
+| 기능 | 메서드·경로 | 테이블 | 요구사항 | 상태 |
+|---|---|---|---|---|
+| listCart / addCart / removeCart | /cart | tb_cart_item | FR-14~16, FR-59, FR-71 | ○ |
+| issueQuote | POST /quotes (items, kind) | tb_quote, tb_quote_item (발급 당시 값 저장) | FR-16, FR-17, FR-66 | ○ |
+| listMyQuotes / getQuote | GET /me/quotes, GET /quotes/{no} | tb_quote | FR-29 | ○ |
+| saveApplication | POST /applications | tb_application | FR-21~24, FR-56, FR-70 | ○ |
+| issueApplicationDoc | POST /applications/{id}/docs | tb_application_doc (문서번호, 당시 내용) | FR-24, FR-25, FR-65 | ○ |
+| uploadSigned / cancelApplication | POST /applications/{id}/upload, POST /applications/{id}/cancel | tb_application_upload, tb_file, tb_mail_log | FR-27, FR-28 | ○ |
+| listMyApplications | GET /me/applications | tb_application | FR-29 | ○ |
+| inquire | POST /inquiries | tb_inquiry, tb_mail_log | FR-19, FR-20 | ○ |
+
+## 관리자 업무
+
+| 기능 | 메서드·경로 | 테이블 | 요구사항 | 상태 |
+|---|---|---|---|---|
+| listRequests / getRequest / changeOwner / exportSettlement | /admin/requests | tb_application, tb_application_upload, tb_mail_log | FR-31~37 | ○ |
+| listQuotesAdmin | GET /admin/quotes | tb_quote | FR-38, FR-39 | ○ |
+| listInquiries | GET /admin/inquiries | tb_inquiry, tb_member | FR-45 | ○ |
+| listMembers / saveMember | /admin/members | tb_member | FR-46, FR-47 | ○ |
+| listMails | GET /admin/mails | tb_mail_log | FR-50 | ○ |
+| listAudit / exportAudit | GET /admin/audit | tb_audit_log | FR-55 | ○ |
+
+## 테스트 범위 밖 (API 연동)
+
+- 도로명주소 API(FR-57): 테스트 단계는 예시 주소 목록에서 고름
+- 한국수출입은행 환율 API(FR-17, FR-37): 테스트 단계는 고정 환율(EUR 1,450원, USD 1,350원)
+- 메일 발송: 테스트 단계는 `tb_mail_log`에 기록하고 수신메일 조회(SCR-A-09)에서 확인

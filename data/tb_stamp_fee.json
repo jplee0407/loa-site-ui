@@ -1,0 +1,21 @@
+{
+ "table": "tb_stamp_fee",
+ "next_id": null,
+ "rows": [
+  {
+   "company_size_cd": "SMALL",
+   "fee_amt": 40000,
+   "upd_dt": "2026-12-18T09:00:00"
+  },
+  {
+   "company_size_cd": "MEDIUM",
+   "fee_amt": 100000,
+   "upd_dt": "2026-12-18T09:00:00"
+  },
+  {
+   "company_size_cd": "LARGE",
+   "fee_amt": 200000,
+   "upd_dt": "2026-12-18T09:00:00"
+  }
+ ]
+}

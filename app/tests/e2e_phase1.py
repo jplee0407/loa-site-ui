@@ -1,0 +1,43 @@
+# 단계 ① 화면 자동 테스트 (로컬 데이터 모드). 실행: npm run build && npx vite preview --port 4173 → python3 tests/e2e_phase1.py
+import asyncio, json, sys
+from playwright.async_api import async_playwright
+U = sys.argv[1] if len(sys.argv) > 1 else 'http://localhost:4173/loa-site-ui/app/'
+R = []
+def ok(tc, cond, info=''):
+    R.append((tc, bool(cond))); print(('PASS ' if cond else 'FAIL ') + tc, info)
+async def admin_login(pg, uid):
+    await pg.goto(U + '#/admin/login'); await pg.fill('input >> nth=0', uid); await pg.fill('input[type=password]', 'test1234!'); await pg.click('form .btn.primary'); await pg.wait_for_timeout(600)
+    code = (await pg.inner_text('.note b')).strip(); await pg.fill('input[inputmode=numeric]', code); await pg.click('form .btn.primary'); await pg.wait_for_timeout(800)
+async def member_login(pg):
+    await pg.goto(U + '#/login'); await pg.fill('input[autocomplete=username]', 'hong01'); await pg.fill('input[type=password]', 'test1234!'); await pg.click('form .btn.primary'); await pg.wait_for_timeout(800)
+async def detail_text(pg, q):
+    await pg.goto(U + '#/search?q=' + q); await pg.wait_for_timeout(600); await pg.click('.tbl tbody tr >> nth=0 >> .btn'); await pg.wait_for_timeout(600); return await pg.inner_text('.modal')
+async def main():
+    async with async_playwright() as p:
+        b = await p.chromium.launch(); c = await b.new_context(viewport={'width': 1400, 'height': 900})
+        await c.add_init_script("try{localStorage.setItem('loa.datamode','local')}catch(e){}")
+        pg = await c.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
+        await pg.goto(U); await pg.evaluate("Object.keys(localStorage).filter(k=>k.startsWith('loadb:')).forEach(k=>localStorage.removeItem(k)); sessionStorage.clear()"); await pg.reload(); await pg.wait_for_timeout(800)
+        await pg.fill('.sbox .field', '7440-02-0; 108-88-3; 7664-93-9'); await pg.click('.sbox .btn'); await pg.wait_for_timeout(500)
+        ok('TC-P-01', len(await pg.query_selector_all('.tbl tbody tr')) == 2)
+        await pg.click('.tbl tbody tr >> nth=0 >> .btn'); await pg.wait_for_timeout(300)
+        ok('TC-P-03', '로그인 후 볼 수 있습니다' in await pg.inner_text('.modal .mbody'))
+        await member_login(pg); ok('TC-A-01', '홍길동 · 예시화학(주)' in await pg.inner_text('.gnb'))
+        t = await detail_text(pg, '7440-02-0'); ok('TC-P-04', '합계' in t and '100,000원' in t, '(수입인지 100,000원 포함)')
+        await pg.goto(U + '#/admin/seller'); await pg.wait_for_timeout(500); ok('TC-A-03', '/admin/login' in pg.url)
+        await admin_login(pg, 'kim'); ok('TC-A-04', '/admin' in pg.url and 'login' not in pg.url)
+        await pg.goto(U + '#/admin/seller'); await pg.wait_for_timeout(600); ok('TC-A-06', await pg.is_disabled('form .btn.primary'))
+        await pg.click('text=로그아웃'); await pg.wait_for_timeout(400)
+        await admin_login(pg, 'lead'); await pg.goto(U + '#/admin/seller'); await pg.wait_for_timeout(600)
+        ins = await pg.query_selector_all('.form input'); await ins[5].fill('02-6005-1201'); await pg.click('form .btn.primary'); await pg.wait_for_timeout(900)
+        ok('TC-A-07', '대표 전화' in await pg.inner_text('.kvh tbody'))
+        await pg.goto(U + '#/admin/quote-setting'); await pg.wait_for_timeout(600)
+        nums = await pg.query_selector_all('input[type=number]'); await nums[1].fill('120000'); await pg.click('form .btn.primary'); await pg.wait_for_timeout(900)
+        await pg.goto(U + '#/'); await pg.wait_for_timeout(700); ok('TC-P-09', 'Tel. 02-6005-1201' in await pg.inner_text('.site-foot'))
+        await member_login(pg); t = await detail_text(pg, '7440-02-0'); ok('TC-P-07', '120,000원' in t)
+        audit = json.loads(await pg.evaluate("localStorage.getItem('loadb:tb_audit_log')"))['rows']; mails = json.loads(await pg.evaluate("localStorage.getItem('loadb:tb_mail_log')"))['rows']
+        ok('TC-00-06', any(r['action_cd'] == 'LOGIN' for r in audit) and any(r['action_cd'] == 'UPDATE' for r in audit), f'({len(audit)}건)')
+        ok('TC-A-04 메일 기록', any(m['mail_kind_cd'] == 'AUTH_CODE' for m in mails))
+        ok('페이지 오류 없음', not errs, errs[:2]); await b.close()
+    bad = [t for t, s in R if not s]; print('결과:', len(R) - len(bad), '/', len(R), '통과'); sys.exit(1 if bad else 0)
+asyncio.run(main())

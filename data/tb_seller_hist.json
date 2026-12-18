@@ -1,0 +1,15 @@
+{
+ "table": "tb_seller_hist",
+ "next_id": 2,
+ "rows": [
+  {
+   "hist_id": 1,
+   "seller_id": 1,
+   "chg_items": "최초 등록",
+   "before_json": null,
+   "after_json": null,
+   "reg_dt": "2026-12-18T09:00:00",
+   "reg_admin_id": 1
+  }
+ ]
+}

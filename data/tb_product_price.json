@@ -1,0 +1,276 @@
+{
+ "table": "tb_product_price",
+ "next_id": null,
+ "rows": [
+  {
+   "product_id": 1,
+   "item_cd": "OP",
+   "currency_cd": "KRW",
+   "price_amt": 9800000
+  },
+  {
+   "product_id": 1,
+   "item_cd": "T0",
+   "currency_cd": "KRW",
+   "price_amt": 1200000
+  },
+  {
+   "product_id": 1,
+   "item_cd": "T1",
+   "currency_cd": "KRW",
+   "price_amt": 2600000
+  },
+  {
+   "product_id": 1,
+   "item_cd": "T2",
+   "currency_cd": "KRW",
+   "price_amt": 2600000
+  },
+  {
+   "product_id": 1,
+   "item_cd": "T3",
+   "currency_cd": "KRW",
+   "price_amt": null
+  },
+  {
+   "product_id": 1,
+   "item_cd": "RISK",
+   "currency_cd": "KRW",
+   "price_amt": 5400000
+  },
+  {
+   "product_id": 1,
+   "item_cd": "ADM",
+   "currency_cd": "KRW",
+   "price_amt": 2000000
+  },
+  {
+   "product_id": 1,
+   "item_cd": "DOC",
+   "currency_cd": "KRW",
+   "price_amt": 2000000
+  },
+  {
+   "product_id": 1,
+   "item_cd": "EXP",
+   "currency_cd": "KRW",
+   "price_amt": null
+  },
+  {
+   "product_id": 2,
+   "item_cd": "OP",
+   "currency_cd": "KRW",
+   "price_amt": 7500000
+  },
+  {
+   "product_id": 2,
+   "item_cd": "T0",
+   "currency_cd": "EUR",
+   "price_amt": 5800
+  },
+  {
+   "product_id": 2,
+   "item_cd": "T1",
+   "currency_cd": "EUR",
+   "price_amt": 6900
+  },
+  {
+   "product_id": 2,
+   "item_cd": "T2",
+   "currency_cd": "EUR",
+   "price_amt": 14200
+  },
+  {
+   "product_id": 2,
+   "item_cd": "T3",
+   "currency_cd": "EUR",
+   "price_amt": 14200
+  },
+  {
+   "product_id": 2,
+   "item_cd": "RISK",
+   "currency_cd": "KRW",
+   "price_amt": 1300000
+  },
+  {
+   "product_id": 2,
+   "item_cd": "ADM",
+   "currency_cd": "KRW",
+   "price_amt": 2000000
+  },
+  {
+   "product_id": 2,
+   "item_cd": "DOC",
+   "currency_cd": "KRW",
+   "price_amt": 2000000
+  },
+  {
+   "product_id": 2,
+   "item_cd": "EXP",
+   "currency_cd": "KRW",
+   "price_amt": null
+  },
+  {
+   "product_id": 4,
+   "item_cd": "OP",
+   "currency_cd": "KRW",
+   "price_amt": 6000000
+  },
+  {
+   "product_id": 4,
+   "item_cd": "T0",
+   "currency_cd": "USD",
+   "price_amt": 700
+  },
+  {
+   "product_id": 4,
+   "item_cd": "T1",
+   "currency_cd": "USD",
+   "price_amt": 1600
+  },
+  {
+   "product_id": 4,
+   "item_cd": "T2",
+   "currency_cd": "USD",
+   "price_amt": null
+  },
+  {
+   "product_id": 4,
+   "item_cd": "T3",
+   "currency_cd": "USD",
+   "price_amt": null
+  },
+  {
+   "product_id": 4,
+   "item_cd": "RISK",
+   "currency_cd": "KRW",
+   "price_amt": 3000000
+  },
+  {
+   "product_id": 4,
+   "item_cd": "ADM",
+   "currency_cd": "KRW",
+   "price_amt": 2000000
+  },
+  {
+   "product_id": 4,
+   "item_cd": "DOC",
+   "currency_cd": "KRW",
+   "price_amt": 2000000
+  },
+  {
+   "product_id": 4,
+   "item_cd": "EXP",
+   "currency_cd": "KRW",
+   "price_amt": null
+  },
+  {
+   "product_id": 6,
+   "item_cd": "OP",
+   "currency_cd": "KRW",
+   "price_amt": 5200000
+  },
+  {
+   "product_id": 6,
+   "item_cd": "T0",
+   "currency_cd": "KRW",
+   "price_amt": 800000
+  },
+  {
+   "product_id": 6,
+   "item_cd": "T1",
+   "currency_cd": "KRW",
+   "price_amt": 1900000
+  },
+  {
+   "product_id": 6,
+   "item_cd": "T2",
+   "currency_cd": "KRW",
+   "price_amt": null
+  },
+  {
+   "product_id": 6,
+   "item_cd": "T3",
+   "currency_cd": "KRW",
+   "price_amt": null
+  },
+  {
+   "product_id": 6,
+   "item_cd": "RISK",
+   "currency_cd": "KRW",
+   "price_amt": 2500000
+  },
+  {
+   "product_id": 6,
+   "item_cd": "ADM",
+   "currency_cd": "KRW",
+   "price_amt": 2000000
+  },
+  {
+   "product_id": 6,
+   "item_cd": "DOC",
+   "currency_cd": "KRW",
+   "price_amt": 2000000
+  },
+  {
+   "product_id": 6,
+   "item_cd": "EXP",
+   "currency_cd": "KRW",
+   "price_amt": null
+  },
+  {
+   "product_id": 7,
+   "item_cd": "OP",
+   "currency_cd": "KRW",
+   "price_amt": 6100000
+  },
+  {
+   "product_id": 7,
+   "item_cd": "T0",
+   "currency_cd": "EUR",
+   "price_amt": 4300
+  },
+  {
+   "product_id": 7,
+   "item_cd": "T1",
+   "currency_cd": "EUR",
+   "price_amt": 5100
+  },
+  {
+   "product_id": 7,
+   "item_cd": "T2",
+   "currency_cd": "EUR",
+   "price_amt": 9800
+  },
+  {
+   "product_id": 7,
+   "item_cd": "T3",
+   "currency_cd": "EUR",
+   "price_amt": 9800
+  },
+  {
+   "product_id": 7,
+   "item_cd": "RISK",
+   "currency_cd": "KRW",
+   "price_amt": 1100000
+  },
+  {
+   "product_id": 7,
+   "item_cd": "ADM",
+   "currency_cd": "KRW",
+   "price_amt": 2000000
+  },
+  {
+   "product_id": 7,
+   "item_cd": "DOC",
+   "currency_cd": "KRW",
+   "price_amt": 2000000
+  },
+  {
+   "product_id": 7,
+   "item_cd": "EXP",
+   "currency_cd": "KRW",
+   "price_amt": null
+  }
+ ]
+}

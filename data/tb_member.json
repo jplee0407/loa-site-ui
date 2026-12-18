@@ -1,0 +1,26 @@
+{
+ "table": "tb_member",
+ "next_id": 2,
+ "rows": [
+  {
+   "member_id": 1,
+   "login_id": "hong01",
+   "pwd_hash": "sha256$m1$fc7b1b37f818674fe15da8f639eb45927afbc40f52e7b57b432caac57cbd945c",
+   "member_nm": "홍길동",
+   "email": "hong@example.com",
+   "phone_no": "010-0000-0000",
+   "company_nm": "예시화학(주)",
+   "biz_no": "123-45-67890",
+   "ceo_nm": "김대표",
+   "company_size_cd": "MEDIUM",
+   "zip_cd": "06631",
+   "addr1": "서울특별시 서초구 서초대로 350",
+   "addr2": "3층",
+   "biz_file_id": null,
+   "status_cd": "ACTIVE",
+   "reg_dt": "2026-12-18T09:00:00",
+   "last_login_dt": null,
+   "withdraw_dt": null
+  }
+ ]
+}

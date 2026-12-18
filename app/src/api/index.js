@@ -1,0 +1,16 @@
+// 화면은 이 모듈만 부른다. 테스트 단계: 파일 DB 서비스 / 운영: REST (NFR-11)
+import { dataMode } from '@/config';
+import { restCall } from './rest';
+import * as auth from './service/auth';
+import * as settings from './service/settings';
+import * as products from './service/products';
+import { fileUrl as fUrl, writable, resetLocal } from './store/db';
+const SERVICE = { ...auth, ...settings, ...products };
+export async function call(op, payload) {
+  if (dataMode() === 'rest') return restCall(op, payload);
+  const fn = SERVICE[op]; if (!fn) throw new Error('정의되지 않은 기능: ' + op);
+  return fn(payload || {});
+}
+export const api = new Proxy({}, { get: (_, op) => payload => call(op, payload) });
+export function fileUrl(file) { return file ? fUrl(file.storage_path) : ''; }
+export { writable, resetLocal };

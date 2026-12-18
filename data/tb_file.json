@@ -1,0 +1,62 @@
+{
+ "table": "tb_file",
+ "next_id": 8,
+ "rows": [
+  {
+   "file_id": 1,
+   "file_nm": "quote-logo.png",
+   "mime_type": "image/png",
+   "file_size": 6735,
+   "storage_path": "files/quote-logo.png",
+   "reg_dt": "2026-12-18T09:00:00"
+  },
+  {
+   "file_id": 2,
+   "file_nm": "seal.png",
+   "mime_type": "image/png",
+   "file_size": 10485,
+   "storage_path": "files/seal.png",
+   "reg_dt": "2026-12-18T09:00:00"
+  },
+  {
+   "file_id": 3,
+   "file_nm": "wm-kcia.png",
+   "mime_type": "image/png",
+   "file_size": 16467,
+   "storage_path": "files/wm-kcia.png",
+   "reg_dt": "2026-12-18T09:00:00"
+  },
+  {
+   "file_id": 4,
+   "file_nm": "wm-to21.png",
+   "mime_type": "image/png",
+   "file_size": 21262,
+   "storage_path": "files/wm-to21.png",
+   "reg_dt": "2026-12-18T09:00:00"
+  },
+  {
+   "file_id": 5,
+   "file_nm": "kcia-logo.png",
+   "mime_type": "image/png",
+   "file_size": 7935,
+   "storage_path": "files/kcia-logo.png",
+   "reg_dt": "2026-12-18T09:00:00"
+  },
+  {
+   "file_id": 6,
+   "file_nm": "to21-logo.png",
+   "mime_type": "image/png",
+   "file_size": 12072,
+   "storage_path": "files/to21-logo.png",
+   "reg_dt": "2026-12-18T09:00:00"
+  },
+  {
+   "file_id": 7,
+   "file_nm": "quote-mark.png",
+   "mime_type": "image/png",
+   "file_size": 3237,
+   "storage_path": "files/quote-mark.png",
+   "reg_dt": "2026-12-18T09:00:00"
+  }
+ ]
+}

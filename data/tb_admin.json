@@ -1,0 +1,81 @@
+{
+ "table": "tb_admin",
+ "next_id": 6,
+ "rows": [
+  {
+   "admin_id": 1,
+   "login_id": "lead",
+   "pwd_hash": "sha256$loa1$c2e87705c98fa2a2b4434e534b300118daeb025fc3e21f44e53d42057879d31e",
+   "admin_nm": "최팀장",
+   "position_nm": "팀장",
+   "dept_nm": "규제본부",
+   "role_cd": "LEAD",
+   "tel_no": "02-0000-1000",
+   "email": "lead@example.com",
+   "status_cd": "ACTIVE",
+   "fail_cnt": 0,
+   "last_login_dt": null,
+   "reg_dt": "2026-12-18T09:00:00"
+  },
+  {
+   "admin_id": 2,
+   "login_id": "head",
+   "pwd_hash": "sha256$loa2$631bfe4aa7152753c7ffb53468043fccb5b9863cc73ebdbb54b6c237dd9d1552",
+   "admin_nm": "정본부장",
+   "position_nm": "본부장",
+   "dept_nm": "규제본부",
+   "role_cd": "LEAD",
+   "tel_no": "02-0000-1001",
+   "email": "head@example.com",
+   "status_cd": "ACTIVE",
+   "fail_cnt": 0,
+   "last_login_dt": null,
+   "reg_dt": "2026-12-18T09:00:00"
+  },
+  {
+   "admin_id": 3,
+   "login_id": "kim",
+   "pwd_hash": "sha256$loa3$13d3110610d5c57a5fd98b5ed431bbb3272924dfeb884be735f455ddc4f6f03b",
+   "admin_nm": "김담당",
+   "position_nm": "책임",
+   "dept_nm": "규제본부",
+   "role_cd": "STAFF",
+   "tel_no": "02-0000-0001",
+   "email": "kim@example.com",
+   "status_cd": "ACTIVE",
+   "fail_cnt": 0,
+   "last_login_dt": null,
+   "reg_dt": "2026-12-18T09:00:00"
+  },
+  {
+   "admin_id": 4,
+   "login_id": "lee",
+   "pwd_hash": "sha256$loa4$406dc1ce82aaa3e6e0acefd5d11c8f416b29834c953f875e86bdb6ec98edacc9",
+   "admin_nm": "이담당",
+   "position_nm": "선임",
+   "dept_nm": "규제본부",
+   "role_cd": "STAFF",
+   "tel_no": "02-0000-0002",
+   "email": "lee@example.com",
+   "status_cd": "ACTIVE",
+   "fail_cnt": 0,
+   "last_login_dt": null,
+   "reg_dt": "2026-12-18T09:00:00"
+  },
+  {
+   "admin_id": 5,
+   "login_id": "park",
+   "pwd_hash": "sha256$loa5$bb380e914c267ed9cd641214d421ff5010b5cea7b725ef247992a42aeb76f349",
+   "admin_nm": "박담당",
+   "position_nm": "선임",
+   "dept_nm": "IT부문",
+   "role_cd": "STAFF",
+   "tel_no": "02-0000-0003",
+   "email": "park@example.com",
+   "status_cd": "LOCKED",
+   "fail_cnt": 0,
+   "last_login_dt": null,
+   "reg_dt": "2026-12-18T09:00:00"
+  }
+ ]
+}

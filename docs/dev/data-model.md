@@ -1,0 +1,57 @@
+# 데이터 구조 (파일 DB = 운영 DB 설계)
+
+- 운영 DDL: [db/schema.sql](../../db/schema.sql) (PostgreSQL)
+- 테스트 단계 파일 DB: 데이터 저장소 `jplee0407/loa-site-data`의 `<테이블>.json` (이 저장소의 `data/`는 초기값)
+- 일치 검사: `cd app && npm run check:schema` — DDL 컬럼과 파일 행의 키가 다르면 실패. GitHub Actions 빌드에서도 검사
+
+## 파일 형식
+
+```json
+{ "table": "tb_product", "next_id": 9, "rows": [ { "product_id": 1, "name_ko": "니켈", ... } ] }
+```
+
+- `rows`의 키 = DDL 컬럼 이름 (snake_case). 값의 형식도 DDL과 같게 둔다
+- `next_id` = 일련번호 테이블의 다음 키 (운영의 시퀀스 역할). 복합키·코드 테이블은 `null`
+- 일시 `*_dt`: `YYYY-MM-DDTHH:mm:ss` (운영 timestamp), 날짜는 `YYYY-MM-DD`
+- 여부 `*_yn`: `'Y'` / `'N'`, 코드 `*_cd`: `tb_code` 값, 금액 `*_amt`: 숫자 (`null` = 금액 없음)
+- 목록·구조가 있는 값은 `*_json` 컬럼에 JSON 문자열로 저장 (운영에서는 text 또는 jsonb)
+- 비밀번호 `pwd_hash`: 테스트 `sha256$salt$hash`, 운영 BCrypt로 바꿔 저장 (이관 때 초기화)
+
+## 공개 범위
+
+데이터 저장소는 공개입니다. **가격(`tb_product_price`, `tb_product_price_hist`)은 테스트용 값만** 넣습니다. 그 밖의 정보(회사 정보, 직인·로고, 담당자 등)는 올려도 됩니다. 테스트 회원·문의 데이터에는 실제 고객 정보를 넣지 않습니다.
+
+## 테이블 목록
+
+| 테이블 | 내용 | 관리자 설정 | 관련 요구사항 |
+|---|---|---|---|
+| tb_code | 공통 코드 (톤수 구간, 기업 구분, 통화, 상태 등) | | |
+| tb_file | 파일 (로고·직인·워터마크·사업자등록증·날인본·공지 첨부) | | FR-27, FR-48 |
+| tb_seller, tb_seller_hist | 판매자 정보, 변경 이력 | CFG-01 | FR-73 |
+| tb_quote_setting | 견적 조건 (용역기간, 지불조건, 유효기간, 공통 비고) | CFG-02 | FR-64 |
+| tb_stamp_fee | 기업 구분별 전자수입인지 금액 | CFG-03 | FR-66 |
+| tb_price_item | [별지 2] 구매항목 (코드성) | | FR-41 |
+| tb_admin | 관리자 계정 (견적 담당자) | CFG-06 | FR-51, FR-61 |
+| tb_product | 상품 기본정보, 판매 상태, 담당자, 견적 비고 | CFG-04, CFG-07 | FR-40~44 |
+| tb_product_price, tb_product_price_hist | 항목별 통화·금액, 가격 변동 이력 | CFG-05 | FR-43, FR-62 |
+| tb_app_common_text, tb_app_alpha | 신청서 공통 문구, α 안내 | CFG-08 | FR-67 |
+| tb_product_app_text | 상품별 신청서 문구 (공통 따름/직접 입력/표시 안 함) | CFG-08 | FR-67~69 |
+| tb_app_form, tb_app_form_version | 신청서 양식, 버전별 본문 | CFG-09 | FR-49, FR-65 |
+| tb_notice | 공지 | CFG-10 | FR-08, FR-48, FR-52, FR-53 |
+| tb_member | 회원 | | FR-09~13 |
+| tb_auth_code | 인증코드 (가입·관리자 로그인·찾기) | | FR-60, FR-61 |
+| tb_cart_item | 견적 카트 | | FR-14~16, FR-59, FR-71 |
+| tb_quote, tb_quote_item | 견적서 (발급 당시 값 snapshot_json) | | FR-16, FR-17, FR-38, FR-39 |
+| tb_application | 참조권 구매신청서 (물질 1건) | | FR-21~28, FR-70 |
+| tb_application_doc | 신청서 다운로드마다 문서번호와 내용 | | FR-25 |
+| tb_application_upload | 날인본 업로드·취소 | | FR-27, FR-28, FR-33 |
+| tb_inquiry | 비판매물질 문의 | | FR-19, FR-20, FR-45 |
+| tb_mail_log | 알림 메일 (테스트: 발송 대신 기록) | | FR-50 |
+| tb_audit_log | 감사로그 | | FR-55 |
+
+## 발급 문서의 발급 당시 값 (NFR-09)
+
+견적서(`tb_quote.snapshot_json`)와 신청서(`tb_application_doc.snapshot_json`)는 발급할 때 아래 값을 함께 저장하고, 다시 열 때 이 값으로 그립니다. 관리자가 나중에 설정을 바꿔도 이미 발급한 문서는 바뀌지 않습니다.
+
+- 견적서: 판매자 정보(로고·직인 파일 id 포함), 견적 조건, 전자수입인지 금액, 견적 담당자, 환율, 품목별 금액, 견적 비고
+- 신청서: 양식 코드·버전·본문, 상품별 문구 적용 결과, 구매 동의 항목, 금액, 구매자 정보, 워터마크

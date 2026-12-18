@@ -1,0 +1,322 @@
+-- LOA 참조권 구매사이트 운영 DB 설계 (PostgreSQL)
+-- 테스트 단계 파일 DB(data/<테이블>.json)와 테이블·컬럼 이름, 키, 코드값을 같게 유지한다 (NFR-11).
+-- 파일 DB 검사: app/scripts/check-schema.mjs 가 이 파일의 컬럼 목록과 data/*.json 행을 비교한다.
+-- 규칙: 컬럼 이름 snake_case, 일시 *_dt (timestamp), 여부 *_yn ('Y'/'N'), 코드 *_cd (tb_code 참조), 금액 *_amt (numeric)
+
+-- ============ 공통 ============
+CREATE TABLE tb_code (
+  code_grp      varchar(30)  NOT NULL,          -- 코드 그룹 (BAND, COMPANY_SIZE, CURRENCY ...)
+  code          varchar(30)  NOT NULL,
+  code_nm       varchar(100) NOT NULL,
+  sort_ord      integer      NOT NULL DEFAULT 0,
+  use_yn        char(1)      NOT NULL DEFAULT 'Y',
+  PRIMARY KEY (code_grp, code)
+);
+
+CREATE TABLE tb_file (
+  file_id       bigint       PRIMARY KEY,
+  file_nm       varchar(255) NOT NULL,           -- 원래 파일 이름
+  mime_type     varchar(100),
+  file_size     bigint,
+  storage_path  varchar(500) NOT NULL,           -- 테스트: data 저장소 안 경로 / 운영: 서버 저장 경로
+  reg_dt        timestamp    NOT NULL
+);
+
+-- ============ 관리자 설정 (CFG) ============
+-- CFG-01 판매자 정보 (1행)
+CREATE TABLE tb_seller (
+  seller_id     integer      PRIMARY KEY,        -- 항상 1
+  corp_nm       varchar(100) NOT NULL,
+  biz_no        varchar(20)  NOT NULL,
+  ceo_nm        varchar(50)  NOT NULL,
+  zip_cd        varchar(10),
+  addr          varchar(300) NOT NULL,
+  tel_no        varchar(30)  NOT NULL,
+  fax_no        varchar(30),
+  email         varchar(100),
+  homepage_url  varchar(200),
+  logo_file_id  bigint REFERENCES tb_file(file_id),
+  seal_file_id  bigint REFERENCES tb_file(file_id),
+  upd_dt        timestamp,
+  upd_admin_id  bigint
+);
+CREATE TABLE tb_seller_hist (
+  hist_id       bigint       PRIMARY KEY,
+  seller_id     integer      NOT NULL,
+  chg_items     varchar(300) NOT NULL,           -- 바뀐 항목 이름 (예: 대표 전화, 팩스)
+  before_json   text,
+  after_json    text,
+  reg_dt        timestamp    NOT NULL,
+  reg_admin_id  bigint
+);
+
+-- CFG-02 견적 조건 (1행)
+CREATE TABLE tb_quote_setting (
+  setting_id    integer      PRIMARY KEY,        -- 항상 1
+  service_term  varchar(200) NOT NULL,           -- 용역기간
+  payment_terms varchar(200) NOT NULL,           -- 대금지불조건
+  valid_period  varchar(50)  NOT NULL,           -- 견적유효기간
+  common_note   text,                            -- 공통 비고 (줄바꿈 구분)
+  upd_dt        timestamp,
+  upd_admin_id  bigint
+);
+
+-- CFG-03 기업 구분별 전자수입인지 금액
+CREATE TABLE tb_stamp_fee (
+  company_size_cd varchar(30) PRIMARY KEY,       -- SMALL / MEDIUM / LARGE
+  fee_amt       numeric(12)  NOT NULL,
+  upd_dt        timestamp
+);
+
+-- [별지 2] 참조권 구매항목 (코드성)
+CREATE TABLE tb_price_item (
+  item_cd       varchar(20)  PRIMARY KEY,        -- OP, T0~T3, RISK, ADM, DOC, EXP
+  item_grp      integer      NOT NULL,           -- 1 협의체 참조권 구매 / 2 물질 등록 컨설팅
+  item_nm       varchar(100) NOT NULL,
+  tonnage_txt   varchar(50),
+  band_no       integer,                         -- 시험자료 톤수 구간 (0~3), 그 외 NULL
+  need_cd       varchar(20)  NOT NULL,           -- REQUIRED / BAND / AUTO_10T / OPTIONAL / OPTIONAL_ALPHA
+  sort_ord      integer      NOT NULL
+);
+
+-- CFG-06 관리자 계정 (견적 담당자로 지정)
+CREATE TABLE tb_admin (
+  admin_id      bigint       PRIMARY KEY,
+  login_id      varchar(50)  NOT NULL UNIQUE,
+  pwd_hash      varchar(200) NOT NULL,           -- 테스트: SHA-256(salt+pwd) / 운영: BCrypt
+  admin_nm      varchar(50)  NOT NULL,
+  position_nm   varchar(50),
+  dept_nm       varchar(50),
+  role_cd       varchar(20)  NOT NULL,           -- LEAD(본부장/팀장) / STAFF(실무 담당자)
+  tel_no        varchar(30),
+  email         varchar(100) NOT NULL,
+  status_cd     varchar(20)  NOT NULL,           -- ACTIVE / LOCKED
+  fail_cnt      integer      NOT NULL DEFAULT 0,
+  last_login_dt timestamp,
+  reg_dt        timestamp    NOT NULL
+);
+
+-- CFG-04, CFG-07 상품
+CREATE TABLE tb_product (
+  product_id    bigint       PRIMARY KEY,
+  name_ko       varchar(200) NOT NULL,
+  name_en       varchar(300),
+  cas_no        varchar(30)  NOT NULL UNIQUE,
+  ke_no         varchar(30),
+  max_band      integer      NOT NULL,           -- 최대 등록 톤수 구간 0~3
+  sale_yn       char(1)      NOT NULL,           -- 판매물질 Y / 비판매물질 N
+  kcia_yn       char(1)      NOT NULL,           -- 화산협 Y / 비화산협 N (양식·워터마크 결정)
+  status_cd     varchar(20)  NOT NULL,           -- ON_SALE / STOPPED
+  owner_admin_id bigint REFERENCES tb_admin(admin_id),  -- 실무 담당자
+  quote_admin_id bigint REFERENCES tb_admin(admin_id),  -- 견적 담당자 (CFG-06)
+  quote_note    text,                            -- 견적서 [견적 설명] (CFG-07)
+  del_yn        char(1)      NOT NULL DEFAULT 'N',
+  reg_dt        timestamp    NOT NULL,
+  upd_dt        timestamp
+);
+
+-- CFG-05 상품 가격 ([별지 2] 항목별)
+CREATE TABLE tb_product_price (
+  product_id    bigint       NOT NULL REFERENCES tb_product(product_id),
+  item_cd       varchar(20)  NOT NULL REFERENCES tb_price_item(item_cd),
+  currency_cd   varchar(3)   NOT NULL,           -- KRW / EUR / USD
+  price_amt     numeric(15,2),                   -- NULL = 금액 없음('-'), 시험자료는 판매 안 함
+  PRIMARY KEY (product_id, item_cd)
+);
+CREATE TABLE tb_product_price_hist (
+  hist_id       bigint       PRIMARY KEY,
+  product_id    bigint       NOT NULL,
+  item_cd       varchar(20)  NOT NULL,
+  currency_cd   varchar(3),
+  before_amt    numeric(15,2),
+  after_amt     numeric(15,2),
+  reg_dt        timestamp    NOT NULL,
+  reg_admin_id  bigint
+);
+
+-- CFG-08 신청서 문구: 양식 공통 + 상품별
+CREATE TABLE tb_app_common_text (
+  form_cd       varchar(10)  NOT NULL,           -- KCIA / TO21
+  field_cd      varchar(20)  NOT NULL,           -- FOOT / NOTES / ALPHA
+  content_json  text         NOT NULL,           -- FOOT: 문자열, NOTES: 문자열 배열, ALPHA: NC/NCC/NONE
+  PRIMARY KEY (form_cd, field_cd)
+);
+CREATE TABLE tb_app_alpha (
+  alpha_cd      varchar(10)  PRIMARY KEY,        -- NC(비발암만) / NCC(비발암+발암)
+  alpha_nm      varchar(50)  NOT NULL,
+  lines_json    text         NOT NULL
+);
+CREATE TABLE tb_product_app_text (
+  product_id    bigint       NOT NULL REFERENCES tb_product(product_id),
+  field_cd      varchar(20)  NOT NULL,           -- FOOT / NOTES / ALPHA / HIDE_ITEMS
+  mode_cd       varchar(20)  NOT NULL,           -- INHERIT(공통 따름) / CUSTOM(직접 입력) / HIDE(표시 안 함)
+  content_json  text,
+  PRIMARY KEY (product_id, field_cd)
+);
+
+-- CFG-09 참조권 구매신청서 양식
+CREATE TABLE tb_app_form (
+  form_cd       varchar(10)  PRIMARY KEY,        -- KCIA(화산협) / TO21(티오이십일)
+  form_nm       varchar(50)  NOT NULL,
+  party_nm      varchar(20)  NOT NULL,           -- 규약당사자 / 협약당사자
+  cur_version_no integer     NOT NULL,
+  src_file_nm   varchar(255),
+  watermark_file_id bigint REFERENCES tb_file(file_id),
+  upd_dt        timestamp
+);
+CREATE TABLE tb_app_form_version (
+  form_cd       varchar(10)  NOT NULL,
+  version_no    integer      NOT NULL,
+  body_json     text         NOT NULL,           -- 본문 블록 {head:[[type,text]...], b1:[...], b3:[...]}
+  reg_dt        timestamp    NOT NULL,
+  reg_admin_id  bigint,
+  PRIMARY KEY (form_cd, version_no)
+);
+
+-- CFG-10 공지
+CREATE TABLE tb_notice (
+  notice_id     bigint       PRIMARY KEY,
+  title         varchar(300) NOT NULL,
+  content       text         NOT NULL,
+  target_cd     varchar(10)  NOT NULL,           -- ALL / MEMBER
+  popup_yn      char(1)      NOT NULL,
+  popup_start_dt date,
+  popup_end_dt  date,                            -- 기본 등록일 + 3일
+  file_ids      varchar(200),                    -- 첨부 tb_file id 목록 (쉼표)
+  del_yn        char(1)      NOT NULL DEFAULT 'N',
+  reg_dt        timestamp    NOT NULL,
+  reg_admin_id  bigint
+);
+
+-- ============ 회원·거래 ============
+CREATE TABLE tb_member (
+  member_id     bigint       PRIMARY KEY,
+  login_id      varchar(50)  NOT NULL UNIQUE,
+  pwd_hash      varchar(200) NOT NULL,
+  member_nm     varchar(50)  NOT NULL,
+  email         varchar(100) NOT NULL,
+  phone_no      varchar(30),
+  company_nm    varchar(200) NOT NULL,
+  biz_no        varchar(20)  NOT NULL,           -- 같은 사업자번호로 여러 명 가입 가능 (FR-10)
+  ceo_nm        varchar(50)  NOT NULL,
+  company_size_cd varchar(20) NOT NULL,          -- SMALL / MEDIUM / LARGE (CFG-03 금액 결정)
+  zip_cd        varchar(10),
+  addr1         varchar(300),
+  addr2         varchar(300),
+  biz_file_id   bigint REFERENCES tb_file(file_id),
+  status_cd     varchar(20)  NOT NULL,           -- ACTIVE / WITHDRAWN
+  reg_dt        timestamp    NOT NULL,
+  last_login_dt timestamp,
+  withdraw_dt   timestamp
+);
+
+CREATE TABLE tb_auth_code (
+  code_id       bigint       PRIMARY KEY,
+  purpose_cd    varchar(20)  NOT NULL,           -- SIGNUP / ADMIN_LOGIN / FIND_ID / RESET_PWD
+  target_email  varchar(100) NOT NULL,
+  auth_code     varchar(10)  NOT NULL,
+  expire_dt     timestamp    NOT NULL,           -- 발송 + 5분
+  used_yn       char(1)      NOT NULL DEFAULT 'N',
+  reg_dt        timestamp    NOT NULL
+);
+
+CREATE TABLE tb_cart_item (
+  cart_item_id  bigint       PRIMARY KEY,
+  member_id     bigint       NOT NULL REFERENCES tb_member(member_id),
+  product_id    bigint       NOT NULL REFERENCES tb_product(product_id),
+  band_no       integer      NOT NULL,
+  opt_doc_yn    char(1)      NOT NULL DEFAULT 'N',
+  opt_exp_yn    char(1)      NOT NULL DEFAULT 'N',
+  done_yn       char(1)      NOT NULL DEFAULT 'N', -- 날인본 접수 완료 표시 (FR-59)
+  reg_dt        timestamp    NOT NULL           -- 담은 일시 (FR-71)
+);
+
+-- 견적서: 발급 당시 값(판매자·조건·담당자·환율·금액)을 snapshot_json 에 함께 저장 (NFR-09)
+CREATE TABLE tb_quote (
+  quote_id      bigint       PRIMARY KEY,
+  quote_no      varchar(30)  NOT NULL UNIQUE,    -- Q-YYYYMMDD-NNN
+  member_id     bigint       NOT NULL REFERENCES tb_member(member_id),
+  kind_cd       varchar(20)  NOT NULL,           -- SINGLE(물질별) / COMBINED(통합)
+  total_krw     numeric(15)  NOT NULL,
+  alpha_yn      char(1)      NOT NULL,
+  snapshot_json text         NOT NULL,
+  issue_dt      timestamp    NOT NULL
+);
+CREATE TABLE tb_quote_item (
+  quote_id      bigint       NOT NULL REFERENCES tb_quote(quote_id),
+  seq           integer      NOT NULL,
+  product_id    bigint       NOT NULL,
+  band_no       integer      NOT NULL,
+  opt_doc_yn    char(1)      NOT NULL,
+  opt_exp_yn    char(1)      NOT NULL,
+  amount_krw    numeric(15)  NOT NULL,
+  lines_json    text         NOT NULL,           -- 항목별 금액(원래 통화·원화)
+  PRIMARY KEY (quote_id, seq)
+);
+
+-- 참조권 구매신청서 (물질 1개 = 1건)
+CREATE TABLE tb_application (
+  app_id        bigint       PRIMARY KEY,
+  member_id     bigint       NOT NULL REFERENCES tb_member(member_id),
+  product_id    bigint       NOT NULL REFERENCES tb_product(product_id),
+  cart_item_id  bigint,
+  form_cd       varchar(10)  NOT NULL,
+  form_version_no integer    NOT NULL,
+  band_no       integer      NOT NULL,
+  opt_json      text         NOT NULL,           -- 구매 동의 항목 {doc, exp, risk}
+  cu_cd         char(1)      NOT NULL,           -- 소비자용도 O / X (FR-70)
+  buyer_json    text         NOT NULL,           -- 신청 시점 구매자 정보 (FR-47)
+  amount_krw    numeric(15),
+  status_cd     varchar(20)  NOT NULL,           -- UPLOAD_WAIT / RECEIVED / CANCELED
+  owner_admin_id bigint,                         -- 실무 담당자 (FR-36)
+  reg_dt        timestamp    NOT NULL,
+  upd_dt        timestamp,
+  cancel_dt     timestamp
+);
+-- 다운로드할 때마다 새 문서번호 (FR-25). 발급 당시 신청서 내용 저장
+CREATE TABLE tb_application_doc (
+  doc_no        varchar(40)  PRIMARY KEY,        -- A-YYYYMMDD-NNNN-vN
+  app_id        bigint       NOT NULL REFERENCES tb_application(app_id),
+  version_no    integer      NOT NULL,
+  snapshot_json text         NOT NULL,
+  issue_dt      timestamp    NOT NULL
+);
+CREATE TABLE tb_application_upload (
+  upload_id     bigint       PRIMARY KEY,
+  app_id        bigint       NOT NULL REFERENCES tb_application(app_id),
+  doc_no        varchar(40),
+  file_id       bigint       NOT NULL REFERENCES tb_file(file_id),
+  cancel_yn     char(1)      NOT NULL DEFAULT 'N',
+  reg_dt        timestamp    NOT NULL,
+  cancel_dt     timestamp
+);
+
+CREATE TABLE tb_inquiry (
+  inquiry_id    bigint       PRIMARY KEY,
+  member_id     bigint       NOT NULL REFERENCES tb_member(member_id),
+  product_id    bigint       NOT NULL REFERENCES tb_product(product_id),
+  band_no       integer      NOT NULL,
+  reg_dt        timestamp    NOT NULL
+);
+
+-- 알림 메일 (테스트 단계: 발송 대신 기록만, 수신메일 조회 화면에서 확인)
+CREATE TABLE tb_mail_log (
+  mail_id       bigint       PRIMARY KEY,
+  mail_kind_cd  varchar(30)  NOT NULL,           -- INQUIRY / UPLOAD / CANCEL / OWNER_CHANGE / AUTH_CODE / ...
+  to_addr       varchar(300) NOT NULL,
+  subject       varchar(300) NOT NULL,
+  body          text,
+  reg_dt        timestamp    NOT NULL
+);
+
+-- 감사로그 (수정·삭제 불가)
+CREATE TABLE tb_audit_log (
+  log_id        bigint       PRIMARY KEY,
+  actor_type_cd varchar(10)  NOT NULL,           -- ADMIN / MEMBER / GUEST
+  actor_id      varchar(50),
+  action_cd     varchar(30)  NOT NULL,           -- LOGIN / LOGIN_FAIL / MENU / CREATE / UPDATE / DELETE / DOWNLOAD / UPLOAD / MAIL
+  target        varchar(300),
+  ip_addr       varchar(50),
+  result_cd     varchar(10)  NOT NULL,           -- OK / FAIL
+  reg_dt        timestamp    NOT NULL
+);

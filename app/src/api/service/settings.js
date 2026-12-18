@@ -1,0 +1,27 @@
+// 관리자 설정 CFG-01~03 (판매자 정보, 견적 조건, 전자수입인지)
+import { rows, mutate, now } from '../store/db';
+import { BizError, requireAdmin, audit } from './common';
+const SELLER_LABEL = { corp_nm: '법인명', biz_no: '사업자등록번호', ceo_nm: '대표자', zip_cd: '우편번호', addr: '주소', tel_no: '대표 전화', fax_no: '팩스', email: '대표 이메일', homepage_url: '홈페이지', logo_file_id: '로고', seal_file_id: '직인' };
+export async function getSeller() { const s = { ...(await rows('tb_seller'))[0] }; const f = await rows('tb_file'); s.logo_file = f.find(x => x.file_id === s.logo_file_id) || null; s.seal_file = f.find(x => x.file_id === s.seal_file_id) || null; return s; }
+export async function getSellerHist() { const ad = await rows('tb_admin'); return (await rows('tb_seller_hist')).slice().sort((a, b) => b.hist_id - a.hist_id).map(h => ({ ...h, reg_admin_nm: (ad.find(x => x.admin_id === h.reg_admin_id) || {}).admin_nm || '' })); }
+export async function saveSeller(input) {
+  const s = requireAdmin(true);
+  ['corp_nm', 'biz_no', 'ceo_nm', 'addr', 'tel_no'].forEach(k => { if (!String(input[k] || '').trim()) throw new BizError(SELLER_LABEL[k] + '을(를) 넣어 주세요.'); });
+  if (!/^\d{3}-\d{2}-\d{5}$/.test(input.biz_no)) throw new BizError('사업자등록번호는 000-00-00000 형식입니다.');
+  let changed = [], before;
+  await mutate('tb_seller', r => { const x = r[0]; before = { ...x }; Object.keys(SELLER_LABEL).forEach(k => { if (k in input && !k.endsWith('_file') && String(input[k] ?? '') !== String(x[k] ?? '')) { changed.push(SELLER_LABEL[k]); x[k] = input[k]; } }); x.upd_dt = now(); x.upd_admin_id = s.id; }, 'save seller');
+  if (!changed.length) return { changed: [] };
+  await mutate('tb_seller_hist', (r, nextId) => { r.push({ hist_id: nextId(), seller_id: 1, chg_items: changed.join(', '), before_json: JSON.stringify(before), after_json: JSON.stringify(input), reg_dt: now(), reg_admin_id: s.id }); }, 'seller hist');
+  await audit('UPDATE', '판매자 정보: ' + changed.join(', ')); return { changed };
+}
+export async function getQuoteSetting() { return (await rows('tb_quote_setting'))[0]; }
+export async function getStampFees() { return rows('tb_stamp_fee'); }
+export async function saveQuoteSetting({ setting, fees }) {
+  const s = requireAdmin(false);
+  ['service_term', 'payment_terms', 'valid_period'].forEach(k => { if (!String(setting[k] || '').trim()) throw new BizError('견적 조건을 모두 넣어 주세요.'); });
+  if (fees.some(f => !(Number(f.fee_amt) >= 0))) throw new BizError('전자수입인지 금액은 0 이상 숫자입니다.');
+  await mutate('tb_quote_setting', r => { Object.assign(r[0], { service_term: setting.service_term, payment_terms: setting.payment_terms, valid_period: setting.valid_period, common_note: setting.common_note, upd_dt: now(), upd_admin_id: s.id }); }, 'save quote setting');
+  await mutate('tb_stamp_fee', r => { fees.forEach(f => { const x = r.find(y => y.company_size_cd === f.company_size_cd); x.fee_amt = Number(f.fee_amt); x.upd_dt = now(); }); }, 'save stamp fee');
+  await audit('UPDATE', '견적서 양식'); return { ok: true };
+}
+export async function getCodes(grp) { return (await rows('tb_code')).filter(c => !grp || c.code_grp === grp).sort((a, b) => a.sort_ord - b.sort_ord); }

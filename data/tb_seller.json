@@ -1,0 +1,22 @@
+{
+ "table": "tb_seller",
+ "next_id": 2,
+ "rows": [
+  {
+   "seller_id": 1,
+   "corp_nm": "(주)티오이십일",
+   "biz_no": "119-81-34254",
+   "ceo_nm": "박현수",
+   "zip_cd": "06631",
+   "addr": "서울특별시 서초구 서초대로 350, 2층(서초동, 동아빌라트 2타운)",
+   "tel_no": "02-6005-1200",
+   "fax_no": "02-6005-1299",
+   "email": "kreach@to21.co.kr",
+   "homepage_url": "http://www.to21.co.kr",
+   "logo_file_id": 1,
+   "seal_file_id": 2,
+   "upd_dt": "2026-12-18T09:00:00",
+   "upd_admin_id": 1
+  }
+ ]
+}

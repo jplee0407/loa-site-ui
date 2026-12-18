@@ -38,7 +38,7 @@
 
 | 단계 | 내용 | 상태 |
 |---|---|---|
-| ① 뼈대 | Vue 3 + Vite 4 프로젝트, 라우터, 공통 레이아웃(목업 B안 C1 블루), 데이터 구조(`data/` 파일 + `db/schema.sql`), 데이터 처리 모듈, API 명세 초안 | 예정 |
+| ① 뼈대 | Vue 3 + Vite 4 프로젝트, 라우터, 공통 레이아웃(목업 B안 C1 블루), 데이터 구조(`data/` 파일 + `db/schema.sql`), 데이터 처리 모듈, API 명세 초안 | 완료 (12-18). 데이터 저장소 `loa-site-data` 생성·토큰 발급 대기 |
 | ② 관리자 설정 | 판매자 정보, 견적서 양식, 상품·가격, 관리자 계정, 신청서 문구·양식 (CFG-01~09) | 예정 |
 | ③ 구매자 흐름 | 검색 → 상세 → 견적 카트 → 견적서 → 참조권 구매신청서 PDF → 날인본 업로드 | 예정 |
 | ④ 나머지 | 구매요청·견적이력·문의·회원·공지(CFG-10)·감사로그, 관리자 설정 반영표 확인 | 예정 |
@@ -48,3 +48,18 @@
 - 화면 UI 컴포넌트 라이브러리: EMS에서 쓰는 것이 있으면 맞춤. 없으면 목업 디자인을 옮긴 자체 스타일
 - 백엔드: Spring Boot 2.7.9 (Java 8) 유지 또는 Spring Boot 3 (Java 17 이상)
 - 공개 화면 SSG 적용 여부
+
+## 6. 문서·코드 위치
+
+| 내용 | 위치 |
+|---|---|
+| 기능 개발 요건 | [dev/dev-requirements.md](dev/dev-requirements.md) |
+| 기능 테스트 케이스·결과 | [dev/test-cases.md](dev/test-cases.md) |
+| API 명세 (운영 REST 경로 포함) | [dev/api-spec.md](dev/api-spec.md) |
+| 데이터 구조 | [dev/data-model.md](dev/data-model.md), [../db/schema.sql](../db/schema.sql) |
+| 테스트 앱 | `app/` (배포: https://jplee0407.github.io/loa-site-ui/app/) |
+| 파일 DB 초기값 | `data/` (데이터 저장소 `jplee0407/loa-site-data`로 옮김) |
+
+## 7. 진행 기록
+
+- 2026-12-18: 단계 ① 완료. 단위 테스트 4건, 화면 자동 테스트 13건 통과 (로컬 데이터 모드). 데이터 저장소는 세션 권한으로 만들 수 없어 사용자 생성 대기

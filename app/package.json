@@ -1,0 +1,29 @@
+{
+  "name": "loa-site-app",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "predev": "node scripts/copy-seed.mjs",
+    "dev": "vite",
+    "prebuild": "node scripts/copy-seed.mjs",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "check:schema": "node scripts/check-schema.mjs"
+  },
+  "dependencies": {
+    "ag-grid-community": "31.3.4",
+    "ag-grid-vue3": "31.3.4",
+    "html2pdf.js": "0.10.1",
+    "vue": "3.3.13",
+    "vue-router": "4.2.5"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "4.6.2",
+    "@vue/test-utils": "2.4.3",
+    "jsdom": "22.1.0",
+    "vite": "4.5.14",
+    "vitest": "0.34.6"
+  }
+}

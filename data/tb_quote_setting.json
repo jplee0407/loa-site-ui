@@ -1,0 +1,15 @@
+{
+ "table": "tb_quote_setting",
+ "next_id": 2,
+ "rows": [
+  {
+   "setting_id": 1,
+   "service_term": "계약일부터 등록 통지일까지",
+   "payment_terms": "관련 규정에 준함",
+   "valid_period": "1 개월",
+   "common_note": "※ 부가세는 별도입니다. 전자수입인지(행정수수료)는 부가세 대상이 아닙니다.",
+   "upd_dt": "2026-12-18T09:00:00",
+   "upd_admin_id": 1
+  }
+ ]
+}

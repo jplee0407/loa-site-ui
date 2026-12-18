@@ -1,0 +1,216 @@
+{
+ "table": "tb_code",
+ "next_id": null,
+ "rows": [
+  {
+   "code_grp": "BAND",
+   "code": "0",
+   "code_nm": "1~10톤",
+   "sort_ord": 1,
+   "use_yn": "Y"
+  },
+  {
+   "code_grp": "BAND",
+   "code": "1",
+   "code_nm": "10~100톤",
+   "sort_ord": 2,
+   "use_yn": "Y"
+  },
+  {
+   "code_grp": "BAND",
+   "code": "2",
+   "code_nm": "100~1,000톤",
+   "sort_ord": 3,
+   "use_yn": "Y"
+  },
+  {
+   "code_grp": "BAND",
+   "code": "3",
+   "code_nm": "1,000톤 이상",
+   "sort_ord": 4,
+   "use_yn": "Y"
+  },
+  {
+   "code_grp": "COMPANY_SIZE",
+   "code": "SMALL",
+   "code_nm": "중소기업(소기업)",
+   "sort_ord": 1,
+   "use_yn": "Y"
+  },
+  {
+   "code_grp": "COMPANY_SIZE",
+   "code": "MEDIUM",
+   "code_nm": "중소기업(중기업)",
+   "sort_ord": 2,
+   "use_yn": "Y"
+  },
+  {
+   "code_grp": "COMPANY_SIZE",
+   "code": "LARGE",
+   "code_nm": "대기업(중견기업)",
+   "sort_ord": 3,
+   "use_yn": "Y"
+  },
+  {
+   "code_grp": "CURRENCY",
+   "code": "KRW",
+   "code_nm": "원",
+   "sort_ord": 1,
+   "use_yn": "Y"
+  },
+  {
+   "code_grp": "CURRENCY",
+   "code": "EUR",
+   "code_nm": "유로",
+   "sort_ord": 2,
+   "use_yn": "Y"
+  },
+  {
+   "code_grp": "CURRENCY",
+   "code": "USD",
+   "code_nm": "달러",
+   "sort_ord": 3,
+   "use_yn": "Y"
+  },
+  {
+   "code_grp": "PRODUCT_STATUS",
+   "code": "ON_SALE",
+   "code_nm": "판매중",
+   "sort_ord": 1,
+   "use_yn": "Y"
+  },
+  {
+   "code_grp": "PRODUCT_STATUS",
+   "code": "STOPPED",
+   "code_nm": "판매중지",
+   "sort_ord": 2,
+   "use_yn": "Y"
+  },
+  {
+   "code_grp": "ADMIN_ROLE",
+   "code": "LEAD",
+   "code_nm": "본부장/팀장",
+   "sort_ord": 1,
+   "use_yn": "Y"
+  },
+  {
+   "code_grp": "ADMIN_ROLE",
+   "code": "STAFF",
+   "code_nm": "실무 담당자",
+   "sort_ord": 2,
+   "use_yn": "Y"
+  },
+  {
+   "code_grp": "ADMIN_STATUS",
+   "code": "ACTIVE",
+   "code_nm": "사용",
+   "sort_ord": 1,
+   "use_yn": "Y"
+  },
+  {
+   "code_grp": "ADMIN_STATUS",
+   "code": "LOCKED",
+   "code_nm": "잠금",
+   "sort_ord": 2,
+   "use_yn": "Y"
+  },
+  {
+   "code_grp": "MEMBER_STATUS",
+   "code": "ACTIVE",
+   "code_nm": "사용",
+   "sort_ord": 1,
+   "use_yn": "Y"
+  },
+  {
+   "code_grp": "MEMBER_STATUS",
+   "code": "WITHDRAWN",
+   "code_nm": "탈퇴",
+   "sort_ord": 2,
+   "use_yn": "Y"
+  },
+  {
+   "code_grp": "APP_STATUS",
+   "code": "UPLOAD_WAIT",
+   "code_nm": "업로드 대기",
+   "sort_ord": 1,
+   "use_yn": "Y"
+  },
+  {
+   "code_grp": "APP_STATUS",
+   "code": "RECEIVED",
+   "code_nm": "접수완료",
+   "sort_ord": 2,
+   "use_yn": "Y"
+  },
+  {
+   "code_grp": "APP_STATUS",
+   "code": "CANCELED",
+   "code_nm": "취소",
+   "sort_ord": 3,
+   "use_yn": "Y"
+  },
+  {
+   "code_grp": "FORM",
+   "code": "KCIA",
+   "code_nm": "화산협 양식",
+   "sort_ord": 1,
+   "use_yn": "Y"
+  },
+  {
+   "code_grp": "FORM",
+   "code": "TO21",
+   "code_nm": "티오이십일 양식",
+   "sort_ord": 2,
+   "use_yn": "Y"
+  },
+  {
+   "code_grp": "APP_TEXT_MODE",
+   "code": "INHERIT",
+   "code_nm": "공통 따름",
+   "sort_ord": 1,
+   "use_yn": "Y"
+  },
+  {
+   "code_grp": "APP_TEXT_MODE",
+   "code": "CUSTOM",
+   "code_nm": "직접 입력",
+   "sort_ord": 2,
+   "use_yn": "Y"
+  },
+  {
+   "code_grp": "APP_TEXT_MODE",
+   "code": "HIDE",
+   "code_nm": "표시 안 함",
+   "sort_ord": 3,
+   "use_yn": "Y"
+  },
+  {
+   "code_grp": "NOTICE_TARGET",
+   "code": "ALL",
+   "code_nm": "전체",
+   "sort_ord": 1,
+   "use_yn": "Y"
+  },
+  {
+   "code_grp": "NOTICE_TARGET",
+   "code": "MEMBER",
+   "code_nm": "회원",
+   "sort_ord": 2,
+   "use_yn": "Y"
+  },
+  {
+   "code_grp": "QUOTE_KIND",
+   "code": "SINGLE",
+   "code_nm": "물질별",
+   "sort_ord": 1,
+   "use_yn": "Y"
+  },
+  {
+   "code_grp": "QUOTE_KIND",
+   "code": "COMBINED",
+   "code_nm": "통합",
+   "sort_ord": 2,
+   "use_yn": "Y"
+  }
+ ]
+}

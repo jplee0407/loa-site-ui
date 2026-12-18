@@ -11,6 +11,9 @@ LOA 참조권 구매사이트의 화면(UI) 목업과 화면 설명을 모아 �
 | 문서 | 내용 |
 | --- | --- |
 | [docs/requirements.md](docs/requirements.md) | 요구사항: 기능(FR-01~73), 비기능(NFR-01~11), 관리자 설정 반영표(CFG), 제외 범위, 확인 필요 사항 |
+| [app/](app/) | 테스트 버전 프로그램 (Vue 3 + Vite 4, 파일 DB). 배포 주소 https://jplee0407.github.io/loa-site-ui/app/ |
+| [docs/dev/](docs/dev/) | 기능 개발 요건, 테스트 케이스, API 명세, 데이터 구조 |
+| [db/schema.sql](db/schema.sql) | 운영 PostgreSQL DDL (파일 DB와 같은 구조) |
 | [docs/dev-plan.md](docs/dev-plan.md) | 파일 DB 테스트 단계 → 운영 개발 계획: 결정 사항, 기술 구성, 재사용 원칙, 단계별 진행 상황 |
 | [docs/admin-settings-test.md](docs/admin-settings-test.md) | 관리자 설정(CFG-01~10)이 구매자 화면·문서에 반영되는지 확인하는 테스트 체크리스트와 목업 저장 위치 |
 | [docs/screen-list.md](docs/screen-list.md) | 화면 41개 목록, 화면 ID 규칙, 화면 이동 흐름, 화면별 관련 요구사항 |
