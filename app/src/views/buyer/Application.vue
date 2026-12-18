@@ -45,7 +45,7 @@ function read(markDirty) {
   if (markDirty) dirty.value = true;
 }
 onMounted(async () => {
-  const data = await api.loadDocData({}); D.value = docs(data);
+  const data = await api.loadDocData({}); D.value = await docsFor(data);
   let pid, opt = {};
   if (route.query.cart) { const c = (await api.listCart()).find(x => x.cart_item_id === +route.query.cart); if (c) { cartId.value = c.cart_item_id; pid = c.product_id; st.band = c.band_no; opt = { doc: c.opt_doc_yn === 'Y', exp: c.opt_exp_yn === 'Y' }; } }
   if (route.query.app) { const a = await api.getApplication({ app_id: route.query.app }); appId.value = a.app_id; pid = a.product_id; st.band = a.band_no; opt = a.opt; st.cu = a.cu_cd; Object.assign(st.b, a.buyer); issued.value = a.docs.slice().reverse(); dirty.value = a.status_cd === 'CANCELED'; }

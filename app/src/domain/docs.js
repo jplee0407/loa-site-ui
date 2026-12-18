@@ -28,6 +28,24 @@ export function mockMe(m) { return m ? { size: SIZE_NM[m.company_size_cd], name:
 // 이미지 → data URL (html2canvas foreignObject 는 외부 이미지를 못 그림)
 const cache = {};
 export async function toDataUrl(url) { if (!url) return ''; if (url.startsWith('data:')) return url; if (cache[url]) return cache[url]; const b = await (await fetch(url)).blob(); const d = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(b); }); cache[url] = d; return d; }
+// 워터마크 정리: 관리자가 올린 로고(원색·흰 배경 등)를 흐린 기울임 타일로 바꾼다. 이미 흐린 타일(최대 불투명도 낮음)이면 그대로.
+const wmCache = {};
+export async function wmTile(dataUrl) {
+  if (!dataUrl || typeof document === 'undefined') return dataUrl || '';
+  if (wmCache[dataUrl]) return wmCache[dataUrl];
+  const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = dataUrl; });
+  const w = img.naturalWidth, h = img.naturalHeight; const c0 = document.createElement('canvas'); c0.width = w; c0.height = h; const g0 = c0.getContext('2d'); g0.drawImage(img, 0, 0);
+  const d = g0.getImageData(0, 0, w, h), px = d.data; let maxA = 0, opaque = 0;
+  for (let i = 3; i < px.length; i += 4) { if (px[i] > maxA) maxA = px[i]; if (px[i] > 250) opaque++; }
+  if (maxA <= 90) return (wmCache[dataUrl] = dataUrl); // 이미 워터마크용 타일
+  if (opaque > px.length / 4 * 0.9) { // 배경이 불투명(흰 바탕 등): 밝은 색일수록 투명하게
+    for (let i = 0; i < px.length; i += 4) { const l = (px[i] * 0.299 + px[i + 1] * 0.587 + px[i + 2] * 0.114) / 255; px[i + 3] = Math.round(px[i + 3] * Math.min(1, Math.max(0, (1 - l) / 0.75))); }
+    g0.putImageData(d, 0, 0);
+  }
+  const T = document.createElement('canvas'); T.width = 464; T.height = 446; const g = T.getContext('2d');
+  const sc = Math.min(270 / w, 150 / h); g.translate(232, 223); g.rotate(-Math.PI / 6); g.globalAlpha = 0.12; g.drawImage(c0, -w * sc / 2, -h * sc / 2, w * sc, h * sc);
+  return (wmCache[dataUrl] = T.toDataURL('image/png'));
+}
 // data: { ITEMS, products, COMMONAPP, ALPHA, QSET, ME, FX, today, WMIMG, APPFORMS }
 export function docs(data) { return createDocs({ BANDS, GROUPS, QM: { name: '', title: '', tel: '', email: '' }, ...data }); }
 // A4 PDF (목업 savePdf 와 같은 설정)
