@@ -590,10 +590,14 @@
         var sp = document.createElement("div"); sp.className = "qsplit";
         tb.parentNode.insertBefore(sp, tb.nextSibling); sp.parentNode.insertBefore(nt, sp.nextSibling);
         var b = botOf(tb), next = (Math.floor(b / pageH) + 1) * pageH;
-        sp.style.height = Math.max(0, next - b + 4 * mm) + "px";
+        sp.style.height = Math.max(0, next - b + 10 * mm) + "px"; // 다음 쪽 위 여백
         tb = nt;
       }
     });
+    // 회사 정보(바닥글)는 마지막 쪽 맨 아래로
+    var f = $(".qfootw", doc);
+    if (f) { var ft = topOf(f), fb = botOf(f), pg = Math.floor(ft / pageH), end = (pg + 1) * pageH - 3 * mm;
+      if (Math.floor((fb - 1) / pageH) === pg && end > fb) f.style.marginTop = (parseFloat(getComputedStyle(f).marginTop) + end - fb) + "px"; }
   }
   function savePdf(el, name, frame) {
     if (el.classList.contains("qdoc") && !el.dataset.stage) { // 화면 견적서는 그대로 두고 복사본으로 쪽 나눔
