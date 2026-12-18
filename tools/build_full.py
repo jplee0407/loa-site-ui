@@ -1,7 +1,7 @@
 # 전체 목업(B안 C1 블루) 페이지 생성기: python3 tools/build_full.py
 import os, re
 ROOT = os.path.join(os.path.dirname(__file__), '..', 'site', 'full')
-V = '54'
+V = '55'
 os.makedirs(ROOT, exist_ok=True)
 
 def buyer(sid, title, main, desc='LOA 참조권 구매', extra_body='', popups=False, pre='', post='', noindex=False):
@@ -248,7 +248,7 @@ files['SCR-A-08'] = admin('SCR-A-08', '참조권 구매신청서 양식 관리',
 <div class="panel"><h2>구매자 입력 항목 <small class="muted">구매자가 신청서 화면에서 채울 칸과 자동으로 채울 값</small></h2><div id="f-fields"></div></div>
 <div class="panel"><h2>버전 이력 <small class="muted">이미 발급한 신청서는 발급 당시 버전을 유지</small></h2><ul class="timeline" id="f-hist"></ul></div>''')
 files['SCR-A-12'] = admin('SCR-A-12', '견적서 양식 관리', '''<h1>견적서 양식 관리</h1><p class="muted" style="margin:-8px 0 14px;font-size:14px">물질별·통합 견적서에 공통으로 들어가는 정보입니다. 표 배치는 2가지로 고정이고, 물질별 안내 문구는 상품 등록의 '견적서 비고'에서 넣습니다.</p>
-<form id="qform"><div class="two"><div class="panel"><h2>공급자 정보</h2><div class="form" style="grid-template-columns:120px 1fr"><label>상호</label><input id="q-co"><label>사업자등록번호</label><input id="q-bizno"><label>대표자</label><input id="q-ceo"><label>주소</label><input id="q-addr"><label>대표 연락처</label><input id="q-tel"><label>로고·직인</label><div><label class="btn sm ghost">로고 올리기<input type="file" hidden></label> <label class="btn sm ghost">직인 올리기<input type="file" hidden></label></div></div></div>
+<form id="qform"><div class="two"><div class="panel"><h2>공급자 정보</h2><div class="form" style="grid-template-columns:120px 1fr"><label>상호</label><input id="q-co"><label>사업자등록번호</label><input id="q-bizno"><label>대표자</label><input id="q-ceo"><label>우편번호</label><input id="q-zip"><label>주소</label><input id="q-addr"><label>대표 전화</label><input id="q-tel"><label>팩스</label><input id="q-fax"><label>홈페이지</label><input id="q-url"><label>로고·직인</label><div><label class="btn sm ghost">로고 올리기<input type="file" hidden></label> <label class="btn sm ghost">직인 올리기<input type="file" hidden></label></div></div></div>
 <div class="panel"><h2>견적 조건</h2><div class="form" style="grid-template-columns:120px 1fr"><label>용역기간</label><input id="q-term"><label>대금지불조건</label><input id="q-pay"><label>견적유효기간</label><input id="q-valid"><label>담당자 정보</label><span class="muted" style="font-size:13px">상품마다 지정한 담당자(이름·연락처·이메일)가 자동으로 들어갑니다.</span></div></div></div>
 <div class="two"><div class="panel"><h2>전자수입인지(행정수수료) <small class="muted">물질 1개당, 회원 기업 구분 기준</small></h2><div class="form" style="grid-template-columns:140px 1fr"><label>중소기업(소기업)</label><input id="q-sts" inputmode="numeric"><label>중소기업(중기업)</label><input id="q-stm" inputmode="numeric"><label>대기업(중견기업)</label><input id="q-stl" inputmode="numeric"></div><p class="muted" style="font-size:12px;margin:8px 0 0">금액이 바뀌면 여기서 고칩니다. 다음에 발급하는 견적서부터 적용됩니다.</p></div>
 <div class="panel"><h2>공통 비고</h2><textarea class="field" id="q-notes" style="min-height:120px"></textarea></div></div>

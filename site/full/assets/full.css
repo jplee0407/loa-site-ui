@@ -417,3 +417,83 @@ body:not(.admin) .subpanel { position: relative; }
 body:not(.admin) .subpanel > .tabpane > .grid-tools { position: absolute; top: 16px; right: 18px; margin: 0; }
 body:not(.admin) .subpanel > .tabpane > .grid-tools .field { padding-top: 7px; padding-bottom: 7px; }
 body:not(.admin) .subpanel > .seg.tabs { margin-bottom: 12px; }
+
+/* ===== 견적서 A4 양식 (실제 견적서 배치) ===== */
+.qdoc { font-size: 12px; line-height: 1.55; color: #111827; }
+.qdoc table { border-collapse: collapse; width: 100%; table-layout: fixed; }
+.qdoc .nw { white-space: nowrap; }
+.qdoc .qtitle { text-align: center; font-size: 26px; font-weight: 800; letter-spacing: 0; margin: 0 0 14px; padding: 10px 0; border: 0; }
+.qdoc .qtitle.box { border: 1.5px solid #111827; }
+.q2 .qtitle { border-bottom: 3px double #111827; padding-bottom: 8px; }
+/* 물질별 */
+.q1 .qhead { display: flex; justify-content: space-between; align-items: flex-start; gap: 18px; margin: 0 0 14px; }
+.q1 .qto { flex: 1; padding-top: 4px; }
+.q1 .qto p { margin: 0; }
+.q1 .qto .co { font-size: 14px; font-weight: 700; }
+.q1 .qto .nm { font-size: 14px; font-weight: 700; margin-top: 4px; }
+.q1 .qto .lead { margin-top: 28px; font-weight: 700; }
+.q1 .qto .qno { margin-top: 4px; font-size: 11px; color: #64748b; }
+.qsupw { width: 50%; flex: none; }
+.qdoc .qsup { min-width: 0; margin: 0; border: 1.5px solid #111827; }
+.qdoc .qsup th, .qdoc .qsup td { border: 1px solid #475569; padding: 4px 6px; font-size: 11.5px; line-height: 1.35; height: 24px; text-align: center; font-weight: 400; background: #fff; }
+.qdoc .qsup th { background: #f1f5f9; white-space: nowrap; }
+.qdoc .qsup .vt { font-weight: 700; line-height: 1.6; background: #f1f5f9; }
+.qdoc .qsup small { color: #475569; font-size: 10.5px; }
+.qdoc .sealcell { position: relative; }
+.qdoc .in { color: #64748b; }
+.qdoc .qseal { position: absolute; right: 6px; top: 50%; height: 15mm; width: auto; transform: translateY(-38%); margin: 0; opacity: .92; }
+.qdoc .qinfo { margin: 6px 0 12px; display: table; }
+.qdoc .qinfo th, .qdoc .qinfo td { border: 0; padding: 3px 2px; text-align: left; font-size: 12.5px; background: none; }
+.qdoc .qinfo th { font-weight: 700; white-space: nowrap; }
+.qdoc .qtab { border: 1.5px solid #111827; margin: 0 0 6px; }
+.qdoc .qtab th, .qdoc .qtab td { border: 1px solid #94a3b8; padding: 5px 7px; font-size: 12px; vertical-align: middle; }
+.qdoc .qtab thead th { background: #e8f0fb; text-align: center; font-weight: 700; border-bottom: 1.5px solid #111827; }
+.qdoc .qtab tfoot th { background: #dbe7fb; font-weight: 800; text-align: center; border-top: 1.5px solid #111827; font-size: 12.5px; }
+.qdoc .qtab tfoot th.right { text-align: right; }
+.q1tab tbody td { border-top: 0; border-bottom: 0; }
+.q1tab tbody tr.grp td { font-weight: 700; padding-top: 7px; }
+.q1tab td.ind { padding-left: 18px; }
+.q2tab tbody td { font-size: 11.5px; padding: 5px 5px; word-break: break-word; }
+.q2tab thead th { font-size: 11.5px; padding: 4px 3px; line-height: 1.3; }
+.q2tab thead small { font-size: 10px; font-weight: 400; }
+.q2tab .tot { font-size: 13px; }
+/* 통합 */
+.q2head { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin: 4px 0 10px; }
+.q2l .dt { font-size: 15px; font-weight: 800; margin: 0 0 6px; }
+.q2l .co { font-size: 13px; font-weight: 700; margin: 0 0 8px; padding-bottom: 4px; border-bottom: 1.5px solid #111827; }
+.q2co { display: flex; align-items: center; gap: 10px; margin: 0 0 6px; height: 34px; }
+.q2co img { height: 30px; }
+.q2co .nm { font-size: 17px; font-weight: 800; letter-spacing: 4px; }
+.qdoc .qkv { width: 100%; }
+.qdoc .qkv th, .qdoc .qkv td { border: 0; padding: 1px 0; font-size: 11.5px; text-align: left; background: none; font-weight: 400; vertical-align: top; }
+.qdoc .qkv th { width: 76px; color: #334155; white-space: nowrap; }
+.q2r .qkv tr:last-child td { position: relative; }
+.qdoc .q2seal { right: auto; left: 92px; top: -6px; transform: none; height: 16mm; }
+.q2lead { text-align: center; font-weight: 700; letter-spacing: 1px; margin: 16px 0 2px; }
+.qdoc .unit { text-align: right; font-size: 11px; margin: 0 0 3px; }
+.qdoc .qsm { font-size: 10.5px; color: #64748b; margin: 2px 0 0; }
+/* 설명·비고·바닥글 */
+.qdoc .qnotes { margin-top: 14px; }
+.qdoc .qnotes h3 { font-size: 14px; margin: 12px 0 4px; }
+.qdoc .qnotes p { margin: 0; font-size: 11.5px; line-height: 1.6; }
+.qdoc .qnotes .nt { font-weight: 700; font-size: 12px; margin-top: 2px; }
+.qdoc .qnotes .nl { padding-left: 12px; text-indent: -12px; }
+.qfootw { margin-top: 18px; }
+.qdoc .qfoot { border: 1px solid #111827; padding: 6px 12px; display: flex; justify-content: space-between; align-items: center; font-size: 11px; line-height: 1.6; margin: 0; }
+.qdoc .qfoot .qlogo { height: 26px; }
+.qdoc .qtag { font-size: 10.5px; margin: 4px 0 0 2px; color: #334155; }
+@media (max-width: 760px) { .q1 .qhead { flex-direction: column; } .qsupw { width: 100%; } .q2head { grid-template-columns: 1fr; } }
+
+/* 물질별 견적서 목록 팝업 */
+.qpick { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 8px; }
+.qpick li { display: grid; grid-template-columns: 34px 1fr auto auto; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; transition: border-color .15s, background .15s; }
+.qpick li:hover { border-color: #93c5fd; background: #f8fbff; }
+.qpick .no { width: 28px; height: 28px; border-radius: 50%; background: #eff6ff; color: #1d4ed8; font-weight: 700; font-size: 13px; display: grid; place-items: center; }
+.qpick .nm { font-weight: 700; }
+.qpick .sub { font-size: 12px; color: var(--muted); }
+.qpick .am { font-weight: 700; white-space: nowrap; font-size: 13px; }
+.qpick-sum { display: flex; justify-content: space-between; align-items: center; margin: 12px 2px 0; padding-top: 10px; border-top: 1px dashed var(--line); font-size: 13px; }
+.qdoc .q1tab tbody td { border-top: 0; border-bottom: 0; }
+.qdoc .q1tab tbody tr.grp td { border-top: 0; }
+.q2tab thead small { font-size: 9.5px; letter-spacing: -0.3px; white-space: nowrap; }
+.q2co img { height: 34px; }
