@@ -1,7 +1,7 @@
 # 전체 목업(B안 C1 블루) 페이지 생성기: python3 tools/build_full.py
 import os, re
 ROOT = os.path.join(os.path.dirname(__file__), '..', 'site', 'full')
-V = '50'
+V = '51'
 os.makedirs(ROOT, exist_ok=True)
 
 def buyer(sid, title, main, desc='LOA 참조권 구매', extra_body='', popups=False, pre='', post='', noindex=False):

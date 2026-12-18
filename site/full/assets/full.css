@@ -375,3 +375,25 @@ body.admin { background: #f1f5f9; }
 .cu-pick { display: inline-flex; gap: 14px; padding: 2px 8px; border-radius: 6px; }
 .cu-pick.invalid { outline: 2px solid #ef4444; }
 .qfoot .qlogo { height: 22px; }
+/* 관리자 본문 촘촘하게 (메뉴와 같은 밀도) */
+body.admin .a-main { padding: 14px 20px 40px; font-size: 13.5px; }
+body.admin .a-main h1 { font-size: 19px; margin: 0 0 10px; }
+body.admin .a-main h2 { font-size: 15.5px; margin: 0 0 8px; }
+body.admin .panel { padding: 12px 14px; margin-bottom: 10px; border-radius: 10px; }
+body.admin table.grid { font-size: 13px; }
+body.admin table.grid th, body.admin table.grid td { padding: 6px 9px; }
+body.admin .grid-tools { margin-bottom: 6px; gap: 6px; }
+body.admin .grid-tools .field, body.admin .field { padding: 6px 9px; font-size: 13px; }
+body.admin .form { gap: 7px 12px; grid-template-columns: 150px 1fr; }
+body.admin .form label { font-size: 13px; }
+body.admin .form input, body.admin .form select, body.admin .form textarea { padding: 6px 9px; font-size: 13px; }
+body.admin .form textarea { min-height: 80px; }
+body.admin .form .hint { margin-top: -3px; font-size: 11.5px; }
+body.admin .btn { padding: 6px 13px; font-size: 13px; }
+body.admin .btn.sm { padding: 3px 8px; font-size: 12px; }
+body.admin .pager-bar { padding: 6px; gap: 16px; font-size: 12.5px; }
+body.admin .tabs button, body.admin .tabs a { padding-top: 7px; padding-bottom: 7px; font-size: 13.5px; }
+body.admin .tri { padding: 8px 10px; } body.admin .tri-grid { gap: 8px; }
+body.admin .catnav { padding: 6px 0; } body.admin .catnav a { padding: 4px 11px; font-size: 13px; }
+body.admin .note { padding: 8px 12px; font-size: 13px; }
+.qdoc .qseal { height: 34px; vertical-align: middle; margin-left: -8px; }

@@ -354,14 +354,14 @@
   // 견적서: 물질별(개별) 양식과 통합(여러 물질) 양식 (FR-17, FR-64)
   function supplierBox(m) {
     var s = qset(), o = m.qm || QM;
-    return '<table class="qsup"><tr><th rowspan="5" class="vt">공<br>급<br>자</th><th>상호</th><td>' + esc(s.co) + "</td></tr><tr><th>담당자</th><td>" + esc(o.name) + (o.title && o.name.indexOf(o.title) < 0 ? " " + esc(o.title) : "") + "</td></tr><tr><th>연락처</th><td>" + esc(o.tel) + " · " + esc(o.email) + "</td></tr><tr><th>사업자등록번호</th><td>" + esc(s.bizno) + "</td></tr><tr><th>대표자</th><td>" + esc(s.ceo) + ' <span class="seal">(인)</span></td></tr></table>';
+    return '<table class="qsup"><tr><th rowspan="5" class="vt">공<br>급<br>자</th><th>상호</th><td>' + esc(s.co) + "</td></tr><tr><th>담당자</th><td>" + esc(o.name) + (o.title && o.name.indexOf(o.title) < 0 ? " " + esc(o.title) : "") + "</td></tr><tr><th>연락처</th><td>" + esc(o.tel) + " · " + esc(o.email) + "</td></tr><tr><th>사업자등록번호</th><td>" + esc(s.bizno) + "</td></tr><tr><th>대표자</th><td>" + esc(s.ceo) + (window.WMIMG && WMIMG.seal ? ' <img class="qseal" src="' + WMIMG.seal + '" alt="직인">' : ' <span class="seal">(인)</span>') + "</td></tr></table>"; // 목업은 '직인 견본', 운영은 서버에 둔 실제 직인 이미지
   }
   function notesHtml(memos) {
     var s = qset(), fxLine = "※ 외화 항목의 원화 환산: " + fxNote() + " · 1 EUR = " + num(FX.EUR) + "원, 1 USD = " + num(FX.USD) + "원";
     return '<div class="qnotes">' + (memos.length ? "<h3>[견적 설명]</h3>" + memos.map(function (x) { return "<p><b>" + esc(x.t) + "</b><br>" + esc(x.memo).replace(/\n/g, "<br>") + "</p>"; }).join("") : "") +
       "<h3>[비고]</h3><p>※ 전자수입인지(행정수수료): 기업 구분(" + esc(ME.size) + ") 기준 물질 1개당 " + num(stampFor(ME.size)) + "원<br>" + esc(s.notes).replace(/\n/g, "<br>") + (memos.some(function (x) { return x.eur; }) ? "<br>" + fxLine : "") + "</p></div>";
   }
-  function quoteFoot() { var s = qset(); return '<div class="qfoot">' + esc(s.addr) + " · Tel " + esc(s.tel) + (window.WMIMG ? '<img class="qlogo" src="' + WMIMG.logo + '" alt="TO21">' : '<span class="logo">TO21</span>') + "</div>"; }
+  function quoteFoot() { var s = qset(); return '<div class="qfoot">' + esc(s.addr) + " · Tel " + esc(s.tel) + (window.WMIMG ? '<img class="qlogo" src="' + (WMIMG.qlogo || WMIMG.logo) + '" alt="TO21">' : '<span class="logo">TO21</span>') + "</div>"; }
   function quoteDoc(items, no, kind) {
     var s = qset();
     items = items.map(function (it) { return { mid: it.mid, band: it.band, opt: it.opt || {} }; });
