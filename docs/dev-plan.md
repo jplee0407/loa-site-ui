@@ -10,7 +10,7 @@
 | 테스트 단계 목표 | 운영 서버 전에, 관리자가 설정한 정보대로 구매자 화면이 동작하는지 실제 데이터로 테스트 |
 | 테스트 데이터 저장 | 공개 Git 저장소의 `data/` 폴더. 테이블마다 파일 1개(파일 DB) |
 | 공개 범위 | 가격은 테스트용 값만. 그 밖의 정보(회사 정보, 직인·로고 등)는 올려도 됨 |
-| 운영 기술 구성 | Apache + Tomcat, Spring Boot 2.7.9 (Java 8, EMS와 같음), PostgreSQL |
+| 운영 기술 구성 | Apache + Tomcat, Spring Boot 2.7.9 (Java 8, EMS와 같음), PostgreSQL. 유지보수 개발자가 Spring Boot 경험자이므로 백엔드는 Spring Boot로 확정 (2.7.9 유지 / 3.x 전환만 검토) |
 | 화면 | Vue 3 (Composition API) + JavaScript, Vite 4, AG Grid 무료판. 공개 화면 SSG는 검토 |
 | 재사용 원칙 | 테스트 단계에서 만든 화면·업무 규칙·데이터 구조·API 규격·테스트는 운영에서 최대한 그대로 쓴다 |
 
