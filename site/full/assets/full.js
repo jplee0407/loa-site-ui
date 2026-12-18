@@ -17,7 +17,8 @@
 
   // ---------- 예시 데이터 ----------
   var BANDS = ["1~10톤", "10~100톤", "100~1,000톤", "1,000톤 이상"];
-  var FX = { EUR: 1450, USD: 1350, date: today(), src: "한국수출입은행 매매기준율(예시)" }; // 예시 환율
+  var FX = { EUR: 1450, USD: 1350, date: today(), src: "한국수출입은행 매매기준율(예시)" }; // 예시 환율. 실제는 보거나 내려받는 시점에 한국수출입은행 환율 API 조회
+  function fxNote() { var d = new Date(); return FX.src + " · " + FX.date + " 11:00 고시 · 조회 " + today() + " " + ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2); }
   // 참조권 구매신청서 [별지 2] 참조권 구매항목별 비용의 항목 (FR-41)
   var ITEMS = [
     { k: "op", g: 1, n: "협의체 운영비용", t: "-", need: "필수" },
@@ -356,11 +357,11 @@
     return '<table class="qsup"><tr><th rowspan="5" class="vt">공<br>급<br>자</th><th>상호</th><td>' + esc(s.co) + "</td></tr><tr><th>담당자</th><td>" + esc(o.name) + (o.title && o.name.indexOf(o.title) < 0 ? " " + esc(o.title) : "") + "</td></tr><tr><th>연락처</th><td>" + esc(o.tel) + " · " + esc(o.email) + "</td></tr><tr><th>사업자등록번호</th><td>" + esc(s.bizno) + "</td></tr><tr><th>대표자</th><td>" + esc(s.ceo) + ' <span class="seal">(인)</span></td></tr></table>';
   }
   function notesHtml(memos) {
-    var s = qset(), fxLine = "※ 외화 항목의 원화 환산: " + FX.date + " " + FX.src + " 1 EUR = " + num(FX.EUR) + "원, 1 USD = " + num(FX.USD) + "원";
+    var s = qset(), fxLine = "※ 외화 항목의 원화 환산: " + fxNote() + " · 1 EUR = " + num(FX.EUR) + "원, 1 USD = " + num(FX.USD) + "원";
     return '<div class="qnotes">' + (memos.length ? "<h3>[견적 설명]</h3>" + memos.map(function (x) { return "<p><b>" + esc(x.t) + "</b><br>" + esc(x.memo).replace(/\n/g, "<br>") + "</p>"; }).join("") : "") +
       "<h3>[비고]</h3><p>※ 전자수입인지(행정수수료): 기업 구분(" + esc(ME.size) + ") 기준 물질 1개당 " + num(stampFor(ME.size)) + "원<br>" + esc(s.notes).replace(/\n/g, "<br>") + (memos.some(function (x) { return x.eur; }) ? "<br>" + fxLine : "") + "</p></div>";
   }
-  function quoteFoot() { var s = qset(); return '<div class="qfoot">' + esc(s.addr) + " · Tel " + esc(s.tel) + '<span class="logo">TO21</span></div>'; }
+  function quoteFoot() { var s = qset(); return '<div class="qfoot">' + esc(s.addr) + " · Tel " + esc(s.tel) + (window.WMIMG ? '<img class="qlogo" src="' + WMIMG.logo + '" alt="TO21">' : '<span class="logo">TO21</span>') + "</div>"; }
   function quoteDoc(items, no, kind) {
     var s = qset();
     items = items.map(function (it) { return { mid: it.mid, band: it.band, opt: it.opt || {} }; });
@@ -392,7 +393,7 @@
       '<p class="center b" style="margin:6px 0">*** 하기와 같이 견적합니다 ***</p><p class="right muted" style="font-size:12px;margin:0">(단위: 원)</p>' +
       '<table class="qtab"><thead><tr><th rowspan="2">CAS No.</th><th rowspan="2">물질명</th><th rowspan="2">등록톤수</th><th rowspan="2" class="right">참조권<br>구매비용</th><th rowspan="2" class="right">수수료<br>(정부수입인지)</th><th colspan="2" class="center">컨설팅비용</th><th rowspan="2" class="right">금액</th></tr><tr><th class="right">개별서류<br>작성대행</th><th class="right">노출평가</th></tr></thead><tbody>' + rows2 + '</tbody><tfoot><tr><th colspan="7" class="center">총 계 (VAT 별도)</th><th class="right">₩ ' + num(tot) + (anyA ? " + α" : "") + "</th></tr></tfoot></table>" +
       '<p class="muted" style="font-size:12px">참조권 구매비용 = 협의체 운영비용 + 시험자료 참조권 + 위해성 자료(유해성 파트, 10톤 이상) + 컨설팅 기관의 참조권 행정비용</p>' +
-      notesHtml([]) + (memos.length ? '<p class="muted" style="font-size:12px">※ 외화 항목의 원화 환산: ' + FX.date + " " + FX.src + " 1 EUR = " + num(FX.EUR) + "원, 1 USD = " + num(FX.USD) + "원</p>" : "") + quoteFoot() + "</div>";
+      notesHtml([]) + (memos.length ? '<p class="muted" style="font-size:12px">※ 외화 항목의 원화 환산: ' + fxNote() + " · 1 EUR = " + num(FX.EUR) + "원, 1 USD = " + num(FX.USD) + "원</p>" : "") + quoteFoot() + "</div>";
   }
   function quoteModal(title, items, no, kind) {
     var mm = modal(title + " (A4)", quoteDoc(items, no, kind), '<button class="btn ghost" data-close>닫기</button><button class="btn primary" data-qpdf>PDF 다운로드</button>', true);
@@ -435,7 +436,8 @@
 
   // 참조권 구매신청서: 맨 위 구매 동의사항·구매자 정보 → 저장 → 실제 양식 미리보기·A4 PDF (FR-22, FR-24, FR-26, FR-65, FR-67)
   var WMC = {};
-  function wmBg(txt) { // 워터마크: PNG 배경 반복 (PDF에도 그대로 들어감). 실제 서비스는 관리자에서 올린 이미지 사용
+  function wmBg(txt) { // 워터마크: 화산협 KCIA 로고 / 티오이십일 로고 이미지를 흐리게 반복 (실제 서비스는 관리자가 올린 이미지)
+    if (window.WMIMG) return "url(" + (txt === "KCIA" ? WMIMG.kcia : WMIMG.to21) + ")";
     if (!WMC[txt]) { var c = document.createElement("canvas"); c.width = 460; c.height = 330; var g = c.getContext("2d"); g.translate(230, 165); g.rotate(-Math.PI / 6); g.font = "900 104px Arial, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "rgba(37,99,235,0.11)"; g.fillText(txt, 0, 0); WMC[txt] = c.toDataURL("image/png"); }
     return "url(" + WMC[txt] + ")"; }
   function fill(s, v) { return esc(s).replace(/\{\{(\S+?)\}\}/g, function (_, k) { return v[k] != null ? esc(v[k]) : "{{" + k + "}}"; /* 문장 안 값은 태그 없이 (PDF 겹침 방지) */ }); }
@@ -486,7 +488,12 @@
       else ctl = '<label class="check"><input type="checkbox" name="ag-' + x.k + '"' + (on[x.k] ? " checked" : "") + '> 동의</label>';
       var gs = i >= 6 && (j === 0 || vis[j - 1].i < 6);
       return '<tr class="' + (i < 6 ? "g-ref" : "g-con") + (gs ? " g-start" : "") + '">' + head + "<td>" + name + "</td><td>" + x.t + "</td>" + (withCtl ? '<td class="right">' + pr(x.k) + "</td>" : "") + '<td class="center">' + ctl + "</td></tr>";
-    }).join("");
+    }).join("") + cuRow(st, withCtl);
+  }
+  // 소비자용도 유무(O/X)(필수) (FR-70): 모든 양식
+  function cuRow(st, withCtl) {
+    var ctl = withCtl ? '<span class="cu-pick"><label class="check"><input type="radio" name="ag-cu" value="O"' + (st.cu === "O" ? " checked" : "") + '> O</label><label class="check"><input type="radio" name="ag-cu" value="X"' + (st.cu === "X" ? " checked" : "") + '> X</label></span>' : "<b>" + (st.cu || "") + "</b>";
+    return '<tr class="g-cu g-start"><td colspan="2"><b>소비자용도 유무(O/X)(필수)</b></td><td>-</td>' + (withCtl ? "<td></td>" : "") + '<td class="center">' + ctl + "</td></tr>";
   }
   function costRows(m) {
     var vis = visItems(m);
@@ -529,7 +536,7 @@
     if (!needMember()) return;
     var it = cart[+(qs("i") || 0)] || { mid: 1, band: 1, opt: {} };
     var m = mById(it.mid), opt = it.opt || {};
-    var st = { band: it.band, opt: { doc: !!opt.doc, exp: !!opt.exp, risk: it.band >= 1 }, b: { co: ME.company, no: "", addr: ME.addr, ceo: ME.ceo, date: today() } };
+    var st = { band: it.band, cu: "", opt: { doc: !!opt.doc, exp: !!opt.exp, risk: it.band >= 1 }, b: { co: ME.company, no: "", addr: ME.addr, ceo: ME.ceo, date: today() } };
     var saved = null;
     $("#tpl").textContent = template(m) + " · 워터마크 " + watermark(m);
     $("#app").innerHTML = '<div class="panel"><h2>' + esc(m.name) + ' <small class="muted">' + esc(m.en) + " · CAS No. " + m.cas + "</small></h2>" +
@@ -541,6 +548,7 @@
       var r = $("input[name=ag-band]:checked"); st.band = r ? +r.value : st.band;
       var risk = $("input[name=ag-risk]"); if (risk) { if (st.band >= 1 && risk.disabled) risk.checked = true; risk.disabled = st.band < 1; if (st.band < 1) risk.checked = false; }
       st.opt = { doc: !!($("input[name=ag-doc]") || {}).checked, exp: !!($("input[name=ag-exp]") || {}).checked, risk: st.band >= 1 && !!(risk && risk.checked) };
+      var cu = $("input[name=ag-cu]:checked"); st.cu = cu ? cu.value : "";
       $all("#app [data-k]").forEach(function (i) { st.b[i.dataset.k] = i.value.trim(); });
       var c = calc(m, st.band, Object.assign({}, st.opt, { noStamp: true }));
       $("#appsum").innerHTML = (c.eur ? "약 " : "") + num(c.krw) + "원" + (c.alpha ? " + α" : "") + (c.eur ? '<br><small class="muted">' + FX.date + " 환율 환산</small>" : "");
@@ -551,8 +559,9 @@
     $("#app").addEventListener("input", function () { read(); lock(true); });
     function check() {
       var bad = $all("#app [data-req]").filter(function (i) { var b = !i.value.trim(); i.classList.toggle("invalid", b); return b; });
-      $("#app-msg").textContent = bad.length ? "필수 항목 " + bad.length + "개가 비어 있습니다. 붉게 표시된 칸을 채워 주세요." : "";
-      return !bad.length;
+      var cuBad = !st.cu; var cp = $(".cu-pick"); if (cp) cp.classList.toggle("invalid", cuBad);
+      $("#app-msg").textContent = (bad.length ? "필수 항목 " + bad.length + "개가 비어 있습니다. 붉게 표시된 칸을 채워 주세요. " : "") + (cuBad ? "소비자용도 유무(O/X)를 골라 주세요." : "");
+      return !bad.length && !cuBad;
     }
     $("#save").addEventListener("click", function () { read(); if (!check()) return; saved = JSON.parse(JSON.stringify(st)); lock(false); toast("저장했습니다. (서버 저장)"); });
     function newNo() { var key = "full.appv." + m.id, v = store.get(key, 0) + 1; store.set(key, v); return "A-" + ymdCompact() + "-" + ("000" + m.id).slice(-4) + "-v" + v; }
@@ -775,7 +784,7 @@
     $("#f-cas").addEventListener("input", function () { st.cas = this.value.trim(); g.redraw(); });
     $("#f-st").addEventListener("change", function () { st.s = this.value; g.redraw(); });
     $(".mine").addEventListener("change", function () { st.mine = this.checked; g.redraw(); });
-    $("#xls").addEventListener("click", function () { modal("정산용 엑셀 다운로드", "<p>지정한 기간의 구매요청을 엑셀로 내려받습니다(목업).</p><ul><li>합계와 세부 금액(자료비 등)을 나눠서 표시</li><li>원래 통화와 원화 환산 금액(환산 기준일 확인 필요)</li><li>취소 건 포함 여부 선택</li></ul>", '<button class="btn ghost" data-close>닫기</button><button class="btn primary" data-close>내려받기</button>'); });
+    $("#xls").addEventListener("click", function () { modal("정산용 엑셀 다운로드", "<p>지정한 기간의 구매요청을 엑셀로 내려받습니다(목업).</p><ul><li>합계와 세부 금액(자료비 등)을 나눠서 표시</li><li>원래 통화와 원화 환산 금액: 내려받는 시점에 한국수출입은행 환율을 조회해 환산하고, 적용 환율과 조회 일시를 엑셀에 적습니다</li><li>취소 건 포함 여부 선택</li></ul>", '<button class="btn ghost" data-close>닫기</button><button class="btn primary" data-close>내려받기</button>'); });
   };
   init["SCR-A-02-1"] = function () {
     var r = REQS.filter(function (x) { return x.doc === qs("doc"); })[0] || REQS[0], m = mById(r.mid);
@@ -968,13 +977,13 @@
       { n: "업체명", ph: "{{업체명}}", req: true, auto: "회원정보(업체명)" }, { n: "주소", ph: "{{주소}}", req: true, auto: "회원정보(사업장 주소)" },
       { n: "대표이사", ph: "{{대표이사}}", req: true, auto: "회원정보(대표자명)" }, { n: "선임번호(해당 시)", ph: "{{선임번호}}", req: false, auto: "-" },
       { n: "계약일", ph: "{{계약일}}", req: true, auto: "오늘 날짜" }, { n: "물질명·CAS No.", ph: "{{물질}}", req: true, auto: "상품 정보" },
-      { n: "구매 동의사항 O/-", ph: "{{구매동의}}", req: true, auto: "고른 톤수·선택 항목" }, { n: "[별지 2] 가격표", ph: "{{별지2}}", req: true, auto: "상품 가격" }, { n: "물질별 문구(등록 시기별)", ph: "{{물질별문구}}", req: false, auto: "상품 등록의 신청서 물질별 문구" }
+      { n: "구매 동의사항 O/-", ph: "{{구매동의}}", req: true, auto: "고른 톤수·선택 항목" }, { n: "소비자용도 유무(O/X)", ph: "{{소비자용도}}", req: true, auto: "구매자가 선택" }, { n: "[별지 2] 가격표", ph: "{{별지2}}", req: true, auto: "상품 가격" }, { n: "물질별 문구(등록 시기별)", ph: "{{물질별문구}}", req: false, auto: "상품 등록의 신청서 물질별 문구" }
     ];
     function draw() {
       var f = FORMS[cur];
       $all("#ftabs button").forEach(function (b, i) { b.classList.toggle("on", i === cur); });
       $("#f-use").textContent = f.use; $("#f-file").textContent = f.file; $("#f-ver").textContent = "v" + ver[f.k];
-      $("#f-wm").textContent = f.wm; $("#f-wmname").textContent = f.wm === "KCIA" ? "watermark_kcia.png (예시)" : "watermark_to21.png (예시)";
+      $("#f-wm").innerHTML = window.WMIMG ? '<img src="' + (f.wm === "KCIA" ? WMIMG.kcialogo : WMIMG.logo) + '" alt="' + f.wm + '" style="max-height:70px;opacity:.35">' : f.wm; $("#f-wmname").textContent = f.wm === "KCIA" ? "KCIA 로고.png (화산협)" : "티오이십일로고.png (티오이십일)";
       var F = (window.APPFORMS || {})[f.k === "kc" ? "kc" : "to"] || { head: [], b1: [], b3: [] };
       function sec(list) { return list.map(function (x) { var s = esc(x[1]).replace(/\{\{(\S+?)\}\}/g, '<span class="ph">{{$1}}</span>'); return x[0] === "t" ? '<p style="text-align:center;font-size:17px"><b>' + s + "</b></p>" : x[0] === "h" ? "<p><b>" + s + "</b></p>" : x[0] === "c" ? '<p style="text-align:center">' + s + "</p>" : "<p>" + s + "</p>"; }).join(""); }
       $("#f-body").innerHTML = sec(F.head) + '<p style="text-align:center"><b>&lt; 구매 동의사항 &gt;</b> <span class="ph">{{구매동의}}</span></p><table><tr><th>' + f.party + '가 아닌 공동제출의무자 &lt;참조권 구매자&gt;</th><td>업체명 : <span class="ph">{{업체명}}</span><br>선임번호(해당 시) : <span class="ph">{{선임번호}}</span><br>주 소 : <span class="ph">{{주소}}</span><br>대표이사 : <span class="ph">{{대표이사}}</span> (인)</td></tr></table>' + sec(F.b1) + '<p><b>[별지 2] 참조권 구매항목별 비용</b> <span class="ph">{{별지2}}</span> <span class="ph">{{물질별문구}}</span></p>' + sec(F.b3);

@@ -1,7 +1,7 @@
 # 전체 목업(B안 C1 블루) 페이지 생성기: python3 tools/build_full.py
 import os, re
 ROOT = os.path.join(os.path.dirname(__file__), '..', 'site', 'full')
-V = '49'
+V = '50'
 os.makedirs(ROOT, exist_ok=True)
 
 def buyer(sid, title, main, desc='LOA 참조권 구매', extra_body='', popups=False, pre='', post='', noindex=False):
@@ -25,6 +25,7 @@ def buyer(sid, title, main, desc='LOA 참조권 구매', extra_body='', popups=F
 {'<div id="notice-layer" class="notice-layer"></div>' if popups else ''}
 {pre}<script src="../assets/app.js?v={V}"></script>
 <script src="assets/forms-data.js?v={V}"></script>
+<script src="assets/wm-data.js?v={V}"></script>
 <script src="assets/full.js?v={V}"></script>
 {post}</body>
 </html>
@@ -49,6 +50,7 @@ def admin(sid, title, main):
 </main></div>
 <script src="../assets/app.js?v={V}"></script>
 <script src="assets/forms-data.js?v={V}"></script>
+<script src="assets/wm-data.js?v={V}"></script>
 <script src="assets/full.js?v={V}"></script>
 </body>
 </html>

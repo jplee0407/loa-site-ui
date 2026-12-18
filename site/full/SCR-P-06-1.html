@@ -6,8 +6,8 @@
 <title>공지사항 상세 | LOA 참조권 구매</title>
 <meta name="description" content="LOA 참조권 구매">
 <meta name="robots" content="noindex">
-<link rel="stylesheet" href="../assets/style.css?v=49">
-<link rel="stylesheet" href="assets/full.css?v=49">
+<link rel="stylesheet" href="../assets/style.css?v=50">
+<link rel="stylesheet" href="assets/full.css?v=50">
 </head>
 <body class="c-blue" data-screen="SCR-P-06-1" data-title="공지사항 상세" data-home="SCR-P-01.html" data-index="index.html" data-assets="../assets">
 <header id="site-head"></header>
@@ -19,9 +19,10 @@
 </main>
 <footer id="site-foot"></footer>
 
-<script src="../assets/app.js?v=49"></script>
-<script src="assets/forms-data.js?v=49"></script>
-<script src="assets/full.js?v=49"></script>
+<script src="../assets/app.js?v=50"></script>
+<script src="assets/forms-data.js?v=50"></script>
+<script src="assets/wm-data.js?v=50"></script>
+<script src="assets/full.js?v=50"></script>
 <script>var list = window.MOCK_NOTICES, id = +(new URLSearchParams(location.search).get("id") || list[0].id), i = list.findIndex(function (n) { return n.id === id; }); if (i < 0) i = 0; var n = list[i];
 document.getElementById("art").innerHTML = '<h2>' + n.title + (n.isNew ? ' <span class="new-badge">New</span>' : '') + '</h2><div class="meta"><span>작성일 ' + n.date + '</span><span>공개 대상 ' + n.target + '</span></div><div class="text"><p>' + n.body + '</p>' + (n.files.length ? '<p style="font-weight:700;margin:20px 0 0">첨부파일</p>' + window.fileLinks(n.files) : '') + '</div>';
 var pv = list[i - 1], nx = list[i + 1]; document.getElementById("pager").innerHTML = '<li><span>이전글</span>' + (pv ? '<a href="?id=' + pv.id + '">' + pv.title + '</a>' : '이전 글이 없습니다.') + '</li><li><span>다음글</span>' + (nx ? '<a href="?id=' + nx.id + '">' + nx.title + '</a>' : '다음 글이 없습니다.') + '</li>';</script>
