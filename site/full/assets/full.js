@@ -94,7 +94,9 @@
 
   // 견적 카트
   var cart = store.get("full.cart", null);
-  if (!cart) { cart = [{ mid: 1, band: 1 }, { mid: 2, band: 0, done: true }]; store.set("full.cart", cart); }
+  if (!cart) { cart = [{ mid: 1, band: 1, at: today() + " 09:12" }, { mid: 2, band: 0, done: true, at: "2026-12-15 14:30" }]; store.set("full.cart", cart); }
+  cart.forEach(function (c, i) { if (!c.at) c.at = "2026-12-1" + (i % 9) + " 10:0" + (i % 10); });
+  function nowStr() { var d = new Date(); return today() + " " + ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2); }
   function saveCart() { store.set("full.cart", cart); var c = $(".cart-count"); if (c) c.textContent = cart.length; }
   // 날인본을 올리면(접수완료) 견적 카트 품목에 '신청 완료' 표시, 취소하면 표시 해제 (FR-59)
   function markCart(mid, band, on) { for (var i = 0; i < cart.length; i++) { var c = cart[i]; if (c.mid === mid && c.band === band && !!c.done !== on) { if (on) c.done = true; else delete c.done; saveCart(); return; } } }
@@ -122,7 +124,7 @@
     opt = opt || {};
     var state = { key: null, dir: 1, q: "", page: 1, size: 20 };
     var pager = opt.pager !== undefined ? opt.pager : (body.classList.contains("admin") && !opt.noFind);
-    el.innerHTML = (opt.noFind ? "" : '<div class="grid-tools">' + (opt.tools || "") + '<span class="spacer"></span><input class="field gq" type="search" placeholder="표 안에서 찾기" aria-label="표 안에서 찾기"></div>') +
+    el.innerHTML = (opt.noFind ? "" : '<div class="grid-tools">' + (opt.tools || "") + '<span class="spacer"></span><input class="field gq" type="search" placeholder="' + (opt.findPh || "표 안에서 찾기") + '" aria-label="' + (opt.findPh || "표 안에서 찾기") + '"></div>') +
       '<div class="grid-wrap"><table class="grid"><thead><tr>' + cols.map(function (c, i) { return "<th" + (c.nosort ? "" : ' data-sort="' + i + '"') + ">" + c.label + "</th>"; }).join("") + "</tr></thead><tbody></tbody></table></div>" + (pager ? '<div class="pager-bar"><label>페이지 크기 <select class="psize"><option>10</option><option selected>20</option><option>50</option><option>100</option><option>1000</option></select></label><span class="prange"></span><span class="pnav"><button type="button" data-pg="first" aria-label="처음">|&lsaquo;</button><button type="button" data-pg="prev" aria-label="이전">&lsaquo;</button><span>페이지 <input class="pno" type="number" min="1" value="1" aria-label="페이지 번호"> / <b class="ptotal">1</b></span><button type="button" data-pg="next" aria-label="다음">&rsaquo;</button><button type="button" data-pg="last" aria-label="마지막">&rsaquo;|</button></span></div>' : '<div class="grid-foot"><span class="gcount"></span></div>');
     var tb = $("tbody", el);
     function val(r, c) { return typeof c.v === "function" ? c.v(r) : r[c.key]; }
@@ -197,7 +199,7 @@
     mm.addEventListener("click", function (e) {
       var b = e.target.closest("[data-act]"); if (!b) return;
       var s = cur();
-      if (b.dataset.act === "add") { cart.push({ mid: m.id, band: s.band, opt: s.opt }); saveCart(); mm.close(); modal("견적 카트에 담았습니다", "<p>" + esc(m.name) + " · " + BANDS[s.band] + (optText(s.opt) !== "-" ? " · " + optText(s.opt) : "") + "</p>", '<button class="btn ghost" data-close>계속 검색</button><a class="btn primary" href="SCR-M-05.html">견적 카트 보기</a>'); }
+      if (b.dataset.act === "add") { cart.push({ mid: m.id, band: s.band, opt: s.opt, at: nowStr() }); saveCart(); mm.close(); modal("견적 카트에 담았습니다", "<p>" + esc(m.name) + " · " + BANDS[s.band] + (optText(s.opt) !== "-" ? " · " + optText(s.opt) : "") + "</p>", '<button class="btn ghost" data-close>계속 검색</button><a class="btn primary" href="SCR-M-05.html">견적 카트 보기</a>'); }
       else { mm.close(); askDone(m, s.band); }
     });
     return mm;
@@ -408,28 +410,50 @@
     return quoteModal("견적서 보기", items, no, kind);
   }
 
+  // 공지사항 목록: 정렬·페이지 크기 (FR-72)
+  init["SCR-P-06"] = function () {
+    var list = (window.MOCK_NOTICES || []).slice();
+    grid($("#ngrid"), [
+      { key: "id", label: "번호", cls: "center" },
+      { key: "title", label: "제목", render: function (n) { return '<a href="SCR-P-06-1.html?id=' + n.id + '">' + esc(n.title) + "</a>" + (n.files && n.files.length ? ' <span title="첨부파일">📎</span>' : "") + (n.isNew ? ' <span class="new-badge">New</span>' : ""); } },
+      { key: "target", label: "공개 대상", cls: "center" },
+      { key: "date", label: "작성일", cls: "center" }
+    ], list, { pager: true, findPh: "제목으로 찾기" });
+  };
   init["SCR-M-05"] = function () {
     if (!needMember()) return;
+    var sel = new Set(cart), g;
+    function idx(r) { return cart.indexOf(r); }
     function draw() {
       var el = $("#cart");
       if (!cart.length) { el.innerHTML = '<div class="empty">견적 카트가 비어 있습니다. <a href="SCR-P-02.html">물질 검색</a></div>'; return; }
-      el.innerHTML = '<div class="grid-wrap"><table class="grid"><thead><tr><th><input type="checkbox" id="chk-all" checked aria-label="전체 선택"></th><th>물질</th><th>CAS</th><th>등록 톤수</th><th>선택 항목</th><th>양식</th><th class="right">금액(원화, 부가세 별도)</th><th></th><th></th></tr></thead><tbody>' +
-        cart.map(function (it, i) {
-          var m = mById(it.mid);
-          return '<tr' + (it.done ? ' class="done-row"' : "") + '><td><input type="checkbox" class="chk" value="' + i + '" checked aria-label="선택"></td><td><b>' + esc(m.name) + "</b>" + (it.done ? ' <span class="tag ok" title="날인본을 올려 접수된 품목입니다. 필요 없으면 삭제하세요.">신청 완료</span>' : "") + "</td><td>" + m.cas + "</td><td>" + BANDS[it.band] + "</td><td>" + optText(it.opt) + '</td><td><span class="tag">' + template(m) + '</span></td><td class="right">' + amtText(it.mid, it.band, it.opt) + '</td><td><a class="btn sm" href="SCR-M-06.html?i=' + i + '">참조권 구매신청서 작성</a></td><td><button class="btn sm ghost" data-del="' + i + '">삭제</button></td></tr>';
-        }).join("") + "</tbody></table></div>";
+      g = grid(el, [
+        { label: '<input type="checkbox" id="chk-all" checked aria-label="전체 선택">', nosort: true, render: function (r) { return '<input type="checkbox" class="chk" value="' + idx(r) + '"' + (sel.has(r) ? " checked" : "") + ' aria-label="선택">'; } },
+        { key: "at", label: "담은 일시" },
+        { label: "물질", v: function (r) { return mById(r.mid).name; }, render: function (r) { return "<b>" + esc(mById(r.mid).name) + "</b>" + (r.done ? ' <span class="tag ok" title="날인본을 올려 접수된 품목입니다. 필요 없으면 삭제하세요.">신청 완료</span>' : ""); } },
+        { label: "CAS", v: function (r) { return mById(r.mid).cas; } },
+        { label: "등록 톤수", v: function (r) { return r.band; }, render: function (r) { return BANDS[r.band]; } },
+        { label: "선택 항목", v: function (r) { return optText(r.opt); } },
+        { label: "양식", v: function (r) { return template(mById(r.mid)); }, render: function (r) { return '<span class="tag">' + template(mById(r.mid)) + "</span>"; } },
+        { label: "금액(원화, 부가세 별도)", cls: "right", v: function (r) { return calc(mById(r.mid), r.band, r.opt).krw; }, render: function (r) { return amtText(r.mid, r.band, r.opt); } },
+        { label: "", nosort: true, render: function (r) { return '<a class="btn sm" href="SCR-M-06.html?i=' + idx(r) + '">참조권 구매신청서 작성</a>'; } },
+        { label: "", nosort: true, render: function (r) { return '<button class="btn sm ghost" data-del="' + idx(r) + '">삭제</button>'; } }
+      ], cart, { pager: true, dateKey: "at", findPh: "물질명·CAS 번호로 찾기", tools: '<span class="muted" style="font-size:13px">담은 기간</span><input class="field" type="date" aria-label="시작일"><span>~</span><input class="field" type="date" aria-label="종료일">' });
     }
     draw();
-    document.addEventListener("change", function (e) { if (e.target.id === "chk-all") $all(".chk").forEach(function (c) { c.checked = e.target.checked; }); });
+    document.addEventListener("change", function (e) {
+      if (e.target.id === "chk-all") { cart.forEach(function (r) { if (e.target.checked) sel.add(r); else sel.delete(r); }); $all(".chk").forEach(function (c) { c.checked = e.target.checked; }); return; }
+      if (e.target.classList.contains("chk")) { var r = cart[+e.target.value]; if (e.target.checked) sel.add(r); else sel.delete(r); }
+    });
     document.addEventListener("click", function (e) {
-      var d = e.target.closest("[data-del]"); if (d) { cart.splice(+d.dataset.del, 1); saveCart(); draw(); return; }
+      var d = e.target.closest("[data-del]"); if (d) { var r = cart[+d.dataset.del]; sel.delete(r); cart.splice(+d.dataset.del, 1); saveCart(); draw(); return; }
       var q = e.target.closest("[data-quote]"); if (!q) return;
-      var sel = $all(".chk").filter(function (c) { return c.checked; }).map(function (c) { return cart[+c.value]; });
-      if (!sel.length) { toast("견적서를 받을 물질을 골라 주세요."); return; }
-      if (q.dataset.quote === "all") openQuote(sel, "통합");
-      else { var list = '<p>물질마다 견적서를 따로 발급합니다.</p><ul>' + sel.map(function (it, i) { return '<li style="margin:6px 0"><button class="link" data-one="' + i + '">' + esc(mById(it.mid).name) + " · " + BANDS[it.band] + " 견적서 보기</button></li>"; }).join("") + "</ul>";
-        var mm = modal("물질별 견적서", list, '<button class="btn primary" data-close>닫기</button>');
-        mm.addEventListener("click", function (ev) { var o = ev.target.closest("[data-one]"); if (o) openQuote([sel[+o.dataset.one]], "물질별"); }); }
+      var list = cart.filter(function (r) { return sel.has(r); });
+      if (!list.length) { toast("견적서를 받을 물질을 골라 주세요."); return; }
+      if (q.dataset.quote === "all") openQuote(list, "통합");
+      else { var h = '<p>물질마다 견적서를 따로 발급합니다.</p><ul>' + list.map(function (it, i) { return '<li style="margin:6px 0"><button class="link" data-one="' + i + '">' + esc(mById(it.mid).name) + " · " + BANDS[it.band] + " 견적서 보기</button></li>"; }).join("") + "</ul>";
+        var mm = modal("물질별 견적서", h, '<button class="btn primary" data-close>닫기</button>');
+        mm.addEventListener("click", function (ev) { var o = ev.target.closest("[data-one]"); if (o) openQuote([list[+o.dataset.one]], "물질별"); }); }
     });
     if (body.dataset.open === "quote" && cart.length) openQuote(cart.slice(), "통합");
   };
@@ -443,26 +467,21 @@
   function fill(s, v) { return esc(s).replace(/\{\{(\S+?)\}\}/g, function (_, k) { return v[k] != null ? esc(v[k]) : "{{" + k + "}}"; /* 문장 안 값은 태그 없이 (PDF 겹침 방지) */ }); }
   // 물질별 신청서 문구 (FR-67): 상품 입력 > 공통 양식. 칸마다 공통 따름(inh) / 직접 입력(cus) / 표시 안 함(hide)
   var COMMONAPP = {
-    kc: { foot: "", alpha: "nc", notes: [
-      "본 참조권 신청서 내 항목별 비용은 1,000톤 이상 기존화학물질의 등록유예기간(2021년 12월 31일)의 종료와 함께 확정된 금액이다. 단, 협의체의 결정에 따라 최종비용은 변동될 수 있다.",
-      "참조권 구매항목 중, ‘협의체 운영비용’과 ‘위해성에 관한 자료’는 규약당사자의 선도적인 공동등록 대응과 초기 투자비용 분담, 시간경과에 따른 이자를 반영하기 위해 규약당사자와 규약당사자가 아닌 공동제출의무자의 구매비용의 비율은 0.8:1로 정하여 계산되었다.",
-      "‘위해성에 관한 자료’ 비용에는 기 작성된 위해성에 관한 자료를 참조하는 비용에 신규로 신청업체의 정보를 추가하기 위한 별도의 비용이 발생한다.",
-      "상기 참조권 판매비용에는 물가상승률*이 반영되어 있다. (* 한국은행에서 보도하는 해당연도 1월의 전년동월대비 생산자물가지수 상승률(%))"] },
-    to: { foot: "", alpha: "none", notes: [
-      "본 참조권 신청서 내 항목별 비용은 2021년 12월 31일까지의 참조권 구매자 수를 확정하여 산정한 금액이다. 단, 협의체의 결정에 따라 최종비용은 변동될 수 있다.",
-      "참조권 구매항목 중, ‘협의체 운영비용’는 협약당사자의 선도적인 공동등록 대응과 초기 투자비용 분담, 시간경과에 따른 이자를 반영하기 위해 협약당사자와 협약당사자가 아닌 공동제출의무자의 구매비용의 비율은 0.8:1로 정하여 계산되었다."] }
+    kc: { foot: "", alpha: "nc", notes: ["1. 본 참조권 신청서 내 항목별 비용은 1,000톤 이상 기존화학물질의 등록유예기간(2021년 12월 31일)의 종료와 함께 확정된 금액이다. 단, 협의체의 결정에 따라 최종비용은 변동될 수 있다.", "2. 참조권 구매항목 중, ‘협의체 운영비용’과 ‘위해성에 관한 자료’는 규약당사자의 선도적인 공동등록 대응과 초기 투자비용 분담, 시간경과에 따른 이자를 반영하기 위해 규약당사자와 규약당사자가 아닌 공동제출의무자의 구매비용의 비율은 0.8:1로 정하여 계산되었다.", "3. ‘위해성에 관한 자료’ 비용에는 기 작성된 위해성에 관한 자료를 참조하는 비용에 신규로 신청업체의 정보를 추가하기 위한 별도의 비용이 발생한다.", "4. 상기 참조권 판매비용에는 물가상승률*이 반영되어 있다. (* 한국은행에서 보도하는 해당연도 1월의 전년동월대비 생산자물가지수 상승률(%))"] },
+    to: { foot: "", alpha: "none", notes: ["1. 본 참조권 신청서 내 항목별 비용은 2021년 12월 31일까지의 참조권 구매자 수를 확정하여 산정한 금액이다. 단, 협의체의 결정에 따라 최종비용은 변동될 수 있다.", "2. 참조권 구매항목 중, ‘협의체 운영비용’는 협약당사자의 선도적인 공동등록 대응과 초기 투자비용 분담, 시간경과에 따른 이자를 반영하기 위해 협약당사자와 협약당사자가 아닌 공동제출의무자의 구매비용의 비율은 0.8:1로 정하여 계산되었다."] }
   };
   var ALPHA = {
     nc: ["비발암물질인 경우, 등록하려는 용도 당(α) : 300만원 (부가세 별도)", "* 전문가/소비자 용도가 있는 경우, 용도 당(α) : 100만원 추가 (부가세 별도)", "* 제조는 등록하려는 용도로 간주하여 300만원 추가"],
     ncc: ["비발암물질인 경우, 등록하려는 용도 당(α) : 300만원 (부가세 별도)", "발암물질인 경우, 등록하려는 용도 당(α) : 350만원 (부가세 별도)", "* 전문가/소비자 용도가 있는 경우, 용도 당(α) : 100만원 추가 (부가세 별도)", "* 제조는 등록하려는 용도로 간주 : 300만원(비발암) 혹은 350만원(발암) 추가"]
   };
   var ALPHA_NAME = { nc: "비발암만", ncc: "비발암+발암", none: "없음" };
+  function N(a) { return a.map(function (s, i) { return (i + 1) + ". " + s.replace(/^\d+\.\s*/, ""); }); } // 예시 데이터 번호 붙이기
   function appDef() { return { foot: { m: "inh", t: "" }, notes: { m: "inh", list: [] }, alpha: { m: "inh", type: "nc" }, hide: [] }; }
   var APP0 = {
-    1: { foot: { m: "cus", t: "* 협의체의 최대 등록 톤수구간은 100톤 이상 1,000톤 미만으로 등록함에 따라 본 협의체는 1,000톤 미만 참조권만 판매" }, notes: { m: "cus", list: ["본 참조권 신청서 내 항목별 비용은 100톤 이상 1,000톤 미만 기존화학물질의 등록유예기간(2024년 12월 31일)의 종료와 함께 확정된 금액이다. 단, 협의체의 결정에 따라 최종비용은 변동될 수 있다.", COMMONAPP.kc.notes[1], "구매자는 한국환경공단에 업체 단위로 직접 시험자료를 구매한 후 그 결과를 판매자에게 통보해야 한다(시험자료 사용승인비용은 기업구분에 따라 변동될 수 있다).", COMMONAPP.kc.notes[2], COMMONAPP.kc.notes[3]] }, alpha: { m: "inh", type: "nc" }, hide: [] },
+    1: { foot: { m: "cus", t: "* 협의체의 최대 등록 톤수구간은 100톤 이상 1,000톤 미만으로 등록함에 따라 본 협의체는 1,000톤 미만 참조권만 판매" }, notes: { m: "cus", list: N(["본 참조권 신청서 내 항목별 비용은 100톤 이상 1,000톤 미만 기존화학물질의 등록유예기간(2024년 12월 31일)의 종료와 함께 확정된 금액이다. 단, 협의체의 결정에 따라 최종비용은 변동될 수 있다.", COMMONAPP.kc.notes[1], "구매자는 한국환경공단에 업체 단위로 직접 시험자료를 구매한 후 그 결과를 판매자에게 통보해야 한다(시험자료 사용승인비용은 기업구분에 따라 변동될 수 있다).", COMMONAPP.kc.notes[2], COMMONAPP.kc.notes[3]]) }, alpha: { m: "inh", type: "nc" }, hide: [] },
     2: { foot: { m: "inh", t: "" }, notes: { m: "inh", list: [] }, alpha: { m: "cus", type: "ncc" }, hide: [] },
     6: { foot: { m: "cus", t: "* 협의체 최대 등록톤수는 1,000톤 이상이며, 소비자용도가 없는 미분류 물질로 제출서류를 간소화하여 등록함에 따라 본 협의체는 100톤 미만 참조권만 판매" }, notes: { m: "inh", list: [] }, alpha: { m: "hide", type: "nc" }, hide: ["exp"] },
-    7: { foot: { m: "inh", t: "" }, notes: { m: "cus", list: ["본 참조권 신청서 내 항목별 비용은 1,000톤 이상 등록대상기존화학물질의 등록유예기간(2018년 6월 30일)의 종료와 함께 확정된 금액이다. 단, 협의체의 결정에 따라 최종비용은 변동될 수 있다.", COMMONAPP.kc.notes[1], COMMONAPP.kc.notes[2], COMMONAPP.kc.notes[3]] }, alpha: { m: "inh", type: "nc" }, hide: [] }
+    7: { foot: { m: "inh", t: "" }, notes: { m: "cus", list: N(["본 참조권 신청서 내 항목별 비용은 1,000톤 이상 등록대상기존화학물질의 등록유예기간(2018년 6월 30일)의 종료와 함께 확정된 금액이다. 단, 협의체의 결정에 따라 최종비용은 변동될 수 있다.", COMMONAPP.kc.notes[1], COMMONAPP.kc.notes[2], COMMONAPP.kc.notes[3]]) }, alpha: { m: "inh", type: "nc" }, hide: [] }
   };
   var PAPP = store.get("full.papp", {});
   M.forEach(function (m) { m.app = PAPP[m.id] || APP0[m.id] || appDef(); });
@@ -503,7 +522,7 @@
   function appNotesHtml(m, hl) {
     var r = resolveApp(m), cls = function (src) { return hl && src === "p" ? ' class="hl-p"' : ""; }, out = "";
     if (r.foot.v) out += "<p" + cls(r.foot.src) + ">" + esc(r.foot.v) + "</p>";
-    (r.notes.v || []).forEach(function (t, i) { out += "<p" + cls(r.notes.src) + ">" + (i + 1) + ". " + esc(t) + "</p>"; });
+    (r.notes.v || []).forEach(function (t) { out += "<p" + cls(r.notes.src) + ">" + esc(t) + "</p>"; }); // 번호는 입력한 그대로
     if (r.alpha.v && ALPHA[r.alpha.v]) out += '<table class="ftab abox' + (hl && r.alpha.src === "p" ? " hl-p" : "") + '"><tr><td>' + ALPHA[r.alpha.v].map(esc).join("<br>") + "</td></tr></table>";
     if (hl) { var h = []; if (r.foot.src === "h") h.push("판매 범위 각주"); if (r.notes.src === "h") h.push("비고 항목"); if (r.alpha.src === "h") h.push("α 안내 박스"); r.hide.forEach(function (k) { h.push("표의 '" + itemName(k) + "' 줄"); }); if (h.length) out += '<p class="hl-h">표시 안 함: ' + h.join(", ") + "</p>"; }
     return out;
@@ -599,7 +618,7 @@
       { key: "status", label: "상태", render: function (r) { return '<span class="tag ' + stCls(r.status) + '">' + r.status + "</span>"; } },
       { label: "날인본", v: function (r) { return r.file || ""; }, render: function (r) { return r.status === "취소" ? '<span class="muted">-</span>' : r.file ? '<span class="tag ok">업로드 완료</span>' : '<button class="btn sm primary" data-upl="' + r.id + '">날인본 업로드</button>'; } },
       { label: "", nosort: true, render: function (r) { return '<a class="btn sm ghost" href="SCR-M-07-1.html?id=' + r.id + '">자세히</a>'; } }
-    ], PURCHASES, { tools: '<button class="btn sm ghost" onclick="alert(\'목업: 구매 이력을 엑셀로 내려받습니다(세부 구매 항목별 금액 포함).\')">엑셀 다운로드</button>' });
+    ], PURCHASES, { pager: true, tools: '<button class="btn sm ghost" onclick="alert(\'목업: 구매 이력을 엑셀로 내려받습니다(세부 구매 항목별 금액 포함).\')">엑셀 다운로드</button>' });
     var buyGrid = $("#buy");
     function waitNote() { var w = PURCHASES.filter(function (r) { return r.status !== "취소" && !r.file; }); var n = $("#wait-note"); n.hidden = !w.length; n.innerHTML = "📤 날인본을 올려야 할 구매신청이 <b>" + w.length + "건</b> 있습니다. 목록의 <b>[날인본 업로드]</b>를 누르면 바로 올릴 수 있습니다."; }
     waitNote();
@@ -610,7 +629,7 @@
       { key: "no", label: "견적번호" }, { key: "date", label: "발행일" }, { key: "kind", label: "구분" },
       { label: "물질", v: function (r) { return r.items.map(function (i) { return mById(i.mid).name + "(" + BANDS[i.band] + ")"; }).join(", "); }, cls: "wrap" },
       { label: "", nosort: true, render: function (r, i) { return '<button class="btn sm" data-qv="' + r.no + '">다시 보기</button>'; } }
-    ], qh);
+    ], qh, { pager: true });
     document.addEventListener("click", function (e) { var b = e.target.closest("[data-qv]"); if (b) { var r = qh.filter(function (x) { return x.no === b.dataset.qv; })[0]; quoteModal("견적서 보기", r.items, r.no, r.kind); } });
   };
 
@@ -868,19 +887,20 @@
       var base = COMMONAPP[kcNow() ? "kc" : "to"];
       ["foot", "notes", "alpha"].forEach(function (f) { var r = $("input[name=a-" + f + "]:checked"); if (!r) { $("input[name=a-" + f + "][value=" + A[f].m + "]").checked = true; r = $("input[name=a-" + f + "]:checked"); } A[f].m = r.value; $("#a-" + f).disabled = r.value !== "cus"; $("#a-" + f).closest(".tri").classList.toggle("is-cus", r.value === "cus"); $("#a-" + f).closest(".tri").classList.toggle("is-hide", r.value === "hide"); });
       $("#i-foot").textContent = A.foot.m === "inh" ? "공통 양식: " + (base.foot || "(각주 없음)") : A.foot.m === "hide" ? "이 상품 신청서에는 각주를 넣지 않습니다." : "";
-      $("#i-notes").innerHTML = A.notes.m === "inh" ? "공통 양식: " + base.notes.map(function (n, i) { return (i + 1) + ". " + esc(n.slice(0, 60)) + (n.length > 60 ? "…" : ""); }).join("<br>") : A.notes.m === "hide" ? "이 상품 신청서에는 비고 항목을 넣지 않습니다." : "";
+      $("#i-notes").innerHTML = A.notes.m === "inh" ? "공통 양식: " + base.notes.map(function (n) { return esc(n.slice(0, 64)) + (n.length > 64 ? "…" : ""); }).join("<br>") : A.notes.m === "hide" ? "이 상품 신청서에는 비고 항목을 넣지 않습니다." : "";
       $("#i-alpha").textContent = A.alpha.m === "inh" ? "공통 양식: " + ALPHA_NAME[base.alpha] : A.alpha.m === "hide" ? "이 상품 신청서에는 α 안내 박스를 넣지 않습니다." : "";
     }
     $("#a-foot").value = A.foot.t || ""; $("#a-notes").value = (A.notes.list || []).join("\n"); $("#a-alpha").value = A.alpha.type || "nc";
     $("#c-app").addEventListener("change", triSync); $("#p-kcia").addEventListener("change", triSync); triSync();
-    function readApp() { triSync(); A.foot.t = $("#a-foot").value.trim(); A.notes.list = $("#a-notes").value.split("\n").map(function (s) { return s.replace(/^\s*\d+\.\s*/, "").trim(); }).filter(Boolean); A.alpha.type = $("#a-alpha").value; A.hide = $all("#a-hide input:checked").map(function (c) { return c.value; }); return JSON.parse(JSON.stringify(A)); }
+    function readApp() { triSync(); A.foot.t = $("#a-foot").value.trim(); A.notes.list = $("#a-notes").value.split("\n").map(function (s) { return s.trim(); }).filter(Boolean); A.alpha.type = $("#a-alpha").value; A.hide = $all("#a-hide input:checked").map(function (c) { return c.value; }); return JSON.parse(JSON.stringify(A)); }
     function readPrice() { var pr = {}; $all("#prices tbody tr").forEach(function (tr, i) { var v = $("input", tr).value.replace(/,/g, "").trim(); pr[ITEMS[i].k] = [v === "" ? null : +v, $("select", tr).value]; }); return pr; }
     $("#a-prev").addEventListener("click", function () {
       var d = Object.assign({}, mm0 || M[0], { name: $("#p-name").value || "(물질명)", en: (mm0 && mm0.en) || $("#p-name").value || "Substance", cas: $("#p-cas").value || "000-00-0", kcia: kcNow(), max: +$("#p-max").value, app: readApp(), price: readPrice() });
       var band = 0; for (var b = 0; b <= d.max; b++) if (bandOk(d, b)) { band = b; break; }
       var st = { band: band, opt: { doc: false, exp: false, risk: band >= 1 }, b: { co: "(구매자 업체명)", no: "", addr: "(구매자 주소)", ceo: "(대표이사)", date: today() } };
-      var mm = modal("신청서 미리보기 – " + (d.kcia ? "화산협 양식" : "티오이십일 양식") + " + 이 상품 문구 (A4)", '<p class="muted" style="font-size:13px;margin:0 0 8px">노란색: 이 상품에서 직접 넣은 부분 · 회색 줄: 표시 안 함으로 뺀 부분 (구매자 PDF에는 색이 없습니다)</p>' + fullApp(d, st, "", true), '<button class="btn primary" data-close>닫기</button>', true);
+      var mm = modal("신청서 미리보기 – " + (d.kcia ? "화산협 양식" : "티오이십일 양식") + " + 이 상품 문구 (A4)", '<p class="muted" style="font-size:13px;margin:0 0 8px">노란색: 이 상품에서 직접 넣은 부분 · 회색 줄: 표시 안 함으로 뺀 부분 (구매자 PDF에는 색이 없습니다)</p>' + fullApp(d, st, "", true), '<button class="btn ghost" data-close>닫기</button><button class="btn primary" data-apdf>PDF 다운로드 (구매자 양식과 동일)</button>', true);
       mm.querySelector(".modal").classList.add("a4m");
+      mm.addEventListener("click", function (ev) { if (!ev.target.closest("[data-apdf]")) return; var box = document.createElement("div"); box.className = "pdf-stage"; box.innerHTML = fullApp(d, st, "미리보기", false); document.body.appendChild(box); savePdf(box.firstChild, "참조권 구매신청서_미리보기_" + d.cas + ".pdf", true); setTimeout(function () { box.remove(); }, 8000); });
     });
     window.__readApp = readApp;
     var m = mById(qs("id") || 0);

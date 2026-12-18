@@ -1,7 +1,7 @@
 # 전체 목업(B안 C1 블루) 페이지 생성기: python3 tools/build_full.py
 import os, re
 ROOT = os.path.join(os.path.dirname(__file__), '..', 'site', 'full')
-V = '52'
+V = '53'
 os.makedirs(ROOT, exist_ok=True)
 
 def buyer(sid, title, main, desc='LOA 참조권 구매', extra_body='', popups=False, pre='', post='', noindex=False):
@@ -92,8 +92,7 @@ PRIV = open(os.path.join(os.path.dirname(__file__), 'content', 'privacy.html'), 
 files['SCR-P-05'] = buyer('SCR-P-05', '개인정보처리방침', '<section class="page"><div class="wrap"><div class="lg-tools"><button class="btn sm ghost" type="button" onclick="window.print()">인쇄</button></div>' + PRIV + '</div></section>', '㈜티오이십일 개인정보 처리방침')
 
 # ---- P-06, P-06-1 공지사항
-files['SCR-P-06'] = buyer('SCR-P-06', '공지사항 목록', page('공지사항', '<table class="board"><thead><tr><th class="c">번호</th><th>제목</th><th class="c hide-m">공개 대상</th><th class="c">작성일</th></tr></thead><tbody id="rows"></tbody></table>'),
-    post='''<script>document.getElementById("rows").innerHTML = window.MOCK_NOTICES.map(function (n) { return '<tr><td class="c">' + n.id + '</td><td><a href="SCR-P-06-1.html?id=' + n.id + '">' + n.title + '</a>' + (n.files.length ? ' <span title="첨부파일" aria-label="첨부파일 있음">📎</span>' : '') + (n.isNew ? ' <span class="new-badge">New</span>' : '') + '</td><td class="c hide-m">' + n.target + '</td><td class="c">' + n.date + '</td></tr>'; }).join("");</script>\n''')
+files['SCR-P-06'] = buyer('SCR-P-06', '공지사항 목록', page('공지사항', '<div id="ngrid"></div>'))
 files['SCR-P-06-1'] = buyer('SCR-P-06-1', '공지사항 상세', page('공지사항', '<article class="article" id="art"></article><ul class="pager" id="pager"></ul><p class="btn-row"><a class="btn" href="SCR-P-06.html">목록</a></p>'),
     post='''<script>var list = window.MOCK_NOTICES, id = +(new URLSearchParams(location.search).get("id") || list[0].id), i = list.findIndex(function (n) { return n.id === id; }); if (i < 0) i = 0; var n = list[i];
 document.getElementById("art").innerHTML = '<h2>' + n.title + (n.isNew ? ' <span class="new-badge">New</span>' : '') + '</h2><div class="meta"><span>작성일 ' + n.date + '</span><span>공개 대상 ' + n.target + '</span></div><div class="text"><p>' + n.body + '</p>' + (n.files.length ? '<p style="font-weight:700;margin:20px 0 0">첨부파일</p>' + window.fileLinks(n.files) : '') + '</div>';
@@ -222,7 +221,7 @@ files['SCR-A-04-1'] = admin('SCR-A-04-1', '상품 등록·수정', '''<h1 id="tt
 <section class="panel cat" id="c-app"><h2><span class="catno">4</span>참조권 구매신청서 <small class="muted">물질마다 다른 부분만 넣습니다 · 비워 두면(공통 따름) 공통 양식 내용이 들어갑니다</small><button class="btn sm primary sec-save" type="button" data-sec="참조권 구매신청서">참조권 구매신청서 저장</button></h2>
 <div class="tri-grid">
 <div class="tri" data-f="foot"><div class="tri-h"><b>[별지 2] 판매 범위 각주</b><span class="seg3"><label><input type="radio" name="a-foot" value="inh"> 공통 따름</label><label><input type="radio" name="a-foot" value="cus"> 직접 입력</label><label><input type="radio" name="a-foot" value="hide"> 표시 안 함</label></span></div><textarea class="field" id="a-foot" placeholder="예) * 협의체의 최대 등록 톤수구간은 100톤 이상 1,000톤 미만으로 등록함에 따라 본 협의체는 1,000톤 미만 참조권만 판매"></textarea><div class="inh" id="i-foot"></div></div>
-<div class="tri" data-f="notes"><div class="tri-h"><b>[별지 2] 비고 항목</b> <small class="muted">한 줄에 한 항목, 번호는 자동</small><span class="seg3"><label><input type="radio" name="a-notes" value="inh"> 공통 따름</label><label><input type="radio" name="a-notes" value="cus"> 직접 입력</label><label><input type="radio" name="a-notes" value="hide"> 표시 안 함</label></span></div><textarea class="field" id="a-notes" style="min-height:120px"></textarea><div class="inh" id="i-notes"></div></div>
+<div class="tri" data-f="notes"><div class="tri-h"><b>[별지 2] 비고 항목</b> <small class="muted">한 줄에 한 항목, 번호도 직접 입력 (예: 1. …)</small><span class="seg3"><label><input type="radio" name="a-notes" value="inh"> 공통 따름</label><label><input type="radio" name="a-notes" value="cus"> 직접 입력</label><label><input type="radio" name="a-notes" value="hide"> 표시 안 함</label></span></div><textarea class="field" id="a-notes" style="min-height:120px"></textarea><div class="inh" id="i-notes"></div></div>
 <div class="tri" data-f="alpha"><div class="tri-h"><b>α(노출 시나리오) 안내 박스</b><span class="seg3"><label><input type="radio" name="a-alpha" value="inh"> 공통 따름</label><label><input type="radio" name="a-alpha" value="cus"> 직접 입력</label><label><input type="radio" name="a-alpha" value="hide"> 표시 안 함</label></span></div><select class="field" id="a-alpha" style="max-width:260px"><option value="nc">비발암만 (300만원)</option><option value="ncc">비발암+발암 (300만원 / 350만원)</option></select><div class="inh" id="i-alpha"></div></div>
 <div class="tri"><div class="tri-h"><b>표에서 뺄 항목</b> <small class="muted">기본은 '-'로 표시. 원본에서 줄을 뺀 물질만 체크</small></div><div id="a-hide" class="hide-list"></div></div>
 </div>
