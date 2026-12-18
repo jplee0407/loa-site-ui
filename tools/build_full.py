@@ -1,7 +1,7 @@
 # 전체 목업(B안 C1 블루) 페이지 생성기: python3 tools/build_full.py
 import os, re
 ROOT = os.path.join(os.path.dirname(__file__), '..', 'site', 'full')
-V = '42'
+V = '43'
 os.makedirs(ROOT, exist_ok=True)
 
 def buyer(sid, title, main, desc='LOA 참조권 구매', extra_body='', popups=False, pre='', post='', noindex=False):
@@ -120,6 +120,8 @@ files['SCR-M-02'] = buyer('SCR-M-02', '회원가입', page('회원가입', '''<o
 <label class="req" for="bizno">사업자등록번호</label><input id="bizno" required placeholder="000-00-00000">
 <span class="hint">같은 회사에서 담당자마다 각자 아이디로 가입할 수 있습니다.</span>
 <label class="req">업체명</label><input required><label class="req">대표자명</label><input required>
+<label class="req" for="csize">기업 구분</label><select id="csize" required><option value="">선택해 주세요</option><option>대기업·중견기업</option><option>중기업</option><option>소기업</option></select>
+<span class="hint">견적서의 전자수입인지(행정수수료) 금액 기준입니다. 물질 1개당 대기업·중견기업 20만원, 중기업 10만원, 소기업 4만원.</span>
 <label class="req">사업장 주소</label><div class="addr"><div class="inline"><input class="field" id="zip" required readonly placeholder="우편번호" style="max-width:140px"><button class="btn sm" id="addr-btn" type="button">주소 검색</button></div><input class="field" id="addr1" required readonly placeholder="도로명주소 (주소 검색으로 자동 입력)"><input class="field" id="addr2" placeholder="상세주소 (동·층·호)"></div>
 <span class="hint">행정안전부 도로명주소 API로 검색합니다. 우편번호와 도로명주소는 자동으로 들어가고 상세주소만 입력합니다.</span>
 <label class="req">사업자등록증</label><input type="file" required accept=".pdf,.jpg,.png"></div>
@@ -149,7 +151,7 @@ files['SCR-M-05-1'] = buyer('SCR-M-05-1', '견적서 보기', cart, extra_body='
 # ---- M-06 참조권 구매신청서
 files['SCR-M-06'] = buyer('SCR-M-06', '참조권 구매신청서 작성', page('참조권 구매신청서 작성', '''<div class="note">파란 밑줄 칸과 체크 항목만 입력할 수 있고 나머지 문구는 고칠 수 없습니다. 회원 정보로 미리 채웠습니다. <b>*필수</b> 칸이 비어 있으면 PDF가 발급되지 않습니다. 적용 양식: <b id="tpl"></b></div>
 <div id="app"></div><p id="app-msg" class="err" style="margin-top:10px"></p>
-<div class="btns end" style="margin-top:10px"><a class="btn ghost" href="SCR-M-05.html">견적 카트</a><button class="btn" id="save">저장</button><button class="btn" id="preview">미리보기</button><button class="btn primary" id="pdf">PDF 다운로드</button></div>
+<div class="btns end" style="margin-top:10px"><a class="btn ghost" href="SCR-M-05.html">견적 카트</a><button class="btn" id="save">저장</button><button class="btn primary" id="preview">미리보기 · PDF 다운로드</button></div>
 <div class="panel" style="margin-top:16px"><h2>발급 이력 <small class="muted">다운로드할 때마다 새 문서번호</small></h2><ul class="timeline" id="issued"><li class="muted">아직 내려받은 신청서가 없습니다.</li></ul></div>''', '물질마다 한 장'))
 
 # ---- M-07 구매목록, M-07-1 상세, M-07-2 업로드 완료
@@ -170,7 +172,7 @@ files['SCR-M-07-2'] = buyer('SCR-M-07-2', '업로드 완료 안내', detail, ext
 files['SCR-M-08'] = buyer('SCR-M-08', '내 정보', page('마이페이지', '''<div class="tabs" style="margin-top:-6px"><a href="SCR-M-07.html">구매목록</a><a class="on" href="SCR-M-08.html">내 정보</a></div>
 <div class="two"><form class="panel save"><h2>담당자 정보</h2><div class="form" style="grid-template-columns:110px 1fr"><label>아이디</label><input value="hong01" disabled><label>이름</label><input value="홍길동"><label>휴대폰</label><input value="010-0000-0000"><label>이메일</label><input value="user@example.com"></div><div class="btns end" style="margin-top:12px"><button class="btn primary">저장</button></div></form>
 <form class="panel" id="pwform"><h2>비밀번호 변경</h2><div class="form" style="grid-template-columns:120px 1fr"><label>현재 비밀번호</label><input type="password" id="pw0" autocomplete="current-password"><label>새 비밀번호</label><input type="password" id="pw1" data-pw autocomplete="new-password"><div class="hint">''' + PWRULE.format(id="pw1") + '''</div><label>새 비밀번호 확인</label><input type="password" id="pw2" data-pw2="pw1" autocomplete="new-password"><span class="hint" id="pw2msg"></span></div><p class="err" id="pwerr"></p><div class="btns end" style="margin-top:12px"><button class="btn primary">변경</button></div></form></div>
-<div class="panel"><h2>기업 정보</h2><dl class="kv"><dt>업체명</dt><dd>예시화학(주)</dd><dt>사업자등록번호</dt><dd>123-45-67890</dd><dt>대표자</dt><dd>김대표</dd><dt>사업자등록증</dt><dd>사업자등록증.pdf</dd></dl><p class="muted" style="font-size:13px">기업 정보 변경은 담당자에게 요청해 주세요.</p></div>
+<div class="panel"><h2>기업 정보</h2><dl class="kv"><dt>업체명</dt><dd>예시화학(주)</dd><dt>사업자등록번호</dt><dd>123-45-67890</dd><dt>대표자</dt><dd>김대표</dd><dt>기업 구분</dt><dd>중기업</dd><dt>사업자등록증</dt><dd>사업자등록증.pdf</dd></dl><p class="muted" style="font-size:13px">기업 정보 변경은 담당자에게 요청해 주세요.</p></div>
 <div class="btns end"><button class="btn danger" id="withdraw" type="button">회원 탈퇴</button></div>'''))
 
 # ---- 관리자
@@ -203,8 +205,10 @@ files['SCR-A-04-1'] = admin('SCR-A-04-1', '상품 등록·수정', '''<h1 id="tt
 <label>판매 구분</label><select id="p-sale"><option>판매</option><option>비판매</option></select>
 <label>화산협 구분</label><select id="p-kcia"><option value="화산협">화산협 (한국화학산업협회, KCIA)</option><option value="비화산협">비화산협</option></select><span class="hint">화산협 물질은 화산협 참조권 구매신청서·워터마크, 비화산협 물질은 티오이십일 양식·워터마크를 씁니다.</span>
 <label>최대 톤수</label><select id="p-max"><option value="0">1~10톤</option><option value="1">10~100톤</option><option value="2">100~1,000톤</option><option value="3">1,000톤 이상</option></select>
-<label>담당자</label><div><select id="p-owner" class="field" style="max-width:200px"><option>김담당</option><option>이담당</option><option>박담당</option></select> <span class="muted" id="p-oinfo" style="font-size:13px"></span></div>
-<label>견적서 비고</label><textarea id="p-memo" placeholder="견적서 [견적 설명]에 들어갈 물질별 안내 문구" style="min-height:90px"></textarea><span class="hint">'정부수입인지 수수료 제외' 문구는 모든 견적서에 공통으로 들어갑니다(견적서 양식 관리).</span></div>
+<label>실무 담당자</label><div><select id="p-owner" class="field" style="max-width:200px"><option>김담당</option><option>이담당</option><option>박담당</option></select> <span class="muted" style="font-size:13px">알림 메일·내 담당 필터 기준</span></div>
+<label class="req">견적 담당자</label><div class="inline" style="flex-wrap:wrap"><input class="field" id="q-name" placeholder="이름(주로 팀장)" style="max-width:160px"><input class="field" id="q-tel" placeholder="회사 전화번호" style="max-width:170px"><input class="field" id="q-mail" placeholder="이메일" style="max-width:220px"></div><span class="hint">견적서 오른쪽 위 공급자 칸에 표시됩니다.</span>
+<label>신청서 물질별 문구</label><textarea id="p-appmemo" placeholder="등록 시기에 따라 물질마다 다른 참조권 구매신청서 문구 ([별지 2] 비용 안내, α 기준 등)" style="min-height:90px"></textarea><span class="hint">참조권 구매신청서 [별지 2] 아래에 들어갑니다.</span>
+<label>견적서 비고</label><textarea id="p-memo" placeholder="견적서 [견적 설명]에 들어갈 물질별 안내 문구" style="min-height:90px"></textarea><span class="hint">전자수입인지(행정수수료)는 회원의 기업 구분에 따라 견적서에 자동으로 들어갑니다(금액은 견적서 양식 관리).</span></div>
 <h2 style="margin-top:20px">가격 <small class="muted">참조권 구매신청서 [별지 2] 참조권 구매항목별 비용 · 판매물질만 · 금액이 없어도 항목은 남고 나중에 넣을 수 있습니다</small></h2><div id="prices"></div>
 <p class="muted" style="font-size:12px">시험자료 참조권에서 금액이 없는 구간은 판매하지 않는 구간으로 보고 구매자가 고를 수 없습니다. 견적서·신청서 항목표에는 '-'로 나옵니다.</p>
 <div class="panel subpanel" id="p-state" hidden><h2>판매 상태 <span id="p-st"></span></h2><div class="btns"><button class="btn" type="button" id="p-toggle">판매중지</button><button class="btn danger" type="button" id="p-del">상품 삭제</button></div><p class="muted" style="font-size:12px;margin:6px 0 0">판매중지하면 검색 결과에 나오지 않고 상품 목록의 상태가 '판매중지'로 바뀝니다.</p></div>
@@ -219,10 +223,10 @@ files['SCR-A-05'] = admin('SCR-A-05', '문의 이력', '<h1>문의 이력</h1><p
 files['SCR-A-05-1'] = files['SCR-A-05'].replace('data-screen="SCR-A-05" data-title="문의 이력"', 'data-screen="SCR-A-05-1" data-title="문의자 상세 팝업" data-open="user"')
 files['SCR-A-06'] = admin('SCR-A-06', '회원 목록', '<h1>회원 목록</h1><div id="g"></div>')
 files['SCR-A-07'] = admin('SCR-A-07', '공지 관리', '<h1>공지 관리</h1><p class="muted" style="margin:-8px 0 14px;font-size:14px">공지는 기간 없이 공지사항 게시판에 계속 남습니다. 팝업으로 띄울 때만 팝업 기간(기본 3일)을 정합니다.</p><div id="g"></div>')
-files['SCR-A-08'] = admin('SCR-A-08', '참조권 구매신청서 양식 관리', '''<h1>참조권 구매신청서 양식 관리</h1><div class="tabs" id="ftabs"><button class="on" type="button">화산협 원화 양식</button><button type="button">화산협 원화+유로 양식</button><button type="button">티오이십일 양식</button></div>
+files['SCR-A-08'] = admin('SCR-A-08', '참조권 구매신청서 양식 관리', '''<h1>참조권 구매신청서 양식 관리</h1><div class="tabs" id="ftabs"><button class="on" type="button">화산협 양식</button><button type="button">티오이십일 양식</button></div>
 <div class="two"><div class="panel"><h2>양식 정보 <span class="tag blue" id="f-ver"></span></h2><dl class="kv"><dt>적용 대상</dt><dd id="f-use"></dd><dt>원본 파일</dt><dd><span id="f-file"></span><br><label class="btn sm ghost" style="margin-top:6px">원본 올리기 (docx·hwp)<input type="file" id="f-up" accept=".docx,.hwp" hidden></label></dd></dl></div>
 <div class="panel"><h2>워터마크</h2><div class="wm-prev"><span id="f-wm"></span></div><p class="muted" style="font-size:13px;margin:6px 0"><span id="f-wmname"></span></p><label class="btn sm ghost">이미지 바꾸기<input type="file" id="f-wmup" accept=".png,.jpg,.svg" hidden></label></div></div>
-<div class="panel"><h2>본문 <small class="muted">Word에서 작성한 내용을 복사해 붙여 넣으면 표·서식이 그대로 들어갑니다</small></h2><div class="inline" style="margin-bottom:8px;max-width:420px"><select class="field" id="f-ins"><option value="">입력 항목 자리 넣기…</option><option>{{업체명}}</option><option>{{주소}}</option><option>{{대표이사}}</option><option>{{선임번호}}</option><option>{{계약일}}</option><option>{{물질}}</option><option>{{구매동의}}</option><option>{{별지2}}</option></select></div>
+<div class="panel"><h2>본문 <small class="muted">Word에서 작성한 내용을 복사해 붙여 넣으면 표·서식이 그대로 들어갑니다</small></h2><div class="inline" style="margin-bottom:8px;max-width:420px"><select class="field" id="f-ins"><option value="">입력 항목 자리 넣기…</option><option>{{업체명}}</option><option>{{주소}}</option><option>{{대표이사}}</option><option>{{선임번호}}</option><option>{{계약일}}</option><option>{{물질}}</option><option>{{구매동의}}</option><option>{{별지2}}</option><option>{{물질별문구}}</option></select></div>
 <div class="editor" id="f-body" contenteditable="true" aria-label="참조권 구매신청서 본문"></div>
 <div class="btns end" style="margin-top:12px"><button class="btn" type="button" id="f-prev">미리보기</button><button class="btn primary" id="f-save" type="button">저장 (새 버전)</button></div></div>
 <div class="panel"><h2>구매자 입력 항목 <small class="muted">구매자가 신청서 화면에서 채울 칸과 자동으로 채울 값</small></h2><div id="f-fields"></div></div>
@@ -230,7 +234,8 @@ files['SCR-A-08'] = admin('SCR-A-08', '참조권 구매신청서 양식 관리',
 files['SCR-A-12'] = admin('SCR-A-12', '견적서 양식 관리', '''<h1>견적서 양식 관리</h1><p class="muted" style="margin:-8px 0 14px;font-size:14px">물질별·통합 견적서에 공통으로 들어가는 정보입니다. 표 배치는 2가지로 고정이고, 물질별 안내 문구는 상품 등록의 '견적서 비고'에서 넣습니다.</p>
 <form id="qform"><div class="two"><div class="panel"><h2>공급자 정보</h2><div class="form" style="grid-template-columns:120px 1fr"><label>상호</label><input id="q-co"><label>사업자등록번호</label><input id="q-bizno"><label>대표자</label><input id="q-ceo"><label>주소</label><input id="q-addr"><label>대표 연락처</label><input id="q-tel"><label>로고·직인</label><div><label class="btn sm ghost">로고 올리기<input type="file" hidden></label> <label class="btn sm ghost">직인 올리기<input type="file" hidden></label></div></div></div>
 <div class="panel"><h2>견적 조건</h2><div class="form" style="grid-template-columns:120px 1fr"><label>용역기간</label><input id="q-term"><label>대금지불조건</label><input id="q-pay"><label>견적유효기간</label><input id="q-valid"><label>담당자 정보</label><span class="muted" style="font-size:13px">상품마다 지정한 담당자(이름·연락처·이메일)가 자동으로 들어갑니다.</span></div></div></div>
-<div class="panel"><h2>공통 비고</h2><p class="lockline">🔒 <span id="q-lock"></span> <small class="muted">(필수, 지울 수 없음)</small></p><textarea class="field" id="q-notes" style="min-height:90px"></textarea></div>
+<div class="two"><div class="panel"><h2>전자수입인지(행정수수료) <small class="muted">물질 1개당, 회원 기업 구분 기준</small></h2><div class="form" style="grid-template-columns:140px 1fr"><label>대기업·중견기업</label><input id="q-stl" inputmode="numeric"><label>중기업</label><input id="q-stm" inputmode="numeric"><label>소기업</label><input id="q-sts" inputmode="numeric"></div><p class="muted" style="font-size:12px;margin:8px 0 0">금액이 바뀌면 여기서 고칩니다. 다음에 발급하는 견적서부터 적용됩니다.</p></div>
+<div class="panel"><h2>공통 비고</h2><textarea class="field" id="q-notes" style="min-height:120px"></textarea></div></div>
 <div class="btns end"><button class="btn" type="button" data-qprev="one">물질별 견적서 미리보기</button><button class="btn" type="button" data-qprev="all">통합 견적서 미리보기</button><button class="btn primary">저장</button></div></form>''')
 files['SCR-A-09'] = admin('SCR-A-09', '수신메일 조회', '<h1>수신메일 조회</h1><div id="g"></div>')
 files['SCR-A-10'] = admin('SCR-A-10', '관리자 계정 관리', '<h1>관리자 계정 관리</h1><p class="note" id="lead-note" hidden>계정 추가·수정·삭제는 본부장/팀장만 할 수 있습니다. 상단 [권한 바꿔 보기]로 확인해 보세요.</p><div id="g"></div>')
@@ -243,7 +248,7 @@ for sid, html in files.items():
 groups = [
     ('공통·비회원 (P)', [('SCR-P-01', '메인(검색)', 'B안 C1 블루, 처음 접속 시 공지 팝업'), ('SCR-P-02', '검색 결과', '여러 CAS(;) 최대 5개, 상세 보기'), ('SCR-P-02-1', '로그인 안내 팝업', '비회원이 상세를 누를 때'), ('SCR-P-03', '공지 팝업', '목업은 1개 표시(운영 시 최대 8개, 바둑판식)'), ('SCR-P-04', '이용약관', ''), ('SCR-P-05', '개인정보처리방침', ''), ('SCR-P-06', '공지사항 목록', '3일간 New'), ('SCR-P-06-1', '공지사항 상세', '')]),
     ('회원 (M)', [('SCR-M-01', '로그인', ''), ('SCR-M-02', '회원가입', '약관 전문 동의 → 기업(주소 검색) → 담당자(아이디 중복·비밀번호 규칙·회사 이메일) → 완료'), ('SCR-M-02-1', '주소 검색 팝업', '도로명주소 API 검색 → 우편번호·주소 자동 입력'), ('SCR-M-03', '아이디·비밀번호 찾기', ''), ('SCR-M-04', '물질 상세 팝업', '톤수·선택 항목 → 항목별 금액 → 견적 카트'), ('SCR-M-04-1', '문의 완료 안내', '비판매물질'), ('SCR-M-05', '견적 카트', '통합 / 물질별 견적서'), ('SCR-M-05-1', '견적서 보기', '물질별 / 통합 양식, 원화 환산'), ('SCR-M-06', '참조권 구매신청서 작성', '필수 검사, 문서번호 버전'), ('SCR-M-07', '마이페이지 – 구매목록', '업로드 대기 안내, 목록에서 바로 날인본 업로드'), ('SCR-M-07-1', '구매건 자세히 보기', '날인본 업로드, 취소'), ('SCR-M-07-2', '업로드 완료 안내', ''), ('SCR-M-07-3', '날인본 업로드 팝업', '구매목록·PDF 다운로드 직후에서 바로 열림'), ('SCR-M-08', '내 정보', '수정, 비밀번호, 탈퇴')]),
-    ('관리자 (A)', [('SCR-A-01', '관리자 로그인', ''), ('SCR-A-01-1', '관리자 아이디·비밀번호 찾기', '회사 이메일로 발송'), ('SCR-A-02', '구매요청 관리', '상태(접수완료/취소), 담당자 바로 변경, 정산 엑셀'), ('SCR-A-02-1', '구매요청 상세', '신청서·날인본, 담당자 지정'), ('SCR-A-03', '견적발급 이력', '재출력'), ('SCR-A-04', '상품 목록', '화산협 구분, 상태, [수정]으로 판매중지·삭제'), ('SCR-A-04-1', '상품 등록·수정', '[별지 2] 항목별 통화·가격, 견적서 비고'), ('SCR-A-04-2', '엑셀 일괄 등록', '갱신·신규 확인'), ('SCR-A-04-3', '가격 변동 이력 팝업', ''), ('SCR-A-05', '문의 이력', '문의자 누르면 상세'), ('SCR-A-05-1', '문의자 상세 팝업', ''), ('SCR-A-06', '회원 목록', '탈퇴 필터'), ('SCR-A-07', '공지 관리', '첨부파일, 팝업 기간 기본 3일'), ('SCR-A-08', '참조권 구매신청서 양식 관리', '화산협 원화·원화+유로, 티오이십일 양식, 워터마크'), ('SCR-A-12', '견적서 양식 관리', '공급자 정보, 공통 비고(정부수입인지 문구)'), ('SCR-A-09', '수신메일 조회', ''), ('SCR-A-10', '관리자 계정 관리', '권한, 삭제(본부장/팀장만)'), ('SCR-A-11', '감사로그', '로그인·메뉴 접근·행위·메일 발송 기록')]),
+    ('관리자 (A)', [('SCR-A-01', '관리자 로그인', ''), ('SCR-A-01-1', '관리자 아이디·비밀번호 찾기', '회사 이메일로 발송'), ('SCR-A-02', '구매요청 관리', '상태(접수완료/취소), 담당자 바로 변경, 정산 엑셀'), ('SCR-A-02-1', '구매요청 상세', '신청서·날인본, 담당자 지정'), ('SCR-A-03', '견적발급 이력', '재출력'), ('SCR-A-04', '상품 목록', '화산협 구분, 상태, [수정]으로 판매중지·삭제'), ('SCR-A-04-1', '상품 등록·수정', '[별지 2] 항목별 통화·가격, 견적서 비고'), ('SCR-A-04-2', '엑셀 일괄 등록', '갱신·신규 확인'), ('SCR-A-04-3', '가격 변동 이력 팝업', ''), ('SCR-A-05', '문의 이력', '문의자 누르면 상세'), ('SCR-A-05-1', '문의자 상세 팝업', ''), ('SCR-A-06', '회원 목록', '탈퇴 필터'), ('SCR-A-07', '공지 관리', '첨부파일, 팝업 기간 기본 3일'), ('SCR-A-08', '참조권 구매신청서 양식 관리', '화산협·티오이십일 양식, 워터마크'), ('SCR-A-12', '견적서 양식 관리', '공급자 정보, 전자수입인지 금액, 공통 비고'), ('SCR-A-09', '수신메일 조회', ''), ('SCR-A-10', '관리자 계정 관리', '권한, 삭제(본부장/팀장만)'), ('SCR-A-11', '감사로그', '로그인·메뉴 접근·행위·메일 발송 기록')]),
 ]
 rows = ''
 for g, items in groups:
@@ -253,7 +258,7 @@ open(os.path.join(ROOT, 'index.html'), 'w', encoding='utf-8').write(f'''<!DOCTYP
 <title>전체 목업 | LOA 참조권 구매</title><link rel="stylesheet" href="../assets/style.css?v={V}"></head>
 <body class="index c-blue"><main class="wrap">
 <h1>LOA 참조권 구매 – 전체 화면 목업 <small style="font-size:14px;color:#64748b">B안 · C1 블루</small></h1>
-<p style="color:#64748b">요구사항 분석서 v0.8 기준 40개 화면 · 예시 데이터이며 실제 저장·메일 발송은 하지 않습니다.</p>
+<p style="color:#64748b">요구사항 분석서 v0.9 기준 40개 화면 · 예시 데이터이며 실제 저장·메일 발송은 하지 않습니다.</p>
 <ul style="color:#334155;font-size:14px;line-height:1.8">
 <li>시작: <a href="SCR-P-01.html">구매자 메인</a> · <a href="SCR-A-01.html">관리자 로그인</a></li>
 <li>오른쪽 아래 표시줄에서 <b>비회원/회원</b> 보기를 바꿀 수 있습니다. 관리자 화면은 상단 <b>권한 바꿔 보기</b>로 본부장/팀장·실무 담당자 화면을 비교합니다.</li>
