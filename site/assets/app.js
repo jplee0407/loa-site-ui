@@ -14,9 +14,9 @@
   function ymd(d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
   function daysAgo(n) { var d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - n); return d; }
   var NOTICES = [
-    { id: 10, ago: 0, popup: true, target: "전체", title: "연말 견적·구매신청 처리 일정 안내", body: "12월 29일부터 31일까지 접수된 구매신청은 1월 2일부터 순서대로 연락드립니다." },
+    { id: 10, ago: 0, popup: true, target: "전체", title: "연말 견적·구매신청 처리 일정 안내", body: "12월 29일부터 31일까지 접수된 구매신청은 1월 2일부터 순서대로 연락드립니다.", files: [{ n: "연말_처리일정.pdf", sz: "182KB" }] },
     { id: 9, ago: 1, popup: true, target: "전체", title: "신규 판매물질 등록 안내", body: "판매물질 5종이 새로 등록되었습니다. 물질명이나 CAS 번호로 검색해 확인해 주세요." },
-    { id: 8, ago: 2, popup: true, target: "회원", title: "구매신청서 양식 변경 안내 (회원 대상)", body: "통화별 구매신청서 양식이 일부 변경되었습니다. 이전에 내려받은 신청서는 다시 작성해 주세요." },
+    { id: 8, ago: 2, popup: true, target: "회원", title: "구매신청서 양식 변경 안내 (회원 대상)", body: "통화별 구매신청서 양식이 일부 변경되었습니다. 이전에 내려받은 신청서는 다시 작성해 주세요.", files: [{ n: "구매신청서_변경내역.pdf", sz: "96KB" }, { n: "양식_비교표.xlsx", sz: "41KB" }] },
     { id: 7, ago: 3, popup: true, target: "전체", title: "견적서 원화 환산 표시 안내", body: "견적서에 원래 통화와 함께 발행일 기준 원화 환산 금액이 표시됩니다." },
     { id: 6, ago: 4, popup: true, target: "전체", title: "시스템 점검 안내", body: "12월 24일 02:00 ~ 04:00 시스템 점검으로 사이트 이용이 잠시 중단됩니다." },
     { id: 5, ago: 5, popup: true, target: "전체", title: "날인본 업로드 방법 안내", body: "마이페이지 > 구매목록 > 자세히 보기에서 날인한 구매신청서 스캔본을 올려 주세요." },
@@ -25,7 +25,8 @@
     { id: 2, ago: 8, popup: true, target: "전체", title: "연락처 변경 안내", body: "K-REACH 담당 부서 대표 연락처가 변경되었습니다. 바닥글의 연락처를 확인해 주세요." },
     { id: 1, ago: 20, popup: false, target: "전체", title: "LOA 참조권 구매 사이트 오픈 안내", body: "LOA 참조권 구매 사이트를 오픈했습니다. 회원가입 후 금액 확인과 견적서 발급을 이용할 수 있습니다." }
   ];
-  NOTICES.forEach(function (n) { n.date = ymd(daysAgo(n.ago)); n.isNew = n.ago < 3; n.end = ymd(daysAgo(n.ago - 14)); });
+  NOTICES.forEach(function (n) { n.date = ymd(daysAgo(n.ago)); n.isNew = n.ago < 3; n.files = n.files || []; n.popEnd = ymd(daysAgo(n.ago - 3)); n.popOn = n.popup && n.ago < 3; });
+  window.fileLinks = function (files) { return files.length ? '<ul class="att">' + files.map(function (f) { return '<li><a href="#" onclick="alert(\'목업: ' + f.n + ' 파일을 내려받습니다.\');return false">📎 ' + f.n + "</a> <small>" + f.sz + "</small></li>"; }).join("") + "</ul>" : ""; };
   var visibleNotices = NOTICES.filter(function (n) { return n.target === "전체" || isMember; });
   var hasNew = visibleNotices.some(function (n) { return n.isNew; });
   window.MOCK_NOTICES = visibleNotices;
@@ -96,11 +97,11 @@
   if (layer) {
     // 실제 운영: 최대 8개(같은 크기, 바둑판식, 8개 초과 시 오래된 공지부터 제외). 목업에서는 1개만 띄움.
     var MAX_POPUPS = 1;
-    var pops = visibleNotices.filter(function (n) { return n.popup && store.get("mock.notice.hide." + n.id) !== today; }).slice(0, MAX_POPUPS);
+    var pops = visibleNotices.filter(function (n) { return n.popOn && store.get("mock.notice.hide." + n.id) !== today; }).slice(0, MAX_POPUPS);
     layer.innerHTML = pops.map(function (n) {
       return '<section class="notice" role="dialog" aria-labelledby="np' + n.id + '" data-id="' + n.id + '">' +
         '<h2 id="np' + n.id + '">' + n.title + "</h2>" +
-        '<div class="body"><p>' + n.body + "</p></div>" +
+        '<div class="body"><p>' + n.body + "</p>" + window.fileLinks(n.files) + "</div>" +
         '<div class="foot"><button type="button" data-n="today">오늘 하루 보지 않기</button><button type="button" data-n="close">닫기</button></div></section>';
     }).join("");
     // 개수에 맞춰 열 수를 정함: 4개 이하는 한 줄, 5~8개는 두 줄(위아래 같은 개수에 가깝게)

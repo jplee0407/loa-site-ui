@@ -170,3 +170,10 @@ a { color: inherit; }
   --hero: #f4f4f5; --tint: #f4f4f5; --foot: #09090b; --foot-text: #a1a1aa; --foot-rule: #27272a; --badge: #10b981; }
 .c-mono .search button:hover { background: #10b981; }
 .c-mono .steps li::before { background: #10b981; }
+
+/* 공지 첨부파일 */
+.att { list-style: none; margin: 10px 0 0; padding: 8px 10px; background: #f8fafc; border: 1px solid var(--line); border-radius: 8px; font-size: 13px; }
+.att li { margin: 2px 0; }
+.att a { color: var(--navy); text-decoration: none; }
+.att a:hover { text-decoration: underline; }
+.att small { color: var(--muted); }

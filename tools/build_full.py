@@ -1,7 +1,7 @@
 # 전체 목업(B안 C1 블루) 페이지 생성기: python3 tools/build_full.py
 import os, re
 ROOT = os.path.join(os.path.dirname(__file__), '..', 'site', 'full')
-V = '34'
+V = '35'
 os.makedirs(ROOT, exist_ok=True)
 
 def buyer(sid, title, main, desc='LOA 참조권 구매', extra_body='', popups=False, pre='', post='', noindex=False):
@@ -89,10 +89,10 @@ files['SCR-P-05'] = buyer('SCR-P-05', '개인정보처리방침', '<section clas
 
 # ---- P-06, P-06-1 공지사항
 files['SCR-P-06'] = buyer('SCR-P-06', '공지사항 목록', page('공지사항', '<table class="board"><thead><tr><th class="c">번호</th><th>제목</th><th class="c hide-m">공개 대상</th><th class="c">작성일</th></tr></thead><tbody id="rows"></tbody></table>'),
-    post='''<script>document.getElementById("rows").innerHTML = window.MOCK_NOTICES.map(function (n) { return '<tr><td class="c">' + n.id + '</td><td><a href="SCR-P-06-1.html?id=' + n.id + '">' + n.title + '</a>' + (n.isNew ? ' <span class="new-badge">New</span>' : '') + '</td><td class="c hide-m">' + n.target + '</td><td class="c">' + n.date + '</td></tr>'; }).join("");</script>\n''')
+    post='''<script>document.getElementById("rows").innerHTML = window.MOCK_NOTICES.map(function (n) { return '<tr><td class="c">' + n.id + '</td><td><a href="SCR-P-06-1.html?id=' + n.id + '">' + n.title + '</a>' + (n.files.length ? ' <span title="첨부파일" aria-label="첨부파일 있음">📎</span>' : '') + (n.isNew ? ' <span class="new-badge">New</span>' : '') + '</td><td class="c hide-m">' + n.target + '</td><td class="c">' + n.date + '</td></tr>'; }).join("");</script>\n''')
 files['SCR-P-06-1'] = buyer('SCR-P-06-1', '공지사항 상세', page('공지사항', '<article class="article" id="art"></article><ul class="pager" id="pager"></ul><p class="btn-row"><a class="btn" href="SCR-P-06.html">목록</a></p>'),
     post='''<script>var list = window.MOCK_NOTICES, id = +(new URLSearchParams(location.search).get("id") || list[0].id), i = list.findIndex(function (n) { return n.id === id; }); if (i < 0) i = 0; var n = list[i];
-document.getElementById("art").innerHTML = '<h2>' + n.title + (n.isNew ? ' <span class="new-badge">New</span>' : '') + '</h2><div class="meta"><span>작성일 ' + n.date + '</span><span>공개 대상 ' + n.target + '</span></div><div class="text"><p>' + n.body + '</p></div>';
+document.getElementById("art").innerHTML = '<h2>' + n.title + (n.isNew ? ' <span class="new-badge">New</span>' : '') + '</h2><div class="meta"><span>작성일 ' + n.date + '</span><span>공개 대상 ' + n.target + '</span></div><div class="text"><p>' + n.body + '</p>' + (n.files.length ? '<p style="font-weight:700;margin:20px 0 0">첨부파일</p>' + window.fileLinks(n.files) : '') + '</div>';
 var pv = list[i - 1], nx = list[i + 1]; document.getElementById("pager").innerHTML = '<li><span>이전글</span>' + (pv ? '<a href="?id=' + pv.id + '">' + pv.title + '</a>' : '이전 글이 없습니다.') + '</li><li><span>다음글</span>' + (nx ? '<a href="?id=' + nx.id + '">' + nx.title + '</a>' : '다음 글이 없습니다.') + '</li>';</script>\n''')
 
 # ---- M-01 로그인
@@ -119,7 +119,9 @@ files['SCR-M-02'] = buyer('SCR-M-02', '회원가입', page('회원가입', '''<o
 <section class="step panel" hidden><h2>기업 정보 <small class="muted">구매신청서에 들어갑니다</small></h2><div class="form">
 <label class="req" for="bizno">사업자등록번호</label><input id="bizno" required placeholder="000-00-00000">
 <span class="hint">같은 회사에서 담당자마다 각자 아이디로 가입할 수 있습니다.</span>
-<label class="req">업체명</label><input required><label class="req">대표자명</label><input required><label class="req">사업장 주소</label><input required>
+<label class="req">업체명</label><input required><label class="req">대표자명</label><input required>
+<label class="req">사업장 주소</label><div class="addr"><div class="inline"><input class="field" id="zip" required readonly placeholder="우편번호" style="max-width:140px"><button class="btn sm" id="addr-btn" type="button">주소 검색</button></div><input class="field" id="addr1" required readonly placeholder="도로명주소 (주소 검색으로 자동 입력)"><input class="field" id="addr2" placeholder="상세주소 (동·층·호)"></div>
+<span class="hint">행정안전부 도로명주소 API로 검색합니다. 우편번호와 도로명주소는 자동으로 들어가고 상세주소만 입력합니다.</span>
 <label class="req">사업자등록증</label><input type="file" required accept=".pdf,.jpg,.png"></div>
 <p class="err"></p><div class="btns end"><button class="btn ghost" data-step="0" type="button">이전</button><button class="btn primary" data-step="2" type="button">다음</button></div></section>
 <section class="step panel" hidden><h2>담당자 정보</h2><div class="form">
@@ -127,9 +129,11 @@ files['SCR-M-02'] = buyer('SCR-M-02', '회원가입', page('회원가입', '''<o
 <label class="req" for="pw1">비밀번호</label><input id="pw1" type="password" required autocomplete="new-password" data-pw>
 <div class="hint">''' + PWRULE.format(id='pw1') + '''</div>
 <label class="req" for="pw2">비밀번호 확인</label><input id="pw2" type="password" required autocomplete="new-password" data-pw2="pw1"><span class="hint" id="pw2msg"></span>
-<label class="req">이름</label><input required><label class="req">휴대폰</label><input required placeholder="010-0000-0000"><label class="req">이메일</label><input type="email" required><span class="hint">아이디·비밀번호 찾기에 쓰입니다.</span></div>
+<label class="req">이름</label><input required><label class="req">휴대폰</label><input required placeholder="010-0000-0000"><label class="req">회사 이메일</label><input type="email" required placeholder="name@company.co.kr"><span class="hint">회사 도메인 이메일을 입력해 주세요. 알림과 아이디·비밀번호 찾기에 쓰입니다.</span></div>
 <p class="err"></p><div class="btns end"><button class="btn ghost" data-step="1" type="button">이전</button><button class="btn primary" data-step="3" type="button">가입하기</button></div></section>
 <section class="step panel" hidden><div class="center-msg"><div class="big">🎉</div><h2>회원가입이 완료되었습니다</h2><p>로그인하면 물질 상세, 금액 확인, 견적서 발급을 이용할 수 있습니다.</p><div class="btns center"><a class="btn primary" href="SCR-M-01.html">로그인</a></div></div></section>'''))
+
+files['SCR-M-02-1'] = files['SCR-M-02'].replace('data-screen="SCR-M-02" data-title="회원가입"', 'data-screen="SCR-M-02-1" data-title="주소 검색 팝업" data-open="addr"')
 
 # ---- M-03 찾기
 files['SCR-M-03'] = buyer('SCR-M-03', '아이디·비밀번호 찾기', page('아이디·비밀번호 찾기', '''<div class="auth"><div class="tabs"><button class="on" data-tab="t-id" type="button">아이디 찾기</button><button data-tab="t-pw" type="button">비밀번호 찾기</button></div>
@@ -150,8 +154,10 @@ files['SCR-M-06'] = buyer('SCR-M-06', '구매신청서 작성', page('구매신�
 
 # ---- M-07 구매목록, M-07-1 상세, M-07-2 업로드 완료
 files['SCR-M-07'] = buyer('SCR-M-07', '마이페이지 – 구매목록', page('마이페이지', '''<div class="tabs" style="margin-top:-6px"><a class="on" href="SCR-M-07.html">구매목록</a><a href="SCR-M-08.html">내 정보</a></div>
+<div class="note" id="wait-note" hidden></div>
 <div class="panel subpanel"><div class="seg tabs" role="tablist" aria-label="구매목록 보기"><button class="on" data-tab="buy" type="button" role="tab">구매 이력</button><button data-tab="quo" type="button" role="tab">견적 이력</button></div>
 <div class="tabpane" id="buy"></div><div class="tabpane" id="quo" hidden></div></div>'''))
+files['SCR-M-07-3'] = files['SCR-M-07'].replace('data-screen="SCR-M-07" data-title="마이페이지 – 구매목록"', 'data-screen="SCR-M-07-3" data-title="날인본 업로드 팝업" data-open="upload"')
 detail = page('구매건 자세히 보기', '''<div class="two"><div class="panel"><h2>구매 정보</h2><div id="pinfo"></div><div class="btns"><button class="btn danger" id="cancel" type="button" hidden>구매신청 취소</button></div></div>
 <div><div class="panel" id="upload-area"><h2>날인본 업로드</h2><p class="muted" style="font-size:14px">구매신청서를 출력해 날인한 뒤 스캔본(PDF·JPG)을 올려 주세요. 올리면 담당자에게 알림이 가고 사이트 안의 절차는 끝납니다.</p>
 <form id="upform" class="inline"><input class="field" type="file" name="file" accept=".pdf,.jpg,.png"><button class="btn primary">업로드</button></form><p id="upmsg" class="err"></p></div>
@@ -174,8 +180,15 @@ files['SCR-A-01'] = f'''<!DOCTYPE html>
 <body class="c-blue" data-screen="SCR-A-01" data-title="관리자 로그인" data-index="index.html"><div class="a-login"><div class="card">
 <h1 style="font-size:22px;margin:0 0 4px"><b style="color:#2563eb">LOA</b>HUB 관리자</h1><p class="muted" style="margin:0 0 18px;font-size:13px">별도 주소 · 검색엔진에 노출되지 않습니다</p>
 <form id="alogin" class="form" style="grid-template-columns:1fr"><label>아이디</label><input value="admin" autocomplete="username"><label>비밀번호</label><input type="password" value="mock" autocomplete="current-password"><button class="btn primary">로그인</button></form>
+<p style="text-align:right;margin:12px 0 0;font-size:14px"><a href="SCR-A-01-1.html" style="color:#2563eb">아이디·비밀번호 찾기</a></p>
 </div></div><script src="../assets/app.js?v={V}"></script><script src="assets/full.js?v={V}"></script></body></html>
 '''
+files['SCR-A-01-1'] = files['SCR-A-01'].replace('data-screen="SCR-A-01" data-title="관리자 로그인"', 'data-screen="SCR-A-01-1" data-title="관리자 아이디·비밀번호 찾기"').replace('<title>관리자 로그인 | LOAHUB</title>', '<title>관리자 아이디·비밀번호 찾기 | LOAHUB</title>').replace(
+    re.search(r'<form id="alogin".*?</p>', files['SCR-A-01'], re.S).group(0),
+    '''<div class="tabs"><button class="on" data-tab="t-id" type="button">아이디 찾기</button><button data-tab="t-pw" type="button">비밀번호 찾기</button></div>
+<div class="tabpane" id="t-id"><form class="form find-form" data-kind="id" style="grid-template-columns:1fr"><label>이름</label><input required><label>등록된 회사 이메일</label><input type="email" required><button class="btn primary">이메일로 아이디 받기</button></form></div>
+<div class="tabpane" id="t-pw" hidden><form class="form find-form" data-kind="pw" style="grid-template-columns:1fr"><label>아이디</label><input required><label>등록된 회사 이메일</label><input type="email" required><button class="btn primary">재설정 링크 받기</button></form></div>
+<p class="muted" style="font-size:12px;margin-top:12px">메일이 오지 않거나 이메일이 바뀐 경우 본부장/팀장에게 요청하세요.</p><p style="text-align:right;margin:8px 0 0;font-size:14px"><a href="SCR-A-01.html" style="color:#2563eb">로그인으로</a></p>''')
 files['SCR-A-02'] = admin('SCR-A-02', '구매요청 이력', '<h1>구매요청 이력</h1><p class="muted" style="margin:-8px 0 14px;font-size:14px">날인본 업로드 내역(취소 포함). 완료 처리 같은 상태 관리는 하지 않습니다.</p><div id="g"></div>')
 files['SCR-A-02-1'] = admin('SCR-A-02-1', '구매요청 상세', '''<h1>구매요청 상세 <span class="tag blue" id="doc"></span></h1>
 <div class="two"><div class="panel"><h2>발행한 구매신청서</h2><div class="preview">구매신청서 PDF 미리보기<br>(시스템이 발급한 문서번호 기준)</div></div><div class="panel"><h2>고객이 올린 날인본</h2><div class="preview">날인본 스캔 파일 미리보기<br>날인본_예시.pdf</div></div></div>
@@ -184,6 +197,7 @@ files['SCR-A-02-1'] = admin('SCR-A-02-1', '구매요청 상세', '''<h1>구매�
 <div class="btns"><a class="btn" href="SCR-A-02.html">목록</a></div>''')
 files['SCR-A-03'] = admin('SCR-A-03', '견적발급 이력', '<h1>견적발급 이력</h1><div id="g"></div>')
 files['SCR-A-04'] = admin('SCR-A-04', '상품 목록', '<h1>상품 목록</h1><div id="g"></div>')
+files['SCR-A-04-3'] = files['SCR-A-04'].replace('data-screen="SCR-A-04" data-title="상품 목록"', 'data-screen="SCR-A-04-3" data-title="가격 변동 이력 팝업" data-open="hist"')
 files['SCR-A-04-1'] = admin('SCR-A-04-1', '상품 등록·수정', '''<h1 id="ttl">상품 등록</h1><form id="pform" class="panel"><div class="form">
 <label class="req">물질명</label><input id="p-name"><label class="req">CAS No.</label><input id="p-cas"><span class="hint err" id="dup"></span><label class="req">KE 번호</label><input id="p-ke">
 <label>구분</label><select id="p-sale"><option>판매</option><option>비판매</option></select>
@@ -199,8 +213,9 @@ files['SCR-A-04-2'] = admin('SCR-A-04-2', '엑셀 일괄 등록', '''<h1>엑셀 
 <section class="step panel" hidden><h2>3. 확인 <small class="muted">갱신 3건 · 신규 2건</small></h2><div class="note">이미 있는 CAS는 새 내용으로 갱신하고 기존 내용은 이력으로 남깁니다. 없는 CAS는 신규로 등록합니다. 엑셀에 없는 기존 물질은 그대로 둡니다.</div><div id="xres"></div><div class="btns" style="margin-top:12px"><button class="btn ghost" data-step="1" type="button">다시 올리기</button><button class="btn primary" data-step="3" type="button">계속 등록</button></div></section>
 <section class="step panel" hidden><div class="center-msg"><div class="big">✅</div><p>5건을 반영했습니다(갱신 3, 신규 2). 등록자와 일시가 기록되었습니다.</p><a class="btn primary" href="SCR-A-04.html">상품 목록</a></div></section>''')
 files['SCR-A-05'] = admin('SCR-A-05', '문의 이력', '<h1>문의 이력</h1><p class="muted" style="margin:-8px 0 14px;font-size:14px">비판매물질 문의(조회만). 회신은 사이트 밖에서 담당자가 직접 합니다.</p><div id="g"></div>')
+files['SCR-A-05-1'] = files['SCR-A-05'].replace('data-screen="SCR-A-05" data-title="문의 이력"', 'data-screen="SCR-A-05-1" data-title="문의자 상세 팝업" data-open="user"')
 files['SCR-A-06'] = admin('SCR-A-06', '회원 목록', '<h1>회원 목록</h1><div id="g"></div>')
-files['SCR-A-07'] = admin('SCR-A-07', '공지 관리', '<h1>공지 관리</h1><div id="g"></div>')
+files['SCR-A-07'] = admin('SCR-A-07', '공지 관리', '<h1>공지 관리</h1><p class="muted" style="margin:-8px 0 14px;font-size:14px">공지는 기간 없이 공지사항 게시판에 계속 남습니다. 팝업으로 띄울 때만 팝업 기간(기본 3일)을 정합니다.</p><div id="g"></div>')
 files['SCR-A-08'] = admin('SCR-A-08', '계약서 양식 관리', '''<h1>계약서 양식 관리</h1><div class="tabs"><button class="on" type="button">원화</button><button type="button">원화+유로</button><button type="button">원화+달러</button></div>
 <div class="panel"><h2><span id="tplname">원화</span> 구매신청서 문구</h2><p class="muted" style="font-size:13px">{{상호}}, {{대표자}}, {{물질명}}, {{CAS}}, {{톤수}}, {{금액}} 같은 표시는 구매신청서에서 입력 칸으로 바뀝니다.</p>
 <textarea class="field" style="min-height:260px;font-family:inherit">공동제출 등록신청자료 활용 계약서
@@ -214,7 +229,7 @@ files['SCR-A-08'] = admin('SCR-A-08', '계약서 양식 관리', '''<h1>계약�
 [별첨] 개인정보·사업자 정보 활용 동의서 (동의 기간 5년)</textarea>
 <div class="btns end" style="margin-top:12px"><button class="btn" type="button" onclick="alert('목업: 입력 칸이 들어간 미리보기를 엽니다.')">미리보기</button><button class="btn primary" id="tsave" type="button">저장</button></div></div>''')
 files['SCR-A-09'] = admin('SCR-A-09', '수신메일 조회', '<h1>수신메일 조회</h1><div id="g"></div>')
-files['SCR-A-10'] = admin('SCR-A-10', '관리자 계정 관리', '<h1>관리자 계정 관리</h1><p class="note" id="lead-note" hidden>계정 추가·수정은 본부장/팀장만 할 수 있습니다. 상단 [권한 바꿔 보기]로 확인해 보세요.</p><div id="g"></div>')
+files['SCR-A-10'] = admin('SCR-A-10', '관리자 계정 관리', '<h1>관리자 계정 관리</h1><p class="note" id="lead-note" hidden>계정 추가·수정·삭제는 본부장/팀장만 할 수 있습니다. 상단 [권한 바꿔 보기]로 확인해 보세요.</p><div id="g"></div>')
 files['SCR-A-11'] = admin('SCR-A-11', '감사로그', '<h1>감사로그</h1><p class="muted" style="margin:-8px 0 14px;font-size:14px">관리자와 회원의 로그인, 메뉴 접근, 주요 행위(등록·수정·삭제·다운로드·업로드·담당자 변경 등), 메일 발송 내역을 기록합니다. 기록은 수정·삭제할 수 없습니다.</p><div id="g"></div>')
 
 for sid, html in files.items():
@@ -223,8 +238,8 @@ for sid, html in files.items():
 # ---- 목록 페이지
 groups = [
     ('공통·비회원 (P)', [('SCR-P-01', '메인(검색)', 'B안 C1 블루, 처음 접속 시 공지 팝업'), ('SCR-P-02', '검색 결과', '여러 CAS(;) 최대 5개, 상세 보기'), ('SCR-P-02-1', '로그인 안내 팝업', '비회원이 상세를 누를 때'), ('SCR-P-03', '공지 팝업', '목업은 1개 표시(운영 시 최대 8개, 바둑판식)'), ('SCR-P-04', '이용약관', ''), ('SCR-P-05', '개인정보처리방침', ''), ('SCR-P-06', '공지사항 목록', '3일간 New'), ('SCR-P-06-1', '공지사항 상세', '')]),
-    ('회원 (M)', [('SCR-M-01', '로그인', ''), ('SCR-M-02', '회원가입', '약관 전문 동의 → 기업 → 담당자(아이디 중복·비밀번호 규칙) → 완료'), ('SCR-M-03', '아이디·비밀번호 찾기', ''), ('SCR-M-04', '물질 상세 팝업', '톤수 선택 → 금액 → 장바구니'), ('SCR-M-04-1', '문의 완료 안내', '비판매물질'), ('SCR-M-05', '장바구니', '통합 / 물질별 견적서'), ('SCR-M-05-1', '견적서 보기', '원래 통화 + 원화 환산'), ('SCR-M-06', '구매신청서 작성', '필수 검사, 문서번호 버전'), ('SCR-M-07', '마이페이지 – 구매목록', '구매·견적 이력'), ('SCR-M-07-1', '구매건 자세히 보기', '날인본 업로드, 취소'), ('SCR-M-07-2', '업로드 완료 안내', ''), ('SCR-M-08', '내 정보', '수정, 비밀번호, 탈퇴')]),
-    ('관리자 (A)', [('SCR-A-01', '관리자 로그인', ''), ('SCR-A-02', '구매요청 이력', '내 담당, 정산 엑셀'), ('SCR-A-02-1', '구매요청 상세', '신청서·날인본, 담당자 지정'), ('SCR-A-03', '견적발급 이력', '재출력'), ('SCR-A-04', '상품 목록', '판매중지·재개·삭제'), ('SCR-A-04-1', '상품 등록·수정', '가격 변동 이력'), ('SCR-A-04-2', '엑셀 일괄 등록', '갱신·신규 확인'), ('SCR-A-05', '문의 이력', ''), ('SCR-A-06', '회원 목록', '탈퇴 필터'), ('SCR-A-07', '공지 관리', ''), ('SCR-A-08', '계약서 양식 관리', '통화별'), ('SCR-A-09', '수신메일 조회', ''), ('SCR-A-10', '관리자 계정 관리', '권한'), ('SCR-A-11', '감사로그', '로그인·메뉴 접근·행위·메일 발송 기록')]),
+    ('회원 (M)', [('SCR-M-01', '로그인', ''), ('SCR-M-02', '회원가입', '약관 전문 동의 → 기업(주소 검색) → 담당자(아이디 중복·비밀번호 규칙·회사 이메일) → 완료'), ('SCR-M-02-1', '주소 검색 팝업', '도로명주소 API 검색 → 우편번호·주소 자동 입력'), ('SCR-M-03', '아이디·비밀번호 찾기', ''), ('SCR-M-04', '물질 상세 팝업', '톤수 선택 → 금액 → 장바구니'), ('SCR-M-04-1', '문의 완료 안내', '비판매물질'), ('SCR-M-05', '장바구니', '통합 / 물질별 견적서'), ('SCR-M-05-1', '견적서 보기', '원래 통화 + 원화 환산'), ('SCR-M-06', '구매신청서 작성', '필수 검사, 문서번호 버전'), ('SCR-M-07', '마이페이지 – 구매목록', '업로드 대기 안내, 목록에서 바로 날인본 업로드'), ('SCR-M-07-1', '구매건 자세히 보기', '날인본 업로드, 취소'), ('SCR-M-07-2', '업로드 완료 안내', ''), ('SCR-M-07-3', '날인본 업로드 팝업', '구매목록·PDF 다운로드 직후에서 바로 열림'), ('SCR-M-08', '내 정보', '수정, 비밀번호, 탈퇴')]),
+    ('관리자 (A)', [('SCR-A-01', '관리자 로그인', ''), ('SCR-A-01-1', '관리자 아이디·비밀번호 찾기', '회사 이메일로 발송'), ('SCR-A-02', '구매요청 이력', '내 담당, 정산 엑셀'), ('SCR-A-02-1', '구매요청 상세', '신청서·날인본, 담당자 지정'), ('SCR-A-03', '견적발급 이력', '재출력'), ('SCR-A-04', '상품 목록', '등록일·수정일·수정자, 가격 이력 바로 보기'), ('SCR-A-04-1', '상품 등록·수정', '가격 변동 이력'), ('SCR-A-04-2', '엑셀 일괄 등록', '갱신·신규 확인'), ('SCR-A-04-3', '가격 변동 이력 팝업', ''), ('SCR-A-05', '문의 이력', '문의자 누르면 상세'), ('SCR-A-05-1', '문의자 상세 팝업', ''), ('SCR-A-06', '회원 목록', '탈퇴 필터'), ('SCR-A-07', '공지 관리', '첨부파일, 팝업 기간 기본 3일'), ('SCR-A-08', '계약서 양식 관리', '통화별'), ('SCR-A-09', '수신메일 조회', ''), ('SCR-A-10', '관리자 계정 관리', '권한, 삭제(본부장/팀장만)'), ('SCR-A-11', '감사로그', '로그인·메뉴 접근·행위·메일 발송 기록')]),
 ]
 rows = ''
 for g, items in groups:
@@ -234,7 +249,7 @@ open(os.path.join(ROOT, 'index.html'), 'w', encoding='utf-8').write(f'''<!DOCTYP
 <title>전체 목업 | LOA 참조권 구매</title><link rel="stylesheet" href="../assets/style.css?v={V}"></head>
 <body class="index c-blue"><main class="wrap">
 <h1>LOA 참조권 구매 – 전체 화면 목업 <small style="font-size:14px;color:#64748b">B안 · C1 블루</small></h1>
-<p style="color:#64748b">요구사항 분석서 v0.3 기준 34개 화면 · 예시 데이터이며 실제 저장·메일 발송은 하지 않습니다.</p>
+<p style="color:#64748b">요구사항 분석서 v0.4 기준 39개 화면 · 예시 데이터이며 실제 저장·메일 발송은 하지 않습니다.</p>
 <ul style="color:#334155;font-size:14px;line-height:1.8">
 <li>시작: <a href="SCR-P-01.html">구매자 메인</a> · <a href="SCR-A-01.html">관리자 로그인</a></li>
 <li>오른쪽 아래 표시줄에서 <b>비회원/회원</b> 보기를 바꿀 수 있습니다. 관리자 화면은 상단 <b>권한 바꿔 보기</b>로 본부장/팀장·실무 담당자 화면을 비교합니다.</li>

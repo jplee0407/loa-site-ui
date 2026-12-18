@@ -206,12 +206,35 @@
       if (v.toLowerCase() === "hong01") { idChecked = false; m.innerHTML = '<span class="err">이미 사용 중인 아이디입니다. 다른 아이디를 입력해 주세요.</span>'; return; }
       idChecked = true; m.innerHTML = '<span style="color:#16a34a">사용할 수 있는 아이디입니다.</span>';
     });
-    show(0);
+    // 주소 검색 (목업: 예시 결과. 실제는 행정안전부 도로명주소 API 결과를 받아 채움)
+    var ADDR = [
+      { zip: "06631", road: "서울특별시 서초구 서초대로 350 (서초동, 동아빌라트)", jibun: "서울특별시 서초구 서초동 1579-1" },
+      { zip: "06632", road: "서울특별시 서초구 서초대로 342 (서초동)", jibun: "서울특별시 서초구 서초동 1577-3" },
+      { zip: "13487", road: "경기도 성남시 분당구 판교역로 166 (백현동)", jibun: "경기도 성남시 분당구 백현동 532" },
+      { zip: "44776", road: "울산광역시 남구 산업로 ○○ (예시)", jibun: "울산광역시 남구 ○○동 ○○" },
+      { zip: "59629", road: "전라남도 여수시 여수산단로 ○○ (예시)", jibun: "전라남도 여수시 ○○동 ○○" }
+    ];
+    function addrPopup() {
+      var mm = modal("주소 검색", '<form id="aq" class="inline"><input class="field" id="akw" placeholder="도로명, 건물명, 지번 (예: 서초대로 350, 판교역로)" autofocus><button class="btn primary">검색</button></form><p class="muted" style="font-size:12px;margin:6px 0 10px">행정안전부 도로명주소 API(주소기반산업지원서비스)로 검색합니다. 목업은 예시 결과를 보여줍니다.</p><div id="ares"></div>', '<button class="btn ghost" data-close>닫기</button>', true);
+      function draw(q) {
+        var list = ADDR.filter(function (a) { return !q || (a.road + a.jibun).replace(/\s/g, "").indexOf(q.replace(/\s/g, "")) > -1; });
+        if (q && !list.length) list = ADDR;
+        $("#ares", mm).innerHTML = '<div class="grid-wrap"><table class="grid"><thead><tr><th>우편번호</th><th>도로명주소 / 지번주소</th><th></th></tr></thead><tbody>' + list.map(function (a, i) { return "<tr><td>" + a.zip + '</td><td class="wrap"><b>' + a.road + '</b><br><small class="muted">[지번] ' + a.jibun + '</small></td><td><button class="btn sm primary" data-pick="' + ADDR.indexOf(a) + '" type="button">선택</button></td></tr>'; }).join("") + "</tbody></table></div>";
+      }
+      draw("");
+      $("#aq", mm).addEventListener("submit", function (e) { e.preventDefault(); draw($("#akw", mm).value.trim()); });
+      mm.addEventListener("click", function (e) { var b = e.target.closest("[data-pick]"); if (!b) return; var a = ADDR[+b.dataset.pick]; $("#zip").value = a.zip; $("#addr1").value = a.road; $("#zip").classList.remove("invalid"); $("#addr1").classList.remove("invalid"); mm.close(); $("#addr2").focus(); });
+      return mm;
+    }
+    $("#addr-btn").addEventListener("click", addrPopup);
+    $("#zip").addEventListener("click", addrPopup); $("#addr1").addEventListener("click", addrPopup);
+    show(body.dataset.open === "addr" ? 1 : 0);
+    if (body.dataset.open === "addr") addrPopup();
   };
 
   init["SCR-M-03"] = function () {
     $all(".tabs button").forEach(function (t) { t.addEventListener("click", function () { $all(".tabs button").forEach(function (x) { x.classList.toggle("on", x === t); }); $all(".tabpane").forEach(function (p) { p.hidden = p.id !== t.dataset.tab; }); }); });
-    $all(".find-form").forEach(function (f) { f.addEventListener("submit", function (e) { e.preventDefault(); modal("메일을 보냈습니다", "<p>입력하신 이메일로 " + (f.dataset.kind === "id" ? "아이디" : "비밀번호 재설정 링크") + "를 보냈습니다. 메일함을 확인해 주세요.</p>", '<a class="btn primary" href="SCR-M-01.html">로그인으로</a>'); }); });
+    $all(".find-form").forEach(function (f) { f.addEventListener("submit", function (e) { e.preventDefault(); modal("메일을 보냈습니다", "<p>입력하신 이메일로 " + (f.dataset.kind === "id" ? "아이디" : "비밀번호 재설정 링크") + "를 보냈습니다. 메일함을 확인해 주세요.</p>", '<a class="btn primary" href="' + (PAGE === "SCR-A-01-1" ? "SCR-A-01.html" : "SCR-M-01.html") + '">로그인으로</a>'); }); });
   };
 
   function needMember() { if (!isMember) { $("main").innerHTML = '<section class="page"><div class="wrap"><div class="empty">회원만 이용할 수 있는 화면입니다.<br><br><a class="btn primary" href="SCR-M-01.html?next=' + encodeURIComponent(location.pathname.split("/").pop()) + '">로그인</a> <span class="muted">(오른쪽 아래 표시줄에서 [회원]을 눌러도 됩니다)</span></div></div></section>'; return false; } return true; }
@@ -291,7 +314,7 @@
       $("#docno").textContent = "문서번호: " + no;
       var ph = $("#issued .muted"); if (ph) ph.remove();
       var li = document.createElement("li"); li.innerHTML = "<b>" + no + "</b> · " + new Date().toLocaleTimeString("ko-KR") + " 다운로드"; $("#issued").prepend(li);
-      modal("PDF를 내려받았습니다", "<p>문서번호 <b>" + no + "</b>로 구매신청서 PDF가 만들어졌습니다(목업이라 실제 파일은 없습니다).</p><p>날인한 뒤 <b>마이페이지 &gt; 구매목록 &gt; 자세히 보기</b>에서 스캔본을 올려 주세요. 다시 내려받으면 새 문서번호가 붙습니다.</p>", '<button class="btn ghost" data-close>닫기</button><a class="btn primary" href="SCR-M-07-1.html?id=P-0003">구매건으로 이동</a>');
+      modal("PDF를 내려받았습니다", "<p>문서번호 <b>" + no + "</b>로 구매신청서 PDF가 만들어졌습니다(목업이라 실제 파일은 없습니다).</p><p>출력해 날인한 뒤 <b>바로 아래 [날인본 업로드]</b>로 올리거나, 나중에 <b>마이페이지 구매목록</b>에서 올릴 수 있습니다. 다시 내려받으면 새 문서번호가 붙습니다.</p>", '<button class="btn ghost" data-close>나중에 올리기</button><button class="btn primary" data-goup>날인본 업로드</button>').addEventListener("click", function (ev) { if (ev.target.closest("[data-goup]")) { ev.currentTarget.close(); uploadPopup({ doc: no, mid: m.id, band: it.band }); } });
     });
   };
 
@@ -310,8 +333,14 @@
       { label: "금액", v: function (r) { var m = mById(r.mid); return money(m.prices[r.band], m.cur); } },
       { key: "date", label: "신청일" },
       { key: "status", label: "상태", render: function (r) { return '<span class="tag ' + (r.status === "취소" ? "no" : "blue") + '">' + r.status + "</span>"; } },
-      { label: "", nosort: true, render: function (r) { return '<a class="btn sm" href="SCR-M-07-1.html?id=' + r.id + '">자세히 보기</a>'; } }
+      { label: "날인본", v: function (r) { return r.file || ""; }, render: function (r) { return r.status === "취소" ? '<span class="muted">-</span>' : r.file ? '<span class="tag ok">업로드 완료</span>' : '<button class="btn sm primary" data-upl="' + r.id + '">날인본 업로드</button>'; } },
+      { label: "", nosort: true, render: function (r) { return '<a class="btn sm ghost" href="SCR-M-07-1.html?id=' + r.id + '">자세히</a>'; } }
     ], PURCHASES, { tools: '<button class="btn sm ghost" onclick="alert(\'목업: 구매 이력을 엑셀로 내려받습니다(세부 구매 항목별 금액 포함).\')">엑셀 다운로드</button>' });
+    var buyGrid = $("#buy");
+    function waitNote() { var w = PURCHASES.filter(function (r) { return r.status !== "취소" && !r.file; }); var n = $("#wait-note"); n.hidden = !w.length; n.innerHTML = "📤 날인본을 올려야 할 구매신청이 <b>" + w.length + "건</b> 있습니다. 목록의 <b>[날인본 업로드]</b>를 누르면 바로 올릴 수 있습니다."; }
+    waitNote();
+    document.addEventListener("click", function (e) { var b = e.target.closest("[data-upl]"); if (b) { var r = PURCHASES.filter(function (x) { return x.id === b.dataset.upl; })[0]; uploadPopup(r, function () { b.outerHTML = '<span class="tag ok">업로드 완료</span>'; waitNote(); }); } });
+    if (body.dataset.open === "upload") uploadPopup(PURCHASES[0], function () { location.reload(); });
     var qh = store.get("full.quotes", []).concat([{ no: "Q-20261210-002", date: "2026-12-10", kind: "통합", items: [{ mid: 2, band: 0 }, { mid: 6, band: 0 }] }, { no: "Q-20261205-001", date: "2026-12-05", kind: "물질별", items: [{ mid: 4, band: 1 }] }]);
     grid($("#quo"), [
       { key: "no", label: "견적번호" }, { key: "date", label: "발행일" }, { key: "kind", label: "구분" },
@@ -343,6 +372,17 @@
     });
     if (body.dataset.open === "done") uploadDone();
   };
+  function uploadPopup(p, onDone) {
+    var m = mById(p.mid);
+    var mm = modal("날인본 업로드", '<dl class="kv"><dt>문서번호</dt><dd>' + p.doc + "</dd><dt>물질</dt><dd>" + esc(m.name) + " · " + BANDS[p.band] + '</dd></dl><p class="muted" style="font-size:14px">출력해 날인한 구매신청서 스캔본(PDF·JPG)을 올려 주세요. 문서번호가 같은지 확인해 주세요.</p><input class="field" type="file" id="upf" accept=".pdf,.jpg,.png"><p class="err" id="upe"></p>', '<button class="btn ghost" data-close>나중에</button><button class="btn primary" data-up>업로드</button>');
+    mm.addEventListener("click", function (e) {
+      if (!e.target.closest("[data-up]")) return;
+      var f = $("#upf", mm).files[0];
+      if (!f) { $("#upe", mm).textContent = "날인한 스캔본 파일을 골라 주세요."; return; }
+      p.file = f.name; mm.close(); if (onDone) onDone(); uploadDone();
+    });
+    return mm;
+  }
   function uploadDone() { return modal("업로드 완료", '<div class="center-msg"><div class="big">✅</div><p>날인본이 담당자에게 전달되었으며<br>연락드릴 예정입니다.</p></div>', '<a class="btn ghost" href="SCR-M-07.html">구매목록</a><button class="btn primary" data-close>확인</button>'); }
 
   init["SCR-M-08"] = function () {
@@ -418,6 +458,7 @@
     { doc: "A-20261201-0001-v3", co: "마바산업(주)", buyer: "정구매", mid: 1, band: 2, date: "2026-12-01", status: "진행 중", owner: "김담당" }
   ];
   function amount(r) { var m = mById(r.mid); return money(m.prices[r.band], m.cur); }
+  init["SCR-A-01-1"] = function () { init["SCR-M-03"](); };
   init["SCR-A-01"] = function () { $("#alogin").addEventListener("submit", function (e) { e.preventDefault(); location.href = "SCR-A-02.html"; }); };
   init["SCR-A-02"] = function () {
     var st = { cas: "", s: "", mine: false };
@@ -465,6 +506,14 @@
     $("#f-cas").addEventListener("input", function () { st.cas = this.value.trim(); g.redraw(); });
     document.addEventListener("click", function (e) { var b = e.target.closest("[data-re]"); if (b) { var r = rows.filter(function (x) { return x.no === b.dataset.re; })[0]; modal("견적서 재출력", quoteDoc(r.items, r.no), '<button class="btn ghost" data-close>닫기</button><button class="btn primary" onclick="window.print()">출력</button>', true); } });
   };
+  M.forEach(function (m, i) { m.created = "2026-11-" + ("0" + (3 + i * 2)).slice(-2); m.updated = i % 3 === 0 ? today() : "2026-12-" + ("0" + (1 + i)).slice(-2); m.editor = ["김담당", "최팀장", "이담당", "박담당"][i % 4]; });
+  function priceHist(m) {
+    var rows = [];
+    m.prices.forEach(function (p, i) { rows.push({ d: m.updated, b: BANDS[i], f: money(Math.round(p * 0.95), m.cur), t: money(p, m.cur), u: m.editor }); if (i < 2) rows.push({ d: m.created, b: BANDS[i], f: "-", t: money(Math.round(p * 0.95), m.cur), u: "김담당" }); });
+    var mm = modal("가격 변동 이력 – " + m.name + " (" + m.cas + ")", '<div id="phg"></div>', '<a class="btn ghost" href="SCR-A-04-1.html?id=' + m.id + '">상품 수정</a><button class="btn primary" data-close>닫기</button>', true);
+    grid($("#phg", mm), [{ key: "d", label: "변경일" }, { key: "b", label: "톤수 구간" }, { key: "f", label: "변경 전" }, { key: "t", label: "변경 후" }, { key: "u", label: "변경자" }], rows, { noFind: true });
+    return mm;
+  }
   init["SCR-A-04"] = function () {
     var st = { s: "", k: "" };
     var g = grid($("#g"), [
@@ -472,13 +521,17 @@
       { label: "구분", v: function (r) { return r.sale ? "판매" : "비판매"; } },
       { label: "최대 톤수", v: function (r) { return maxTon(r); } }, { label: "통화", v: function (r) { return curLabel(r.cur); } },
       { key: "owner", label: "담당자" },
+      { key: "created", label: "최초 등록일" }, { key: "updated", label: "최종 수정일" }, { key: "editor", label: "수정자" },
+      { label: "가격 이력", nosort: true, render: function (r) { return r.sale ? '<button class="btn sm ghost" data-hist="' + r.id + '">이력 보기</button>' : '<span class="muted">-</span>'; } },
       { key: "status", label: "판매 상태", render: function (r) { return '<span class="tag ' + (r.status === "판매중" ? "ok" : "no") + '">' + r.status + "</span>"; } },
       { label: "", nosort: true, render: function (r) { return '<div class="btns"><a class="btn sm" href="SCR-A-04-1.html?id=' + r.id + '">수정</a><button class="btn sm ghost" data-toggle="' + r.id + '">' + (r.status === "판매중" ? "판매중지" : "판매 재개") + '</button><button class="btn sm danger" data-del="' + r.id + '">삭제</button></div>'; } }
     ], M, { tools: '<select class="field" id="f-k"><option value="">구분 전체</option><option>판매</option><option>비판매</option></select><select class="field" id="f-s"><option value="">상태 전체</option><option>판매중</option><option>판매중지</option></select><a class="btn sm primary" href="SCR-A-04-1.html">상품 등록</a><a class="btn sm" href="SCR-A-04-2.html">엑셀 일괄 등록</a>',
       filter: function (r) { return (!st.s || r.status === st.s) && (!st.k || (st.k === "판매") === r.sale); } });
     $("#f-s").addEventListener("change", function () { st.s = this.value; g.redraw(); });
     $("#f-k").addEventListener("change", function () { st.k = this.value; g.redraw(); });
+    if (body.dataset.open === "hist") priceHist(M[0]);
     document.addEventListener("click", function (e) {
+      var h = e.target.closest("[data-hist]"); if (h) { priceHist(mById(h.dataset.hist)); return; }
       var t = e.target.closest("[data-toggle]"); if (t) { var m = mById(t.dataset.toggle); m.status = m.status === "판매중" ? "판매중지" : "판매중"; g.redraw(); toast(m.name + ": " + m.status); return; }
       var d = e.target.closest("[data-del]"); if (d) { var mm = modal("상품 삭제", "<p>" + esc(mById(d.dataset.del).name) + "을(를) 삭제할까요? 이미 발급된 견적·구매 기록은 남습니다.</p>", '<button class="btn ghost" data-close>취소</button><button class="btn danger" data-ok>삭제</button>'); mm.addEventListener("click", function (ev) { if (ev.target.closest("[data-ok]")) { M.splice(M.indexOf(mById(d.dataset.del)), 1); mm.close(); g.redraw(); } }); }
     });
@@ -504,9 +557,18 @@
   init["SCR-A-05"] = function () {
     var rows = [{ m: 3, co: "가나소재(주)", buyer: "이구매", band: 1, at: today() + " 10:12" }, { m: 5, co: "예시화학(주)", buyer: "홍길동", band: 0, at: "2026-12-15 15:40" }, { m: 8, co: "다라케미칼", buyer: "박구매", band: 2, at: "2026-12-11 09:05" }];
     var st = { mine: false };
-    var g = grid($("#g"), [{ label: "물질", v: function (r) { return mById(r.m).name; } }, { label: "CAS", v: function (r) { return mById(r.m).cas; } }, { key: "co", label: "회사명" }, { key: "buyer", label: "문의자" }, { label: "톤수", v: function (r) { return BANDS[r.band]; } }, { key: "at", label: "문의 일시" }, { label: "물질 담당자", v: function (r) { return mById(r.m).owner; } }],
+    var g = grid($("#g"), [{ label: "물질", v: function (r) { return mById(r.m).name; } }, { label: "CAS", v: function (r) { return mById(r.m).cas; } }, { key: "co", label: "회사명" }, { key: "buyer", label: "문의자", render: function (r) { return '<button class="link" data-user="' + r.buyer + '">' + r.buyer + "</button>"; } }, { label: "톤수", v: function (r) { return BANDS[r.band]; } }, { key: "at", label: "문의 일시" }, { label: "물질 담당자", v: function (r) { return mById(r.m).owner; } }],
       rows, { tools: mineFilterTools('<input class="field" type="date" aria-label="시작일"><span>~</span><input class="field" type="date" aria-label="종료일">'), filter: function (r) { return !st.mine || mById(r.m).owner === ADMIN.name; } });
     $(".mine").addEventListener("change", function () { st.mine = this.checked; g.redraw(); });
+    var U = { "이구매": { id: "lee77", co: "가나소재(주)", biz: "234-56-78901", ceo: "가대표", phone: "010-1111-2222", email: "lee@ganamat.example", join: "2026-11-20", last: today() + " 10:11", q: 3, b: 1 },
+              "홍길동": { id: "hong01", co: "예시화학(주)", biz: "123-45-67890", ceo: "김대표", phone: "010-0000-0000", email: "hong@yesichem.example", join: "2026-11-02", last: today() + " 09:30", q: 2, b: 3 },
+              "박구매": { id: "park9", co: "다라케미칼", biz: "345-67-89012", ceo: "다대표", phone: "010-3333-4444", email: "park@dara.example", join: "2026-12-01", last: "2026-12-12 13:45", q: 1, b: 1 } };
+    function userPopup(name) {
+      var u = U[name];
+      return modal("문의자 상세 – " + name, '<div class="two"><div><h3 style="margin:0 0 8px;font-size:15px">회원 정보</h3><dl class="kv"><dt>아이디</dt><dd>' + u.id + "</dd><dt>이름</dt><dd>" + name + "</dd><dt>휴대폰</dt><dd>" + u.phone + "</dd><dt>회사 이메일</dt><dd>" + u.email + "</dd><dt>가입일</dt><dd>" + u.join + "</dd><dt>최근 로그인</dt><dd>" + u.last + '</dd></dl></div><div><h3 style="margin:0 0 8px;font-size:15px">기업 정보</h3><dl class="kv"><dt>업체명</dt><dd>' + u.co + "</dd><dt>사업자번호</dt><dd>" + u.biz + "</dd><dt>대표자</dt><dd>" + u.ceo + "</dd><dt>문의 건수</dt><dd>" + u.q + "건</dd><dt>구매 건수</dt><dd>" + u.b + "건</dd></dl></div></div>", '<a class="btn ghost" href="SCR-A-06.html">회원 목록에서 보기</a><button class="btn primary" data-close>닫기</button>', true);
+    }
+    document.addEventListener("click", function (e) { var b = e.target.closest("[data-user]"); if (b) userPopup(b.dataset.user); });
+    if (body.dataset.open === "user") userPopup("이구매");
   };
   init["SCR-A-06"] = function () {
     var rows = [{ co: "예시화학(주)", biz: "123-45-67890", id: "hong01", name: "홍길동", role: "대표 아이디", last: today() + " 09:30", st: "정상" }, { co: "예시화학(주)", biz: "123-45-67890", id: "kim02", name: "김연구", role: "서브 아이디", last: "2026-12-14 17:02", st: "정상" }, { co: "가나소재(주)", biz: "234-56-78901", id: "lee77", name: "이구매", role: "대표 아이디", last: "2026-12-14 10:11", st: "정상" }, { co: "다라케미칼", biz: "345-67-89012", id: "park9", name: "박구매", role: "대표 아이디", last: "2026-12-12 13:45", st: "정상" }, { co: "마바산업(주)", biz: "456-78-90123", id: "jung5", name: "정구매", role: "대표 아이디", last: "2026-11-30 08:20", st: "탈퇴" }];
@@ -518,12 +580,32 @@
       modal("회원 정보 수정", '<div class="form" style="grid-template-columns:120px 1fr"><label>아이디</label><input value="' + r.id + '" disabled><label>이름</label><input value="' + r.name + '"><label>회사명</label><input value="' + r.co + '"><label>휴대폰</label><input value="010-0000-0000"><label>이메일</label><input value="user@example.com"></div><p class="muted" style="font-size:12px">아이디는 바꿀 수 없습니다.</p>', '<button class="btn ghost" data-close>취소</button><button class="btn primary" data-close>저장</button>'); });
   };
   init["SCR-A-07"] = function () {
-    var rows = [{ t: "연말 견적·구매신청 처리 일정 안내", pop: "예", tg: "전체", s: today(), e: "2026-12-31", by: "최팀장" }, { t: "구매신청서 양식 변경 안내 (회원 대상)", pop: "예", tg: "회원", s: "2026-12-15", e: "2026-12-29", by: "김담당" }, { t: "LOA 참조권 구매 사이트 오픈 안내", pop: "아니오", tg: "전체", s: "2026-11-27", e: "-", by: "최팀장" }];
-    function form(r) { r = r || {}; return '<div class="form" style="grid-template-columns:110px 1fr"><label class="req">제목</label><input value="' + esc(r.t || "") + '"><label class="req">내용</label><textarea>' + (r.t ? "공지 내용 예시입니다." : "") + '</textarea><label>팝업 표시</label><select><option' + (r.pop === "예" ? " selected" : "") + '>예</option><option' + (r.pop === "아니오" ? " selected" : "") + '>아니오</option></select><label>공개 대상</label><select><option>전체</option><option' + (r.tg === "회원" ? " selected" : "") + '>회원</option><option>비회원</option></select><label>게시 기간</label><div class="inline"><input class="field" type="date"> ~ <input class="field" type="date"></div></div><p class="muted" style="font-size:12px">팝업은 같은 크기로 최대 8개까지 뜨고, 넘으면 오래된 공지부터 빠집니다. 새 공지는 3일 동안 New로 표시됩니다.</p>'; }
-    grid($("#g"), [{ key: "t", label: "제목", cls: "wrap" }, { key: "pop", label: "팝업" }, { key: "tg", label: "공개 대상" }, { key: "s", label: "게시 시작" }, { key: "e", label: "게시 종료" }, { key: "by", label: "등록자" }, { label: "", nosort: true, render: function (r, i) { return '<button class="btn sm" data-ed="' + esc(r.t) + '">수정</button>'; } }],
+    var T = today(), plus3 = (function () { var d = new Date(); d.setDate(d.getDate() + 3); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); })();
+    var rows = [
+      { t: "연말 견적·구매신청 처리 일정 안내", pop: true, ps: T, pe: plus3, tg: "전체", files: ["연말_처리일정.pdf"], d: T, by: "최팀장" },
+      { t: "구매신청서 양식 변경 안내 (회원 대상)", pop: true, ps: "2026-12-16", pe: "2026-12-19", tg: "회원", files: ["구매신청서_변경내역.pdf", "양식_비교표.xlsx"], d: "2026-12-16", by: "김담당" },
+      { t: "LOA 참조권 구매 사이트 오픈 안내", pop: false, tg: "전체", files: [], d: "2026-11-27", by: "최팀장" }
+    ];
+    function form(r) {
+      r = r || { pop: false, files: [] };
+      return '<div class="form" style="grid-template-columns:110px 1fr"><label class="req">제목</label><input value="' + esc(r.t || "") + '"><label class="req">내용</label><textarea>' + (r.t ? "공지 내용 예시입니다." : "") + '</textarea>' +
+        '<label>공개 대상</label><select><option>전체</option><option' + (r.tg === "회원" ? " selected" : "") + '>회원</option><option>비회원</option></select>' +
+        '<label>첨부파일</label><div><input class="field" type="file" multiple id="nfiles"><ul class="att" id="nlist"' + (r.files.length ? "" : " hidden") + ">" + r.files.map(function (f) { return "<li>📎 " + esc(f) + ' <button class="link" type="button" data-rm>삭제</button></li>'; }).join("") + '</ul><span class="muted" style="font-size:12px">팝업과 공지사항 게시판에서 내려받을 수 있습니다.</span></div>' +
+        '<label>팝업</label><div><label class="check"><input type="checkbox" id="npop"' + (r.pop ? " checked" : "") + '> 팝업으로 띄우기</label>' +
+        '<div class="inline" id="nper" style="margin-top:8px"' + (r.pop ? "" : " hidden") + '><span style="font-size:13px">팝업 기간</span><input class="field" type="date" id="nps" value="' + (r.ps || T) + '"> ~ <input class="field" type="date" id="npe" value="' + (r.pe || plus3) + '"></div></div></div>' +
+        '<p class="muted" style="font-size:12px">공지는 기간 없이 게시판에 계속 남습니다. 팝업은 정한 기간에만 뜨며 기본은 오늘부터 3일입니다. 팝업은 같은 크기로 최대 8개까지 뜨고, 넘으면 오래된 공지부터 빠집니다.</p>';
+    }
+    function bind(mm) {
+      $("#npop", mm).addEventListener("change", function () { $("#nper", mm).hidden = !this.checked; if (this.checked) { $("#nps", mm).value = T; $("#npe", mm).value = plus3; } });
+      $("#nfiles", mm).addEventListener("change", function () { var ul = $("#nlist", mm); Array.prototype.forEach.call(this.files, function (f) { var li = document.createElement("li"); li.innerHTML = "📎 " + esc(f.name) + ' <button class="link" type="button" data-rm>삭제</button>'; ul.appendChild(li); }); ul.hidden = !ul.children.length; this.value = ""; });
+      mm.addEventListener("click", function (e) { var b = e.target.closest("[data-rm]"); if (b) { var ul = b.closest("ul"); b.parentNode.remove(); ul.hidden = !ul.children.length; } });
+    }
+    grid($("#g"), [{ key: "t", label: "제목", cls: "wrap" }, { label: "첨부", v: function (r) { return r.files.length; }, render: function (r) { return r.files.length ? "📎 " + r.files.length : '<span class="muted">-</span>'; } },
+      { label: "팝업 기간", v: function (r) { return r.pop ? r.ps : ""; }, render: function (r) { return r.pop ? r.ps + " ~ " + r.pe : '<span class="muted">팝업 안 함</span>'; } },
+      { key: "tg", label: "공개 대상" }, { key: "d", label: "등록일" }, { key: "by", label: "등록자" }, { label: "", nosort: true, render: function (r) { return '<button class="btn sm" data-ed="' + esc(r.t) + '">수정</button>'; } }],
       rows, { tools: '<button class="btn sm primary" id="new">공지 등록</button>' });
-    $("#new").addEventListener("click", function () { modal("공지 등록", form(), '<button class="btn ghost" data-close>취소</button><button class="btn primary" data-close>등록</button>', true); });
-    document.addEventListener("click", function (e) { var b = e.target.closest("[data-ed]"); if (b) modal("공지 수정", form(rows.filter(function (r) { return r.t === b.dataset.ed; })[0]), '<button class="btn danger" data-close>삭제</button><button class="btn ghost" data-close>취소</button><button class="btn primary" data-close>저장</button>', true); });
+    $("#new").addEventListener("click", function () { bind(modal("공지 등록", form(), '<button class="btn ghost" data-close>취소</button><button class="btn primary" data-close>등록</button>', true)); });
+    document.addEventListener("click", function (e) { var b = e.target.closest("[data-ed]"); if (b) bind(modal("공지 수정", form(rows.filter(function (r) { return r.t === b.dataset.ed; })[0]), '<button class="btn danger" data-close>삭제</button><button class="btn ghost" data-close>취소</button><button class="btn primary" data-close>저장</button>', true)); });
   };
   init["SCR-A-08"] = function () {
     $all(".tabs button").forEach(function (t) { t.addEventListener("click", function () { $all(".tabs button").forEach(function (x) { x.classList.toggle("on", x === t); }); $("#tplname").textContent = t.textContent; }); });
@@ -540,9 +622,14 @@
   init["SCR-A-10"] = function () {
     var rows = [{ n: "최팀장", d: "규제본부", r: "본부장/팀장", e: "lead@example.com", st: "사용" }, { n: "김담당", d: "규제본부", r: "실무 담당자", e: "kim@example.com", st: "사용" }, { n: "이담당", d: "규제본부", r: "실무 담당자", e: "lee@example.com", st: "사용" }, { n: "박담당", d: "IT부문", r: "실무 담당자", e: "park@example.com", st: "사용" }];
     function form(r) { r = r || {}; return '<div class="form" style="grid-template-columns:110px 1fr"><label class="req">이름</label><input value="' + (r.n || "") + '"><label class="req">이메일</label><input value="' + (r.e || "") + '"><label>부서</label><input value="' + (r.d || "") + '"><label>권한</label><select><option' + (r.r === "본부장/팀장" ? " selected" : "") + '>본부장/팀장</option><option' + (r.r === "실무 담당자" ? " selected" : "") + '>실무 담당자</option></select><label>상태</label><select><option>사용</option><option>중지</option></select></div>'; }
-    grid($("#g"), [{ key: "n", label: "이름" }, { key: "d", label: "부서" }, { key: "r", label: "권한" }, { key: "e", label: "이메일" }, { key: "st", label: "상태" }, { label: "", nosort: true, render: function (r) { return '<button class="btn sm" data-ed="' + r.n + '"' + (isLead ? "" : " disabled") + ">수정</button>"; } }],
+    var g = grid($("#g"), [{ key: "n", label: "이름" }, { key: "d", label: "부서" }, { key: "r", label: "권한" }, { key: "e", label: "이메일" }, { key: "st", label: "상태" }, { label: "", nosort: true, render: function (r) { return '<div class="btns"><button class="btn sm" data-ed="' + r.n + '"' + (isLead ? "" : " disabled") + '>수정</button><button class="btn sm danger" data-delac="' + r.n + '"' + (isLead && r.n !== ADMIN.name ? "" : " disabled") + ' title="' + (isLead ? (r.n === ADMIN.name ? "본인 계정은 삭제할 수 없습니다" : "계정 삭제") : "본부장/팀장만 삭제할 수 있습니다") + '">삭제</button></div>'; } }],
       rows, { tools: '<button class="btn sm primary" id="new"' + (isLead ? "" : " disabled") + ">계정 추가</button>" });
     if (!isLead) $("#lead-note").hidden = false;
+    document.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-delac]"); if (!b || b.disabled) return;
+      var mm = modal("관리자 계정 삭제", "<p><b>" + esc(b.dataset.delac) + "</b> 계정을 삭제할까요? 삭제하면 로그인할 수 없고, 이 계정이 담당한 물질·구매요청의 담당자는 다시 지정해야 합니다. 활동 기록은 감사로그에 남습니다.</p>", '<button class="btn ghost" data-close>취소</button><button class="btn danger" data-ok>삭제</button>');
+      mm.addEventListener("click", function (ev) { if (ev.target.closest("[data-ok]")) { var i = rows.findIndex(function (r) { return r.n === b.dataset.delac; }); rows.splice(i, 1); mm.close(); g.redraw(); toast("계정을 삭제했습니다. (감사로그 기록)"); } });
+    });
     $("#new").addEventListener("click", function () { modal("관리자 계정 추가", form(), '<button class="btn ghost" data-close>취소</button><button class="btn primary" data-close>추가</button>'); });
     document.addEventListener("click", function (e) { var b = e.target.closest("[data-ed]"); if (b && !b.disabled) modal("관리자 계정 수정", form(rows.filter(function (r) { return r.n === b.dataset.ed; })[0]), '<button class="btn ghost" data-close>취소</button><button class="btn primary" data-close>저장</button>'); });
   };
@@ -578,7 +665,7 @@
     $("#f-t").addEventListener("change", function () { st.t = this.value; g.redraw(); });
     $("#f-r").addEventListener("change", function () { st.r = this.value; g.redraw(); });
   };
-  var ALIAS = { "SCR-P-02-1": "SCR-P-02", "SCR-M-04": "SCR-P-02", "SCR-M-04-1": "SCR-P-02", "SCR-M-05-1": "SCR-M-05", "SCR-M-07-2": "SCR-M-07-1" };
+  var ALIAS = { "SCR-M-02-1": "SCR-M-02", "SCR-M-07-3": "SCR-M-07", "SCR-A-04-3": "SCR-A-04", "SCR-A-05-1": "SCR-A-05", "SCR-P-02-1": "SCR-P-02", "SCR-M-04": "SCR-P-02", "SCR-M-04-1": "SCR-P-02", "SCR-M-05-1": "SCR-M-05", "SCR-M-07-2": "SCR-M-07-1" };
   var key = ALIAS[PAGE] || PAGE;
   if (init[key]) init[key]();
   window.FULL = { M: M, BANDS: BANDS };
