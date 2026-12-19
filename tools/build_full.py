@@ -1,7 +1,7 @@
 # 전체 목업(B안 C1 블루) 페이지 생성기: python3 tools/build_full.py
 import os, re
 ROOT = os.path.join(os.path.dirname(__file__), '..', 'site', 'full')
-V = '63'
+V = '64'
 os.makedirs(ROOT, exist_ok=True)
 
 def buyer(sid, title, main, desc='LOA 참조권 구매', extra_body='', popups=False, pre='', post='', noindex=False):
@@ -286,6 +286,7 @@ open(os.path.join(ROOT, 'index.html'), 'w', encoding='utf-8').write(f'''<!DOCTYP
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
 <title>전체 목업 | LOA 참조권 구매</title><link rel="stylesheet" href="../assets/style.css?v={V}"></head>
 <body class="index c-blue"><main class="wrap">
+<div style="background:#fef3c7;color:#78350f;border:1px solid #fcd34d;border-radius:8px;padding:10px 14px;margin:0 0 16px;font-size:14px;line-height:1.6"><b>보관용 목업</b> · 2026-12-19 이후로는 고치지 않습니다. 화면 모양과 기능의 기준은 테스트 앱입니다. → <a href="../app/" style="font-weight:700">테스트 앱 열기</a></div>
 <h1>LOA 참조권 구매 – 전체 화면 목업 <small style="font-size:14px;color:#64748b">B안 · C1 블루</small></h1>
 <p style="color:#64748b">요구사항 분석서 v1.0 기준 40개 화면 · 예시 데이터이며 실제 저장·메일 발송은 하지 않습니다.</p>
 <ul style="color:#334155;font-size:14px;line-height:1.8">

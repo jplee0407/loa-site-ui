@@ -1,3 +1,9 @@
+(function () { // 2026-12-19부터 목업은 보관용: 맨 위에 안내 띠 (최신은 테스트 앱)
+  var d = document.createElement("div"); d.className = "archived-bar";
+  d.setAttribute("style", "background:#fef3c7;color:#78350f;border-bottom:1px solid #fcd34d;padding:8px 16px;font-size:14px;text-align:center;line-height:1.5;position:relative;z-index:50");
+  d.innerHTML = "<b>보관용 목업</b> · 2026-12-19 이후로는 고치지 않습니다. 최신 화면과 기능은 <a href=\"../app/\" style=\"color:#1d4ed8;font-weight:700\">테스트 앱</a>에서 확인하세요.";
+  document.body.insertBefore(d, document.body.firstChild);
+})();
 // LOA 참조권 구매 목업 공통 스크립트 (예시 데이터, 실제 처리 없음)
 (function () {
   var store = {

@@ -25,7 +25,7 @@
 |---|---|
 | 이 저장소(목업·문서·테스트 앱) | https://github.com/jplee0407/loa-site-ui |
 | 데이터 저장소(테스트 DB) | https://github.com/jplee0407/loa-site-data (같은 상위 폴더에 clone) |
-| 전체 화면 목업 | https://jplee0407.github.io/loa-site-ui/full/ |
+| 전체 화면 목업(보관용, 12-19부터 고치지 않음) | https://jplee0407.github.io/loa-site-ui/full/ |
 | 테스트 앱 | https://jplee0407.github.io/loa-site-ui/app/ |
 | 요구사항 분석서(Word) | 사용자 PC `C:\Users\jp040\회사문서\미래기술본부\1200. 기술문서\AX전환\과제별 관리\IT솔루션팀\02_LOA 참조권 판매 사이트(별도 도메인)\UI개발\` |
 
@@ -37,7 +37,7 @@ main 브랜치에 push하면 GitHub Actions(`.github/workflows/pages.yml`)가 sc
 
 1. **MD를 먼저 고친다**: `docs/requirements.md`, `docs/screen-list.md`, `docs/screens/SCR-xx.md`, `docs/dev/*.md` 중 해당하는 것.
 2. `README.md`의 **"Word 미반영 변경 목록"** 표에 한 줄 추가한다(날짜 | 바뀐 MD | 내용).
-3. 그다음 목업(`site/`)과 테스트 앱(`app/`)을 고친다.
+3. 그다음 테스트 앱(`app/`)을 고친다. **목업(`site/`)은 2026-12-19부터 보관용이라 고치지 않는다.**
 4. 요구사항 분석서(Claude Doc·Word)는 **지금 고치지 않는다.** 사용자가 요청할 때 목록을 모아 한 번에 고친다(이 작업은 claude.ai에서 함).
 5. 화면 모양만 바꾸고 요구사항은 바뀌지 않으면 MD를 고칠 필요는 없다. 이때는 "문서 변경은 필요 없었다"고 사용자에게 말한다.
 
@@ -55,10 +55,8 @@ main 브랜치에 push하면 GitHub Actions(`.github/workflows/pages.yml`)가 sc
 
 ```
 docs/                    요구사항·화면 목록·화면 설명·개발 문서(dev/)·개발계획(dev-plan.md)
-site/                    목업 (GitHub Pages /, /full/)
-  full/assets/full.js    목업 화면 로직 + 견적서·신청서 문서 렌더링 원본
-  full/assets/full.css   목업 디자인 (테스트 앱도 이 CSS를 그대로 씀)
-tools/build_full.py      목업 HTML 생성 (V='63' 버전 숫자를 올리면 브라우저 캐시 갱신)
+site/                    목업 (GitHub Pages /, /full/) — 2026-12-19부터 보관용, 고치지 않음
+tools/build_full.py      목업 HTML 생성 (보관용, V='64')
 tools/sync_req.py        요구사항 MD 동기화 도구
 db/schema.sql            운영 PostgreSQL DDL
 data/                    초기 데이터(JSON, 테이블당 1파일) + files/ (데이터 저장소와 같은 내용)
@@ -67,7 +65,9 @@ app/                     테스트 앱 (Vue 3 + Vite 4)
   src/api/index.js       화면은 반드시 api.<기능>() 으로만 호출 (파일 DB 직접 접근 금지)
   src/api/routes.js      기능 ↔ 운영 REST 경로 대응표
   src/api/store/         저장소 구현: github(토큰) / readonly / local(브라우저) / rest(운영)
-  src/domain/docs-render.js  견적서·신청서 렌더러 — 직접 고치지 말 것 (아래 7-3)
+  src/domain/docs-render.js  견적서·신청서 렌더러 (화면 미리보기·PDF 공용) — 원본, 직접 고친다 (아래 7-3)
+  src/styles/style.css, full.css  화면 디자인 원본 (목업에서 옮겨 옴)
+  public/img/            로고 이미지
   src/views/buyer, admin 화면
   tests/                 화면 자동 테스트(Python + Playwright), fakegh.py(GitHub 흉내)
 ```
@@ -93,13 +93,11 @@ python tests/e2e_buyer.py         # 구매자 화면 전체
 python tests/e2e_admin.py         # 관리자 화면·권한 (GH_LAG=3 을 주면 GitHub 저장 지연 흉내로 실행)
 python tests/e2e_quote.py         # 견적 금액 일치(가격 변경 확인, 신청서 = 유효기간 안 견적 금액)
 ```
-마지막 결과는 관리자 43/43, 구매자 50/50, 견적 12/12, 1단계 15/15, 단위 6/6 통과(2026-12-19, Windows PC). 결과는 `docs/dev/test-cases.md`에 적는다.
+마지막 결과는 관리자 43/43, 구매자 51/51, 견적 12/12, 1단계 15/15, 단위 6/6 통과(2026-12-19, Windows PC). 결과는 `docs/dev/test-cases.md`에 적는다.
 
 ### 7-3. 견적서·신청서 문서를 고칠 때
-1. 원본 `site/full/assets/full.js`(로직), `site/full/assets/full.css`(모양)를 고친다.
-2. `python app/scripts/gen-docs.py` 로 `app/src/domain/docs-render.js`를 다시 만든다.
-3. `python tools/build_full.py` (V 숫자를 올린 뒤) 로 목업을 다시 만든다.
-4. 견적서는 **구매자(견적 카트)와 관리자(견적발급 이력 재출력)** 양쪽에서, **화면 미리보기와 PDF** 둘 다 확인한다. 신청서도 미리보기와 PDF를 둘 다 확인한다.
+1. `app/src/domain/docs-render.js`(로직)와 `app/src/styles/full.css`(모양)를 직접 고친다. (12-19까지는 목업 full.js에서 자동 생성했으나 이제 앱 파일이 원본. gen-docs.py는 삭제)
+2. 견적서는 **구매자(견적 카트)와 관리자(견적발급 이력 재출력)** 양쪽에서, **화면 미리보기와 PDF** 둘 다 확인한다. 신청서도 미리보기와 PDF를 둘 다 확인한다.
 
 ### 7-4. 데이터 구조를 바꿀 때
 `db/schema.sql`, `data/*.json`, 데이터 저장소(`../loa-site-data`)를 같이 고치고 `npm run check:schema`로 확인한다. `docs/dev/data-model.md`도 맞춘다.
@@ -116,7 +114,7 @@ python tests/e2e_quote.py         # 견적 금액 일치(가격 변경 확인, �
 - **GitHub 저장 직후 읽기 지연**: 저장 직후 몇 초간 GitHub가 이전 내용을 돌려줄 수 있다. `githubStore.js`가 이 브라우저가 방금 저장한 내용을 우선 쓰도록 처리돼 있다. 저장 관련 코드를 고치면 `GH_LAG=3`으로 관리자 테스트를 돌려 확인한다.
 - **배포 중 열린 화면**: 배포하면 이전에 열린 화면이 옛 파일을 찾다 실패할 수 있어 자동 새로고침이 들어 있다. 사용자에게는 배포 후 **Ctrl+F5**를 안내한다. 사용자가 테스트 중일 때는 배포 전에 알린다.
 - **워터마크**: 관리자가 올린 로고는 문서에 넣을 때 흐린(12%) 30° 기울임 타일로 자동 변환된다(`wmTile`).
-- 목업(`site/full/`)은 디자인 기준으로 유지한다. 테스트 앱은 목업 CSS와 마크업을 그대로 가져와 같은 모양을 낸다.
+- 목업(`site/`)은 2026-12-19부터 **보관용**이다(화면 맨 위에 안내 띠). 화면 모양·기능의 기준은 테스트 앱이며, 새 요구사항은 테스트 앱에 바로 반영한다.
 
 ## 9. 테스트 계정
 

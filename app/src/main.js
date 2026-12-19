@@ -3,8 +3,8 @@ import App from './App.vue';
 import router from './router';
 import 'ag-grid-community/styles/ag-grid.css';
 import 'ag-grid-community/styles/ag-theme-quartz.css';
-import './styles/mock/style.css';
-import './styles/mock/full.css';
+import './styles/style.css';
+import './styles/full.css';
 import './styles/base.css';
 // 새 버전이 배포되면 열려 있던 화면은 옛 파일을 찾다가 실패한다 → 한 번만 자동 새로고침해 새 버전을 받는다
 window.addEventListener('vite:preloadError', e => { e.preventDefault(); try { if (sessionStorage.getItem('loa.reloaded') === '1') return; sessionStorage.setItem('loa.reloaded', '1'); } catch (x) {} location.reload(); });

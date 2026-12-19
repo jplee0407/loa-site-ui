@@ -1,4 +1,4 @@
-// 자동 생성: app/scripts/gen-docs.py (목업 site/full/assets/full.js 에서 복사). 직접 고치지 말고 목업을 고친 뒤 다시 생성
+// 견적서·신청서 렌더러 (화면 미리보기·PDF 공용). 2026-12-19까지는 목업 site/full/assets/full.js 에서 자동 생성했으나, 이제 이 파일이 원본이다 — 직접 고친다
 /* eslint-disable */
 export function createDocs(ctx) {
   var ITEMS = ctx.ITEMS, ALPHA = ctx.ALPHA, COMMONAPP = ctx.COMMONAPP, FX = ctx.FX, ME = ctx.ME, BANDS = ctx.BANDS, GROUPS = ctx.GROUPS, QM = ctx.QM, WMIMG = ctx.WMIMG;

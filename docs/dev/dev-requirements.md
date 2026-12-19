@@ -1,13 +1,13 @@
 # 기능 개발 요건 (테스트 버전)
 
-원본: 요구사항 분석서 v1.6 (FR-01~73, NFR-01~11), 화면 기준: 목업 `site/full/`. 이 문서는 요구사항을 **테스트 버전에서 어떻게 구현하는지**와 **운영 이관 때 무엇을 바꾸는지**를 정리합니다. 테스트 케이스는 [test-cases.md](test-cases.md).
+원본: 요구사항 분석서 v1.6 (FR-01~73, NFR-01~11), 화면 기준: 테스트 앱 `app/` (목업 `site/full/`은 12-19부터 보관용). 이 문서는 요구사항을 **테스트 버전에서 어떻게 구현하는지**와 **운영 이관 때 무엇을 바꾸는지**를 정리합니다. 테스트 케이스는 [test-cases.md](test-cases.md).
 
 ## 0. 공통 요건
 
 | ID | 요건 | 테스트 버전 구현 | 운영 이관 |
 |---|---|---|---|
 | D-00-1 | 화면은 Vue 3(Composition API) + JS, Vite 4, 목록은 AG Grid 무료판 | `app/` | 그대로 |
-| D-00-1a | 화면 모양은 목업과 같게: 목업 CSS(`site/assets/style.css`, `site/full/assets/full.css`)와 이미지를 빌드 때 그대로 가져오고, 화면 HTML 구조·클래스도 목업과 같게 작성 | `scripts/copy-seed.mjs`, `src/styles/mock/` | 그대로 (목업 CSS가 디자인 원본) |
+| D-00-1a | 화면 디자인: 목업에서 옮겨 온 CSS(`src/styles/style.css`, `full.css`)와 이미지(`public/img/`)가 원본. 견적서·신청서 렌더러 `src/domain/docs-render.js`도 앱 파일이 원본 (12-19부터 목업에서 가져오지 않음) | `src/styles/`, `public/img/`, `src/domain/docs-render.js` | 그대로 |
 | D-00-2 | 화면은 `api.<기능>()`만 호출 (NFR-11) | `app/src/api/index.js` → 서비스 함수 | `VITE_DATA_MODE=rest`로 REST 호출 |
 | D-00-3 | 업무 규칙은 `app/src/domain/`에 두고 단위 테스트 | 금액 계산 `pricing.js` 등 | Java로 옮길 때 같은 테스트 값으로 검증 |
 | D-00-4 | 데이터는 파일 DB (테이블 = 파일), 구조는 DDL과 같음 | 데이터 저장소 `loa-site-data`, `npm run check:schema` | PostgreSQL |
