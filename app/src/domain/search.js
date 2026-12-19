@@ -1,0 +1,46 @@
+// 검색 규칙 (FR-01)·CAS 번호 규칙 (FR-01, FR-40) — 운영 서버(Spring/Node)도 같은 규칙으로 옮긴다
+// 검색어: 세미콜론(;)으로 구분, CAS 번호·물질명 섞어 최대 5개
+// CAS 번호: 숫자·하이픈(-)·띄어쓰기로만 된 검색어. 하이픈 없이 써도 표준 모양(7440-02-0)으로 바꿔 비교한다
+//   표준 모양 = 앞부분(2~7자리)-가운데(2자리)-확인 숫자(1자리)
+//   확인 숫자 = 확인 숫자를 뺀 숫자를 뒤에서부터 1,2,3…을 곱해 더한 합을 10으로 나눈 나머지 (CAS 공식 규칙)
+// 물질명: 국문·영문 이름에 들어 있으면 찾음 (대소문자 무시)
+// 결과: 검색어 순서대로. 같은 물질은 한 번만. 맞는 물질이 없는 검색어는 { term, not_found: true } 줄,
+//   확인 숫자가 틀린 CAS 번호는 { term, not_found: true, cas_invalid: true } 줄
+export const MAX_TERMS = 5;
+export const splitTerms = q => String(q || '').split(';').map(s => s.trim()).filter(Boolean).slice(0, MAX_TERMS);
+// CAS 번호로 볼 검색어인지 (숫자가 하나 이상 있고 숫자·하이픈·띄어쓰기만)
+export const looksCas = t => /^[\d\s-]+$/.test(String(t || '').trim()) && /\d/.test(t);
+// 표준 모양으로 바꾸기. 자릿수(5~10)가 안 맞으면 null
+export function normCas(t) {
+  const d = String(t || '').replace(/[\s-]/g, '').replace(/^0+/, '');
+  if (!/^\d{5,10}$/.test(d)) return null;
+  return d.slice(0, -3) + '-' + d.slice(-3, -1) + '-' + d.slice(-1);
+}
+// 확인 숫자가 맞는지 (표준 모양을 넣는다)
+export function casCheckOk(std) {
+  const m = /^(\d{2,7})-(\d{2})-(\d)$/.exec(String(std || '')); if (!m) return false;
+  const body = (m[1] + m[2]).split('').reverse(); const sum = body.reduce((s, x, i) => s + Number(x) * (i + 1), 0);
+  return sum % 10 === Number(m[3]);
+}
+// CAS 번호 검사: { std: 표준 모양 또는 null, ok: 맞는 번호인지 }
+export function parseCas(t) { const std = normCas(t); return { std, ok: !!std && casCheckOk(std) }; }
+export const isCas = looksCas; // 화면에서 '결과 없음' 줄을 CAS 칸에 둘지 정할 때
+export const CAS_ERR = 'CAS 번호를 확인해 주세요. (예: 7440-02-0)';
+export function matchSearch(products, q) {
+  const out = [], seen = new Set();
+  for (const term of splitTerms(q)) {
+    let hit;
+    if (looksCas(term)) {
+      const c = parseCas(term);
+      if (!c.ok) { out.push({ term, not_found: true, cas_invalid: true }); continue; }
+      hit = products.filter(p => normCas(p.cas_no) === c.std);
+      if (!hit.length) { out.push({ term: c.std, not_found: true }); continue; }
+    } else {
+      const k = term.toLowerCase();
+      hit = products.filter(p => p.name_ko.toLowerCase().includes(k) || (p.name_en || '').toLowerCase().includes(k));
+      if (!hit.length) { out.push({ term, not_found: true }); continue; }
+    }
+    for (const p of hit) if (!seen.has(p.product_id)) { seen.add(p.product_id); out.push({ ...p, term }); }
+  }
+  return out;
+}

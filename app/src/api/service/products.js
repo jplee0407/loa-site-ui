@@ -3,13 +3,12 @@ import { rows } from '../store/db';
 import { session, BizError } from './common';
 import { priceMap, bandOk, calcQuote } from '@/domain/pricing';
 import { SIZE_NM } from '@/domain/format';
+import { matchSearch } from '@/domain/search';
 export const FX = { EUR: 1450, USD: 1350, source: '한국수출입은행 매매기준율(테스트용 고정값)' }; // 환율 API 연동은 테스트 범위 밖
 export async function searchProducts({ q }) {
   const list = (await rows('tb_product')).filter(p => p.status_cd === 'ON_SALE' && p.del_yn === 'N');
-  const parts = String(q || '').split(';').map(s => s.trim().toLowerCase()).filter(Boolean).slice(0, 5);
-  if (!parts.length) return [];
-  return list.filter(p => parts.some(k => p.cas_no === k || p.name_ko.toLowerCase().includes(k) || (p.name_en || '').toLowerCase().includes(k)))
-    .map(p => ({ product_id: p.product_id, name_ko: p.name_ko, name_en: p.name_en, cas_no: p.cas_no, ke_no: p.ke_no, max_band: p.max_band, sale_yn: p.sale_yn }));
+  const pub = list.map(p => ({ product_id: p.product_id, name_ko: p.name_ko, name_en: p.name_en, cas_no: p.cas_no, ke_no: p.ke_no, max_band: p.max_band, sale_yn: p.sale_yn }));
+  return matchSearch(pub, q); // 검색어 순서대로, 결과 없는 검색어는 { term, not_found: true } (domain/search.js)
 }
 // 상세: 회원만 금액 (비회원은 FR-04 로 막힘)
 export async function getProductDetail({ product_id }) {

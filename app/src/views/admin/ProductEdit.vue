@@ -34,6 +34,7 @@
   <Modal v-if="delAsk" title="상품 삭제" @close="delAsk = false"><p>{{ p.name_ko }}을(를) 삭제할까요? 이미 발급된 견적·구매 기록은 남습니다.</p><template #foot><button class="btn ghost" @click="delAsk = false">취소</button><button class="btn danger" data-ok @click="del">삭제</button></template></Modal>
 </template>
 <script setup>
+import { parseCas, normCas, CAS_ERR } from '@/domain/search';
 import { ref, reactive, computed, onMounted } from 'vue'; import TestNote from '@/components/TestNote.vue';  import { useRoute, useRouter } from 'vue-router';
 import Modal from '@/components/Modal.vue'; import MockGrid from '@/components/MockGrid.vue';
 import { api } from '@/api'; import { run, toast } from '@/composables/ui'; import { docsFor } from '@/composables/docs'; import { mockAdmin } from '@/domain/docs'; import { savePdf } from '@/domain/docs'; import { BANDS, money, ymdhm } from '@/domain/format';
@@ -59,7 +60,10 @@ async function load() {
   else { p.owner_admin_id = (admins.value.find(a => a.role_cd === 'STAFF') || admins.value[0]).admin_id; p.quote_admin_id = (admins.value.find(a => a.role_cd === 'LEAD') || admins.value[0]).admin_id; }
   ready.value = true;
 }
-function dupCheck() { const d = data.value.products.find(x => x.cas === p.cas_no.trim() && x.id !== pid.value); dup.value = d ? '이미 등록된 CAS 번호입니다 (' + d.name + ').' : ''; }
+function dupCheck() { // CAS 번호: 표준 모양으로 바꾸고 확인 숫자 검사 (FR-40)
+  if (!p.cas_no.trim()) { dup.value = ''; return; }
+  const c = parseCas(p.cas_no); if (!c.ok) { dup.value = CAS_ERR; return; } p.cas_no = c.std;
+  const d = data.value.products.find(x => normCas(x.cas) === c.std && x.id !== pid.value); dup.value = d ? '이미 등록된 CAS 번호입니다 (' + d.name + ').' : ''; }
 function appRows() { const list = notesTxt.value.split('\n').map(s => s.trim()).filter(Boolean); return [{ field_cd: 'FOOT', mode_cd: MDR[A.foot.m], content_json: A.foot.m === 'cus' ? JSON.stringify(A.foot.t.trim()) : null }, { field_cd: 'NOTES', mode_cd: MDR[A.notes.m], content_json: A.notes.m === 'cus' ? JSON.stringify(list) : null }, { field_cd: 'ALPHA', mode_cd: MDR[A.alpha.m], content_json: A.alpha.m === 'cus' ? JSON.stringify(A.alpha.type.toUpperCase()) : null }].concat(A.hide.length ? [{ field_cd: 'HIDE_ITEMS', mode_cd: 'CUSTOM', content_json: JSON.stringify(A.hide.map(h => h.toUpperCase())) }] : []); }
 const NM = { PRODUCT: '상품', PRICE: '가격', QUOTE: '견적', APP: '참조권 구매신청서' };
 async function save(section) {

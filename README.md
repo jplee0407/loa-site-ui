@@ -56,6 +56,9 @@ site/                    GitHub Pages로 공개하는 목업
 
 | 날짜 | 바뀐 MD | 내용 |
 |---|---|---|
+| 2026-12-20 | docs/requirements.md FR-01·FR-40, docs/screen-list.md SCR-A-04-2, screens/SCR-P-01.md, dev-requirements, api-spec | CAS 번호 규칙: 숫자·하이픈 검색어는 CAS 번호로 보고 하이픈 없이 입력해도 표준 모양으로 바꿔 찾음, 확인 숫자(CAS 공식 계산법)가 틀리면 "CAS 번호를 확인해 주세요". 관리자 상품 등록·엑셀 일괄 등록도 표준 모양으로 저장하고 확인 숫자가 틀리면 저장 안 함(엑셀은 오류 행이 있으면 등록 불가) |
+| 2026-12-20 | docs/requirements.md FR-01, docs/screen-list.md·screens/SCR-P-01.md, dev-requirements D-P-01 | 검색어는 CAS 번호·물질명을 섞어 최대 5개(입력 중 개수 표시, 넘으면 바로 안내). 검색 안내 문구 "세미콜론(;)으로 구분하여 최대 5개까지 검색할 수 있습니다(예: 7440-02-0;108-88-3).", 6번째 검색어는 입력 차단(개수 표시 없음), 검색 결과 표는 CAS 번호 첫 칸·검색어 순서·결과 없는 검색어는 "검색 결과 없음" 줄(문의 버튼 없음), 첫 화면 검색창 아래 비회원 로그인·회원가입 링크만. 검색 결과를 첫 화면에 바로 보이는 안은 검토 후 보류(별도 화면 유지) |
+| 2026-12-20 | docs/requirements.md 2장 2번·9장 5번, docs/screen-list.md·screens/SCR-P-01.md | 첫 화면은 A안(검색창만)으로 결정: 이용 절차 3단계 카드와 이용 안내 링크 줄 삭제, 안내는 머리글 [이용 안내]·바닥글 링크로 |
 | 2026-12-20 | docs/requirements.md 9장 9번, docs/dev-plan.md 5장·8장(신규) | 백엔드 재검토: Spring Boot 3.x 또는 Node.js 중 유지보수 담당자와 논의 후 결정(Spring Boot 2.7.9는 지원 종료). 유지보수는 AI 활용, 운영은 Linux 컨테이너 배포(입구 서버 공통, 앱 컨테이너 1개, Tomcat 별도 설치 없음). 이관 준비 작업(API 약속서·TypeScript 검사·업무 규칙 시험 값·자동 테스트 정리·Vite 최신화) 계획 |
 | 2026-12-19 | docs/requirements.md 9장 6번·12번(신규), docs/dev/security.md 12장 | 관리자 화면 개인정보는 가리지 않음, 관리자 접속 제한은 현업 의견 후 결정, 개인정보 조회 감사로그 없음 |
 | 2026-12-19 | docs/requirements.md NFR-01·NFR-13(신규)·9장 10번·13·14번(신규), docs/screen-list.md SCR-P-07(신규), docs/dev/seo.md(신규) | 검색 노출(SEO·GEO): # 없는 주소, 공개 화면 사전 렌더링, 화면별 제목·설명·구조화 데이터, robots·sitemap·llms.txt, 이용 안내 4쪽, 테스트 사이트 검색 차단, 회원·관리자 화면 noindex. 물질별 공개 페이지는 사용자 검토 후 결정. 오류·안내 문구와 메일을 상용 서비스 문구로 정리, 테스트 전용 안내는 '테스트 버전' 상자로 분리(운영에서 숨김) |

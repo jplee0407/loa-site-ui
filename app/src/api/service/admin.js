@@ -7,6 +7,7 @@ const noSecret = ({ pwd_hash, email_bidx, ...rest }) => rest; // 화면으로 �
 import { loadDocData } from './context';
 import { docs } from '@/domain/docs';
 import { BANDS } from '@/domain/format';
+import { parseCas, normCas, CAS_ERR } from '@/domain/search';
 const byId = (list, k, v) => list.find(x => x[k] === v);
 // ---- 구매요청 (FR-31~37)
 export async function listRequests() {
@@ -101,7 +102,9 @@ export async function getPriceHistory({ product_id }) { requireAdmin(); const [H
 // section: PRODUCT / PRICE / QUOTE / APP / ALL
 export async function saveProduct({ section = 'ALL', product, prices, app_texts }) {
   const s = requireAdmin(); const all = await rows('tb_product'); let id = +product.product_id || null;
-  if (section === 'ALL' || section === 'PRODUCT') { if (!String(product.name_ko || '').trim() || !String(product.cas_no || '').trim()) throw new BizError('물질명과 CAS No.를 입력해 주세요.'); const dup = all.find(p => p.cas_no === product.cas_no.trim() && p.product_id !== id && p.del_yn === 'N'); if (dup) throw new BizError('이미 등록된 CAS 번호입니다 (' + dup.name_ko + ').'); }
+  if (section === 'ALL' || section === 'PRODUCT') { if (!String(product.name_ko || '').trim() || !String(product.cas_no || '').trim()) throw new BizError('물질명과 CAS No.를 입력해 주세요.');
+    const c = parseCas(product.cas_no); if (!c.ok) throw new BizError(CAS_ERR); product = { ...product, cas_no: c.std }; // CAS 번호는 표준 모양으로 저장 (FR-40)
+    const dup = all.find(p => normCas(p.cas_no) === c.std && p.product_id !== id && p.del_yn === 'N'); if (dup) throw new BizError('이미 등록된 CAS 번호입니다 (' + dup.name_ko + ').'); }
   if (!id && section !== 'ALL' && section !== 'PRODUCT') throw new BizError('먼저 상품 정보를 저장해 주세요.');
   if (prices) prices.forEach(pr => { const v = String(pr.price_amt ?? '').replace(/,/g, '').trim(); if (v && !/^\d+$/.test(v)) throw new BizError('금액은 숫자로만 입력해 주세요.'); pr.price_amt = v; });
   await mutate('tb_product', (r, nextId) => { let x = id && r.find(p => p.product_id === id); if (!x) { id = nextId(); x = { product_id: id, status_cd: 'ON_SALE', del_yn: 'N', reg_dt: now(), quote_admin_id: 1, quote_note: '' }; r.push(x); }
@@ -117,8 +120,11 @@ export async function saveProduct({ section = 'ALL', product, prices, app_texts 
 export async function setProductStatus({ product_id, status_cd }) { requireAdmin(); await mutate('tb_product', r => { const x = r.find(p => p.product_id === +product_id); x.status_cd = status_cd; x.upd_dt = now(); }, 'product status'); await audit('UPDATE', '상품 ' + product_id + ' ' + status_cd); return { ok: true }; }
 export async function deleteProduct({ product_id }) { requireAdmin(); await mutate('tb_product', r => { const x = r.find(p => p.product_id === +product_id); x.del_yn = 'Y'; x.upd_dt = now(); }, 'product delete'); await audit('DELETE', '상품 ' + product_id); return { ok: true }; }
 // 엑셀 일괄 등록 (FR-40, FR-42): rows = [{cas_no, name_ko, name_en, ke_no, max_band, sale_yn, kcia_yn, owner_login, prices:{ITEM:[amt,cur]}}]
-export async function previewImport({ items }) { requireAdmin(); const P = (await rows('tb_product')).filter(p => p.del_yn === 'N'); return items.map(it => { const ex = P.find(p => p.cas_no === it.cas_no); return { ...it, kind: ex ? '갱신' : '신규', product_id: ex ? ex.product_id : null }; }); }
+export async function previewImport({ items }) { requireAdmin(); const P = (await rows('tb_product')).filter(p => p.del_yn === 'N');
+  return items.map(it => { const c = parseCas(it.cas_no); if (!c.ok) return { ...it, kind: '오류', err: CAS_ERR, product_id: null }; // CAS 번호 검사·표준 모양 (FR-40)
+    const ex = P.find(p => normCas(p.cas_no) === c.std); return { ...it, cas_no: c.std, kind: ex ? '갱신' : '신규', product_id: ex ? ex.product_id : null }; }); }
 export async function commitImport({ items }) { requireAdmin(); const AD = await rows('tb_admin'); const pv = await previewImport({ items }); let n = 0;
+  const bad = pv.filter(x => x.kind === '오류'); if (bad.length) throw new BizError('CAS 번호가 올바르지 않은 행이 있습니다: ' + bad.map(x => x.cas_no).join(', ') + '. 엑셀을 고친 뒤 다시 올려 주세요.');
   for (const it of pv) { const owner = AD.find(a => a.login_id === it.owner_login || a.admin_nm === it.owner_login); await saveProduct({ section: 'ALL', product: { product_id: it.product_id, name_ko: it.name_ko, name_en: it.name_en, cas_no: it.cas_no, ke_no: it.ke_no, max_band: it.max_band, sale_yn: it.sale_yn, kcia_yn: it.kcia_yn, owner_admin_id: owner ? owner.admin_id : null, quote_admin_id: (await rows('tb_product')).find(p => p.product_id === it.product_id)?.quote_admin_id || 1, quote_note: (await rows('tb_product')).find(p => p.product_id === it.product_id)?.quote_note || '' }, prices: Object.keys(it.prices || {}).map(k => ({ item_cd: k, price_amt: it.prices[k][0], currency_cd: it.prices[k][1] })) }); n++; }
   return { count: n, updated: pv.filter(x => x.kind === '갱신').length, created: pv.filter(x => x.kind === '신규').length }; }
 // 신청서 미리보기용 데이터 (FR-68)

@@ -23,7 +23,7 @@ async def main():
         ok('TC-P-10 공지 팝업', len(await pg.query_selector_all('#notice-layer .notice')) >= 1)
         ok('로고', await pg.query_selector('#site-head .brand-icon') is not None)
         await pg.goto(U + 'search?q=' + '7440-02-0; 108-88-3; 7664-93-9'); await pg.wait_for_timeout(800)
-        ok('TC-P-01', len(await pg.query_selector_all('#results tbody tr')) == 2)
+        ok('TC-P-01', len(await pg.query_selector_all('#results tbody tr .btn')) == 2 and '검색 결과 없음' in await pg.inner_text('#results'))
         await pg.click('#results tbody tr >> nth=0 >> .btn'); await pg.wait_for_timeout(600)
         ok('TC-P-03', '회원만 볼 수 있습니다' in await pg.inner_text('.modal .mbody'))
         await member_login(pg); ok('TC-A-01', '홍길동 · 예시화학(주)' in await pg.inner_text('.head-nav'))
