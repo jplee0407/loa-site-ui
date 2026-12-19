@@ -92,7 +92,7 @@ python tests/e2e_phase1.py        # 기본 흐름
 python tests/e2e_buyer.py         # 구매자 화면 전체
 python tests/e2e_admin.py         # 관리자 화면·권한 (GH_LAG=3 을 주면 GitHub 저장 지연 흉내로 실행)
 ```
-마지막 결과는 관리자 29/29, 구매자 32/32, 1단계 15/15, 단위 4/4 통과(2026-12-19). 결과는 `docs/dev/test-cases.md`에 적는다.
+마지막 결과는 관리자 29/29, 구매자 32/32, 1단계 15/15, 단위 4/4 통과(2026-12-19, Windows PC에서도 확인). 결과는 `docs/dev/test-cases.md`에 적는다.
 
 ### 7-3. 견적서·신청서 문서를 고칠 때
 1. 원본 `site/full/assets/full.js`(로직), `site/full/assets/full.css`(모양)를 고친다.

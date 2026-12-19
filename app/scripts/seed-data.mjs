@@ -1,6 +1,6 @@
 // 목업(site/full)의 예시 데이터를 파일 DB(data/<테이블>.json) 초기값으로 옮긴다. 한 번만 실행 (다시 실행하면 data 덮어씀)
-import fs from 'node:fs'; import path from 'node:path'; import vm from 'node:vm'; import crypto from 'node:crypto';
-const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..', '..');
+import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url'; import vm from 'node:vm'; import crypto from 'node:crypto';
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const full = fs.readFileSync(path.join(root, 'site/full/assets/full.js'), 'utf8');
 const cut = (a, b) => full.slice(full.indexOf(a), full.indexOf(b));
 const ctx = { store: { get: (k, d) => d }, today: () => '2026-12-18', console };

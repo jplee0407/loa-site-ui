@@ -109,3 +109,5 @@ python3 tests/e2e_phase1.py                     # 화면 자동 테스트 (Playw
 
 
 > 자동 테스트: `app/tests/e2e_admin.py` 29/29, `e2e_buyer.py` 32/32, `e2e_phase1.py` 15/15 (2026-12-18, 로컬 데이터 모드). 관리자 목록은 목업과 같은 표(MockGrid)를 쓰며, 운영 전환 시 AG Grid로 바꿀 수 있습니다.
+>
+> 2026-12-19 Windows PC(Node 26, Python 3.14) 재확인: `npm ci` → `npm run build` → 단위 4/4, schema 28개 일치, e2e_phase1 15/15, e2e_buyer 32/32, e2e_admin 29/29 모두 통과. 처음엔 Windows에서 빌드 전 스크립트 경로 오류(`C:\C:\...`)로 빌드 실패 → `app/scripts/*.mjs`를 `fileURLToPath`로 고쳐 해결.

@@ -1,6 +1,6 @@
 // 파일 DB(data/*.json) ↔ 운영 DDL(db/schema.sql) 일치 검사 (NFR-11). 다르면 실패(exit 1)
-import fs from 'node:fs'; import path from 'node:path';
-const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
+import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const sql = fs.readFileSync(path.join(root, 'db/schema.sql'), 'utf8');
 const ddl = {};
 for (const m of sql.matchAll(/CREATE TABLE (\w+) \(([\s\S]*?)\n\);/g)) {
