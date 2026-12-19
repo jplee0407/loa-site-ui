@@ -16,6 +16,7 @@
 - 지금은 **테스트 버전** 단계다. 파일 DB(GitHub 저장소)로 실제로 동작하게 만들어 기능을 거의 완벽히 시험한 뒤, **운영 서버로 이관**한다.
 - 이관할 운영 구성(이관이 쉽도록 지금부터 이에 맞춰 만든다):
   - Apache/Tomcat, **Spring Boot 2.7.9 (Java 8)** — Boot 3/Java 17은 검토 중. 유지보수 개발자가 Spring Boot 경험자라서 백엔드는 Spring Boot로 확정.
+  - **(2026-12-20) 백엔드 재검토 중: Spring Boot 3.x 또는 Node.js**, 유지보수 담당자와 논의 후 결정. 유지보수는 AI(바이브 코딩), 배포는 Linux 컨테이너. 어느 쪽이든 이관 작업이 최소가 되도록 준비한다 — 할 일 목록은 `docs/dev-plan.md` 8장(사용자의 남은 기능 수정을 먼저 끝낸 뒤 진행).
   - **PostgreSQL** (DDL: `db/schema.sql`, 28개 테이블)
   - 프런트엔드: **Vue 3 (Composition API) + JavaScript, Vite 4**. 표는 AG Grid(무료판)로 바꿀 수 있게 둔다. 공개 화면 SSG는 검토 중.
 

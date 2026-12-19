@@ -56,6 +56,7 @@ site/                    GitHub Pages로 공개하는 목업
 
 | 날짜 | 바뀐 MD | 내용 |
 |---|---|---|
+| 2026-12-20 | docs/requirements.md 9장 9번, docs/dev-plan.md 5장·8장(신규) | 백엔드 재검토: Spring Boot 3.x 또는 Node.js 중 유지보수 담당자와 논의 후 결정(Spring Boot 2.7.9는 지원 종료). 유지보수는 AI 활용, 운영은 Linux 컨테이너 배포(입구 서버 공통, 앱 컨테이너 1개, Tomcat 별도 설치 없음). 이관 준비 작업(API 약속서·TypeScript 검사·업무 규칙 시험 값·자동 테스트 정리·Vite 최신화) 계획 |
 | 2026-12-19 | docs/requirements.md 9장 6번·12번(신규), docs/dev/security.md 12장 | 관리자 화면 개인정보는 가리지 않음, 관리자 접속 제한은 현업 의견 후 결정, 개인정보 조회 감사로그 없음 |
 | 2026-12-19 | docs/requirements.md NFR-01·NFR-13(신규)·9장 10번·13·14번(신규), docs/screen-list.md SCR-P-07(신규), docs/dev/seo.md(신규) | 검색 노출(SEO·GEO): # 없는 주소, 공개 화면 사전 렌더링, 화면별 제목·설명·구조화 데이터, robots·sitemap·llms.txt, 이용 안내 4쪽, 테스트 사이트 검색 차단, 회원·관리자 화면 noindex. 물질별 공개 페이지는 사용자 검토 후 결정. 오류·안내 문구와 메일을 상용 서비스 문구로 정리, 테스트 전용 안내는 '테스트 버전' 상자로 분리(운영에서 숨김) |
 | 2026-12-19 | docs/requirements.md FR-13·9장 6번, data-model, security.md 12장 | 탈퇴하면 연락처(이름·이메일·휴대폰·직책)는 바로 지우고 구매 기록(신청서·발급 문서·견적서·날인본)은 남김, 탈퇴 회원은 관리자도 수정 불가 |
