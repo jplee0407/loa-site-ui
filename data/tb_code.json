@@ -123,9 +123,16 @@
   },
   {
    "code_grp": "MEMBER_STATUS",
+   "code": "LOCKED",
+   "code_nm": "잠금",
+   "sort_ord": 2,
+   "use_yn": "Y"
+  },
+  {
+   "code_grp": "MEMBER_STATUS",
    "code": "WITHDRAWN",
    "code_nm": "탈퇴",
-   "sort_ord": 2,
+   "sort_ord": 3,
    "use_yn": "Y"
   },
   {

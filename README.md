@@ -56,6 +56,7 @@ site/                    GitHub Pages로 공개하는 목업
 
 | 날짜 | 바뀐 MD | 내용 |
 |---|---|---|
+| 2026-12-19 | docs/requirements.md FR-54·FR-74(신규)·NFR-07·NFR-12(신규), screen-list SCR-M-01·M-03·A-06, docs/dev/security.md(신규)·data-model·api-spec·dev-requirements | 보안: 비밀번호 PBKDF2 단방향, 개인정보(이름·이메일·휴대폰 등)·가격(상품 가격·견적/신청 금액·발급 문서) AES-256-GCM 칸 암호화와 이메일 검색용 지문, 비밀번호 규칙 영문·숫자·특수문자 8~20자, 회원 5회 실패 잠금(임시 비밀번호로 해제), 30분 자동 로그아웃, 파일 올리기 검사·보기 권한, 운영 HTTPS. 저장 형식은 Spring·Node.js 공용 |
 | 2026-12-19 | docs/requirements.md FR-17, screen-list SCR-M-05 | 견적서 [비고]는 관리자가 입력한 줄을 그대로 모두 표시(같은 줄 중복도 표시, 공통 비고와 같은 줄 생략 규칙 폐지), 견적 카트 전체 선택 체크박스 |
 | 2026-12-19 | docs/requirements.md FR-17·FR-24, docs/dev/data-model.md | 견적서 환율 안내 고정 문구(세금계산서 발행일 환율로 재계산), 견적 발급 시 화면 금액과 비교해 가격 변경 확인(환율 제외), 신청서는 유효기간 안의 최근 견적 금액 유지·지나면 재견적 안내, tb_application.quote_no 추가 |
 | 2026-12-19 | docs/requirements.md FR-17 | 견적서 [비고]가 쪽을 넘으면 "[비고] (계속)"으로 이어 쓰기, 바닥글은 마지막 쪽 맨 아래, 공통 비고와 같은 문장은 한 번만 |

@@ -29,7 +29,7 @@ async def main():
         sum1 = await pg.inner_text('#agree tfoot')
 
         # 견적 뒤 관리자가 가격 변경 → 신청서는 견적 금액 유지
-        await patch(pg, 'tb_product_price', "t.rows.find(r => r.product_id === 1 && r.item_cd === 'OP').price_amt += 1000000")
+        await patch(pg, 'tb_product_price', "t.rows.find(r => r.product_id === 1 && r.item_cd === 'OP').price_amt = 10800000")  # 저장소에는 암호문이 있으므로 평문 값으로 덮어씀(평문도 읽힘)
         await pg.goto(U + '#/'); await W(pg, 300); await pg.goto(U + '#/cart'); await W(pg, 1200); await pg.click('#cart tbody tr >> nth=0 >> a.btn'); await W(pg, 1500)
         sum2 = await pg.inner_text('#agree tfoot'); ok('TC-M6-07 유효기간 안: 가격이 바뀌어도 견적 금액 유지', sum1 == sum2, (sum1.strip()[-30:], sum2.strip()[-30:]))
         await pg.check('input[name=ag-cu][value=O]'); await pg.click('#save'); await W(pg, 1200)
@@ -38,7 +38,7 @@ async def main():
 
         # 카트 화면을 연 뒤 관리자가 가격 변경 → 발급 직전 확인 창 (FR-17)
         await pg.goto(U + '#/cart'); await W(pg, 1200); shown = await pg.inner_text('#cart tbody tr >> nth=0')
-        await patch(pg, 'tb_product_price', "t.rows.find(r => r.product_id === 1 && r.item_cd === 'OP').price_amt += 500000")
+        await patch(pg, 'tb_product_price', "t.rows.find(r => r.product_id === 1 && r.item_cd === 'OP').price_amt = 11300000")
         await pg.click('[data-quote=all]'); await W(pg, 1500)
         pc = await pg.inner_text('#price-changed') if await pg.query_selector('#price-changed') else ''
         ok('TC-M5-15 화면 연 뒤 가격 변경: 발급 멈추고 이전 → 바뀐 금액 표시', '가격' in pc and '14,100,000' in pc and '14,600,000' in pc and await pg.query_selector('.modal .qdoc') is None, pc.replace('\n', ' ')[:160])

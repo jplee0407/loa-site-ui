@@ -2,7 +2,7 @@
 import { rows, mutate, now } from '../store/db';
 import { BizError, session, requireMember, requireAdmin, audit, mail, yn } from './common';
 import { loadDocData } from './context';
-import { saveFile } from './files';
+import { storeFile } from './files';
 import { docs, priceSig, quoteValidUntil } from '@/domain/docs';
 import { BANDS } from '@/domain/format';
 const ymd8 = () => now().slice(0, 10).replace(/-/g, '');
@@ -90,7 +90,10 @@ export async function issueApplicationDoc({ app_id }) {
   await mutate('tb_application_doc', r => { r.push({ doc_no: no, app_id: a.app_id, version_no: ver, snapshot_json: JSON.stringify(snap), issue_dt: now() }); }, 'app doc ' + no);
   await audit('DOWNLOAD', '신청서 ' + no); return { doc_no: no, snapshot: snap };
 }
-export async function getApplicationDoc({ doc_no }) { const d = (await rows('tb_application_doc')).find(x => x.doc_no === doc_no); if (!d) throw new BizError('문서를 찾을 수 없습니다.'); return { ...d, snapshot: JSON.parse(d.snapshot_json) }; }
+export async function getApplicationDoc({ doc_no }) { // 관리자 또는 그 신청서의 회원만 (문서번호만 알아서는 볼 수 없음)
+  const s = session(); const d = (await rows('tb_application_doc')).find(x => x.doc_no === doc_no); if (!d || !s) throw new BizError('문서를 찾을 수 없습니다.');
+  if (s.type !== 'ADMIN') { const a = (await rows('tb_application')).find(x => x.app_id === d.app_id); if (!a || s.type !== 'MEMBER' || a.member_id !== s.id) throw new BizError('문서를 찾을 수 없습니다.'); }
+  const { snapshot_json, ...rest } = d; return { ...rest, snapshot: JSON.parse(snapshot_json) }; }
 export async function getApplication({ app_id }) {
   const s = session(); const a = (await rows('tb_application')).find(x => x.app_id === +app_id);
   if (!a || !s || (s.type === 'MEMBER' && a.member_id !== s.id)) throw new BizError('신청서를 찾을 수 없습니다.');
@@ -106,7 +109,7 @@ export async function uploadSigned({ app_id, file }) {
   const s = requireMember(); const a = (await rows('tb_application')).find(x => x.app_id === +app_id && x.member_id === s.id);
   if (!a) throw new BizError('신청서를 찾을 수 없습니다.'); if (a.status_cd === 'RECEIVED') throw new BizError('이미 접수된 건입니다. 다시 올리려면 먼저 취소해 주세요.');
   const last = (await rows('tb_application_doc')).filter(d => d.app_id === a.app_id).pop(); if (!last) throw new BizError('참조권 구매신청서 PDF를 먼저 내려받아 날인해 주세요.');
-  const f = await saveFile(file); let uid;
+  const f = await storeFile(file, 'doc'); let uid;
   await mutate('tb_application_upload', (r, nextId) => { uid = nextId(); r.push({ upload_id: uid, app_id: a.app_id, doc_no: last.doc_no, file_id: f.file_id, cancel_yn: 'N', reg_dt: now(), cancel_dt: null }); }, 'upload');
   await mutate('tb_application', r => { const x = r.find(y => y.app_id === a.app_id); x.status_cd = 'RECEIVED'; x.upd_dt = now(); x.cancel_dt = null; }, 'received');
   if (a.cart_item_id) await mutate('tb_cart_item', r => { const c = r.find(y => y.cart_item_id === a.cart_item_id); if (c) c.done_yn = 'Y'; }, 'cart done');

@@ -48,6 +48,9 @@ main 브랜치에 push하면 GitHub Actions(`.github/workflows/pages.yml`)가 sc
 - 데이터 저장소 **토큰은 절대 코드·파일·커밋·대화에 넣지 않는다.** 테스터가 앱의 [데이터 연결] 화면에 직접 넣으며 브라우저 localStorage(`loa.ghtoken`)에만 저장된다.
 - 테스트 계정 비밀번호 `test1234!`는 테스트 전용이다. 실제 비밀번호를 쓰지 말라고 안내한다.
 - 환율 API 키 등 운영 비밀값은 운영 서버 설정에만 둔다. 저장소에 넣지 않는다.
+- **암호화(12-19)**: 개인정보·가격은 칸 단위 암호화(`db/crypto-columns.json`), 비밀번호는 PBKDF2. 형식·Spring/Node 예시는 `docs/dev/security.md`. 테스트 키(`app/src/api/secure/testKeys.js`)는 **공개라 비밀이 아니며 운영에서 절대 쓰지 않는다** — 운영 키는 환경변수 `LOA_ENC_KEYS`·`LOA_ENC_CUR`·`LOA_BIDX_KEY`에만.
+- 암호화 칸을 늘리거나 줄일 때는 `db/crypto-columns.json` + `db/schema.sql`을 함께 고치고 `node app/scripts/secure-data.mjs <데이터 폴더>`로 `data/`와 `../loa-site-data`를 전환한다. 데이터 저장소와 새 앱은 **함께** 올린다(옛 앱은 암호문을 못 읽음).
+- 서비스 함수는 권한을 안에서 확인한다(로그인·본인·관리자). 파일 올리기는 `storeFile(file, 용도)`만 쓴다(종류·크기·내용 검사). `v-html`에 사용자 입력을 넣을 때는 `escHtml`을 거친다. 보안 난수만 쓴다(`Math.random` 금지).
 - 사용자 PC의 다른 폴더에는 요청받았을 때만 쓴다. 원본 회의록은 고치지 않는다.
 - push·데이터 삭제·이력 정리처럼 되돌리기 어려운 일은 **사용자에게 먼저 묻는다.**
 
@@ -59,12 +62,14 @@ site/                    목업 (GitHub Pages /, /full/) — 2026-12-19부터 �
 tools/build_full.py      목업 HTML 생성 (보관용, V='64')
 tools/sync_req.py        요구사항 MD 동기화 도구
 db/schema.sql            운영 PostgreSQL DDL
+db/crypto-columns.json   암호화 칸 목록 (테스트 앱·운영 공용)
 data/                    초기 데이터(JSON, 테이블당 1파일) + files/ (데이터 저장소와 같은 내용)
 app/                     테스트 앱 (Vue 3 + Vite 4)
   src/api/service/*.js   업무 로직 = 운영 Spring 서비스의 기준 구현(같은 이름·같은 규칙으로 옮긴다)
   src/api/index.js       화면은 반드시 api.<기능>() 으로만 호출 (파일 DB 직접 접근 금지)
   src/api/routes.js      기능 ↔ 운영 REST 경로 대응표
   src/api/store/         저장소 구현: github(토큰) / readonly / local(브라우저) / rest(운영)
+  src/api/secure/        보안: crypto.js(암호화·지문·PBKDF2·보안 난수), fieldCrypto.js(칸 단위), testKeys.js(테스트 전용·공개 키)
   src/domain/docs-render.js  견적서·신청서 렌더러 (화면 미리보기·PDF 공용) — 원본, 직접 고친다 (아래 7-3)
   src/styles/style.css, full.css  화면 디자인 원본 (목업에서 옮겨 옴)
   public/img/            로고 이미지
@@ -92,8 +97,9 @@ python tests/e2e_phase1.py        # 기본 흐름
 python tests/e2e_buyer.py         # 구매자 화면 전체
 python tests/e2e_admin.py         # 관리자 화면·권한 (GH_LAG=3 을 주면 GitHub 저장 지연 흉내로 실행)
 python tests/e2e_quote.py         # 견적 금액 일치(가격 변경 확인, 신청서 = 유효기간 안 견적 금액)
+python tests/e2e_security.py      # 보안(잠금·암호화 저장·메일 가림·30분 자동 로그아웃, 약 40초)
 ```
-마지막 결과는 관리자 43/43, 구매자 51/51, 견적 12/12, 1단계 15/15, 단위 6/6 통과(2026-12-19, Windows PC). 결과는 `docs/dev/test-cases.md`에 적는다.
+마지막 결과는 관리자 43/43(GH_LAG=3 포함), 구매자 51/51, 견적 12/12, 1단계 15/15, 보안 16/16, 단위 23/23 통과(2026-12-19, Windows PC). 결과는 `docs/dev/test-cases.md`에 적는다.
 
 ### 7-3. 견적서·신청서 문서를 고칠 때
 1. `app/src/domain/docs-render.js`(로직)와 `app/src/styles/full.css`(모양)를 직접 고친다. (12-19까지는 목업 full.js에서 자동 생성했으나 이제 앱 파일이 원본. gen-docs.py는 삭제)
@@ -125,4 +131,4 @@ python tests/e2e_quote.py         # 견적 금액 일치(가격 변경 확인, �
 | 관리자 | head, kim, lee | 실무 담당자(STAFF) |
 | 관리자 | park | 잠긴 계정(잠금 해제 테스트용) |
 
-비밀번호는 모두 `test1234!`. 관리자 로그인과 회원가입의 인증코드는 메일 대신 화면에 표시된다.
+비밀번호는 모두 `test1234!`. 관리자 로그인과 회원가입의 인증코드, 임시 비밀번호는 메일 대신 화면에 표시된다. 회원도 5번 틀리면 잠기며, [아이디·비밀번호 찾기]에서 임시 비밀번호를 받으면 풀린다(hong01 이메일 hong@example.com). 새 비밀번호는 영문·숫자·특수문자를 모두 넣어 8~20자.

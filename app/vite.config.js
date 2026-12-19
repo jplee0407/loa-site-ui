@@ -5,7 +5,7 @@ import { fileURLToPath, URL } from 'node:url';
 export default defineConfig({
   base: process.env.VITE_BASE || '/loa-site-ui/app/',
   plugins: [vue()],
-  resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)), '@seed': fileURLToPath(new URL('../data', import.meta.url)) } },
+  resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)), '@seed': fileURLToPath(new URL('../data', import.meta.url)), '@db': fileURLToPath(new URL('../db', import.meta.url)) } },
   server: { fs: { allow: ['..'] } },
   test: { environment: 'jsdom', globals: true }
 });

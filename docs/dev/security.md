@@ -1,0 +1,280 @@
+# 보안 설계 — 암호화·비밀번호·세션·파일·HTTPS (NFR-07, NFR-12)
+
+2026-12-19 결정. 테스트 앱(`app/`)에 구현했고, 운영 서버가 **Spring Boot**이든 **Node.js**이든 같은 저장 값을 그대로 읽고 쓰도록 **표준 형식**으로 정했다. 이 문서의 형식·예시 값과 같게 구현하면 테스트 데이터와 운영 데이터가 서로 호환된다.
+
+## 1. 결정 요약
+
+| 항목 | 결정 | 테스트 앱 구현 위치 |
+|---|---|---|
+| 비밀번호 | 단방향 **PBKDF2-HMAC-SHA256**, 60만 회 반복, 솔트 16바이트(보안 난수) | `app/src/api/secure/crypto.js` |
+| 개인정보 | 칸 단위 **AES-256-GCM**: 회원 이름·이메일·휴대폰, 관리자 이메일·전화, 메일 기록(받는 주소·본문), 인증코드의 이메일 | `db/crypto-columns.json`, `secure/fieldCrypto.js`, `store/db.js` |
+| 가격(회사 기밀) | 같은 방식: 상품 가격·가격 변경 이력, 견적·신청 금액, 발급 문서 저장본(snapshot) | 같음 |
+| 이메일 검색 | **검색용 지문(블라인드 인덱스)** HMAC-SHA256 → `*_bidx` 칸 | 같음 |
+| 비밀번호 규칙 | 영문·숫자·특수문자 모두, 8~20자, 공백 없음, 아이디 포함 금지 (KISA 권고, 관리자도 같음) | `service/member.js` `pwRules` |
+| 로그인 잠금 | 회원·관리자 5번 틀리면 잠금. 회원은 임시 비밀번호를 받으면 풀림, 관리자는 본부장/팀장이 해제 | `service/auth.js` |
+| 자동 로그아웃 | 회원·관리자 모두 **30분** 미사용 | `service/common.js` `IDLE_MS`, `App.vue` |
+| 난수 | 인증코드·임시 비밀번호·솔트는 보안 난수(`crypto.getRandomValues`). `Math.random` 금지 | `secure/crypto.js` |
+| 메일 기록 | 인증코드·임시 비밀번호는 기록에서 `******`로 가림 (실제 메일에만 들어감) | `service/common.js` `mail()` |
+| 파일 | 용도별 허용 종류, 10MB, 파일 앞부분(매직 넘버)으로 실제 종류 확인, 저장 이름은 서버가 정함, 보기는 권한 확인 | `service/files.js` |
+| 운영 통신 | **HTTPS** (HTTP→HTTPS 이동, HSTS, 보안 쿠키, TLS 1.2 이상) | 운영 설정 (7장) |
+
+## 2. 테스트 단계의 한계 (꼭 알아 둘 것)
+
+- 테스트 앱은 서버가 없고 데이터 저장소(`loa-site-data`)는 **공개**다(사용자 결정). 암호화 키도 앱 코드(`app/src/api/secure/testKeys.js`)에 들어 있어 **누구나 풀 수 있다.**
+- 그래서 테스트 단계의 암호화는 **운영과 같은 구조·형식을 미리 만들어 시험**하는 것이다. 실제 보호는 운영에서 키를 서버 설정에만 둘 때 이루어진다.
+- 테스트 키는 운영에서 **절대 쓰지 않는다.** 운영 키는 새로 만든다(8장).
+- 테스트에도 실제 고객 정보를 넣지 않는다 (CLAUDE.md 5장).
+
+## 3. 저장 형식 (구현 언어와 무관한 규격)
+
+### 3-1. 칸 암호화 `enc:v1:...`
+
+```
+enc:<키버전>:<base64( IV 12바이트 ‖ 암호문 ‖ GCM 인증 태그 16바이트 )>
+```
+
+- 알고리즘 AES-256-GCM, 태그 128비트, 추가 인증 데이터(AAD) 없음, IV는 값마다 새 보안 난수 12바이트.
+- 평문은 UTF-8. 숫자 칸(`n`)은 10진수 문자열(예: `7500000`, `1500.5`)로 암호화하고 읽을 때 숫자로 바꾼다. JSON 칸(`j`)은 JSON 문자열 그대로.
+- `null`·빈 문자열은 암호화하지 않고 그대로 둔다.
+- `enc:`로 시작하지 않는 값은 **예전 평문**으로 보고 그대로 읽는다(점진 전환). 다음에 저장할 때 암호화된다.
+- base64는 표준(RFC 4648, `+/`, `=` 채움). Java `Base64.getEncoder()`, Node `Buffer.toString('base64')`와 같다.
+- Java `Cipher("AES/GCM/NoPadding").doFinal()` 결과는 `암호문‖태그`라 앞에 IV만 붙이면 된다. Node는 `cipher.getAuthTag()`를 뒤에 붙인다.
+
+### 3-2. 검색용 지문 (블라인드 인덱스)
+
+```
+소문자 16진수 64자 = HMAC-SHA256( 지문 키, 정규화한 값 )
+```
+
+- 정규화: 이메일 = 앞뒤 공백 제거 + 소문자. 그 밖 = 앞뒤 공백 제거.
+- 지문 키는 암호화 키와 **다른** 키를 쓴다.
+- 쓰는 곳: 아이디 찾기·비밀번호 찾기·인증코드 조회 → `WHERE email_bidx = ?`.
+
+### 3-3. 비밀번호
+
+```
+pbkdf2_sha256$<반복 횟수>$<base64 솔트 16바이트>$<base64 해시 32바이트>
+```
+
+- PBKDF2-HMAC-SHA256, 해시 길이 32바이트(256비트), 기준 반복 횟수 600000(OWASP 2023 권고).
+- 비교는 **시간 차이가 나지 않는 방식**(Java `MessageDigest.isEqual`, Node `crypto.timingSafeEqual`).
+- 반복 횟수가 기준보다 적거나 예전 형식(`sha256$솔트$해시`, 12-19 이전 테스트 데이터)이면, 로그인에 성공했을 때 새 형식으로 다시 만들어 저장한다(`needsRehash`).
+- Spring Security 기본 `Pbkdf2PasswordEncoder`는 저장 형식이 다르므로 쓰지 말고, 아래 6-3의 `PasswordEncoder` 구현을 등록한다.
+
+## 4. 암호화하는 칸 (`db/crypto-columns.json`)
+
+목록은 이 JSON 한 파일이 기준이다. 테스트 앱·데이터 변환 도구·운영 코드가 모두 이 파일을 따른다.
+
+| 테이블 | 암호화 칸 | 검색용 지문 칸 |
+|---|---|---|
+| tb_member | member_nm, email, phone_no | email_bidx |
+| tb_admin | email, tel_no | email_bidx |
+| tb_auth_code | target_email | target_email_bidx |
+| tb_mail_log | to_addr, body | |
+| tb_product_price | price_amt (숫자) | |
+| tb_product_price_hist | before_amt, after_amt (숫자) | |
+| tb_quote | total_krw (숫자), snapshot_json | |
+| tb_quote_item | amount_krw (숫자), lines_json | |
+| tb_application | amount_krw (숫자) | |
+| tb_application_doc | snapshot_json | |
+
+- 회사 정보(회사명·주소·사업자번호·대표자)는 공개 사업자 정보라 평문이다(사용자 결정). 관리자 회원 검색이 회사명으로 된다.
+- DDL(`db/schema.sql`)에서 암호화 칸은 `varchar(200~400)` 또는 `text`다. 금액을 DB에서 합계·정렬하지 말고 서비스에서 복호화한 뒤 계산한다(정산 엑셀 등).
+
+## 5. 검증용 예시 값 (구현이 맞는지 확인)
+
+아래는 **검증 전용** 키다(운영 키 아님). 새로 구현한 코드가 같은 결과를 내면 형식이 맞다. 단위 테스트 `app/src/api/secure/crypto.test.js`가 같은 값을 확인한다.
+
+| 항목 | 입력 | 결과 |
+|---|---|---|
+| 암호화 키 v1 | 바이트 `0x01` × 32 | base64 `AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=` |
+| 지문 키 | 바이트 `0x02` × 32 | base64 `AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI=` |
+| 칸 암호화 | 평문 `hong@example.com`, IV `0x00` × 12 | `enc:v1:AAAAAAAAAAAAAAAA11r2uzVee97+Cf4gX0euLA5jXfsXsX1vFRHR+6zzrhM=` |
+| 검색용 지문 | `  Hong@Example.com ` (정규화 → `hong@example.com`) | `427a735783ca315766be02a522d99c22bab120459e013299f7b8cd069f51f6e9` |
+| 비밀번호 | `test1234!`, 솔트 `0x03` × 16, 600000회 | 해시 base64 `zBsSLZuPHakp9m5BNOOLhv0DDFlI1bQzmyiKILX0EzY=` → `pbkdf2_sha256$600000$AwMDAwMDAwMDAwMDAwMDAw==$zBsSLZuPHakp9m5BNOOLhv0DDFlI1bQzmyiKILX0EzY=` |
+
+(실제 운영에서는 IV를 절대 고정하지 않는다. 고정 IV는 예시 값을 맞추기 위한 것뿐이다.)
+
+## 6. Spring Boot 2.7 (Java 8) 구현 예
+
+### 6-1. 암호화·지문
+
+```java
+@Component
+public class FieldCrypto {
+  private final Map<String, SecretKeySpec> encKeys = new HashMap<>(); // v1, v2 ...
+  private final String cur; private final SecretKeySpec bidxKey;
+  private final SecureRandom rnd = new SecureRandom();
+  public FieldCrypto(@Value("${loa.crypto.enc-keys}") String encKeys,   // "v1:<base64>,v2:<base64>"
+                     @Value("${loa.crypto.enc-cur}") String cur,
+                     @Value("${loa.crypto.bidx-key}") String bidx) {
+    for (String kv : encKeys.split(",")) { String[] p = kv.trim().split(":", 2); this.encKeys.put(p[0], new SecretKeySpec(Base64.getDecoder().decode(p[1]), "AES")); }
+    this.cur = cur; this.bidxKey = new SecretKeySpec(Base64.getDecoder().decode(bidx), "HmacSHA256");
+  }
+  public String encrypt(String plain) {
+    if (plain == null || plain.isEmpty()) return plain;
+    try {
+      byte[] iv = new byte[12]; rnd.nextBytes(iv);
+      Cipher c = Cipher.getInstance("AES/GCM/NoPadding");
+      c.init(Cipher.ENCRYPT_MODE, encKeys.get(cur), new GCMParameterSpec(128, iv));
+      byte[] ct = c.doFinal(plain.getBytes(StandardCharsets.UTF_8));          // 암호문 ‖ 태그
+      byte[] out = ByteBuffer.allocate(12 + ct.length).put(iv).put(ct).array();
+      return "enc:" + cur + ":" + Base64.getEncoder().encodeToString(out);
+    } catch (GeneralSecurityException e) { throw new IllegalStateException(e); }
+  }
+  public String decrypt(String v) {
+    if (v == null || !v.startsWith("enc:")) return v;                       // 예전 평문은 그대로
+    try {
+      String[] p = v.split(":", 3); byte[] a = Base64.getDecoder().decode(p[2]);
+      Cipher c = Cipher.getInstance("AES/GCM/NoPadding");
+      c.init(Cipher.DECRYPT_MODE, encKeys.get(p[1]), new GCMParameterSpec(128, a, 0, 12));
+      return new String(c.doFinal(a, 12, a.length - 12), StandardCharsets.UTF_8);
+    } catch (GeneralSecurityException e) { throw new IllegalStateException("복호화 실패", e); }
+  }
+  public String blindIndex(String kind, String v) {
+    String s = v == null ? "" : v.trim(); if ("email".equals(kind)) s = s.toLowerCase(Locale.ROOT);
+    try { Mac m = Mac.getInstance("HmacSHA256"); m.init(bidxKey); return Hex.encodeHexString(m.doFinal(s.getBytes(StandardCharsets.UTF_8))); } // commons-codec 또는 직접 변환
+    catch (GeneralSecurityException e) { throw new IllegalStateException(e); }
+  }
+}
+```
+
+### 6-2. 엔터티 칸에 자동 적용 (JPA)
+
+```java
+@Converter public class EncStringConverter implements AttributeConverter<String, String> {
+  @Autowired FieldCrypto fc;   // Spring Boot 2.7 + Hibernate 5.6: 변환기에 빈 주입 가능
+  public String convertToDatabaseColumn(String v) { return fc.encrypt(v); }
+  public String convertToEntityAttribute(String v) { return fc.decrypt(v); }
+}
+@Converter public class EncNumberConverter implements AttributeConverter<BigDecimal, String> {
+  @Autowired FieldCrypto fc;
+  public String convertToDatabaseColumn(BigDecimal v) { return v == null ? null : fc.encrypt(v.stripTrailingZeros().toPlainString()); }
+  public BigDecimal convertToEntityAttribute(String v) { String s = fc.decrypt(v); return s == null || s.isEmpty() ? null : new BigDecimal(s); }
+}
+// 엔터티:
+@Convert(converter = EncStringConverter.class) @Column(name = "email") private String email;
+@Column(name = "email_bidx") private String emailBidx;
+@PrePersist @PreUpdate void bidx() { emailBidx = email == null ? null : SpringCtx.bean(FieldCrypto.class).blindIndex("email", email); }
+```
+
+MyBatis를 쓰면 같은 일을 `TypeHandler`로 한다. 숫자 칸을 10진 문자열로 만들 때 테스트 앱과 같게 지수 표기 없이(`toPlainString`) 만든다.
+
+### 6-3. 비밀번호 (Spring Security `PasswordEncoder`)
+
+```java
+public class LoaPbkdf2Encoder implements PasswordEncoder {
+  static final int ITER = 600000; final SecureRandom rnd = new SecureRandom();
+  public String encode(CharSequence raw) { byte[] salt = new byte[16]; rnd.nextBytes(salt); return fmt(raw, salt, ITER); }
+  public boolean matches(CharSequence raw, String stored) {
+    String[] p = stored.split("\\$");
+    if (p.length == 4 && "pbkdf2_sha256".equals(p[0])) return MessageDigest.isEqual(fmt(raw, Base64.getDecoder().decode(p[2]), Integer.parseInt(p[1])).getBytes(), stored.getBytes());
+    if (p.length == 3 && "sha256".equals(p[0])) return MessageDigest.isEqual(sha256Hex(p[1] + raw).getBytes(), p[2].getBytes()); // 예전 테스트 형식
+    return false;
+  }
+  public boolean upgradeEncoding(String stored) { return !stored.startsWith("pbkdf2_sha256$" + ITER + "$"); } // 로그인 성공 때 다시 저장
+  static String fmt(CharSequence raw, byte[] salt, int iter) {
+    try { byte[] h = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(new PBEKeySpec(raw.toString().toCharArray(), salt, iter, 256)).getEncoded();
+      Base64.Encoder b = Base64.getEncoder(); return "pbkdf2_sha256$" + iter + "$" + b.encodeToString(salt) + "$" + b.encodeToString(h);
+    } catch (GeneralSecurityException e) { throw new IllegalStateException(e); }
+  }
+}
+```
+
+### 6-4. 설정 (`application.yml`)
+
+```yaml
+loa:
+  crypto:
+    enc-keys: ${LOA_ENC_KEYS}      # v1:<base64 32바이트>[,v2:...]  — 환경변수(또는 키 관리 서비스)에서만
+    enc-cur: ${LOA_ENC_CUR:v1}
+    bidx-key: ${LOA_BIDX_KEY}
+server:
+  servlet:
+    session:
+      timeout: 30m                 # 자동 로그아웃 30분
+      cookie: { secure: true, http-only: true, same-site: strict }
+  forward-headers-strategy: native # Apache(HTTPS) 뒤의 Tomcat 이 원래 https 를 알게 함
+spring:
+  servlet:
+    multipart: { max-file-size: 10MB, max-request-size: 12MB }
+```
+
+## 7. Node.js 구현 예 (Express)
+
+```js
+const crypto = require('node:crypto');
+const KEYS = Object.fromEntries(process.env.LOA_ENC_KEYS.split(',').map(kv => { const [v, k] = kv.split(/:(.*)/s); return [v.trim(), Buffer.from(k, 'base64')]; }));
+const CUR = process.env.LOA_ENC_CUR || 'v1', BIDX = Buffer.from(process.env.LOA_BIDX_KEY, 'base64');
+function encrypt(plain) { if (plain == null || plain === '') return plain; const iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', KEYS[CUR], iv);
+  return `enc:${CUR}:` + Buffer.concat([iv, c.update(String(plain), 'utf8'), c.final(), c.getAuthTag()]).toString('base64'); }
+function decrypt(v) { if (typeof v !== 'string' || !v.startsWith('enc:')) return v; const [, ver, b] = v.split(':'); const a = Buffer.from(b, 'base64');
+  const d = crypto.createDecipheriv('aes-256-gcm', KEYS[ver], a.subarray(0, 12)); d.setAuthTag(a.subarray(a.length - 16));
+  return Buffer.concat([d.update(a.subarray(12, a.length - 16)), d.final()]).toString('utf8'); }
+const blindIndex = (kind, v) => crypto.createHmac('sha256', BIDX).update(kind === 'email' ? String(v ?? '').trim().toLowerCase() : String(v ?? '').trim()).digest('hex');
+function hashPassword(pwd, iter = 600000) { const salt = crypto.randomBytes(16); return `pbkdf2_sha256$${iter}$${salt.toString('base64')}$${crypto.pbkdf2Sync(pwd, salt, iter, 32, 'sha256').toString('base64')}`; }
+function verifyPassword(pwd, stored) { const [alg, it, s, h] = String(stored).split('$'); if (alg !== 'pbkdf2_sha256') return false;
+  const d = crypto.pbkdf2Sync(pwd, Buffer.from(s, 'base64'), +it, 32, 'sha256'), e = Buffer.from(h, 'base64'); return d.length === e.length && crypto.timingSafeEqual(d, e); }
+// 세션·HTTPS
+app.set('trust proxy', 1); app.use(require('helmet')());   // HSTS·nosniff·frame 차단 등 보안 헤더
+app.use(require('express-session')({ secret: process.env.SESSION_SECRET, rolling: true, resave: false, saveUninitialized: false,
+  cookie: { maxAge: 30 * 60 * 1000, secure: true, httpOnly: true, sameSite: 'strict' } }));
+```
+
+테스트 앱의 `app/src/api/secure/crypto.js`는 Web Crypto를 써서 Node.js 18 이상에서도 그대로 돌아간다. Node 서버는 이 파일을 가져다 써도 된다.
+
+## 8. 운영 키 관리
+
+1. 운영 키는 새로 만든다: `openssl rand -base64 32` (암호화 키·지문 키 각각). **테스트 키를 쓰지 않는다.**
+2. 서버 환경변수 `LOA_ENC_KEYS`, `LOA_ENC_CUR`, `LOA_BIDX_KEY`(또는 키 관리 서비스)에만 둔다. 저장소·DB·로그·백업 파일에 넣지 않는다.
+3. 키는 DB 백업과 **다른 곳에** 따로 보관한다(키를 잃으면 데이터를 영영 못 읽는다).
+4. 키 교체: v2 키를 `LOA_ENC_KEYS`에 추가하고 `LOA_ENC_CUR=v2`로 바꾼다. 예전 값(v1)은 계속 읽히고, 저장할 때 v2로 바뀐다. 일괄로 바꾸려면 모든 행을 읽어 다시 저장하는 작업을 돌린 뒤 v1을 지운다.
+5. 지문 키를 바꾸면 `*_bidx`를 모두 다시 계산해야 한다(평문을 복호화해 다시 계산).
+
+## 9. HTTPS (운영)
+
+| 항목 | 설정 |
+|---|---|
+| 인증서·TLS | Apache에서 TLS 종료, TLS 1.2 이상만(`SSLProtocol -all +TLSv1.2 +TLSv1.3`), 약한 암호 제외 |
+| HTTP → HTTPS | 80 포트는 443으로 301 이동 |
+| HSTS | `Strict-Transport-Security: max-age=31536000; includeSubDomains` (도메인 확정·HTTPS 안정화 뒤 적용) |
+| 쿠키 | 세션 쿠키 `Secure; HttpOnly; SameSite=Strict` |
+| Tomcat | Apache 뒤에서 원래 프로토콜을 알도록 `RemoteIpValve` 또는 `server.forward-headers-strategy` |
+| 보안 헤더 | `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`(또는 CSP `frame-ancestors 'none'`), `Referrer-Policy: strict-origin-when-cross-origin`, `Content-Security-Policy`(스크립트는 자기 도메인만) |
+| 혼합 콘텐츠 | 화면·문서의 외부 리소스(글꼴 CDN 등)는 https 주소만 |
+
+## 10. 시큐어 코딩 점검 (행정안전부 SW 보안약점 기준 중 해당 항목)
+
+| 보안약점 | 상태 | 내용 |
+|---|---|---|
+| SQL 삽입 | 운영에서 | JPA/MyBatis 바인딩(`#{}`)만 사용, 문자열로 SQL 만들기·`${}` 금지 |
+| 크로스사이트 스크립트(XSS) | 조치 | Vue 기본 출력은 자동 변환. `v-html`은 문서 렌더러(값마다 `esc`)와 `escHtml`을 거친 값만. 회원가입 안내 메시지의 이메일·오류 문구를 변환하도록 고침 |
+| 크로스사이트 요청 위조(CSRF) | 운영에서 | Spring Security CSRF 토큰 또는 SameSite=Strict 쿠키 + 상태 변경은 POST/PUT/DELETE만 |
+| 부적절한 인가 | 조치 | 서비스 안에서 권한 확인: `getApplicationDoc`(문서번호만으로 남의 신청서 보기), `previewAmount`(비회원 금액 계산), `loadDocData`(비로그인 가격 자료), `getFile`·`saveFile`(파일) 고침 |
+| 취약한 비밀번호 저장·허용 | 조치 | PBKDF2 60만 회, KISA 규칙, 예전 형식은 로그인 때 자동 전환 |
+| 반복 인증 시도 제한 | 조치 | 회원·관리자 5회 잠금, 인증코드 하루 5번·5번 틀리면 새 코드 |
+| 적절하지 않은 난수 | 조치 | 보안 난수만 사용 |
+| 하드코드된 암호화 키 | 테스트만 | 테스트 키는 공개 구조 시험용(2장). 운영 키는 환경변수 |
+| 중요정보 평문 저장 | 조치 | 개인정보·가격 암호화, 메일 기록의 코드·임시 비밀번호 가림 |
+| 위험한 형식 파일 업로드 | 조치 | 허용 종류·10MB·매직 넘버 확인, SVG·HTML·실행 파일 거부 |
+| 경로 조작 | 조치 | 저장 이름은 번호 + 정리한 이름(경로 문자 제거) |
+| 세션 관리 | 조치 | 30분 자동 로그아웃. 운영은 서버 세션 + 보안 쿠키 |
+| 오류 메시지 정보 노출 | 운영에서 | 사용자에게는 일반 문구, 상세는 서버 로그(개인정보 제외) |
+| 사용자 존재 노출 | 조치 | 로그인 실패는 같은 문구, 아이디·비밀번호 찾기는 있든 없든 같은 안내 |
+| 수식 삽입(엑셀) | 조치 | `= + - @`로 시작하는 칸은 앞에 `'`를 붙여 내려받기 |
+| 취약한 라이브러리 | 조치 | `npm audit` 0건: xlsx 0.20.3(SheetJS 공식 배포), html2pdf.js 0.14.0, vue 3.5.48 |
+
+## 11. 데이터 전환
+
+- 도구: `node app/scripts/secure-data.mjs <데이터 폴더>` — 암호화 칸·지문 칸을 채우고, 테스트 비밀번호(`test1234!`)인 예전 형식은 새 형식으로 바꾼다. 여러 번 실행해도 결과가 같다.
+- 12-19에 `data/`(초기 데이터)와 `loa-site-data`(테스트 DB)를 전환했고, 전환 전 값과 복호화한 값이 모두 같음을 확인했다.
+- 테스터가 만든 계정의 예전 비밀번호는 그 사람이 다음에 로그인할 때 새 형식으로 바뀐다.
+- **배포 주의**: 데이터 저장소와 새 앱을 **함께** 올려야 한다. 옛 앱은 암호문을 읽지 못한다. 새 앱은 옛 앱이 쓴 평문도 읽는다. 올리기 직전에 데이터 저장소를 최신으로 받아 도구를 한 번 더 돌린다.
+- 운영 이관: 같은 규칙(3장)으로 DB 값을 바꾸는 일괄 작업을 운영 키로 돌린다.
+
+## 12. 남은 검토 (사용자 의견 필요)
+
+- 관리자 화면 개인정보 가리기(목록에서 `010-****-5678`, 상세에서만 원래 값 + 조회 기록)
+- 개인정보 보관 기간·파기(탈퇴 회원 정보 몇 년 보관 후 삭제) — NFR-07, 요구사항 9장 6번
+- 관리자 화면 접속 IP 제한(사내망·VPN만)
+- 개인정보 조회·내려받기(엑셀) 기록을 감사로그에 남길지

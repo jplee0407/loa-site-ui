@@ -1,24 +1,37 @@
-// 로그인 (FR-12, FR-58, FR-60, FR-61). 테스트 단계: 비밀번호 SHA-256, 메일은 tb_mail_log 기록 + 화면 안내
+// 로그인 (FR-12, FR-58, FR-60, FR-61, NFR-12). 비밀번호 PBKDF2(단방향), 5번 틀리면 잠금, 메일은 tb_mail_log 기록 + 화면 안내
 import { rows, mutate, now } from '../store/db';
-import { BizError, session, setSession, checkPwd, audit, mail } from './common';
+import { BizError, session, setSession, sessionExpired, checkPwd, needsRehash, hashPwd, authCode, audit, mail } from './common';
 const MAX_FAIL = 5;
+const LOGIN_FAIL_MSG = '아이디 또는 비밀번호가 맞지 않습니다.';
+// 회원: 5번 틀리면 잠금(LOCKED) → [비밀번호 찾기]로 임시 비밀번호를 받으면 풀림
 export async function memberLogin({ login_id, password }) {
-  const m = (await rows('tb_member')).find(r => r.login_id === login_id && r.status_cd === 'ACTIVE');
-  if (!m || !(await checkPwd(password, m.pwd_hash))) { await audit('LOGIN_FAIL', 'member:' + login_id, 'FAIL', { type: 'MEMBER', login_id }); throw new BizError('아이디 또는 비밀번호가 맞지 않습니다.'); }
+  login_id = String(login_id || '').trim();
+  const m = (await rows('tb_member')).find(r => r.login_id === login_id && (r.status_cd === 'ACTIVE' || r.status_cd === 'LOCKED'));
+  if (!m) { await audit('LOGIN_FAIL', 'member:' + login_id, 'FAIL', { type: 'MEMBER', login_id }); throw new BizError(LOGIN_FAIL_MSG); }
+  if (m.status_cd === 'LOCKED') throw new BizError('비밀번호를 5번 틀려 계정이 잠겼습니다. [아이디·비밀번호 찾기]에서 임시 비밀번호를 받으면 잠금이 풀립니다.', 'LOCKED');
+  if (!(await checkPwd(password, m.pwd_hash))) {
+    let locked = false, cnt = 0;
+    await mutate('tb_member', r => { const x = r.find(y => y.member_id === m.member_id); x.fail_cnt = (x.fail_cnt || 0) + 1; cnt = x.fail_cnt; if (x.fail_cnt >= MAX_FAIL) { x.status_cd = 'LOCKED'; locked = true; } }, 'member login fail');
+    await audit('LOGIN_FAIL', 'member:' + login_id, 'FAIL', { type: 'MEMBER', login_id });
+    if (locked) { await mail('ACCOUNT_LOCK', m.email, '[LOA] 계정이 잠겼습니다', '비밀번호를 5번 틀려 계정을 잠갔습니다. 아이디·비밀번호 찾기에서 임시 비밀번호를 받으면 잠금이 풀립니다.'); throw new BizError('비밀번호를 5번 틀려 계정이 잠겼습니다. [아이디·비밀번호 찾기]에서 임시 비밀번호를 받으면 잠금이 풀립니다.', 'LOCKED'); }
+    throw new BizError(LOGIN_FAIL_MSG + ` (${cnt}/${MAX_FAIL}회, 5번 틀리면 잠깁니다)`);
+  }
   const s = { type: 'MEMBER', id: m.member_id, login_id: m.login_id, name: m.member_nm, company: m.company_nm };
+  const re = needsRehash(m.pwd_hash) ? await hashPwd(password) : null; // 예전 형식 비밀번호는 새 형식으로 바꿔 저장
   setSession(s);
-  await mutate('tb_member', r => { const x = r.find(y => y.member_id === m.member_id); x.last_login_dt = now(); }, 'member login');
+  await mutate('tb_member', r => { const x = r.find(y => y.member_id === m.member_id); x.last_login_dt = now(); x.fail_cnt = 0; if (re) x.pwd_hash = re; }, 'member login');
   await audit('LOGIN', 'member', 'OK', s); return s;
 }
 export async function adminLogin({ login_id, password }) {
   const a = (await rows('tb_admin')).find(r => r.login_id === login_id);
-  if (!a) throw new BizError('아이디 또는 비밀번호가 맞지 않습니다.');
+  if (!a) { await audit('LOGIN_FAIL', 'admin:' + login_id, 'FAIL', { type: 'ADMIN', login_id }); throw new BizError(LOGIN_FAIL_MSG); }
   if (a.status_cd === 'LOCKED') throw new BizError('잠긴 계정입니다. 본부장/팀장에게 잠금 해제를 요청하세요.', 'LOCKED');
-  if (!(await checkPwd(password, a.pwd_hash))) { await failAdmin(a); throw new BizError('아이디 또는 비밀번호가 맞지 않습니다.'); }
-  const code = String(Math.floor(100000 + Math.random() * 900000));
+  if (!(await checkPwd(password, a.pwd_hash))) { await failAdmin(a); throw new BizError(LOGIN_FAIL_MSG); }
+  if (needsRehash(a.pwd_hash)) { const re = await hashPwd(password); await mutate('tb_admin', r => { r.find(y => y.admin_id === a.admin_id).pwd_hash = re; }, 'admin pwd rehash'); }
+  const code = authCode();
   const exp = new Date(Date.now() + 5 * 60000); const z = x => ('0' + x).slice(-2);
   await mutate('tb_auth_code', (r, nextId) => { r.push({ code_id: nextId(), purpose_cd: 'ADMIN_LOGIN', target_email: a.email, auth_code: code, expire_dt: `${exp.getFullYear()}-${z(exp.getMonth() + 1)}-${z(exp.getDate())}T${z(exp.getHours())}:${z(exp.getMinutes())}:${z(exp.getSeconds())}`, used_yn: 'N', reg_dt: now() }); }, 'auth code');
-  await mail('AUTH_CODE', a.email, '[LOA] 관리자 로그인 인증코드', '인증코드: ' + code + ' (5분간 유효)');
+  await mail('AUTH_CODE', a.email, '[LOA] 관리자 로그인 인증코드', '인증코드: ' + code + ' (5분간 유효)', code);
   return { need_code: true, email: a.email, test_code: code }; // test_code: 테스트 단계에만 화면 안내 (운영 API 응답에는 없음)
 }
 async function failAdmin(a) {
@@ -28,7 +41,8 @@ async function failAdmin(a) {
   if (locked) { await mail('ACCOUNT_LOCK', a.email, '[LOA] 관리자 계정이 잠겼습니다', '비밀번호·인증코드를 5번 틀려 계정을 잠갔습니다.'); throw new BizError('5번 틀려 계정을 잠갔습니다. 본부장/팀장에게 잠금 해제를 요청하세요.', 'LOCKED'); }
 }
 export async function verifyAdminCode({ login_id, code }) {
-  const a = (await rows('tb_admin')).find(r => r.login_id === login_id);
+  const a = (await rows('tb_admin')).find(r => r.login_id === login_id); if (!a) throw new BizError('인증코드가 맞지 않거나 시간이 지났습니다.');
+  if (a.status_cd === 'LOCKED') throw new BizError('잠긴 계정입니다. 본부장/팀장에게 잠금 해제를 요청하세요.', 'LOCKED');
   const c = (await rows('tb_auth_code')).filter(r => r.purpose_cd === 'ADMIN_LOGIN' && r.target_email === a.email && r.used_yn === 'N').pop();
   if (!c || c.auth_code !== String(code).trim() || c.expire_dt < now()) { await failAdmin(a); throw new BizError('인증코드가 맞지 않거나 시간이 지났습니다.'); }
   await mutate('tb_auth_code', r => { r.find(y => y.code_id === c.code_id).used_yn = 'Y'; }, 'auth code used');
@@ -37,4 +51,8 @@ export async function verifyAdminCode({ login_id, code }) {
   setSession(s); await audit('LOGIN', 'admin', 'OK', s); return s;
 }
 export async function logout() { const s = session(); setSession(null); return { ok: !!s }; }
+// 자동 로그아웃 확인 (시간을 늦추지 않고 보기만 함). 화면이 주기적으로 물어보고, 만료면 로그인 화면으로 보낸다
+export async function idleState() { const expired = sessionExpired(); if (expired) setSession(null); return { expired }; }
+// 화면에서 클릭·입력이 있었음을 알림 (마지막 사용 시각을 늦춘다)
+export async function touch() { return { ok: !!session() }; }
 export async function me() { return session(); }

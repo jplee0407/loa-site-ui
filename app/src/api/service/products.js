@@ -1,6 +1,6 @@
 // 상품 검색·상세 (FR-01~07, FR-14) — 판매중지 상품은 검색에서 제외
 import { rows } from '../store/db';
-import { session } from './common';
+import { session, BizError } from './common';
 import { priceMap, bandOk, calcQuote } from '@/domain/pricing';
 import { SIZE_NM } from '@/domain/format';
 export const FX = { EUR: 1450, USD: 1350, source: '한국수출입은행 매매기준율(테스트용 고정값)' }; // 환율 API 연동은 테스트 범위 밖
@@ -23,8 +23,9 @@ export async function getProductDetail({ product_id }) {
   const hide = (await rows('tb_product_app_text')).find(r => r.product_id === p.product_id && r.field_cd === 'HIDE_ITEMS');
   return { ...base, prices, items, bands, fx: FX, hide_items: hide && hide.content_json ? JSON.parse(hide.content_json) : [] };
 }
-export async function previewAmount({ product_id, band, opt }) {
-  const s = session(); const p = (await rows('tb_product')).find(x => x.product_id === +product_id);
+export async function previewAmount({ product_id, band, opt }) { // 금액은 회원만 (FR-04)
+  const s = session(); if (!s || s.type !== 'MEMBER') throw new BizError('로그인이 필요합니다.', 'AUTH');
+  const p = (await rows('tb_product')).find(x => x.product_id === +product_id && x.del_yn === 'N' && x.sale_yn === 'Y'); if (!p) throw new BizError('판매하지 않는 물질입니다.');
   const prices = priceMap(await rows('tb_product_price'), p.product_id), items = await rows('tb_price_item');
   let fee = null, sizeNm = '';
   if (s && s.type === 'MEMBER') { const m = (await rows('tb_member')).find(x => x.member_id === s.id); const f = (await rows('tb_stamp_fee')).find(x => x.company_size_cd === m.company_size_cd); fee = f ? f.fee_amt : null; sizeNm = SIZE_NM[m.company_size_cd]; }

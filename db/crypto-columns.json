@@ -1,0 +1,21 @@
+{
+  "_설명": "암호화 저장 칸 목록 (NFR-07 개인정보, NFR-12 가격). 테스트 앱·운영(Spring/Node.js)이 같은 목록을 쓴다. s=문자, n=숫자(10진 문자열로 암호화), j=JSON 문자열. 형식은 docs/dev/security.md",
+  "version": "v1",
+  "columns": {
+    "tb_member": { "member_nm": "s", "email": "s", "phone_no": "s" },
+    "tb_admin": { "email": "s", "tel_no": "s" },
+    "tb_auth_code": { "target_email": "s" },
+    "tb_mail_log": { "to_addr": "s", "body": "s" },
+    "tb_product_price": { "price_amt": "n" },
+    "tb_product_price_hist": { "before_amt": "n", "after_amt": "n" },
+    "tb_quote": { "total_krw": "n", "snapshot_json": "j" },
+    "tb_quote_item": { "amount_krw": "n", "lines_json": "j" },
+    "tb_application": { "amount_krw": "n" },
+    "tb_application_doc": { "snapshot_json": "j" }
+  },
+  "blind_index": {
+    "tb_member": { "email": { "to": "email_bidx", "kind": "email" } },
+    "tb_admin": { "email": { "to": "email_bidx", "kind": "email" } },
+    "tb_auth_code": { "target_email": { "to": "target_email_bidx", "kind": "email" } }
+  }
+}

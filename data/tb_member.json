@@ -5,10 +5,11 @@
   {
    "member_id": 1,
    "login_id": "hong01",
-   "pwd_hash": "sha256$m1$fc7b1b37f818674fe15da8f639eb45927afbc40f52e7b57b432caac57cbd945c",
-   "member_nm": "홍길동",
-   "email": "hong@example.com",
-   "phone_no": "010-0000-0000",
+   "pwd_hash": "pbkdf2_sha256$600000$hc9smP3IyM+0QX9ioORyig==$iCyUGhRQeedMrgmgxmyZCqEiHKAwAcmuzonbZYxThZ0=",
+   "member_nm": "enc:v1:fhQr46a0/4zm2BMTGrIoNS110z6xKrtyzvacje1CMS5EJwTyOQ==",
+   "email": "enc:v1:1K7nb/Z+DZi1F400x184LeK8d61bTFO56yjIosja91q81m6yhvMozQetO8w=",
+   "email_bidx": "348700333f08cc987f48e4a0943bb751dc32051381104c0f5bde928e47759650",
+   "phone_no": "enc:v1:ZB+jw7I6Yjcr5LhT8my8sGGXYHqsX/iIs+dxNxMqrdqIzIh/MrhovoM=",
    "position_nm": "과장",
    "company_nm": "예시화학(주)",
    "homepage_url": "www.example.com",
@@ -21,6 +22,7 @@
    "addr2": "3층",
    "biz_file_id": 8,
    "status_cd": "ACTIVE",
+   "fail_cnt": 0,
    "reg_dt": "2026-12-18T09:00:00",
    "last_login_dt": null,
    "withdraw_dt": null

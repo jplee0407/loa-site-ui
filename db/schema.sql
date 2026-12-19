@@ -1,7 +1,7 @@
 -- LOA 참조권 구매사이트 운영 DB 설계 (PostgreSQL)
 -- 테스트 단계 파일 DB(data/<테이블>.json)와 테이블·컬럼 이름, 키, 코드값을 같게 유지한다 (NFR-11).
 -- 파일 DB 검사: app/scripts/check-schema.mjs 가 이 파일의 컬럼 목록과 data/*.json 행을 비교한다.
--- 규칙: 컬럼 이름 snake_case, 일시 *_dt (timestamp), 여부 *_yn ('Y'/'N'), 코드 *_cd (tb_code 참조), 금액 *_amt (numeric)
+-- 규칙: 컬럼 이름 snake_case, 일시 *_dt (timestamp), 여부 *_yn ('Y'/'N'), 코드 *_cd (tb_code 참조), 금액 *_amt (numeric, 단 암호화 칸은 varchar 암호문 — db/crypto-columns.json)
 
 -- ============ 공통 ============
 CREATE TABLE tb_code (
@@ -84,13 +84,14 @@ CREATE TABLE tb_price_item (
 CREATE TABLE tb_admin (
   admin_id      bigint       PRIMARY KEY,
   login_id      varchar(50)  NOT NULL UNIQUE,
-  pwd_hash      varchar(200) NOT NULL,           -- 테스트: SHA-256(salt+pwd) / 운영: BCrypt
+  pwd_hash      varchar(200) NOT NULL,           -- 단방향: pbkdf2_sha256$반복$솔트$해시 (docs/dev/security.md)
   admin_nm      varchar(50)  NOT NULL,
   position_nm   varchar(50),
   dept_nm       varchar(50),
   role_cd       varchar(20)  NOT NULL,           -- LEAD(본부장/팀장) / STAFF(실무 담당자)
-  tel_no        varchar(30),
-  email         varchar(100) NOT NULL,
+  tel_no        varchar(400),                    -- 암호문 enc:v1 (AES-256-GCM, db/crypto-columns.json)
+  email         varchar(400) NOT NULL,           -- 암호문 enc:v1 (AES-256-GCM, db/crypto-columns.json)
+  email_bidx    varchar(64)  NOT NULL,           -- 이메일 검색용 지문 HMAC-SHA256(소문자 이메일)
   status_cd     varchar(20)  NOT NULL,           -- ACTIVE / LOCKED
   fail_cnt      integer      NOT NULL DEFAULT 0,
   last_login_dt timestamp,
@@ -122,7 +123,7 @@ CREATE TABLE tb_product_price (
   product_id    bigint       NOT NULL REFERENCES tb_product(product_id),
   item_cd       varchar(20)  NOT NULL REFERENCES tb_price_item(item_cd),
   currency_cd   varchar(3)   NOT NULL,           -- KRW / EUR / USD
-  price_amt     numeric(15,2),                   -- NULL = 금액 없음('-'), 시험자료는 판매 안 함
+  price_amt     varchar(200),                    -- 가격(숫자) -- 암호문 enc:v1 (AES-256-GCM, db/crypto-columns.json). NULL = 금액 없음('-')
   PRIMARY KEY (product_id, item_cd)
 );
 CREATE TABLE tb_product_price_hist (
@@ -130,8 +131,8 @@ CREATE TABLE tb_product_price_hist (
   product_id    bigint       NOT NULL,
   item_cd       varchar(20)  NOT NULL,
   currency_cd   varchar(3),
-  before_amt    numeric(15,2),
-  after_amt     numeric(15,2),
+  before_amt    varchar(200),                    -- 암호문 enc:v1 (AES-256-GCM, db/crypto-columns.json)
+  after_amt     varchar(200),                    -- 암호문 enc:v1 (AES-256-GCM, db/crypto-columns.json)
   reg_dt        timestamp    NOT NULL,
   reg_admin_id  bigint
 );
@@ -194,10 +195,11 @@ CREATE TABLE tb_notice (
 CREATE TABLE tb_member (
   member_id     bigint       PRIMARY KEY,
   login_id      varchar(50)  NOT NULL UNIQUE,
-  pwd_hash      varchar(200) NOT NULL,
-  member_nm     varchar(50)  NOT NULL,
-  email         varchar(100) NOT NULL,
-  phone_no      varchar(30),
+  pwd_hash      varchar(200) NOT NULL,           -- 단방향: pbkdf2_sha256$반복$솔트$해시
+  member_nm     varchar(400) NOT NULL,           -- 암호문 enc:v1 (AES-256-GCM, db/crypto-columns.json)
+  email         varchar(400) NOT NULL,           -- 암호문 enc:v1 (AES-256-GCM, db/crypto-columns.json)
+  email_bidx    varchar(64)  NOT NULL,           -- 이메일 검색용 지문 (아이디·비밀번호 찾기)
+  phone_no      varchar(400),                    -- 암호문 enc:v1 (AES-256-GCM, db/crypto-columns.json)
   position_nm   varchar(50),                     -- 담당자 직책 (선택, 견적서 공급받는자)
   company_nm    varchar(200) NOT NULL,
   homepage_url  varchar(200),                    -- 회사 홈페이지 (선택)
@@ -209,7 +211,8 @@ CREATE TABLE tb_member (
   addr1         varchar(300),
   addr2         varchar(300),
   biz_file_id   bigint REFERENCES tb_file(file_id),
-  status_cd     varchar(20)  NOT NULL,           -- ACTIVE / WITHDRAWN
+  status_cd     varchar(20)  NOT NULL,           -- ACTIVE / LOCKED(비밀번호 5번 틀림) / WITHDRAWN
+  fail_cnt      integer      NOT NULL DEFAULT 0, -- 연속 로그인 실패 횟수 (5번이면 잠금)
   reg_dt        timestamp    NOT NULL,
   last_login_dt timestamp,
   withdraw_dt   timestamp
@@ -218,7 +221,8 @@ CREATE TABLE tb_member (
 CREATE TABLE tb_auth_code (
   code_id       bigint       PRIMARY KEY,
   purpose_cd    varchar(20)  NOT NULL,           -- SIGNUP / ADMIN_LOGIN / FIND_ID / RESET_PWD
-  target_email  varchar(100) NOT NULL,
+  target_email  varchar(400) NOT NULL,           -- 암호문 enc:v1 (AES-256-GCM, db/crypto-columns.json)
+  target_email_bidx varchar(64) NOT NULL,        -- 이메일 검색용 지문
   auth_code     varchar(10)  NOT NULL,
   expire_dt     timestamp    NOT NULL,           -- 발송 + 5분
   used_yn       char(1)      NOT NULL DEFAULT 'N',
@@ -242,9 +246,9 @@ CREATE TABLE tb_quote (
   quote_no      varchar(30)  NOT NULL UNIQUE,    -- Q-YYYYMMDD-NNN
   member_id     bigint       NOT NULL REFERENCES tb_member(member_id),
   kind_cd       varchar(20)  NOT NULL,           -- SINGLE(물질별) / COMBINED(통합)
-  total_krw     numeric(15)  NOT NULL,
+  total_krw     varchar(200) NOT NULL,           -- 금액(숫자) -- 암호문 enc:v1 (AES-256-GCM, db/crypto-columns.json)
   alpha_yn      char(1)      NOT NULL,
-  snapshot_json text         NOT NULL,
+  snapshot_json text         NOT NULL,           -- 발급 당시 값 -- 암호문 enc:v1 (AES-256-GCM, db/crypto-columns.json)
   issue_dt      timestamp    NOT NULL
 );
 CREATE TABLE tb_quote_item (
@@ -254,8 +258,8 @@ CREATE TABLE tb_quote_item (
   band_no       integer      NOT NULL,
   opt_doc_yn    char(1)      NOT NULL,
   opt_exp_yn    char(1)      NOT NULL,
-  amount_krw    numeric(15)  NOT NULL,
-  lines_json    text         NOT NULL,           -- 항목별 금액(원래 통화·원화)
+  amount_krw    varchar(200) NOT NULL,           -- 금액(숫자) -- 암호문 enc:v1 (AES-256-GCM, db/crypto-columns.json)
+  lines_json    text         NOT NULL,           -- 항목별 금액(원래 통화·원화) -- 암호문 enc:v1 (AES-256-GCM, db/crypto-columns.json)
   PRIMARY KEY (quote_id, seq)
 );
 
@@ -272,7 +276,7 @@ CREATE TABLE tb_application (
   opt_json      text         NOT NULL,           -- 구매 동의 항목 {doc, exp, risk}
   cu_cd         char(1)      NOT NULL,           -- 소비자용도 O / X (FR-70)
   buyer_json    text         NOT NULL,           -- 신청 시점 구매자 정보 (FR-47)
-  amount_krw    numeric(15),
+  amount_krw    varchar(200),                    -- 금액(숫자) -- 암호문 enc:v1 (AES-256-GCM, db/crypto-columns.json)
   status_cd     varchar(20)  NOT NULL,           -- UPLOAD_WAIT / RECEIVED / CANCELED
   owner_admin_id bigint,                         -- 실무 담당자 (FR-36)
   reg_dt        timestamp    NOT NULL,
@@ -284,7 +288,7 @@ CREATE TABLE tb_application_doc (
   doc_no        varchar(40)  PRIMARY KEY,        -- A-YYYYMMDD-NNNN-vN
   app_id        bigint       NOT NULL REFERENCES tb_application(app_id),
   version_no    integer      NOT NULL,
-  snapshot_json text         NOT NULL,
+  snapshot_json text         NOT NULL,           -- 발급 당시 값 -- 암호문 enc:v1 (AES-256-GCM, db/crypto-columns.json)
   issue_dt      timestamp    NOT NULL
 );
 CREATE TABLE tb_application_upload (
@@ -309,9 +313,9 @@ CREATE TABLE tb_inquiry (
 CREATE TABLE tb_mail_log (
   mail_id       bigint       PRIMARY KEY,
   mail_kind_cd  varchar(30)  NOT NULL,           -- INQUIRY / UPLOAD / CANCEL / OWNER_CHANGE / AUTH_CODE / ...
-  to_addr       varchar(300) NOT NULL,
+  to_addr       text         NOT NULL,           -- 암호문 enc:v1 (AES-256-GCM, db/crypto-columns.json)
   subject       varchar(300) NOT NULL,
-  body          text,
+  body          text,                            -- 암호문 enc:v1 (AES-256-GCM, db/crypto-columns.json) · 인증코드·임시 비밀번호는 ******로 가림
   reg_dt        timestamp    NOT NULL
 );
 
@@ -326,3 +330,8 @@ CREATE TABLE tb_audit_log (
   result_cd     varchar(10)  NOT NULL,           -- OK / FAIL
   reg_dt        timestamp    NOT NULL
 );
+
+-- 검색용 지문(블라인드 인덱스) 색인: 이메일로 찾기 (암호문은 매번 달라 직접 검색할 수 없음)
+CREATE INDEX ix_member_email_bidx ON tb_member(email_bidx);
+CREATE INDEX ix_admin_email_bidx ON tb_admin(email_bidx);
+CREATE INDEX ix_auth_code_email_bidx ON tb_auth_code(target_email_bidx);

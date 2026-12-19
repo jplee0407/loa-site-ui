@@ -15,7 +15,9 @@
 - 일시 `*_dt`: `YYYY-MM-DDTHH:mm:ss` (운영 timestamp), 날짜는 `YYYY-MM-DD`
 - 여부 `*_yn`: `'Y'` / `'N'`, 코드 `*_cd`: `tb_code` 값, 금액 `*_amt`: 숫자 (`null` = 금액 없음)
 - 목록·구조가 있는 값은 `*_json` 컬럼에 JSON 문자열로 저장 (운영에서는 text 또는 jsonb)
-- 비밀번호 `pwd_hash`: 테스트 `sha256$salt$hash`, 운영 BCrypt로 바꿔 저장 (이관 때 초기화)
+- 비밀번호 `pwd_hash`: `pbkdf2_sha256$반복$솔트$해시` (PBKDF2-HMAC-SHA256 60만 회). 테스트·운영 같은 형식이라 이관 때 그대로 씀 ([security.md](security.md))
+- **암호화 칸**: 개인정보(회원 이름·이메일·휴대폰, 관리자 이메일·전화, 메일 기록, 인증코드 이메일)와 가격(상품 가격·이력, 견적·신청 금액, 발급 문서 저장본)은 `enc:v1:...`(AES-256-GCM) 암호문으로 저장. 목록은 `db/crypto-columns.json`. 이메일 검색은 `*_bidx`(HMAC-SHA256 지문). 서비스는 복호화된 값만 다룸(`store/db.js`)
+- 회원 잠금: `tb_member.status_cd = LOCKED`, `fail_cnt`(연속 실패 횟수, 5면 잠금) (FR-74)
 
 ## 공개 범위
 
@@ -38,7 +40,7 @@
 | tb_product_app_text | 상품별 신청서 문구 (공통 따름/직접 입력/표시 안 함) | CFG-08 | FR-67~69 |
 | tb_app_form, tb_app_form_version | 신청서 양식, 버전별 본문 | CFG-09 | FR-49, FR-65 |
 | tb_notice | 공지 | CFG-10 | FR-08, FR-48, FR-52, FR-53 |
-| tb_member | 회원 | | FR-09~13 |
+| tb_member | 회원 (이름·이메일·휴대폰 암호화, email_bidx, fail_cnt·LOCKED 잠금) | | FR-09~13, FR-74 |
 | tb_auth_code | 인증코드 (가입·관리자 로그인·찾기) | | FR-60, FR-61 |
 | tb_cart_item | 견적 카트 | | FR-14~16, FR-59, FR-71 |
 | tb_quote, tb_quote_item | 견적서 (발급 당시 값 snapshot_json) | | FR-16, FR-17, FR-38, FR-39 |

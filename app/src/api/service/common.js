@@ -1,19 +1,37 @@
 // 서비스 공통 (테스트 단계 파일 DB 구현 = 운영 Spring Boot 서비스의 기준 구현)
 import { mutate, now } from '../store/db';
+import { hashPassword, verifyPassword, needsRehash, randomInt, randomDigits } from '../secure/crypto.js';
 export class BizError extends Error { constructor(msg, code) { super(msg); this.code = code || 'BIZ'; } }
 const SKEY = 'loa.session';
-export function session() { try { return JSON.parse(sessionStorage.getItem(SKEY) || 'null'); } catch (e) { return null; } }
-export function setSession(s) { try { if (s) sessionStorage.setItem(SKEY, JSON.stringify(s)); else sessionStorage.removeItem(SKEY); } catch (e) {} }
+// 자동 로그아웃: 마지막 사용 후 30분 (회원·관리자 공통). 운영: Spring server.servlet.session.timeout=30m / Node express-session rolling + maxAge 30분
+export const IDLE_MS = 30 * 60 * 1000;
+function readS() { try { return JSON.parse(sessionStorage.getItem(SKEY) || 'null'); } catch (e) { return null; } }
+function writeS(s) { try { if (s) sessionStorage.setItem(SKEY, JSON.stringify(s)); else sessionStorage.removeItem(SKEY); } catch (e) {} }
+export function sessionExpired() { const s = readS(); return !!(s && Date.now() - (s.last || 0) > IDLE_MS); }
+// 서비스를 부를 때마다 만료를 확인하고, 살아 있으면 마지막 사용 시각을 늦춘다
+export function session() { const s = readS(); if (!s) return null; if (Date.now() - (s.last || 0) > IDLE_MS) { writeS(null); return null; } s.last = Date.now(); writeS(s); return s; }
+export function touchSession() { session(); }
+export function setSession(s) { writeS(s ? { ...s, last: Date.now() } : null); }
 export function requireMember() { const s = session(); if (!s || s.type !== 'MEMBER') throw new BizError('로그인이 필요합니다.', 'AUTH'); return s; }
 export function requireAdmin(lead) { const s = session(); if (!s || s.type !== 'ADMIN') throw new BizError('관리자 로그인이 필요합니다.', 'AUTH'); if (lead && s.role !== 'LEAD') throw new BizError('본부장/팀장만 할 수 있습니다.', 'FORBIDDEN'); return s; }
-export async function sha256(text) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)); return Array.from(new Uint8Array(b)).map(x => x.toString(16).padStart(2, '0')).join(''); }
-export async function hashPwd(pwd, salt) { salt = salt || Math.random().toString(36).slice(2, 10); return 'sha256$' + salt + '$' + await sha256(salt + pwd); }
-export async function checkPwd(pwd, stored) { const [, salt, h] = String(stored).split('$'); return (await sha256(salt + pwd)) === h; }
+// 비밀번호: PBKDF2-HMAC-SHA256 단방향 (docs/dev/security.md). 예전 형식은 로그인 성공 때 새 형식으로 바꾼다(needsRehash)
+export const hashPwd = pwd => hashPassword(pwd);
+export const checkPwd = (pwd, stored) => verifyPassword(pwd, stored);
+export { needsRehash };
+// 보안용 난수 (Math.random 금지)
+export const authCode = () => randomDigits(6);
+export function tempPassword() { // 비밀번호 규칙(영문·숫자·특수문자, 8~20자)을 만족하는 임시 비밀번호 12자
+  const L = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ', D = '23456789', P = '!@#$%^*';
+  const pick = s => s[randomInt(s.length)]; const a = [pick(L), pick(L), pick(D), pick(P)];
+  while (a.length < 12) a.push(pick(L + D)); for (let i = a.length - 1; i > 0; i--) { const j = randomInt(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a.join('');
+}
 export async function audit(action, target, result = 'OK', actor) {
   const s = actor || session() || { type: 'GUEST', login_id: '' };
   return mutate('tb_audit_log', (rows, nextId) => { rows.push({ log_id: nextId(), actor_type_cd: s.type, actor_id: s.login_id || '', action_cd: action, target, ip_addr: 'test', result_cd: result, reg_dt: now() }); }, `audit ${action}`);
 }
-export async function mail(kind, to, subject, body) {
-  return mutate('tb_mail_log', (rows, nextId) => { rows.push({ mail_id: nextId(), mail_kind_cd: kind, to_addr: to, subject, body, reg_dt: now() }); }, `mail ${kind}`);
+// 메일 기록: 인증코드·임시 비밀번호는 기록에 남기지 않는다(본문에서 가림). 실제 메일에만 들어간다. secret = 가릴 값
+export async function mail(kind, to, subject, body, secret) {
+  const logBody = secret ? String(body).split(String(secret)).join('******') : body;
+  return mutate('tb_mail_log', (rows, nextId) => { rows.push({ mail_id: nextId(), mail_kind_cd: kind, to_addr: to, subject, body: logBody, reg_dt: now() }); }, `mail ${kind}`);
 }
 export const yn = b => (b ? 'Y' : 'N');

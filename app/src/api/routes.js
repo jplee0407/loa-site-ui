@@ -5,6 +5,8 @@ export const ROUTES = {
   verifyAdminCode: ['POST', '/auth/admin/verify'],
   logout: ['POST', '/auth/logout'],
   me: ['GET', '/auth/me'],
+  idleState: ['GET', '/auth/idle'],          // 자동 로그아웃 확인 (세션 시간을 늘리지 않음)
+  touch: ['POST', '/auth/touch'],           // 화면 사용 알림 (세션 시간 연장)
   getCodes: ['GET', '/codes'],
   getSeller: ['GET', '/settings/seller'],
   getSellerHist: ['GET', '/admin/settings/seller/history'],

@@ -5,3 +5,5 @@ export function money(v, cur) { if (v == null) return '-'; return cur === 'EUR' 
 export function ymd(dt) { return dt ? String(dt).slice(0, 10) : ''; }
 export function ymdhm(dt) { return dt ? String(dt).slice(0, 16).replace('T', ' ') : ''; }
 export function korDate(dt) { const t = ymd(dt).split('-'); return t[0] + '년 ' + t[1] + '월 ' + t[2] + '일'; }
+// HTML 특수문자 바꾸기 (v-html 에 사용자 입력을 넣을 때 반드시 거친다 — XSS 방지)
+export const escHtml = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);

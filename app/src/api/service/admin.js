@@ -1,8 +1,9 @@
 // 관리자 업무 (FR-31~55). 권한: requireAdmin(true) = 본부장/팀장만
-import { rows, mutate, now } from '../store/db';
-import { BizError, session, requireAdmin, audit, mail, hashPwd, yn } from './common';
-import { saveFile } from './files';
-import { syncCompany } from './member';
+import { rows, mutate, now, bidx } from '../store/db';
+import { BizError, session, requireAdmin, audit, mail, hashPwd, tempPassword, yn } from './common';
+import { storeFile } from './files';
+import { syncCompany, pwOk } from './member';
+const noSecret = ({ pwd_hash, email_bidx, ...rest }) => rest; // 화면으로 비밀번호 해시·검색용 지문을 보내지 않는다
 import { loadDocData } from './context';
 import { docs } from '@/domain/docs';
 import { BANDS } from '@/domain/format';
@@ -36,16 +37,16 @@ export async function listQuotesAdmin() {
 }
 // ---- 문의 이력 (FR-45)
 export async function listInquiries() { requireAdmin(); const [I, P, M] = await Promise.all(['tb_inquiry', 'tb_product', 'tb_member'].map(rows)); return I.map(i => { const p = byId(P, 'product_id', i.product_id), m = byId(M, 'member_id', i.member_id) || {}; return { ...i, product_nm: p.name_ko, cas_no: p.cas_no, owner_admin_id: p.owner_admin_id, company: m.company_nm, buyer: m.member_nm }; }).sort((a, b) => b.inquiry_id - a.inquiry_id); }
-export async function getMemberDetail({ member_id }) { requireAdmin(); const m = (await rows('tb_member')).find(x => x.member_id === +member_id); const { pwd_hash, ...rest } = m; return { ...rest, inquiry_cnt: (await rows('tb_inquiry')).filter(i => i.member_id === m.member_id).length, buy_cnt: (await rows('tb_application')).filter(a => a.member_id === m.member_id && a.status_cd === 'RECEIVED').length }; }
+export async function getMemberDetail({ member_id }) { requireAdmin(); const m = (await rows('tb_member')).find(x => x.member_id === +member_id); if (!m) throw new BizError('회원을 찾을 수 없습니다.'); const rest = noSecret(m); return { ...rest, inquiry_cnt: (await rows('tb_inquiry')).filter(i => i.member_id === m.member_id).length, buy_cnt: (await rows('tb_application')).filter(a => a.member_id === m.member_id && a.status_cd === 'RECEIVED').length }; }
 // ---- 회원 (FR-46)
-export async function listMembers() { requireAdmin(); const F = await rows('tb_file'); return (await rows('tb_member')).map(({ pwd_hash, ...m }) => ({ ...m, biz_file: m.biz_file_id ? F.find(f => f.file_id === m.biz_file_id) || null : null })); }
+export async function listMembers() { requireAdmin(); const F = await rows('tb_file'); return (await rows('tb_member')).map(noSecret).map(m => ({ ...m, biz_file: m.biz_file_id ? F.find(f => f.file_id === m.biz_file_id) || null : null })); }
 // 회원 정보 수정 (FR-46): 회사가 바뀌면 관리자가 사업자번호·회사 정보를 고치고 새 사업자등록증을 올린다. 예전 파일은 지우지 않음
 const MEMBER_LABEL = { member_nm: '이름', position_nm: '직책', phone_no: '휴대폰', email: '이메일', biz_no: '사업자등록번호', company_nm: '회사명', ceo_nm: '대표자', company_size_cd: '기업 구분', zip_cd: '우편번호', addr1: '주소1', addr2: '주소2', company_tel_no: '회사 대표전화', homepage_url: '회사 홈페이지' };
 export async function saveMember(input) {
   requireAdmin();
   ['member_nm', 'email', 'biz_no', 'company_nm', 'ceo_nm', 'company_size_cd', 'addr1'].forEach(k => { if (k in input && !String(input[k] || '').trim()) throw new BizError(MEMBER_LABEL[k] + '을(를) 넣어 주세요.'); });
   if ('biz_no' in input && !/^\d{3}-\d{2}-\d{5}$/.test(String(input.biz_no).trim())) throw new BizError('사업자등록번호는 000-00-00000 형식입니다.');
-  let f = null; if (input.biz_file) f = await saveFile(input.biz_file);
+  let f = null; if (input.biz_file) f = await storeFile(input.biz_file, 'doc');
   const changed = []; let prevBiz = null;
   await mutate('tb_member', r => { const x = r.find(y => y.member_id === +input.member_id); if (!x) throw new BizError('회원을 찾을 수 없습니다.'); prevBiz = x.biz_no; Object.keys(MEMBER_LABEL).forEach(k => { if (k in input) { const v = String(input[k] ?? '').trim(); if (v !== String(x[k] ?? '')) { changed.push(MEMBER_LABEL[k]); x[k] = v; } } }); if (f) { x.biz_file_id = f.file_id; changed.push('사업자등록증'); } }, 'admin member save');
   const me = (await rows('tb_member')).find(y => y.member_id === +input.member_id);
@@ -58,10 +59,11 @@ export async function listMails() { requireAdmin(); return (await rows('tb_mail_
 export async function listAudit() { requireAdmin(); return (await rows('tb_audit_log')).slice().reverse(); }
 export async function logMenu({ menu }) { const s = session(); if (s && s.type === 'ADMIN') await audit('MENU', menu); return { ok: true }; }
 // ---- 관리자 계정 (FR-51)
-export async function listAdmins() { requireAdmin(); return (await rows('tb_admin')).map(({ pwd_hash, ...a }) => a); }
+export async function listAdmins() { requireAdmin(); return (await rows('tb_admin')).map(noSecret); }
 export async function saveAdmin(input) {
   const s = requireAdmin(true); if (!input.admin_nm || !input.email || !input.login_id) throw new BizError('아이디·이름·이메일을 넣어 주세요.');
   const all = await rows('tb_admin'); if (all.some(a => a.login_id === input.login_id && a.admin_id !== +input.admin_id)) throw new BizError('이미 있는 아이디입니다.');
+  if (input.password && !pwOk(input.password, input.login_id)) throw new BizError('비밀번호 규칙(영문·숫자·특수문자 모두, 8~20자, 공백 없음, 아이디 포함 금지)을 지켜 주세요.');
   const pwd = input.password ? await hashPwd(input.password) : null; let id = +input.admin_id || null;
   await mutate('tb_admin', (r, nextId) => { let x = id && r.find(a => a.admin_id === id); if (!x) { if (!pwd) throw new BizError('새 계정의 초기 비밀번호를 넣어 주세요.'); id = nextId(); x = { admin_id: id, fail_cnt: 0, last_login_dt: null, reg_dt: now(), status_cd: 'ACTIVE' }; r.push(x); }
     Object.assign(x, { login_id: input.login_id, admin_nm: input.admin_nm, position_nm: input.position_nm || '', dept_nm: input.dept_nm || '', role_cd: input.role_cd || 'STAFF', tel_no: input.tel_no || '', email: input.email }); if (pwd) x.pwd_hash = pwd; }, 'admin save');
@@ -69,16 +71,16 @@ export async function saveAdmin(input) {
 }
 export async function deleteAdmin({ admin_id }) { const s = requireAdmin(true); if (+admin_id === s.id) throw new BizError('자기 계정은 삭제할 수 없습니다.'); let nm; await mutate('tb_admin', r => { const i = r.findIndex(a => a.admin_id === +admin_id); nm = r[i].admin_nm; r.splice(i, 1); }, 'admin delete'); await audit('DELETE', '관리자 계정 ' + nm); return { ok: true }; }
 export async function unlockAdmin({ admin_id }) { requireAdmin(true); let nm; await mutate('tb_admin', r => { const x = r.find(a => a.admin_id === +admin_id); x.status_cd = 'ACTIVE'; x.fail_cnt = 0; nm = x.admin_nm; }, 'admin unlock'); await audit('UPDATE', '관리자 계정 잠금 해제 ' + nm); return { ok: true }; }
-export async function findAdminId({ admin_nm, email }) { const a = (await rows('tb_admin')).find(x => x.admin_nm === admin_nm && x.email === email); if (a) await mail('FIND_ID', email, '[LOA] 관리자 아이디 안내', '아이디: ' + a.login_id); return { sent: true, test_login_id: a ? a.login_id : null }; }
-export async function resetAdminPassword({ login_id, email }) { const a = (await rows('tb_admin')).find(x => x.login_id === login_id && x.email === email); let t = null; if (a) { t = 'Tmp' + Math.random().toString(36).slice(2, 8) + '1'; const h = await hashPwd(t); await mutate('tb_admin', r => { r.find(x => x.admin_id === a.admin_id).pwd_hash = h; }, 'admin reset pwd'); await mail('RESET_PWD', email, '[LOA] 관리자 임시 비밀번호', '임시 비밀번호: ' + t); } return { sent: true, test_temp: t }; }
+export async function findAdminId({ admin_nm, email }) { const eb = await bidx('tb_admin', 'email', email); const a = (await rows('tb_admin')).find(x => x.email_bidx === eb && x.admin_nm === String(admin_nm || '').trim()); if (a) await mail('FIND_ID', email, '[LOA] 관리자 아이디 안내', '아이디: ' + a.login_id); return { sent: true, test_login_id: a ? a.login_id : null }; }
+export async function resetAdminPassword({ login_id, email }) { const eb = await bidx('tb_admin', 'email', email); const a = (await rows('tb_admin')).find(x => x.login_id === String(login_id || '').trim() && x.email_bidx === eb); let t = null; if (a) { t = tempPassword(); const h = await hashPwd(t); await mutate('tb_admin', r => { r.find(x => x.admin_id === a.admin_id).pwd_hash = h; }, 'admin reset pwd'); await mail('RESET_PWD', email, '[LOA] 관리자 임시 비밀번호', '임시 비밀번호: ' + t, t); } return { sent: true, test_temp: t }; }
 // ---- 판매자 이미지 (CFG-01)
-export async function uploadSellerImage({ kind, file }) { requireAdmin(true); const f = await saveFile(file); await mutate('tb_seller', r => { r[0][kind === 'seal' ? 'seal_file_id' : 'logo_file_id'] = f.file_id; r[0].upd_dt = now(); }, 'seller image'); await mutate('tb_seller_hist', (r, nextId) => { r.push({ hist_id: nextId(), seller_id: 1, chg_items: kind === 'seal' ? '직인' : '로고', before_json: null, after_json: JSON.stringify({ file_id: f.file_id }), reg_dt: now(), reg_admin_id: session().id }); }, 'seller hist'); await audit('UPLOAD', '판매자 ' + (kind === 'seal' ? '직인' : '로고')); return f; }
+export async function uploadSellerImage({ kind, file }) { requireAdmin(true); const f = await storeFile(file, 'image'); await mutate('tb_seller', r => { r[0][kind === 'seal' ? 'seal_file_id' : 'logo_file_id'] = f.file_id; r[0].upd_dt = now(); }, 'seller image'); await mutate('tb_seller_hist', (r, nextId) => { r.push({ hist_id: nextId(), seller_id: 1, chg_items: kind === 'seal' ? '직인' : '로고', before_json: null, after_json: JSON.stringify({ file_id: f.file_id }), reg_dt: now(), reg_admin_id: session().id }); }, 'seller hist'); await audit('UPLOAD', '판매자 ' + (kind === 'seal' ? '직인' : '로고')); return f; }
 // ---- 공지 (CFG-10, FR-48)
 export async function listNoticesAdmin() { requireAdmin(); const AD = await rows('tb_admin'); return (await rows('tb_notice')).filter(n => n.del_yn === 'N').sort((a, b) => b.notice_id - a.notice_id).map(n => ({ ...n, reg_admin_nm: (byId(AD, 'admin_id', n.reg_admin_id) || {}).admin_nm || '' })); }
 export async function saveNotice(input) {
   const s = requireAdmin(); if (!String(input.title || '').trim() || !String(input.content || '').trim()) throw new BizError('제목과 내용을 넣어 주세요.');
   if (input.popup_yn === 'Y' && (!input.popup_start_dt || !input.popup_end_dt || input.popup_end_dt < input.popup_start_dt)) throw new BizError('팝업 기간을 확인해 주세요.');
-  const ids = String(input.file_ids || '').split(',').filter(Boolean).map(Number); for (const f of input.new_files || []) ids.push((await saveFile(f)).file_id);
+  const ids = String(input.file_ids || '').split(',').filter(Boolean).map(Number); for (const f of input.new_files || []) ids.push((await storeFile(f, 'attach')).file_id);
   let id = +input.notice_id || null;
   await mutate('tb_notice', (r, nextId) => { let x = id && r.find(n => n.notice_id === id); if (!x) { id = nextId(); x = { notice_id: id, del_yn: 'N', reg_dt: now(), reg_admin_id: s.id }; r.push(x); } Object.assign(x, { title: input.title, content: input.content, target_cd: input.target_cd || 'ALL', popup_yn: input.popup_yn === 'Y' ? 'Y' : 'N', popup_start_dt: input.popup_yn === 'Y' ? input.popup_start_dt : null, popup_end_dt: input.popup_yn === 'Y' ? input.popup_end_dt : null, file_ids: ids.join(',') || null }); }, 'notice save');
   await audit(input.notice_id ? 'UPDATE' : 'CREATE', '공지 ' + input.title); return { notice_id: id };
@@ -87,7 +89,7 @@ export async function deleteNotice({ notice_id }) { requireAdmin(); await mutate
 // ---- 신청서 양식 (CFG-09, FR-49)
 export async function getFormsAdmin() { requireAdmin(); const [F, V, FI, AD] = await Promise.all(['tb_app_form', 'tb_app_form_version', 'tb_file', 'tb_admin'].map(rows)); return F.map(f => ({ ...f, watermark_file: byId(FI, 'file_id', f.watermark_file_id), versions: V.filter(v => v.form_cd === f.form_cd).sort((a, b) => b.version_no - a.version_no).map(v => ({ version_no: v.version_no, reg_dt: v.reg_dt, reg_admin_nm: (byId(AD, 'admin_id', v.reg_admin_id) || {}).admin_nm || '', body: JSON.parse(v.body_json) })) })); }
 export async function saveFormVersion({ form_cd, body }) { const s = requireAdmin(); let ver; await mutate('tb_app_form_version', r => { ver = Math.max(0, ...r.filter(v => v.form_cd === form_cd).map(v => v.version_no)) + 1; r.push({ form_cd, version_no: ver, body_json: JSON.stringify(body), reg_dt: now(), reg_admin_id: s.id }); }, 'form version'); await mutate('tb_app_form', r => { const f = r.find(x => x.form_cd === form_cd); f.cur_version_no = ver; f.upd_dt = now(); }, 'form cur version'); await audit('UPDATE', '신청서 양식 ' + form_cd + ' v' + ver); return { version_no: ver }; }
-export async function uploadFormFile({ form_cd, kind, file }) { requireAdmin(); if (kind === 'src') { await mutate('tb_app_form', r => { r.find(x => x.form_cd === form_cd).src_file_nm = file.name; }, 'form src'); await saveFile(file); } else { const f = await saveFile(file); await mutate('tb_app_form', r => { r.find(x => x.form_cd === form_cd).watermark_file_id = f.file_id; }, 'form watermark'); } await audit('UPLOAD', '신청서 양식 ' + form_cd + ' ' + kind); return { ok: true }; }
+export async function uploadFormFile({ form_cd, kind, file }) { requireAdmin(); if (kind === 'src') { await storeFile(file, 'form'); await mutate('tb_app_form', r => { r.find(x => x.form_cd === form_cd).src_file_nm = file.name; }, 'form src'); } else { const f = await storeFile(file, 'image'); await mutate('tb_app_form', r => { r.find(x => x.form_cd === form_cd).watermark_file_id = f.file_id; }, 'form watermark'); } await audit('UPLOAD', '신청서 양식 ' + form_cd + ' ' + kind); return { ok: true }; }
 // ---- 상품 (CFG-04~08, FR-40~44, FR-62, FR-67~69)
 export async function listProductsAdmin() {
   requireAdmin(); const [P, PR, AT, AD] = await Promise.all(['tb_product', 'tb_product_price', 'tb_product_app_text', 'tb_admin'].map(rows));
