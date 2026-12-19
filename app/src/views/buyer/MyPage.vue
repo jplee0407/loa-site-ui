@@ -11,7 +11,7 @@
         <template #c7="{ row }"><span v-if="row.status_cd === 'CANCELED'" class="muted">-</span><span v-else-if="row.uploaded" class="tag ok">업로드 완료</span><button v-else class="btn sm primary" :data-upl="row.app_id" @click="up = row">날인본 업로드</button></template>
         <template #c8="{ row }"><router-link class="btn sm ghost" :to="'/mypage/' + row.app_id">자세히</router-link></template></MockGrid></div>
       <div v-show="tab === 'quo'" class="tabpane" id="quo"><MockGrid :cols="qcols" :rows="quotes" pager row-key="quote_id" empty-text="견적 이력이 없습니다.">
-        <template #c1="{ row }">{{ ymd(row.issue_dt) }}</template><template #c2="{ row }">{{ row.kind_cd === 'COMBINED' ? '통합' : '물질별' }}</template>
+        <template #c0="{ row }"><a href="#" class="qno" @click.prevent="view(row)">{{ row.quote_no }}</a></template><template #c1="{ row }">{{ ymd(row.issue_dt) }}</template><template #c2="{ row }">{{ row.kind_cd === 'COMBINED' ? '통합' : '물질별' }}</template>
         <template #c4="{ row }"><button class="btn sm" :data-qv="row.quote_no" @click="view(row)">다시 보기</button></template></MockGrid></div></div>
   </div></section>
   <UploadModal v-if="up" :app-id="up.app_id" :doc-no="up.doc_no" :name="up.product.name_ko" :band="BANDS[up.band_no]" @close="up = null" @done="up = null; done = true; load()" />
@@ -32,3 +32,4 @@ async function view(r) { const q = await run(() => api.getQuote({ quote_no: r.qu
 function excel() { downloadCsv('구매이력.csv', ['문서번호', '물질', 'CAS', '등록 톤수', '금액(원)', '신청일', '상태'], apps.value.map(a => [a.doc_no, a.product.name_ko, a.product.cas_no, BANDS[a.band_no], a.amount_krw, ymd(a.reg_dt), ST[a.status_cd]])); }
 onMounted(load);
 </script>
+<style scoped>.qno{color:var(--navy);font-weight:600;text-decoration:underline;cursor:pointer}</style>

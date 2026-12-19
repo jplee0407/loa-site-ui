@@ -289,6 +289,9 @@ body.admin { background: #f1f5f9; }
 .appdoc .agree .check { justify-content: center; }
 /* v1.0: A4 견적서·신청서 */
 .modal.a4m { width: min(900px, 100%); }
+.modal.a4m header { padding: 7px 16px; }   /* 견적서·신청서 보기 창: 위 제목줄을 낮게 */
+.modal.a4m header h2 { font-size: 15px; }
+.modal.a4m .mbody { padding-top: 10px; }
 .a4doc, .qdoc { width: 210mm; max-width: 100%; min-height: 296mm; box-sizing: border-box; padding: 16mm 15mm; margin: 0 auto; background-color: #fff; font-size: 12.5px; line-height: 1.65; color: #0f172a; }
 .qdoc { border: 1px solid #e2e8f0; }
 .a4doc { border: 1px solid #e2e8f0; background-repeat: repeat; position: relative; }
