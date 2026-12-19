@@ -198,7 +198,7 @@ CREATE TABLE tb_member (
   pwd_hash      varchar(200) NOT NULL,           -- 단방향: pbkdf2_sha256$반복$솔트$해시
   member_nm     varchar(400) NOT NULL,           -- 암호문 enc:v1 (AES-256-GCM, db/crypto-columns.json)
   email         varchar(400) NOT NULL,           -- 암호문 enc:v1 (AES-256-GCM, db/crypto-columns.json)
-  email_bidx    varchar(64)  NOT NULL,           -- 이메일 검색용 지문 (아이디·비밀번호 찾기)
+  email_bidx    varchar(64),                     -- 이메일 검색용 지문 (아이디·비밀번호 찾기). 탈퇴하면 NULL
   phone_no      varchar(400),                    -- 암호문 enc:v1 (AES-256-GCM, db/crypto-columns.json)
   position_nm   varchar(50),                     -- 담당자 직책 (선택, 견적서 공급받는자)
   company_nm    varchar(200) NOT NULL,
@@ -211,7 +211,7 @@ CREATE TABLE tb_member (
   addr1         varchar(300),
   addr2         varchar(300),
   biz_file_id   bigint REFERENCES tb_file(file_id),
-  status_cd     varchar(20)  NOT NULL,           -- ACTIVE / LOCKED(비밀번호 5번 틀림) / WITHDRAWN
+  status_cd     varchar(20)  NOT NULL,           -- ACTIVE / LOCKED(비밀번호 5번 틀림) / WITHDRAWN(이름=탈퇴회원, 이메일·휴대폰·직책 지움, 구매 기록은 남김)
   fail_cnt      integer      NOT NULL DEFAULT 0, -- 연속 로그인 실패 횟수 (5번이면 잠금)
   reg_dt        timestamp    NOT NULL,
   last_login_dt timestamp,

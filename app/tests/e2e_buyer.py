@@ -104,6 +104,9 @@ async def main():
         mails = json.loads(await pg.evaluate("localStorage.getItem('loadb:tb_mail_log')"))['rows']; kinds = {m['mail_kind_cd'] for m in mails}
         ok('메일 기록(문의·업로드·취소·인증)', {'INQUIRY', 'UPLOAD', 'CANCEL', 'AUTH_CODE'} <= kinds, kinds)
         await pg.click('#withdraw'); await W(pg, 300); await pg.check('#wd-ok'); await pg.click('.modal [data-ok]'); await W(pg, 1000)
+        mrow = [r for r in json.loads(await pg.evaluate("localStorage.getItem('loadb:tb_member')"))['rows'] if r['login_id'] == 'tester9'][0]
+        apps = [a for a in json.loads(await pg.evaluate("localStorage.getItem('loadb:tb_application')"))['rows'] if a['member_id'] == mrow['member_id']]
+        ok('TC-M8-03 탈퇴: 이메일·휴대폰·직책 삭제, 이름=탈퇴회원(암호화), 구매 기록은 남음', mrow['status_cd'] == 'WITHDRAWN' and mrow['email'] == '' and mrow['phone_no'] == '' and mrow['position_nm'] == '' and mrow['email_bidx'] is None and str(mrow['member_nm']).startswith('enc:') and len(apps) >= 1, (mrow['email'], mrow['phone_no'], len(apps)))
         await pg.goto(U + '#/login'); await W(pg, 400); await pg.fill('#uid', 'tester9'); await pg.fill('#pw', 'newpass34#'); await pg.click('#login-form .btn.primary'); await W(pg, 900); ok('TC-M8-01 탈퇴 후 로그인 불가', '맞지 않습니다' in await pg.inner_text('#login-msg'))
         await pg.goto(U + '#/find'); await W(pg, 400); await pg.fill('#fi-name', '홍길동'); await pg.fill('#fi-email', 'hong@example.com'); await pg.click('#t-id .btn'); await W(pg, 900); ok('TC-M3 아이디 찾기', 'hong01' in await pg.inner_text('.modal'))
         ok('페이지 오류 없음', not errs, errs[:3]); await b.close()

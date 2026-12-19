@@ -18,6 +18,7 @@
 - 비밀번호 `pwd_hash`: `pbkdf2_sha256$반복$솔트$해시` (PBKDF2-HMAC-SHA256 60만 회). 테스트·운영 같은 형식이라 이관 때 그대로 씀 ([security.md](security.md))
 - **암호화 칸**: 개인정보(회원 이름·이메일·휴대폰, 관리자 이메일·전화, 메일 기록, 인증코드 이메일)와 가격(상품 가격·이력, 견적·신청 금액, 발급 문서 저장본)은 `enc:v1:...`(AES-256-GCM) 암호문으로 저장. 목록은 `db/crypto-columns.json`. 이메일 검색은 `*_bidx`(HMAC-SHA256 지문). 서비스는 복호화된 값만 다룸(`store/db.js`)
 - 회원 잠금: `tb_member.status_cd = LOCKED`, `fail_cnt`(연속 실패 횟수, 5면 잠금) (FR-74)
+- 탈퇴: `status_cd = WITHDRAWN`, `member_nm = '탈퇴회원'`, `email`·`phone_no`·`position_nm` = 빈 값, `email_bidx` = NULL. 구매 기록(tb_application·tb_application_doc·tb_quote·날인본)은 그대로 (FR-13)
 
 ## 공개 범위
 

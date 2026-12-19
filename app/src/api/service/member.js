@@ -72,6 +72,7 @@ export async function signup(input) {
 // 아이디 찾기·비밀번호 재설정 (FR-12): 메일 발송 기록. 비밀번호는 임시 비밀번호로 바꾸고 메일로 안내
 // 이메일은 암호화돼 있어 검색용 지문(email_bidx)으로 찾고, 이름은 복호화한 값과 비교한다 (운영: WHERE email_bidx = ? 후 이름 비교)
 const LIVE = st => st === 'ACTIVE' || st === 'LOCKED';
+export const WITHDRAWN_NM = '탈퇴회원';
 export async function findId({ member_nm, email }) {
   const eb = await bidx('tb_member', 'email', email);
   const m = (await rows('tb_member')).find(x => x.email_bidx === eb && x.member_nm === String(member_nm || '').trim() && LIVE(x.status_cd));
@@ -105,6 +106,14 @@ export async function changePassword({ current, password }) {
 }
 export async function withdraw() {
   const s = requireMember();
-  await mutate('tb_member', r => { const x = r.find(y => y.member_id === s.id); x.status_cd = 'WITHDRAWN'; x.withdraw_dt = now(); }, 'withdraw');
-  await audit('DELETE', '회원 탈퇴'); setSession(null); return { ok: true };
+  // 탈퇴 (FR-13, 12-19 결정): 연락처(이름·이메일·휴대폰·직책)는 바로 지우고, 구매 기록(신청서·발급 문서·견적·날인본)과 아이디·회사 정보는 남긴다
+  // (개인정보처리방침 4장: 계약 기록은 전자상거래법에 따라 보존). 다시 되살릴 수 없다
+  let email = '';
+  await mutate('tb_member', r => { const x = r.find(y => y.member_id === s.id); email = x.email; Object.assign(x, { status_cd: 'WITHDRAWN', withdraw_dt: now(), member_nm: WITHDRAWN_NM, email: '', phone_no: '', position_nm: '', fail_cnt: 0 }); }, 'withdraw');
+  if (email) { // 그 이메일로 보낸 인증코드·메일 기록의 받는 주소도 지운다
+    const eb = await bidx('tb_auth_code', 'target_email', email);
+    await mutate('tb_auth_code', r => { for (let i = r.length - 1; i >= 0; i--) if (r[i].target_email_bidx === eb) r.splice(i, 1); }, 'withdraw auth codes');
+    await mutate('tb_mail_log', r => { r.forEach(m => { if (String(m.to_addr || '').split(/,\s*/).some(a => a.toLowerCase() === email.toLowerCase())) m.to_addr = WITHDRAWN_NM; }); }, 'withdraw mail log');
+  }
+  await audit('DELETE', '회원 탈퇴 (연락처 삭제)'); setSession(null); return { ok: true };
 }

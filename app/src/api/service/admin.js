@@ -48,7 +48,7 @@ export async function saveMember(input) {
   if ('biz_no' in input && !/^\d{3}-\d{2}-\d{5}$/.test(String(input.biz_no).trim())) throw new BizError('사업자등록번호는 000-00-00000 형식입니다.');
   let f = null; if (input.biz_file) f = await storeFile(input.biz_file, 'doc');
   const changed = []; let prevBiz = null;
-  await mutate('tb_member', r => { const x = r.find(y => y.member_id === +input.member_id); if (!x) throw new BizError('회원을 찾을 수 없습니다.'); prevBiz = x.biz_no; Object.keys(MEMBER_LABEL).forEach(k => { if (k in input) { const v = String(input[k] ?? '').trim(); if (v !== String(x[k] ?? '')) { changed.push(MEMBER_LABEL[k]); x[k] = v; } } }); if (f) { x.biz_file_id = f.file_id; changed.push('사업자등록증'); } }, 'admin member save');
+  await mutate('tb_member', r => { const x = r.find(y => y.member_id === +input.member_id); if (!x) throw new BizError('회원을 찾을 수 없습니다.'); if (x.status_cd === 'WITHDRAWN') throw new BizError('탈퇴한 회원은 고칠 수 없습니다. (연락처는 탈퇴 때 지워짐)'); prevBiz = x.biz_no; Object.keys(MEMBER_LABEL).forEach(k => { if (k in input) { const v = String(input[k] ?? '').trim(); if (v !== String(x[k] ?? '')) { changed.push(MEMBER_LABEL[k]); x[k] = v; } } }); if (f) { x.biz_file_id = f.file_id; changed.push('사업자등록증'); } }, 'admin member save');
   const me = (await rows('tb_member')).find(y => y.member_id === +input.member_id);
   const others = (await rows('tb_member')).filter(m => m.biz_no === me.biz_no && m.status_cd === 'ACTIVE' && m.member_id !== me.member_id).length;
   // 사업자번호가 그대로면 같은 회사 회원 모두에게 회사 정보 일괄 반영. 사업자번호를 바꾼 경우(회사 이동)는 이 회원만 바꿈

@@ -99,7 +99,7 @@ python tests/e2e_admin.py         # 관리자 화면·권한 (GH_LAG=3 을 주�
 python tests/e2e_quote.py         # 견적 금액 일치(가격 변경 확인, 신청서 = 유효기간 안 견적 금액)
 python tests/e2e_security.py      # 보안(잠금·암호화 저장·메일 가림·30분 자동 로그아웃, 약 40초)
 ```
-마지막 결과는 관리자 43/43(GH_LAG=3 포함), 구매자 51/51, 견적 12/12, 1단계 15/15, 보안 16/16, 단위 23/23 통과(2026-12-19, Windows PC). 결과는 `docs/dev/test-cases.md`에 적는다.
+마지막 결과는 관리자 43/43(GH_LAG=3 포함), 구매자 52/52, 견적 12/12, 1단계 15/15, 보안 16/16, 단위 23/23 통과(2026-12-19, Windows PC). 결과는 `docs/dev/test-cases.md`에 적는다.
 
 ### 7-3. 견적서·신청서 문서를 고칠 때
 1. `app/src/domain/docs-render.js`(로직)와 `app/src/styles/full.css`(모양)를 직접 고친다. (12-19까지는 목업 full.js에서 자동 생성했으나 이제 앱 파일이 원본. gen-docs.py는 삭제)
