@@ -3,7 +3,7 @@
     <div v-if="a" class="two"><div class="panel"><h2>구매 정보</h2><div id="pinfo"><dl class="kv"><dt>구매건 ID</dt><dd>{{ a.app_id }}</dd><dt>문서번호</dt><dd>{{ lastDoc ? lastDoc.doc_no : '(PDF 발급 전)' }}</dd><dt>물질</dt><dd>{{ a.product.name_ko }} ({{ a.product.cas_no }})</dd><dt>등록 톤수</dt><dd>{{ BANDS[a.band_no] }}</dd><dt>금액</dt><dd>{{ num(a.amount_krw) }}원</dd><dt>상태</dt><dd><span class="tag" :class="stCls(a.status_cd)">{{ ST[a.status_cd] }}</span></dd>
         <dt>올린 날인본</dt><dd id="fname"><a v-if="curUp" :href="fileUrl(curUp.file)" :download="curUp.file.file_nm" target="_blank" id="fdown" title="내려받기">⬇ {{ curUp.file.file_nm }}</a><span v-else class="muted">아직 올리지 않음</span></dd></dl></div>
         <div class="btns"><button v-if="a.status_cd !== 'CANCELED' && curUp" class="btn danger" id="cancel" type="button" @click="cancelAsk = true">구매신청 취소</button><router-link v-if="a.status_cd !== 'RECEIVED'" class="btn ghost" :to="'/application?app=' + a.app_id">신청서 {{ a.status_cd === 'CANCELED' ? '다시 작성' : '보기·다시 내려받기' }}</router-link></div></div>
-      <div><div v-if="a.status_cd !== 'CANCELED' && !curUp" class="panel" id="upload-area"><h2>날인본 업로드</h2><p class="muted" style="font-size:14px">참조권 구매신청서를 출력해 날인한 뒤 스캔본(PDF·JPG)을 올려 주세요. 올리면 담당자에게 알림이 가고 사이트 안의 절차는 끝납니다.</p>
+      <div><div v-if="a.status_cd !== 'CANCELED' && !curUp" class="panel" id="upload-area"><h2>날인본 업로드</h2><p class="muted" style="font-size:14px">참조권 구매신청서를 출력해 날인한 뒤 스캔본(PDF·JPG)을 업로드해 주세요. 업로드하면 담당자에게 알림이 전달되며, 이후 절차는 담당자가 안내해 드립니다.</p>
           <form id="upform" class="inline" @submit.prevent="upload"><input class="field" type="file" name="file" accept=".pdf,.jpg,.png" @change="file = $event.target.files[0]"><button class="btn primary" :disabled="busy">업로드</button></form><p id="upmsg" class="err">{{ upmsg }}</p></div>
         <div class="panel"><h2>이력</h2><ul class="timeline" id="hist"><li v-for="(h, i) in hist" :key="i">{{ h }}</li></ul></div></div></div>
     <p class="btn-row"><router-link class="btn" to="/mypage">구매목록</router-link></p></div></section>
@@ -14,14 +14,14 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'; import { useRoute } from 'vue-router';
 import Modal from '@/components/Modal.vue'; import UploadDone from '@/components/UploadDone.vue';
-import { api, fileUrl } from '@/api'; import { run, toast } from '@/composables/ui'; import { readFile } from '@/composables/file'; import { BANDS, num, ymdhm } from '@/domain/format';
+import { api, fileUrl } from '@/api'; import { run, toast, errMsg } from '@/composables/ui'; import { readFile } from '@/composables/file'; import { BANDS, num, ymdhm } from '@/domain/format';
 const ST = { UPLOAD_WAIT: '업로드 대기', RECEIVED: '접수완료', CANCELED: '취소' }; const stCls = s => (s === 'CANCELED' ? 'no' : s === 'RECEIVED' ? 'ok' : 'blue');
 const route = useRoute(); const a = ref(null), file = ref(null), upmsg = ref(''), busy = ref(false), done = ref(false), cancelAsk = ref(false);
 const lastDoc = computed(() => (a.value ? a.value.docs[a.value.docs.length - 1] : null));
 const curUp = computed(() => (a.value ? a.value.uploads.filter(u => u.cancel_yn === 'N').pop() : null));
 const hist = computed(() => { if (!a.value) return []; const h = [ymdhm(a.value.reg_dt) + ' 참조권 구매신청서 저장']; a.value.docs.forEach(d => h.push(ymdhm(d.issue_dt) + ' 참조권 구매신청서 PDF 발급 (' + d.doc_no + ')')); a.value.uploads.forEach(u => { h.push(ymdhm(u.reg_dt) + ' 날인본 업로드 (' + u.file.file_nm + ') · K-REACH 대표 메일로 알림'); if (u.cancel_yn === 'Y') h.push(ymdhm(u.cancel_dt) + ' 구매자 취소 · 취소 메일 발송'); }); return h.reverse(); });
 async function load() { a.value = await api.getApplication({ app_id: route.params.id }); }
-async function upload() { if (!file.value) { upmsg.value = '날인한 스캔본 파일을 골라 주세요.'; return; } busy.value = true; try { await api.uploadSigned({ app_id: a.value.app_id, file: await readFile(file.value) }); upmsg.value = ''; done.value = true; await load(); } catch (e) { upmsg.value = e.message; } finally { busy.value = false; } }
-async function cancel() { cancelAsk.value = false; await run(() => api.cancelApplication({ app_id: a.value.app_id }), '취소되었습니다. 다시 작성하려면 신청서를 다시 작성해 주세요.'); await load(); }
+async function upload() { if (!file.value) { upmsg.value = '날인한 스캔본 파일을 선택해 주세요.'; return; } busy.value = true; try { await api.uploadSigned({ app_id: a.value.app_id, file: await readFile(file.value) }); upmsg.value = ''; done.value = true; await load(); } catch (e) { upmsg.value = errMsg(e); } finally { busy.value = false; } }
+async function cancel() { cancelAsk.value = false; await run(() => api.cancelApplication({ app_id: a.value.app_id }), '신청이 취소되었습니다. 필요하시면 신청서를 다시 작성해 주세요.'); await load(); }
 onMounted(load);
 </script>

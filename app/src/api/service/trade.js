@@ -6,35 +6,35 @@ import { storeFile } from './files';
 import { docs, priceSig, quoteValidUntil } from '@/domain/docs';
 import { BANDS } from '@/domain/format';
 const ymd8 = () => now().slice(0, 10).replace(/-/g, '');
-async function product(id) { const p = (await rows('tb_product')).find(x => x.product_id === +id && x.del_yn === 'N'); if (!p) throw new BizError('상품을 찾을 수 없습니다.'); return p; }
+async function product(id) { const p = (await rows('tb_product')).find(x => x.product_id === +id && x.del_yn === 'N'); if (!p) throw new BizError('요청하신 상품을 찾을 수 없습니다.'); return p; }
 // ---- 견적 카트
 export async function listCart() { const s = requireMember(); const P = await rows('tb_product'); return (await rows('tb_cart_item')).filter(c => c.member_id === s.id).map(c => ({ ...c, product: P.find(p => p.product_id === c.product_id) })).filter(c => c.product); }
 export async function addCart({ product_id, band, opt = {} }) {
   const s = requireMember(); const p = await product(product_id);
-  if (p.status_cd !== 'ON_SALE' || p.sale_yn !== 'Y') throw new BizError('판매하지 않는 물질입니다.');
+  if (p.status_cd !== 'ON_SALE' || p.sale_yn !== 'Y') throw new BizError('현재 판매하지 않는 물질입니다.');
   const pr = (await rows('tb_product_price')).find(r => r.product_id === p.product_id && r.item_cd === 'T' + band);
-  if (band > p.max_band || !pr || pr.price_amt == null) throw new BizError('판매하지 않는 톤수 구간입니다.');
+  if (band > p.max_band || !pr || pr.price_amt == null) throw new BizError('선택하신 톤수 구간은 판매하지 않습니다.');
   let id; await mutate('tb_cart_item', (r, nextId) => { id = nextId(); r.push({ cart_item_id: id, member_id: s.id, product_id: p.product_id, band_no: +band, opt_doc_yn: yn(opt.doc), opt_exp_yn: yn(opt.exp), done_yn: 'N', reg_dt: now() }); }, 'cart add');
   return { cart_item_id: id };
 }
 export async function removeCart({ cart_item_ids }) { const s = requireMember(); await mutate('tb_cart_item', r => { for (let i = r.length - 1; i >= 0; i--) if (r[i].member_id === s.id && cart_item_ids.includes(r[i].cart_item_id)) r.splice(i, 1); }, 'cart remove'); return { ok: true }; }
 // ---- 견적서 발급: 발급 당시 값(snapshot) 저장 (NFR-09)
 export async function issueQuote({ items, kind }) {
-  const s = requireMember(); if (!items || !items.length) throw new BizError('견적서를 받을 물질을 골라 주세요.');
+  const s = requireMember(); if (!items || !items.length) throw new BizError('견적서를 발급할 물질을 선택해 주세요.');
   const data = await loadDocData();
   const used = [...new Set(items.map(i => +i.product_id))];
   const snap = { ITEMS: data.ITEMS, products: data.products.filter(p => used.includes(p.id)), QSET: data.QSET, ME: data.ME, FX: data.FX, today: now().slice(0, 10), date: now().slice(0, 10), issued: now().slice(0, 16).replace('T', ' '), imageFiles: data.imageFiles, kind: kind === 'COMBINED' ? '통합' : '물질별', items: items.map(i => ({ mid: +i.product_id, band: +i.band, opt: { doc: !!(i.opt && i.opt.doc), exp: !!(i.opt && i.opt.exp) } })) };
   const D = docs(snap); const calcs = snap.items.map(it => D.calc(D_m(snap, it.mid), it.band, it.opt)); const total = calcs.reduce((a, c) => a + c.krw, 0);
   // 화면에 보이던 금액과 비교: 관리자가 가격·수수료·α·수입인지를 바꿨으면 발급을 멈추고 알림 (환율 변동은 제외, FR-17)
   const changes = items.map((i, k) => (i.expect && i.expect !== priceSig(calcs[k]) ? { product_id: +i.product_id, name: D_m(snap, +i.product_id).name, cas: D_m(snap, +i.product_id).cas, before: i.shown_krw ?? null, after: calcs[k].krw, alpha: calcs[k].alpha } : null)).filter(Boolean);
-  if (changes.length) { const e = new BizError('관리자가 가격을 변경했습니다. 바뀐 금액을 확인해 주세요.', 'PRICE_CHANGED'); e.changes = changes; throw e; }
+  if (changes.length) { const e = new BizError('가격이 변경되었습니다. 변경된 금액을 확인해 주세요.', 'PRICE_CHANGED'); e.changes = changes; throw e; }
   const seq = (await rows('tb_quote')).filter(q => q.quote_no.startsWith('Q-' + ymd8())).length + 1; const no = 'Q-' + ymd8() + '-' + String(seq).padStart(3, '0'); snap.no = no; let qid;
   await mutate('tb_quote', (r, nextId) => { qid = nextId(); r.push({ quote_id: qid, quote_no: no, member_id: s.id, kind_cd: kind === 'COMBINED' ? 'COMBINED' : 'SINGLE', total_krw: total, alpha_yn: yn(calcs.some(c => c.alpha)), snapshot_json: JSON.stringify(snap), issue_dt: now() }); }, 'quote ' + no);
   await mutate('tb_quote_item', r => { snap.items.forEach((it, i) => r.push({ quote_id: qid, seq: i + 1, product_id: it.mid, band_no: it.band, opt_doc_yn: yn(it.opt.doc), opt_exp_yn: yn(it.opt.exp), amount_krw: calcs[i].krw, lines_json: JSON.stringify(calcs[i].lines) })); }, 'quote items ' + no);
   await audit('CREATE', '견적서 ' + no); return { quote_no: no, snapshot: snap };
 }
 function D_m(snap, id) { return snap.products.find(p => p.id === id); }
-export async function getQuote({ quote_no }) { const s = session(); const q = (await rows('tb_quote')).find(x => x.quote_no === quote_no); if (!q || !s || (s.type === 'MEMBER' && q.member_id !== s.id)) throw new BizError('견적서를 찾을 수 없습니다.'); return { ...q, snapshot: JSON.parse(q.snapshot_json) }; }
+export async function getQuote({ quote_no }) { const s = session(); const q = (await rows('tb_quote')).find(x => x.quote_no === quote_no); if (!q || !s || (s.type === 'MEMBER' && q.member_id !== s.id)) throw new BizError('요청하신 견적서를 찾을 수 없습니다.'); return { ...q, snapshot: JSON.parse(q.snapshot_json) }; }
 export async function listMyQuotes() { const s = requireMember(); const P = await rows('tb_product'), QI = await rows('tb_quote_item'); return (await rows('tb_quote')).filter(q => q.member_id === s.id).sort((a, b) => b.quote_id - a.quote_id).map(q => ({ quote_id: q.quote_id, quote_no: q.quote_no, issue_dt: q.issue_dt, kind_cd: q.kind_cd, total_krw: q.total_krw, alpha_yn: q.alpha_yn, items: QI.filter(i => i.quote_id === q.quote_id).map(i => (P.find(p => p.product_id === i.product_id) || {}).name_ko + '(' + BANDS[i.band_no] + ')').join(', ') })); }
 // ---- 참조권 구매신청서
 // 신청서 금액 기준 견적: 그 물질이 들어간 가장 최근 견적서. 견적유효기간이 지났으면 expired (FR-24)
@@ -51,8 +51,8 @@ function applyQuote(data, snap, pid) { // 견적 당시 단가·수입인지·�
 }
 function quoteMeta(lq) { return lq.none ? { none: true } : { quote_no: lq.quote_no, issue_dt: lq.issue_dt, valid: lq.valid, until: lq.until, expired: lq.expired }; }
 function requireValidQuote(lq) {
-  if (lq.none) throw new BizError('이 물질의 견적서가 없습니다. 견적 카트에서 견적서를 먼저 받아 주세요.', 'QUOTE_NONE');
-  if (lq.expired) throw new BizError('견적유효기간(' + lq.until + '까지)이 지났습니다. 견적 카트에서 견적서를 다시 받아 주세요.', 'QUOTE_EXPIRED');
+  if (lq.none) throw new BizError('이 물질의 견적서가 없습니다. 견적 카트에서 견적서를 먼저 발급받아 주세요.', 'QUOTE_NONE');
+  if (lq.expired) throw new BizError('견적유효기간(' + lq.until + '까지)이 지났습니다. 견적 카트에서 견적서를 다시 발급받아 주세요.', 'QUOTE_EXPIRED');
 }
 // 신청서 화면용 자료: 최신 관리자 설정 + 기준 견적 금액
 export async function loadApplicationData({ product_id }) {
@@ -61,17 +61,17 @@ export async function loadApplicationData({ product_id }) {
 }
 export async function saveApplication(input) {
   const s = requireMember(); const p = await product(input.product_id);
-  if (!input.cu || !['O', 'X'].includes(input.cu)) throw new BizError('소비자용도 유무(O/X)를 골라 주세요.');
+  if (!input.cu || !['O', 'X'].includes(input.cu)) throw new BizError('소비자용도 유무(O/X)를 선택해 주세요.');
   const b = input.buyer || {}; if (['co', 'addr', 'ceo', 'date'].some(k => !String(b[k] || '').trim())) throw new BizError('구매자 정보(업체명·주소·대표이사·계약일)를 모두 입력해 주세요.');
   const lq = await latestQuote(s.id, p.product_id); requireValidQuote(lq);
   const data = applyQuote(await loadDocData(), lq.snap, p.product_id); const m = data.products.find(x => x.id === p.product_id); const D = docs(data);
-  if (!D.bandOk(m, +input.band)) throw new BizError('판매하지 않는 톤수 구간입니다.');
+  if (!D.bandOk(m, +input.band)) throw new BizError('선택하신 톤수 구간은 판매하지 않습니다.');
   const opt = { doc: !!input.opt.doc, exp: !!input.opt.exp, risk: +input.band >= 1 && input.opt.risk !== false };
   const amt = D.calc(m, +input.band, { ...opt, noStamp: true }).krw; const fc = p.kcia_yn === 'Y' ? 'KCIA' : 'TO21'; const ver = data.forms.find(f => f.form_cd === fc).version_no;
   let id = input.app_id;
   await mutate('tb_application', (r, nextId) => {
     let x = id && r.find(a => a.app_id === +id && a.member_id === s.id);
-    if (x && x.status_cd === 'RECEIVED') throw new BizError('접수된 신청서는 고칠 수 없습니다. 취소한 뒤 다시 작성해 주세요.');
+    if (x && x.status_cd === 'RECEIVED') throw new BizError('접수된 신청서는 수정할 수 없습니다. 접수를 취소한 뒤 다시 작성해 주세요.');
     if (!x) { id = nextId(); x = { app_id: id, member_id: s.id, product_id: p.product_id, cart_item_id: input.cart_item_id || null, reg_dt: now() }; r.push(x); }
     Object.assign(x, { quote_no: lq.quote_no, form_cd: fc, form_version_no: ver, band_no: +input.band, opt_json: JSON.stringify(opt), cu_cd: input.cu, buyer_json: JSON.stringify(b), amount_krw: amt, status_cd: 'UPLOAD_WAIT', owner_admin_id: p.owner_admin_id, upd_dt: now(), cancel_dt: null });
   }, 'application save');
@@ -79,7 +79,7 @@ export async function saveApplication(input) {
 }
 export async function issueApplicationDoc({ app_id }) {
   const s = session(); const a = (await rows('tb_application')).find(x => x.app_id === +app_id);
-  if (!a || !s || (s.type === 'MEMBER' && a.member_id !== s.id)) throw new BizError('신청서를 찾을 수 없습니다.');
+  if (!a || !s || (s.type === 'MEMBER' && a.member_id !== s.id)) throw new BizError('요청하신 신청서를 찾을 수 없습니다.');
   const lq = await latestQuote(a.member_id, a.product_id); requireValidQuote(lq); // PDF를 받을 때도 유효기간 확인
   const data = applyQuote(await loadDocData({ member_id: a.member_id }), lq.snap, a.product_id); const m = data.products.find(x => x.id === a.product_id);
   const ver = (await rows('tb_application_doc')).filter(d => d.app_id === a.app_id).length + 1;
@@ -91,12 +91,12 @@ export async function issueApplicationDoc({ app_id }) {
   await audit('DOWNLOAD', '신청서 ' + no); return { doc_no: no, snapshot: snap };
 }
 export async function getApplicationDoc({ doc_no }) { // 관리자 또는 그 신청서의 회원만 (문서번호만 알아서는 볼 수 없음)
-  const s = session(); const d = (await rows('tb_application_doc')).find(x => x.doc_no === doc_no); if (!d || !s) throw new BizError('문서를 찾을 수 없습니다.');
-  if (s.type !== 'ADMIN') { const a = (await rows('tb_application')).find(x => x.app_id === d.app_id); if (!a || s.type !== 'MEMBER' || a.member_id !== s.id) throw new BizError('문서를 찾을 수 없습니다.'); }
+  const s = session(); const d = (await rows('tb_application_doc')).find(x => x.doc_no === doc_no); if (!d || !s) throw new BizError('요청하신 문서를 찾을 수 없습니다.');
+  if (s.type !== 'ADMIN') { const a = (await rows('tb_application')).find(x => x.app_id === d.app_id); if (!a || s.type !== 'MEMBER' || a.member_id !== s.id) throw new BizError('요청하신 문서를 찾을 수 없습니다.'); }
   const { snapshot_json, ...rest } = d; return { ...rest, snapshot: JSON.parse(snapshot_json) }; }
 export async function getApplication({ app_id }) {
   const s = session(); const a = (await rows('tb_application')).find(x => x.app_id === +app_id);
-  if (!a || !s || (s.type === 'MEMBER' && a.member_id !== s.id)) throw new BizError('신청서를 찾을 수 없습니다.');
+  if (!a || !s || (s.type === 'MEMBER' && a.member_id !== s.id)) throw new BizError('요청하신 신청서를 찾을 수 없습니다.');
   const docsList = (await rows('tb_application_doc')).filter(d => d.app_id === a.app_id).map(({ snapshot_json, ...d }) => d);
   const F = await rows('tb_file'); const ups = (await rows('tb_application_upload')).filter(u => u.app_id === a.app_id).map(u => ({ ...u, file: F.find(f => f.file_id === u.file_id) }));
   const p = (await rows('tb_product')).find(x => x.product_id === a.product_id); const mem = (await rows('tb_member')).find(x => x.member_id === a.member_id);
@@ -107,7 +107,7 @@ export async function listMyApplications() { const s = requireMember(); const P 
   return (await rows('tb_application')).filter(a => a.member_id === s.id).sort((x, y) => y.app_id - x.app_id).map(a => { const last = Dd.filter(d => d.app_id === a.app_id).pop(); const up = U.filter(u => u.app_id === a.app_id && u.cancel_yn === 'N').pop(); return { app_id: a.app_id, doc_no: last ? last.doc_no : '', product: P.find(p => p.product_id === a.product_id), band_no: a.band_no, amount_krw: a.amount_krw, reg_dt: a.reg_dt, status_cd: a.status_cd, uploaded: !!up }; }); }
 export async function uploadSigned({ app_id, file }) {
   const s = requireMember(); const a = (await rows('tb_application')).find(x => x.app_id === +app_id && x.member_id === s.id);
-  if (!a) throw new BizError('신청서를 찾을 수 없습니다.'); if (a.status_cd === 'RECEIVED') throw new BizError('이미 접수된 건입니다. 다시 올리려면 먼저 취소해 주세요.');
+  if (!a) throw new BizError('요청하신 신청서를 찾을 수 없습니다.'); if (a.status_cd === 'RECEIVED') throw new BizError('이미 접수된 신청입니다. 다시 업로드하려면 먼저 접수를 취소해 주세요.');
   const last = (await rows('tb_application_doc')).filter(d => d.app_id === a.app_id).pop(); if (!last) throw new BizError('참조권 구매신청서 PDF를 먼저 내려받아 날인해 주세요.');
   const f = await storeFile(file, 'doc'); let uid;
   await mutate('tb_application_upload', (r, nextId) => { uid = nextId(); r.push({ upload_id: uid, app_id: a.app_id, doc_no: last.doc_no, file_id: f.file_id, cancel_yn: 'N', reg_dt: now(), cancel_dt: null }); }, 'upload');
@@ -117,7 +117,7 @@ export async function uploadSigned({ app_id, file }) {
 }
 export async function cancelApplication({ app_id }) {
   const s = requireMember(); const a = (await rows('tb_application')).find(x => x.app_id === +app_id && x.member_id === s.id);
-  if (!a || a.status_cd === 'CANCELED') throw new BizError('취소할 수 없는 건입니다.');
+  if (!a || a.status_cd === 'CANCELED') throw new BizError('취소할 수 없는 상태의 신청입니다.');
   await mutate('tb_application_upload', r => r.filter(u => u.app_id === a.app_id && u.cancel_yn === 'N').forEach(u => { u.cancel_yn = 'Y'; u.cancel_dt = now(); }), 'upload cancel');
   await mutate('tb_application', r => { const x = r.find(y => y.app_id === a.app_id); x.status_cd = 'CANCELED'; x.cancel_dt = now(); x.upd_dt = now(); }, 'cancel');
   if (a.cart_item_id) await mutate('tb_cart_item', r => { const c = r.find(y => y.cart_item_id === a.cart_item_id); if (c) c.done_yn = 'N'; }, 'cart undone');
@@ -125,12 +125,12 @@ export async function cancelApplication({ app_id }) {
 }
 async function notify(a, kind, what) {
   const seller = (await rows('tb_seller'))[0], ad = (await rows('tb_admin')).find(x => x.admin_id === a.owner_admin_id), p = (await rows('tb_product')).find(x => x.product_id === a.product_id), m = (await rows('tb_member')).find(x => x.member_id === a.member_id);
-  await mail(kind, [seller.email, ad && ad.email].filter(Boolean).join(', '), `[LOA] ${what} – ${m.company_nm} / ${p.name_ko}`, `${m.company_nm} ${m.member_nm}님이 ${p.name_ko}(${p.cas_no}) ${BANDS[a.band_no]} ${what}을(를) 했습니다.`);
+  await mail(kind, [seller.email, ad && ad.email].filter(Boolean).join(', '), `[LOAHUB] ${what} – ${m.company_nm} / ${p.name_ko}`, `${m.company_nm} ${m.member_nm}님이 ${p.name_ko}(${p.cas_no}) ${BANDS[a.band_no]} ${what}을(를) 했습니다.`);
 }
 // ---- 비판매물질 문의 (FR-19, FR-20)
 export async function inquire({ product_id, band }) {
   const s = requireMember(); const p = await product(product_id); const m = (await rows('tb_member')).find(x => x.member_id === s.id); const seller = (await rows('tb_seller'))[0];
   await mutate('tb_inquiry', (r, nextId) => { r.push({ inquiry_id: nextId(), member_id: s.id, product_id: p.product_id, band_no: +band, reg_dt: now() }); }, 'inquiry');
-  await mail('INQUIRY', seller.email, `[LOA] 비판매물질 문의 – ${m.company_nm} / ${p.name_ko}`, `${m.company_nm} ${m.member_nm}(${m.email}, ${m.phone_no}) · ${p.name_ko}(${p.cas_no}) · ${BANDS[band]}`);
+  await mail('INQUIRY', seller.email, `[LOAHUB] 비판매물질 문의 – ${m.company_nm} / ${p.name_ko}`, `${m.company_nm} ${m.member_nm}(${m.email}, ${m.phone_no}) · ${p.name_ko}(${p.cas_no}) · ${BANDS[band]}`);
   await audit('CREATE', '문의 ' + p.cas_no); return { ok: true };
 }

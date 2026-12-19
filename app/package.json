@@ -8,6 +8,8 @@
     "dev": "vite",
     "prebuild": "node scripts/copy-seed.mjs",
     "build": "vite build",
+    "postbuild": "node scripts/seo-files.mjs",
+    "prerender": "python scripts/prerender.py",
     "preview": "vite preview",
     "test": "vitest run",
     "check:schema": "node scripts/check-schema.mjs"

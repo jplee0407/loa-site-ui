@@ -30,8 +30,20 @@ jobs:
           npm run check:schema
           npm test
           npm run build
+      # 공개 화면을 완성된 HTML로 미리 만든다 (검색 노출 NFR-01). 실패해도 배포는 계속(앱이 그대로 그림)
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Prerender public pages (SEO)
+        working-directory: app
+        continue-on-error: true
+        run: |
+          pip install playwright==1.66.1
+          python -m playwright install --with-deps chromium
+          python scripts/prerender.py
       - name: Put app under site/app
-        run: rm -rf site/app && cp -r app/dist site/app
+        # GitHub Pages 는 사이트 맨 위 404.html 만 쓴다 → /app/mypage 처럼 바로 들어오거나 새로고침해도 앱이 뜨도록 복사
+        run: rm -rf site/app && cp -r app/dist site/app && cp app/dist/404.html site/404.html
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

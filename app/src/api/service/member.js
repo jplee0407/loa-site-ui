@@ -17,19 +17,19 @@ async function issueCode(purpose, email) {
   const today = now().slice(0, 10);
   const eb = await bidx('tb_auth_code', 'target_email', email); // 이메일은 암호화돼 있어 검색용 지문으로 찾는다
   const sentToday = (await rows('tb_auth_code')).filter(c => c.purpose_cd === purpose && c.target_email_bidx === eb && c.reg_dt.slice(0, 10) === today).length;
-  if (sentToday >= 5) throw new BizError('오늘은 이 이메일로 인증코드를 5번 받았습니다. 내일 다시 시도해 주세요.');
+  if (sentToday >= 5) throw new BizError('하루 인증코드 발송 횟수(5회)를 모두 사용했습니다. 내일 다시 시도해 주세요.');
   const code = authCode();
   await mutate('tb_auth_code', (r, nextId) => { r.push({ code_id: nextId(), purpose_cd: purpose, target_email: email, auth_code: code, expire_dt: exp(CODE_MIN), used_yn: 'N', reg_dt: now() }); }, 'auth code ' + purpose);
-  await mail('AUTH_CODE', email, '[LOA] 인증코드', '인증코드: ' + code + ' (5분간 유효)', code);
+  await mail('AUTH_CODE', email, '[LOAHUB] 이메일 인증코드 안내', 'LOAHUB 회원가입 이메일 인증코드를 안내해 드립니다.\n\n인증코드: ' + code + '\n\n인증코드는 5분간 유효합니다. 본인이 요청하지 않았다면 이 메일을 무시해 주세요.\n\n본 메일은 발신 전용입니다. 문의: kreach@to21.co.kr\nLOAHUB · ㈜티오이십일', code);
   return { sent: true, count: sentToday + 1, test_code: code };
 }
 export async function sendSignupCode({ email }) { if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email || '')) throw new BizError('이메일 주소를 정확히 입력해 주세요.'); return issueCode('SIGNUP', email); }
 export async function verifyCode({ purpose = 'SIGNUP', email, code }) {
   const eb = await bidx('tb_auth_code', 'target_email', email);
   const c = (await rows('tb_auth_code')).filter(x => x.purpose_cd === purpose && x.target_email_bidx === eb && x.used_yn === 'N').pop();
-  if (!c) throw new BizError('인증코드를 먼저 받아 주세요.');
-  if (c.expire_dt < now()) throw new BizError('인증코드가 만료되었습니다. [다시 받기]를 눌러 주세요.');
-  if (c.auth_code !== String(code).trim()) throw new BizError('인증코드가 맞지 않습니다.');
+  if (!c) throw new BizError('먼저 [인증코드 받기]를 눌러 인증코드를 받아 주세요.');
+  if (c.expire_dt < now()) throw new BizError('인증코드 유효시간이 지났습니다. [다시 받기]를 눌러 새 인증코드를 받아 주세요.');
+  if (c.auth_code !== String(code).trim()) throw new BizError('인증코드가 일치하지 않습니다. 다시 확인해 주세요.');
   return { ok: true, code_id: c.code_id };
 }
 // 같은 회사 가입 확인 (FR-10): 사업자등록번호로 이미 가입한 회사인지 확인하고 회사 정보만 돌려준다(회원 개인 정보는 주지 않음)
@@ -53,13 +53,13 @@ export async function syncCompany(biz_no, src, file_id, by) {
 export async function signup(input) {
   const req = ['biz_no', 'company_nm', 'ceo_nm', 'company_size_cd', 'zip_cd', 'addr1', 'login_id', 'password', 'member_nm', 'phone_no', 'email', 'code'];
   if (req.some(k => !String(input[k] || '').trim())) throw new BizError('필수 항목(*)을 모두 입력해 주세요.');
-  if (!input.agree_terms || !input.agree_privacy) throw new BizError('약관에 모두 동의해 주세요.');
-  if (!/^\d{3}-\d{2}-\d{5}$/.test(input.biz_no)) throw new BizError('사업자등록번호는 000-00-00000 형식입니다.');
+  if (!input.agree_terms || !input.agree_privacy) throw new BizError('필수 약관에 모두 동의해 주세요.');
+  if (!/^\d{3}-\d{2}-\d{5}$/.test(input.biz_no)) throw new BizError('사업자등록번호를 000-00-00000 형식으로 입력해 주세요.');
   const cm = await companyMember(input.biz_no); // 이미 가입한 회사: 기존 회사 정보·사업자등록증을 그대로 쓰거나(확인), 가입자가 직접 고침(company_edit → 같은 회사 회원 모두 반영)
   const coEdit = !!(cm && input.company_edit);
   if (cm && !coEdit) { COMPANY_KEYS.forEach(k => { input[k] = cm[k] || ''; }); input.biz_file = null; }
-  else if (!cm && !input.biz_file) throw new BizError('사업자등록증을 올려 주세요.');
-  const r = pwRules(input.password, input.login_id); if (Object.values(r).some(v => !v)) throw new BizError('비밀번호 규칙을 모두 지켜 주세요.');
+  else if (!cm && !input.biz_file) throw new BizError('사업자등록증을 첨부해 주세요.');
+  const r = pwRules(input.password, input.login_id); if (Object.values(r).some(v => !v)) throw new BizError('비밀번호 규칙에 맞게 입력해 주세요.');
   if (!(await checkLoginId({ login_id: input.login_id })).available) throw new BizError('이미 사용 중인 아이디입니다.');
   const v = await verifyCode({ email: input.email, code: input.code });
   let biz = null; if (input.biz_file) biz = await storeFile(input.biz_file, 'doc');
@@ -76,7 +76,7 @@ export const WITHDRAWN_NM = '탈퇴회원';
 export async function findId({ member_nm, email }) {
   const eb = await bidx('tb_member', 'email', email);
   const m = (await rows('tb_member')).find(x => x.email_bidx === eb && x.member_nm === String(member_nm || '').trim() && LIVE(x.status_cd));
-  if (m) await mail('FIND_ID', email, '[LOA] 아이디 안내', '아이디: ' + m.login_id);
+  if (m) await mail('FIND_ID', email, '[LOAHUB] 아이디 안내', '요청하신 LOAHUB 아이디를 안내해 드립니다.\n\n아이디: ' + m.login_id + '\n\n본 메일은 발신 전용입니다. 문의: kreach@to21.co.kr\nLOAHUB · ㈜티오이십일');
   return { sent: true, test_login_id: m ? m.login_id : null }; // 있든 없든 같은 안내 (계정 존재 노출 방지)
 }
 export async function resetPassword({ login_id, email }) {
@@ -86,22 +86,22 @@ export async function resetPassword({ login_id, email }) {
   if (m) { // 임시 비밀번호를 받으면 잠금도 풀린다 (5번 틀려 잠긴 계정)
     temp = tempPassword(); const h = await hashPwd(temp);
     await mutate('tb_member', r => { const x = r.find(y => y.member_id === m.member_id); x.pwd_hash = h; x.fail_cnt = 0; if (x.status_cd === 'LOCKED') x.status_cd = 'ACTIVE'; }, 'reset pwd');
-    await mail('RESET_PWD', email, '[LOA] 임시 비밀번호 안내', '임시 비밀번호: ' + temp + ' (로그인 후 내 정보에서 바꿔 주세요)', temp);
+    await mail('RESET_PWD', email, '[LOAHUB] 임시 비밀번호 안내', '요청하신 임시 비밀번호를 안내해 드립니다.\n\n임시 비밀번호: ' + temp + '\n\n보안을 위해 로그인 후 [내 정보]에서 비밀번호를 변경해 주세요. 계정이 잠겨 있었다면 잠금도 함께 해제되었습니다.\n\n본 메일은 발신 전용입니다. 문의: kreach@to21.co.kr\nLOAHUB · ㈜티오이십일', temp);
     await audit('UPDATE', '임시 비밀번호 발급' + (m.status_cd === 'LOCKED' ? ' · 잠금 해제' : ''), 'OK', { type: 'MEMBER', login_id: m.login_id }); }
   return { sent: true, test_temp: temp };
 }
 export async function getMyInfo() { const s = requireMember(); const m = (await rows('tb_member')).find(x => x.member_id === s.id); const { pwd_hash, email_bidx, fail_cnt, ...rest } = m; return rest; }
 export async function updateMyInfo(input) {
   const s = requireMember(); const allow = ['member_nm', 'phone_no', 'position_nm', 'email', 'company_nm', 'homepage_url', 'company_tel_no', 'ceo_nm', 'company_size_cd', 'zip_cd', 'addr1', 'addr2'];
-  if (['member_nm', 'phone_no', 'email', 'company_nm', 'ceo_nm'].some(k => k in input && !String(input[k]).trim())) throw new BizError('필수 항목을 비울 수 없습니다.');
+  if (['member_nm', 'phone_no', 'email', 'company_nm', 'ceo_nm'].some(k => k in input && !String(input[k]).trim())) throw new BizError('필수 항목을 모두 입력해 주세요.');
   await mutate('tb_member', r => { const x = r.find(y => y.member_id === s.id); allow.forEach(k => { if (k in input) x[k] = input[k]; }); }, 'update member');
   const m = (await rows('tb_member')).find(x => x.member_id === s.id); setSession({ ...s, name: m.member_nm, company: m.company_nm });
   await audit('UPDATE', '내 정보'); return { ok: true };
 }
 export async function changePassword({ current, password }) {
   const s = requireMember(); const m = (await rows('tb_member')).find(x => x.member_id === s.id);
-  if (!(await checkPwd(current, m.pwd_hash))) throw new BizError('현재 비밀번호가 맞지 않습니다.');
-  if (Object.values(pwRules(password, m.login_id)).some(v => !v)) throw new BizError('비밀번호 규칙을 모두 지켜 주세요.');
+  if (!(await checkPwd(current, m.pwd_hash))) throw new BizError('현재 비밀번호가 일치하지 않습니다.');
+  if (Object.values(pwRules(password, m.login_id)).some(v => !v)) throw new BizError('비밀번호 규칙에 맞게 입력해 주세요.');
   const h = await hashPwd(password); await mutate('tb_member', r => { r.find(x => x.member_id === s.id).pwd_hash = h; }, 'change pwd'); await audit('UPDATE', '비밀번호 변경'); return { ok: true };
 }
 export async function withdraw() {

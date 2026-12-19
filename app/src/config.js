@@ -14,3 +14,5 @@ export function dataMode() {
   return getToken() ? 'github' : 'readonly';
 }
 export function setDataMode(m) { LS(MODE_KEY, m || null); }
+// 테스트 버전 전용 안내(테스트 계정·메일 대신 보여 주는 인증코드·데이터 연결 등)를 보일지. 운영(rest)에서는 자동으로 숨김
+export const IS_TEST = dataMode() !== 'rest' && (typeof import.meta === 'undefined' || !import.meta.env || import.meta.env.VITE_TEST_UI !== 'off');

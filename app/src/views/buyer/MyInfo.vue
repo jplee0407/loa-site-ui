@@ -11,11 +11,11 @@
 <script setup>
 import { ref, onMounted } from 'vue'; import { useRouter } from 'vue-router';
 import Modal from '@/components/Modal.vue'; import PwRules from '@/components/PwRules.vue';
-import { api, fileUrl } from '@/api'; import { pwRules } from '@/api/service/member'; import { run, toast } from '@/composables/ui'; import { refreshSession } from '@/composables/session'; import { SIZE_NM } from '@/domain/format';
+import { api, fileUrl } from '@/api'; import { pwRules } from '@/api/service/member'; import { run, toast, errMsg } from '@/composables/ui'; import { refreshSession } from '@/composables/session'; import { SIZE_NM } from '@/domain/format';
 const router = useRouter(); const me = ref(null), biz = ref(null), pw0 = ref(''), pw1 = ref(''), pw2 = ref(''), pwerr = ref(''), wd = ref(false), wdOk = ref(false);
 onMounted(async () => { me.value = await api.getMyInfo(); if (me.value.biz_file_id) biz.value = await api.getFile({ file_id: me.value.biz_file_id }); });
 async function save() { await run(() => api.updateMyInfo({ member_nm: me.value.member_nm, position_nm: me.value.position_nm || '', phone_no: me.value.phone_no, email: me.value.email, company_tel_no: me.value.company_tel_no || '', homepage_url: me.value.homepage_url || '' }), '저장했습니다.'); refreshSession(); }
 async function changePw() { pwerr.value = ''; if (!pw0.value) { pwerr.value = '현재 비밀번호를 입력해 주세요.'; return; } if (!Object.values(pwRules(pw1.value, me.value.login_id)).every(Boolean) || pw1.value !== pw2.value) { pwerr.value = '새 비밀번호 규칙을 모두 지키고, 확인 칸에 같은 비밀번호를 입력해 주세요.'; return; } if (pw0.value === pw1.value) { pwerr.value = '현재 비밀번호와 다른 비밀번호를 입력해 주세요.'; return; }
-  try { await api.changePassword({ current: pw0.value, password: pw1.value }); pw0.value = pw1.value = pw2.value = ''; toast('비밀번호를 변경했습니다.'); } catch (e) { pwerr.value = e.message; } }
-async function withdraw() { if (!wdOk.value) { toast('확인란에 체크해 주세요.'); return; } await run(() => api.withdraw({})); await refreshSession(); router.push('/'); }
+  try { await api.changePassword({ current: pw0.value, password: pw1.value }); pw0.value = pw1.value = pw2.value = ''; toast('비밀번호를 변경했습니다.'); } catch (e) { pwerr.value = errMsg(e); } }
+async function withdraw() { if (!wdOk.value) { toast('안내 사항을 확인하고 확인란에 체크해 주세요.'); return; } await run(() => api.withdraw({})); await refreshSession(); router.push('/'); }
 </script>

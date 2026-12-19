@@ -1,7 +1,7 @@
 <template>
   <section class="page"><div class="wrap">
     <h1>참조권 구매신청서 작성 <small>물질마다 한 장</small></h1>
-    <div class="note">파란 밑줄 칸과 체크 항목만 입력할 수 있고 나머지 문구는 고칠 수 없습니다. 회원 정보로 미리 채웠습니다. <b>*필수</b> 칸이 비어 있으면 PDF가 발급되지 않습니다. 적용 양식: <b id="tpl">{{ m ? D.template(m) + ' · 워터마크 ' + D.watermark(m) : '' }}</b></div>
+    <div class="note">파란 밑줄 칸과 체크 항목만 입력할 수 있고 나머지 문구는 수정할 수 없습니다. 회원 정보로 미리 채웠습니다. <b>*필수</b> 칸이 비어 있으면 PDF가 발급되지 않습니다. 적용 양식: <b id="tpl">{{ m ? D.template(m) + ' · 워터마크 ' + D.watermark(m) : '' }}</b></div>
     <div v-if="m && qinfo" id="quote-basis" class="panel" :style="qok ? 'background:#f0f9ff;border-color:#bae6fd' : 'background:#fff7ed;border-color:#fdba74'" style="margin-bottom:12px">
       <template v-if="qok">금액 기준 견적서: <b id="qb-no">{{ qinfo.quote_no }}</b> · 발급 {{ qinfo.issue_dt.slice(0, 10) }} · 견적유효기간 <b>{{ qinfo.until }}까지</b> <span class="muted" style="font-size:13px">— 유효기간 안에는 견적서 금액으로 신청합니다. 그 뒤 가격이 바뀌어도 이 금액이 유지됩니다.</span></template>
       <template v-else><b style="color:#c2410c">{{ qinfo.none ? '이 물질의 견적서를 아직 받지 않았습니다.' : '견적유효기간(' + qinfo.until + '까지)이 지났습니다.' }}</b> 신청서 금액은 견적서 금액을 따르므로, 견적서를 {{ qinfo.none ? '먼저' : '다시' }} 받아야 저장·미리보기·PDF 다운로드를 할 수 있습니다.
@@ -15,7 +15,7 @@
           <div class="bline">선임번호(해당 시) : <input class="field" data-k="no" v-model="st.b.no" placeholder="선택" aria-label="선임번호"></div>
           <div class="bline">주 소 : <input class="field wide" data-req data-k="addr" v-model="st.b.addr" :class="{ invalid: tried && !st.b.addr.trim() }" aria-label="주소"></div>
           <div class="bline">대표이사 : <input class="field" data-req data-k="ceo" v-model="st.b.ceo" :class="{ invalid: tried && !st.b.ceo.trim() }" aria-label="대표이사"> (인)</div>
-          <div class="bline">계약일 : <input class="field" type="date" data-req data-k="date" v-model="st.b.date" aria-label="계약일"></div><small class="muted">회원가입 정보로 미리 채웠고 고칠 수 있습니다.</small></td></tr></table></div>
+          <div class="bline">계약일 : <input class="field" type="date" data-req data-k="date" v-model="st.b.date" aria-label="계약일"></div><small class="muted">회원가입 정보로 미리 채워져 있으며 수정할 수 있습니다.</small></td></tr></table></div>
     </div>
     <p id="app-msg" class="err" style="margin-top:10px">{{ msg }}</p>
     <div class="btns end" style="margin-top:10px"><router-link class="btn ghost" to="/cart">견적 카트</router-link><button class="btn primary" id="save" :disabled="busy || !qok" @click="save">저장</button><button class="btn" id="preview" :disabled="dirty || !qok" @click="openPreview">미리보기</button><button class="btn" id="pdf" :disabled="dirty || busy || !qok" @click="download">PDF 다운로드</button></div>
@@ -52,21 +52,21 @@ function read(markDirty) {
   st.opt = { doc: !!(el.querySelector('input[name=ag-doc]') || {}).checked, exp: !!(el.querySelector('input[name=ag-exp]') || {}).checked, risk: st.band >= 1 && !!(risk && risk.checked) };
   const cu = el.querySelector('input[name=ag-cu]:checked'); st.cu = cu ? cu.value : '';
   const c = D.value.calc(m.value, st.band, { ...st.opt, noStamp: true });
-  sum.value = (c.eur ? '약 ' : '') + num(c.krw) + '원' + (c.alpha ? ' + α' : '') + (c.eur ? '<br><small class="muted">고정 환율 환산(테스트)</small>' : '');
+  sum.value = (c.eur ? '약 ' : '') + num(c.krw) + '원' + (c.alpha ? ' + α' : '') + (c.eur ? '<br><small class="muted">고시 환율 기준 원화 환산 금액(참고용)</small>' : '');
   if (markDirty) dirty.value = true;
 }
 onMounted(async () => {
   let pid, opt = {};
   if (route.query.cart) { const c = (await api.listCart()).find(x => x.cart_item_id === +route.query.cart); if (c) { cartId.value = c.cart_item_id; pid = c.product_id; st.band = c.band_no; opt = { doc: c.opt_doc_yn === 'Y', exp: c.opt_exp_yn === 'Y' }; } }
   if (route.query.app) { const a = await api.getApplication({ app_id: route.query.app }); appId.value = a.app_id; pid = a.product_id; st.band = a.band_no; opt = a.opt; st.cu = a.cu_cd; Object.assign(st.b, a.buyer); issued.value = a.docs.slice().reverse(); dirty.value = a.status_cd === 'CANCELED'; }
-  if (!pid) { msg.value = '견적 카트에서 신청서를 작성할 물질을 골라 주세요.'; return; }
-  const data = await loadData(pid); if (!m.value) { msg.value = '물질을 찾을 수 없습니다.'; return; }
+  if (!pid) { msg.value = '견적 카트에서 신청서를 작성할 물질을 선택해 주세요.'; return; }
+  const data = await loadData(pid); if (!m.value) { msg.value = '선택한 물질 정보를 찾을 수 없습니다. 견적 카트에서 다시 선택해 주세요.'; return; }
   st.opt = { doc: !!opt.doc, exp: !!opt.exp, risk: st.band >= 1 && opt.risk !== false };
   if (!route.query.app) { const me = data.ME; st.b.co = me.company; st.b.addr = me.addr; st.b.ceo = me.ceo; }
   draw(); await nextTick(); read(false);
 });
 function check() { tried.value = true; const bad = ['co', 'addr', 'ceo', 'date'].filter(k => !String(st.b[k] || '').trim()).length; const cp = appEl.value.querySelector('.cu-pick'); if (cp) cp.classList.toggle('invalid', !st.cu);
-  msg.value = (bad ? '필수 항목 ' + bad + '개가 비어 있습니다. 붉게 표시된 칸을 채워 주세요. ' : '') + (!st.cu ? '소비자용도 유무(O/X)를 골라 주세요.' : ''); return !bad && !!st.cu; }
+  msg.value = (bad ? '필수 항목 ' + bad + '개가 비어 있습니다. 붉게 표시된 칸을 채워 주세요. ' : '') + (!st.cu ? '소비자용도 유무(O/X)를 선택해 주세요.' : ''); return !bad && !!st.cu; }
 async function save() { read(false); if (!check()) return; busy.value = true; try { const r = await run(() => api.saveApplication({ app_id: appId.value, cart_item_id: cartId.value, product_id: m.value.id, band: st.band, opt: st.opt, cu: st.cu, buyer: st.b }), '저장했습니다.'); appId.value = r.app_id; dirty.value = false; } catch (e) { if (String(e.code).startsWith('QUOTE')) await loadData(m.value.id); } finally { busy.value = false; } }
 async function download() {
   busy.value = true;

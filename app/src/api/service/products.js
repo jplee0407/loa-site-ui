@@ -24,8 +24,8 @@ export async function getProductDetail({ product_id }) {
   return { ...base, prices, items, bands, fx: FX, hide_items: hide && hide.content_json ? JSON.parse(hide.content_json) : [] };
 }
 export async function previewAmount({ product_id, band, opt }) { // 금액은 회원만 (FR-04)
-  const s = session(); if (!s || s.type !== 'MEMBER') throw new BizError('로그인이 필요합니다.', 'AUTH');
-  const p = (await rows('tb_product')).find(x => x.product_id === +product_id && x.del_yn === 'N' && x.sale_yn === 'Y'); if (!p) throw new BizError('판매하지 않는 물질입니다.');
+  const s = session(); if (!s || s.type !== 'MEMBER') throw new BizError('로그인 후 이용해 주세요.', 'AUTH');
+  const p = (await rows('tb_product')).find(x => x.product_id === +product_id && x.del_yn === 'N' && x.sale_yn === 'Y'); if (!p) throw new BizError('현재 판매하지 않는 물질입니다.');
   const prices = priceMap(await rows('tb_product_price'), p.product_id), items = await rows('tb_price_item');
   let fee = null, sizeNm = '';
   if (s && s.type === 'MEMBER') { const m = (await rows('tb_member')).find(x => x.member_id === s.id); const f = (await rows('tb_stamp_fee')).find(x => x.company_size_cd === m.company_size_cd); fee = f ? f.fee_amt : null; sizeNm = SIZE_NM[m.company_size_cd]; }

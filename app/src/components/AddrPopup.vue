@@ -2,7 +2,7 @@
 <template>
   <Modal title="주소 검색" wide @close="$emit('close')">
     <form id="aq" class="inline" @submit.prevent="kw2 = kw"><input class="field" id="akw" v-model="kw" placeholder="도로명, 건물명, 지번 (예: 서초대로 350, 판교역로)" autofocus><button class="btn primary">검색</button></form>
-    <p class="muted" style="font-size:12px;margin:6px 0 10px">운영에서는 행정안전부 도로명주소 API(주소기반산업지원서비스)로 검색합니다. 테스트 버전은 예시 결과를 보여줍니다.</p>
+    <TestNote style="margin:6px 0 10px">도로명주소 검색 대신 예시 결과를 보여 줍니다. 운영에서는 행정안전부 도로명주소 API로 검색합니다.</TestNote>
     <div id="ares"><div class="grid-wrap"><table class="grid"><thead><tr><th>우편번호</th><th>도로명주소 / 지번주소</th><th></th></tr></thead><tbody>
       <tr v-for="a in list" :key="a.zip + a.road"><td>{{ a.zip }}</td><td class="wrap"><b>{{ a.road }}</b> <span class="muted">{{ a.ref }}</span><br><small class="muted">[지번] {{ a.jibun }}</small></td><td><button class="btn sm primary" type="button" @click="$emit('pick', a)">선택</button></td></tr>
     </tbody></table></div></div>
@@ -10,7 +10,7 @@
   </Modal>
 </template>
 <script setup>
-import { ref, computed } from 'vue'; import Modal from './Modal.vue';
+import { ref, computed } from 'vue'; import TestNote from './TestNote.vue'; import Modal from './Modal.vue';
 defineEmits(['close', 'pick']);
 const ADDR = [
 // road = 도로명주소(API roadAddrPart1), ref = 참고항목(roadAddrPart2: 동·건물명). 저장할 때 참고항목은 상세주소 뒤에 붙인다(도로명주소 표기 기준, FR-57)

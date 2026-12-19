@@ -7,7 +7,7 @@ def ok(tc, cond, info=''): R.append((tc, bool(cond))); print(('PASS ' if cond el
 async def W(pg, ms=800): await pg.wait_for_timeout(ms)
 async def raw(pg, table): return json.loads(await pg.evaluate("k => localStorage.getItem(k)", 'loadb:' + table) or 'null')
 async def mlogin(pg, uid, pw):
-    await pg.goto(U + '#/login'); await W(pg, 400); await pg.fill('#uid', uid); await pg.fill('#pw', pw); await pg.click('#login-form .btn.primary'); await W(pg, 1500)
+    await pg.goto(U + 'login'); await W(pg, 400); await pg.fill('#uid', uid); await pg.fill('#pw', pw); await pg.click('#login-form .btn.primary'); await W(pg, 1500)
     return (await pg.inner_text('#login-msg')).strip() if await pg.query_selector('#login-msg') else ''
 async def main():
     async with async_playwright() as p:
@@ -23,7 +23,7 @@ async def main():
         m = await mlogin(pg, 'hong01', 'test1234!'); ok('TC-S-03 잠긴 뒤에는 맞는 비밀번호도 거부', '잠겼습니다' in m, m)
         mem = (await raw(pg, 'tb_member'))['rows'][0]; ok('TC-S-04 잠금 상태 저장(LOCKED, 실패 5회)', mem['status_cd'] == 'LOCKED' and mem['fail_cnt'] == 5, (mem['status_cd'], mem['fail_cnt']))
         # 2) 비밀번호 찾기(임시 비밀번호)로 잠금 해제
-        await pg.goto(U + '#/find'); await W(pg, 400); await pg.click('.tabs button >> nth=1'); await pg.fill('#fp-id', 'hong01'); await pg.fill('#fp-email', 'HONG@example.com '); await pg.click('#t-pw .btn'); await W(pg, 1500)
+        await pg.goto(U + 'find'); await W(pg, 400); await pg.click('.tabs button >> nth=1'); await pg.fill('#fp-id', 'hong01'); await pg.fill('#fp-email', 'HONG@example.com '); await pg.click('#t-pw .btn'); await W(pg, 1500)
         temp = (await pg.inner_text('.tcode')).strip() if await pg.query_selector('.tcode') else ''
         temp = temp.split()[-1] if temp else ''
         ok('TC-S-05 임시 비밀번호(영문·숫자·특수문자 12자, 이메일 대소문자 무관)', re.fullmatch(r'(?=.*[A-Za-z])(?=.*\d)(?=.*[!@#$%^*])[A-Za-z0-9!@#$%^*]{12}', temp) is not None, temp)
@@ -37,17 +37,17 @@ async def main():
         st = json.dumps(await raw(pg, 'tb_member'), ensure_ascii=False) + json.dumps(mails, ensure_ascii=False)
         ok('TC-S-10 저장소 어디에도 이메일·임시 비밀번호 평문 없음', 'hong@example.com' not in st and temp not in st)
         # 4) 회원 화면: 내 정보는 원래 값으로 보임 (복호화)
-        await pg.goto(U + '#/myinfo'); await W(pg, 1200); v = await pg.evaluate("() => [...document.querySelectorAll('input')].map(i => i.value).join('|')")
+        await pg.goto(U + 'myinfo'); await W(pg, 1200); v = await pg.evaluate("() => [...document.querySelectorAll('input')].map(i => i.value).join('|')")
         ok('TC-S-11 내 정보 화면은 원래 값(복호화)', 'hong@example.com' in v and '홍길동' in v, v[:80])
         # 5) 자동 로그아웃 (30분)
         await pg.evaluate("() => { const s = JSON.parse(sessionStorage.getItem('loa.session')); s.last = Date.now() - 31 * 60000; sessionStorage.setItem('loa.session', JSON.stringify(s)); }")
         await W(pg, 16500); ok('TC-S-12 30분 미사용 → 자동 로그아웃·로그인 화면', '/login' in pg.url and '자동으로 로그아웃' in await pg.inner_text('body'), pg.url)
-        await pg.goto(U + '#/mypage'); await W(pg, 800); ok('TC-S-13 로그아웃 뒤 회원 화면 차단', '/login' in pg.url)
+        await pg.goto(U + 'mypage'); await W(pg, 800); ok('TC-S-13 로그아웃 뒤 회원 화면 차단', '/login' in pg.url)
         # 6) 관리자 메일 기록 화면: 인증코드·임시 비밀번호는 ****** 로 가림
-        await pg.goto(U + '#/admin/login'); await W(pg, 500); await pg.fill('#alogin input[autocomplete=username]', 'lead'); await pg.fill('#apw', 'test1234!'); await pg.click('#alogin .btn.primary'); await W(pg, 1500)
+        await pg.goto(U + 'admin/login'); await W(pg, 500); await pg.fill('#alogin input[autocomplete=username]', 'lead'); await pg.fill('#apw', 'test1234!'); await pg.click('#alogin .btn.primary'); await W(pg, 1500)
         code = (await pg.inner_text('.tcode')).strip() if await pg.query_selector('.tcode') else ''
         code = re.sub(r'\D', '', code); await pg.fill('#acodev', code); await pg.click('#acode .btn.primary'); await W(pg, 1500)
-        await pg.goto(U + '#/admin/mails'); await W(pg, 1500); t = await pg.inner_text('#g')
+        await pg.goto(U + 'admin/mails'); await W(pg, 1500); t = await pg.inner_text('#g')
         await pg.click('#g tbody tr:has-text("임시 비밀번호") >> nth=0 >> button.link'); await W(pg, 500); body = await pg.inner_text('.modal')
         ok('TC-S-14 메일 기록: 받는 주소는 원래 값, 임시 비밀번호는 ****** 로 가림', 'hong@example.com' in t and '******' in body and temp not in body, body[:80])
         adm = (await raw(pg, 'tb_admin'))['rows']; lead = [a for a in adm if a['login_id'] == 'lead'][0]

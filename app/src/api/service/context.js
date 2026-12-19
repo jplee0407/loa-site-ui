@@ -5,7 +5,7 @@ import { FX } from './products';
 import { mockItems, mockProduct, mockCommon, mockQset, mockMe } from '@/domain/docs';
 // 가격·회원 정보가 들어 있어 로그인한 회원·관리자만. 다른 회원(member_id)의 정보는 관리자만 지정할 수 있다
 export async function loadDocData({ member_id } = {}) {
-  const ss = session(); if (!ss) throw new BizError('로그인이 필요합니다.', 'AUTH');
+  const ss = session(); if (!ss) throw new BizError('로그인 후 이용해 주세요.', 'AUTH');
   if (member_id && ss.type !== 'ADMIN') member_id = null;
   const [items, products, prices, appTexts, admins, common, alpha, seller, setting, fees, files, forms, formVers, members] = await Promise.all(['tb_price_item', 'tb_product', 'tb_product_price', 'tb_product_app_text', 'tb_admin', 'tb_app_common_text', 'tb_app_alpha', 'tb_seller', 'tb_quote_setting', 'tb_stamp_fee', 'tb_file', 'tb_app_form', 'tb_app_form_version', 'tb_member'].map(rows));
   const s = session(); const mid = member_id || (s && s.type === 'MEMBER' ? s.id : null);

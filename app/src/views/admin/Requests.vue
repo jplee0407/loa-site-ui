@@ -6,13 +6,13 @@
     <template #c4="{ row }">{{ BANDS[row.band_no] }}</template><template #c5="{ row }">{{ num(row.amount_krw) }}원</template><template #c6="{ row }">{{ ymd(row.upload_dt) }}</template>
     <template #c7="{ row }"><span class="tag" :class="row.status_cd === 'CANCELED' ? 'no' : 'ok'">{{ row.status_cd === 'CANCELED' ? '취소' : '접수완료' }}</span></template>
     <template #c8="{ row }"><select class="field owner-sel" :value="row.owner_admin_id" :disabled="!lead" :title="lead ? '' : '본부장/팀장만 바꿀 수 있습니다'" aria-label="실무 담당자" style="min-width:110px;padding:6px 8px" @change="change(row, $event.target.value)"><option v-for="a in admins" :key="a.admin_id" :value="a.admin_id">{{ a.admin_nm }}</option></select></template>
-  </MockGrid><p v-if="!lead" class="muted" style="font-size:13px;margin:6px 0 0">실무 담당자 변경은 본부장/팀장만 할 수 있습니다.</p></div>
+  </MockGrid><p v-if="!lead" class="muted" style="font-size:13px;margin:6px 0 0">실무 담당자 변경은 본부장·팀장 권한이 필요한 기능입니다.</p></div>
   <Modal v-if="xls" title="정산용 엑셀 다운로드" @close="xls = false"><p>지정한 기간의 구매요청을 엑셀로 내려받습니다. 합계와 세부 금액(자료비 등)을 나눠, 원래 통화와 원화 환산 금액을 함께 적습니다.</p>
-    <div class="inline"><input class="field" type="date" v-model="x1"><span>~</span><input class="field" type="date" v-model="x2"><label class="check"><input type="checkbox" v-model="xc"> 취소 건 포함</label></div><p class="muted" style="font-size:12px">테스트 단계: 환율은 고정값(EUR 1,450원, USD 1,350원). 운영에서는 내려받는 시점의 한국수출입은행 환율.</p>
+    <div class="inline"><input class="field" type="date" v-model="x1"><span>~</span><input class="field" type="date" v-model="x2"><label class="check"><input type="checkbox" v-model="xc"> 취소 건 포함</label></div><p class="muted" style="font-size:12px">외화 금액은 내려받는 시점의 한국수출입은행 고시 환율로 환산합니다.</p><TestNote>환율은 고정값(EUR 1,450원, USD 1,350원)입니다.</TestNote>
     <template #foot><button class="btn ghost" @click="xls = false">닫기</button><button class="btn primary" id="xls-go" @click="download">내려받기</button></template></Modal>
 </template>
 <script setup>
-import { ref, onMounted } from 'vue'; import MockGrid from '@/components/MockGrid.vue'; import Modal from '@/components/Modal.vue';
+import { ref, onMounted } from 'vue'; import TestNote from '@/components/TestNote.vue';  import MockGrid from '@/components/MockGrid.vue'; import Modal from '@/components/Modal.vue';
 import { api } from '@/api'; import { run, toast } from '@/composables/ui'; import { useAdmin, inRange } from '@/composables/admin'; import { downloadXlsx } from '@/composables/xlsx'; import { BANDS, num, ymd } from '@/domain/format';
 const { me, lead } = useAdmin();
 const cols = [{ key: 'doc_no', label: '문서번호' }, { key: 'company', label: '구매업체' }, { key: 'product_nm', label: '물질' }, { key: 'cas_no', label: 'CAS' }, { key: 'band_no', label: '톤수' }, { key: 'amount_krw', label: '금액', cls: 'right' }, { key: 'upload_dt', label: '업로드일' }, { key: 'status_cd', label: '상태' }, { key: 'owner_nm', label: '실무 담당자' }];

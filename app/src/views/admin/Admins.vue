@@ -1,5 +1,5 @@
 <template>
-  <h1>관리자 계정 관리</h1><p v-if="!lead" class="note" id="lead-note">계정 추가·수정·삭제·잠금 해제는 본부장/팀장만 할 수 있습니다.</p>
+  <h1>관리자 계정 관리</h1><p v-if="!lead" class="note" id="lead-note">계정 추가·수정·삭제·잠금 해제는 본부장·팀장 권한이 필요한 기능입니다.</p>
   <div id="g"><MockGrid :cols="cols" :rows="list" pager row-key="admin_id">
     <template #tools><button class="btn sm primary" id="new" :disabled="!lead" @click="f = { role_cd: 'STAFF' }">계정 추가</button></template>
     <template #c4="{ row }">{{ row.role_cd === 'LEAD' ? '본부장/팀장' : '실무 담당자' }}</template>
@@ -19,6 +19,6 @@ const list = ref([]), f = ref(null), delRow = ref(null);
 async function load() { list.value = await api.listAdmins(); }
 async function save() { await run(() => api.saveAdmin(f.value), '저장했습니다.'); f.value = null; await load(); }
 async function unlock(r) { await run(() => api.unlockAdmin({ admin_id: r.admin_id }), r.admin_nm + ' 계정 잠금을 해제했습니다. (감사로그 기록)'); await load(); }
-async function del() { await run(() => api.deleteAdmin({ admin_id: delRow.value.admin_id }), '계정을 삭제했습니다. (감사로그 기록)'); delRow.value = null; await load(); }
+async function del() { await run(() => api.deleteAdmin({ admin_id: delRow.value.admin_id }), '계정을 삭제했습니다.'); delRow.value = null; await load(); }
 onMounted(load);
 </script>

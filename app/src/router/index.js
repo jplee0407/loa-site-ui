@@ -1,4 +1,5 @@
-import { createRouter, createWebHashHistory } from 'vue-router';
+import { createRouter, createWebHistory } from 'vue-router';
+import { applyRouteSeo } from '@/seo';
 import { api } from '@/api';
 import BuyerLayout from '@/layouts/BuyerLayout.vue';
 import AdminLayout from '@/layouts/AdminLayout.vue';
@@ -17,13 +18,15 @@ const adminChildren = ADMIN_MENU.flatMap(g => g.items).map(([path, id, title]) =
   .concat([{ path: 'requests/:id', meta: { id: 'SCR-A-02-1', title: '구매요청 상세', parent: 'requests' }, component: view('RequestDetail') }, { path: 'products/:id', meta: { id: 'SCR-A-04-1', title: '상품 등록·수정', parent: 'products' }, component: view('ProductEdit') }]);
 const routes = [
   { path: '/', component: BuyerLayout, children: [
-    { path: '', name: 'home', meta: { id: 'SCR-P-01', title: '메인(검색)', foldFoot: true }, component: () => import('@/views/buyer/Home.vue') },
+    { path: '', name: 'home', meta: { id: 'SCR-P-01', title: '메인(검색)', seoTitle: 'LOAHUB | LOA 참조권 구매', public: true, foldFoot: true }, component: () => import('@/views/buyer/Home.vue') },
     { path: 'search', name: 'search', meta: { id: 'SCR-P-02', title: '검색 결과' }, component: () => import('@/views/buyer/Search.vue') },
     { path: 'login', name: 'login', meta: { id: 'SCR-M-01', title: '로그인' }, component: () => import('@/views/buyer/Login.vue') },
-    { path: 'terms', meta: { id: 'SCR-P-04', title: '이용약관', page: 'terms' }, component: () => import('@/views/buyer/StaticPage.vue') },
-    { path: 'privacy', meta: { id: 'SCR-P-05', title: '개인정보처리방침', page: 'privacy' }, component: () => import('@/views/buyer/StaticPage.vue') },
-    { path: 'notices', meta: { id: 'SCR-P-06', title: '공지사항 목록' }, component: () => import('@/views/buyer/Notices.vue') },
-    { path: 'notices/:id', meta: { id: 'SCR-P-06-1', title: '공지사항 상세' }, component: () => import('@/views/buyer/NoticeDetail.vue') },
+    { path: 'terms', meta: { id: 'SCR-P-04', title: '이용약관', page: 'terms', public: true, desc: 'LOAHUB LOA 참조권 구매 사이트 이용약관입니다.' }, component: () => import('@/views/buyer/StaticPage.vue') },
+    { path: 'privacy', meta: { id: 'SCR-P-05', title: '개인정보처리방침', page: 'privacy', public: true, desc: '㈜티오이십일 LOAHUB의 개인정보 수집·이용, 보유기간, 파기 절차를 안내합니다.' }, component: () => import('@/views/buyer/StaticPage.vue') },
+    { path: 'notices', meta: { id: 'SCR-P-06', title: '공지사항 목록', seoTitle: '공지사항', public: true, desc: 'LOAHUB LOA 참조권 판매 소식과 화평법 관련 안내를 전해 드립니다.' }, component: () => import('@/views/buyer/Notices.vue') },
+    { path: 'notices/:id', meta: { id: 'SCR-P-06-1', title: '공지사항 상세', public: true }, component: () => import('@/views/buyer/NoticeDetail.vue') },
+    { path: 'guide', redirect: '/guide/loa' },
+    { path: 'guide/:slug', name: 'guide', meta: { id: 'SEO-G', title: '이용 안내', public: true }, component: () => import('@/views/buyer/Guide.vue') },
     { path: 'signup', meta: { id: 'SCR-M-02', title: '회원가입' }, component: () => import('@/views/buyer/Signup.vue') },
     { path: 'find', meta: { id: 'SCR-M-03', title: '아이디·비밀번호 찾기' }, component: () => import('@/views/buyer/Find.vue') },
     { path: 'cart', meta: { id: 'SCR-M-05', title: '견적 카트', member: true }, component: () => import('@/views/buyer/Cart.vue') },
@@ -32,16 +35,20 @@ const routes = [
     { path: 'mypage/:id', meta: { id: 'SCR-M-07-1', title: '구매건 자세히 보기', member: true }, component: () => import('@/views/buyer/MyPurchase.vue') },
     { path: 'myinfo', meta: { id: 'SCR-M-08', title: '내 정보', member: true }, component: () => import('@/views/buyer/MyInfo.vue') },
     { path: 'connect', name: 'connect', meta: { id: 'TEST', title: '데이터 연결' }, component: () => import('@/views/DataConnect.vue') },
-    { path: 'todo/:id', name: 'todo', meta: { title: '준비 중' }, component: Todo }
+    { path: 'todo/:id', name: 'todo', meta: { title: '준비 중' }, component: Todo },
+    { path: ':pathMatch(.*)*', name: 'notfound', meta: { title: '페이지를 찾을 수 없습니다' }, component: () => import('@/views/NotFound.vue') }
   ] },
   { path: '/admin/find', meta: { id: 'SCR-A-01-1', title: '관리자 아이디·비밀번호 찾기' }, component: () => import('@/views/admin/AdminFind.vue') },
   { path: '/admin/login', name: 'a-login', meta: { id: 'SCR-A-01', title: '관리자 로그인' }, component: () => import('@/views/admin/Login.vue') },
   { path: '/admin', component: AdminLayout, meta: { admin: true }, redirect: '/admin/requests', children: adminChildren }
 ];
-const router = createRouter({ history: createWebHashHistory(), routes });
+// 예전 주소(#/notices/3)로 들어오면 새 주소(/notices/3)로 바꿔 준다 (북마크·메일 링크 호환). 라우터를 만들기 전에 해야 한다
+if (typeof location !== 'undefined' && location.hash.startsWith('#/')) history.replaceState(null, '', import.meta.env.BASE_URL + location.hash.slice(2));
+// 의미 있는 주소(/notices/3, /guide/loa)를 쓰도록 history 방식 (NFR-01). # 주소는 바로 위에서 옮겨 준다
+const router = createRouter({ history: createWebHistory(import.meta.env.BASE_URL), routes, scrollBehavior: (to, from, saved) => saved || (to.hash ? { el: to.hash } : { top: 0 }) });
 router.beforeEach(async to => {
-  document.title = (to.meta.title ? to.meta.title + ' | ' : '') + 'LOA 참조권 구매 (테스트)';
   if (to.meta.member) { const s = await api.me(); if (!s || s.type !== 'MEMBER') return { name: 'login', query: { next: to.fullPath } }; }
   if (to.matched.some(r => r.meta.admin)) { const s = await api.me(); if (!s || s.type !== 'ADMIN') return { name: 'a-login', query: { next: to.fullPath } }; api.logMenu({ menu: (to.meta.id || '') + ' ' + (to.meta.title || '') }).catch(() => {}); }
 });
+router.afterEach(to => applyRouteSeo(to));
 export default router;

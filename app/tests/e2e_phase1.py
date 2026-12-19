@@ -6,13 +6,13 @@ R = []
 def ok(tc, cond, info=''):
     R.append((tc, bool(cond))); print(('PASS ' if cond else 'FAIL ') + tc, info)
 async def admin_login(pg, uid):
-    await pg.goto(U + '#/admin/login'); await pg.wait_for_timeout(500)
+    await pg.goto(U + 'admin/login'); await pg.wait_for_timeout(500)
     await pg.fill('#alogin input[autocomplete=username]', uid); await pg.fill('#apw', 'test1234!'); await pg.click('#alogin .btn.primary'); await pg.wait_for_timeout(700)
     code = (await pg.inner_text('.tcode')).strip(); await pg.fill('#acodev', code); await pg.click('#acode .btn.primary'); await pg.wait_for_timeout(900)
 async def member_login(pg):
-    await pg.goto(U + '#/login'); await pg.wait_for_timeout(500); await pg.fill('#uid', 'hong01'); await pg.fill('#pw', 'test1234!'); await pg.click('#login-form .btn.primary'); await pg.wait_for_timeout(900)
+    await pg.goto(U + 'login'); await pg.wait_for_timeout(500); await pg.fill('#uid', 'hong01'); await pg.fill('#pw', 'test1234!'); await pg.click('#login-form .btn.primary'); await pg.wait_for_timeout(900)
 async def detail_text(pg, q):
-    await pg.goto(U + '#/search?q=' + q); await pg.wait_for_timeout(700); await pg.click('#results tbody tr >> nth=0 >> .btn'); await pg.wait_for_timeout(800); return await pg.inner_text('.modal')
+    await pg.goto(U + 'search?q=' + q); await pg.wait_for_timeout(700); await pg.click('#results tbody tr >> nth=0 >> .btn'); await pg.wait_for_timeout(800); return await pg.inner_text('.modal')
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(); c = await b.new_context(viewport={'width': 1400, 'height': 900})
@@ -22,22 +22,22 @@ async def main():
         await pg.evaluate("Object.keys(localStorage).filter(k=>k.startsWith('loadb:')||k.startsWith('loa.notice')).forEach(k=>localStorage.removeItem(k)); sessionStorage.clear()"); await pg.reload(); await pg.wait_for_timeout(900)
         ok('TC-P-10 공지 팝업', len(await pg.query_selector_all('#notice-layer .notice')) >= 1)
         ok('로고', await pg.query_selector('#site-head .brand-icon') is not None)
-        await pg.goto(U + '#/search?q=' + '7440-02-0; 108-88-3; 7664-93-9'); await pg.wait_for_timeout(800)
+        await pg.goto(U + 'search?q=' + '7440-02-0; 108-88-3; 7664-93-9'); await pg.wait_for_timeout(800)
         ok('TC-P-01', len(await pg.query_selector_all('#results tbody tr')) == 2)
         await pg.click('#results tbody tr >> nth=0 >> .btn'); await pg.wait_for_timeout(600)
         ok('TC-P-03', '회원만 볼 수 있습니다' in await pg.inner_text('.modal .mbody'))
         await member_login(pg); ok('TC-A-01', '홍길동 · 예시화학(주)' in await pg.inner_text('.head-nav'))
         t = await detail_text(pg, '7440-02-0'); ok('TC-P-04', '합계' in t and '100,000원' in t, '(수입인지 100,000원 포함)')
-        await pg.goto(U + '#/admin/seller'); await pg.wait_for_timeout(600); ok('TC-A-03', '/admin/login' in pg.url)
+        await pg.goto(U + 'admin/seller'); await pg.wait_for_timeout(600); ok('TC-A-03', '/admin/login' in pg.url)
         await admin_login(pg, 'kim'); ok('TC-A-04', '/admin' in pg.url and 'login' not in pg.url)
-        await pg.goto(U + '#/admin/seller'); await pg.wait_for_timeout(800); ok('TC-A-06', await pg.is_disabled('#sform .btn.primary'))
+        await pg.goto(U + 'admin/seller'); await pg.wait_for_timeout(800); ok('TC-A-06', await pg.is_disabled('#sform .btn.primary'))
         await pg.click('.a-head a'); await pg.wait_for_timeout(500)
-        await admin_login(pg, 'lead'); await pg.goto(U + '#/admin/seller'); await pg.wait_for_timeout(800)
+        await admin_login(pg, 'lead'); await pg.goto(U + 'admin/seller'); await pg.wait_for_timeout(800)
         await pg.fill('#s-tel', '02-6005-1201'); await pg.click('#sform .btn.primary'); await pg.wait_for_timeout(1000)
         ok('TC-A-07', '대표 전화' in await pg.inner_text('#s-hist tbody'))
-        await pg.goto(U + '#/admin/quote-setting'); await pg.wait_for_timeout(800)
+        await pg.goto(U + 'admin/quote-setting'); await pg.wait_for_timeout(800)
         await pg.fill('#q-st-MEDIUM', '120000'); await pg.click('#qform .btn.primary'); await pg.wait_for_timeout(1000)
-        await pg.goto(U + '#/'); await pg.wait_for_timeout(900); ok('TC-P-09', 'Tel. 02-6005-1201' in await pg.inner_text('#site-foot'))
+        await pg.goto(U + ''); await pg.wait_for_timeout(900); ok('TC-P-09', 'Tel. 02-6005-1201' in await pg.inner_text('#site-foot'))
         await member_login(pg); t = await detail_text(pg, '7440-02-0'); ok('TC-P-07', '120,000원' in t)
         audit = json.loads(await pg.evaluate("localStorage.getItem('loadb:tb_audit_log')"))['rows']; mails = json.loads(await pg.evaluate("localStorage.getItem('loadb:tb_mail_log')"))['rows']
         ok('TC-00-06', any(r['action_cd'] == 'LOGIN' for r in audit) and any(r['action_cd'] == 'UPDATE' for r in audit), f'({len(audit)}건)')

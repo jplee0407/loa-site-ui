@@ -50,6 +50,8 @@ main 브랜치에 push하면 GitHub Actions(`.github/workflows/pages.yml`)가 sc
 - 환율 API 키 등 운영 비밀값은 운영 서버 설정에만 둔다. 저장소에 넣지 않는다.
 - **암호화(12-19)**: 개인정보·가격은 칸 단위 암호화(`db/crypto-columns.json`), 비밀번호는 PBKDF2. 형식·Spring/Node 예시는 `docs/dev/security.md`. 테스트 키(`app/src/api/secure/testKeys.js`)는 **공개라 비밀이 아니며 운영에서 절대 쓰지 않는다** — 운영 키는 환경변수 `LOA_ENC_KEYS`·`LOA_ENC_CUR`·`LOA_BIDX_KEY`에만.
 - 암호화 칸을 늘리거나 줄일 때는 `db/crypto-columns.json` + `db/schema.sql`을 함께 고치고 `node app/scripts/secure-data.mjs <데이터 폴더>`로 `data/`와 `../loa-site-data`를 전환한다. 데이터 저장소와 새 앱은 **함께** 올린다(옛 앱은 암호문을 못 읽음).
+- **검색 노출(12-19)**: 주소는 `#` 없는 history 방식(`/notices/3`). 새 공개 화면은 라우터 `meta.public: true`·`desc`를 주고, 회원·관리자 화면에는 주지 않는다(noindex). 가격·회원 정보는 공개 화면·이용 안내·llms.txt에 넣지 않는다. 자세히: `docs/dev/seo.md`.
+- **문구(12-19, NFR-13)**: 오류·안내 문구와 메일은 상용 서비스 문구("입력해 주세요/선택해 주세요", 원인 + 다음 행동). 예상 못 한 오류는 `errMsg(e)`/`run()`이 공통 문구로 바꾼다. 테스트 전용 안내(테스트 계정, 메일 대신 보여 주는 코드 등)는 반드시 `<TestNote>` 상자에 넣는다(운영에서 자동 숨김).
 - 서비스 함수는 권한을 안에서 확인한다(로그인·본인·관리자). 파일 올리기는 `storeFile(file, 용도)`만 쓴다(종류·크기·내용 검사). `v-html`에 사용자 입력을 넣을 때는 `escHtml`을 거친다. 보안 난수만 쓴다(`Math.random` 금지).
 - 사용자 PC의 다른 폴더에는 요청받았을 때만 쓴다. 원본 회의록은 고치지 않는다.
 - push·데이터 삭제·이력 정리처럼 되돌리기 어려운 일은 **사용자에게 먼저 묻는다.**
@@ -70,6 +72,10 @@ app/                     테스트 앱 (Vue 3 + Vite 4)
   src/api/routes.js      기능 ↔ 운영 REST 경로 대응표
   src/api/store/         저장소 구현: github(토큰) / readonly / local(브라우저) / rest(운영)
   src/api/secure/        보안: crypto.js(암호화·지문·PBKDF2·보안 난수), fieldCrypto.js(칸 단위), testKeys.js(테스트 전용·공개 키)
+  src/seo.js             검색 노출: 화면별 제목·설명·noindex·구조화 데이터 (docs/dev/seo.md)
+  src/content/guide.js   이용 안내 4쪽 문구(초안, 현업 검토)
+  src/components/TestNote.vue  테스트 버전 전용 안내 상자 (운영에서 숨김)
+  scripts/seo-files.mjs, prerender.py  robots·sitemap·llms.txt·404.html 생성 / 공개 화면 사전 렌더링
   src/domain/docs-render.js  견적서·신청서 렌더러 (화면 미리보기·PDF 공용) — 원본, 직접 고친다 (아래 7-3)
   src/styles/style.css, full.css  화면 디자인 원본 (목업에서 옮겨 옴)
   public/img/            로고 이미지
@@ -98,8 +104,10 @@ python tests/e2e_buyer.py         # 구매자 화면 전체
 python tests/e2e_admin.py         # 관리자 화면·권한 (GH_LAG=3 을 주면 GitHub 저장 지연 흉내로 실행)
 python tests/e2e_quote.py         # 견적 금액 일치(가격 변경 확인, 신청서 = 유효기간 안 견적 금액)
 python tests/e2e_security.py      # 보안(잠금·암호화 저장·메일 가림·30분 자동 로그아웃, 약 40초)
+python tests/e2e_seo.py           # 검색 노출(제목·설명·구조화 데이터·noindex·가격 비노출)
+python scripts/prerender.py       # (선택) 공개 화면 사전 렌더링 확인 — 배포(Actions)에서는 자동
 ```
-마지막 결과는 관리자 43/43(GH_LAG=3 포함), 구매자 52/52, 견적 12/12, 1단계 15/15, 보안 16/16, 단위 23/23 통과(2026-12-19, Windows PC). 결과는 `docs/dev/test-cases.md`에 적는다.
+마지막 결과는 관리자 43/43(GH_LAG=3 포함), 구매자 52/52, 견적 12/12, 1단계 15/15, 보안 16/16, 검색 노출 16/16, 단위 23/23 통과(2026-12-19, Windows PC). 결과는 `docs/dev/test-cases.md`에 적는다.
 
 ### 7-3. 견적서·신청서 문서를 고칠 때
 1. `app/src/domain/docs-render.js`(로직)와 `app/src/styles/full.css`(모양)를 직접 고친다. (12-19까지는 목업 full.js에서 자동 생성했으나 이제 앱 파일이 원본. gen-docs.py는 삭제)

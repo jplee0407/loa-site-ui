@@ -6,8 +6,8 @@ export async function getSeller() { const s = { ...(await rows('tb_seller'))[0] 
 export async function getSellerHist() { const ad = await rows('tb_admin'); return (await rows('tb_seller_hist')).slice().sort((a, b) => b.hist_id - a.hist_id).map(h => ({ ...h, reg_admin_nm: (ad.find(x => x.admin_id === h.reg_admin_id) || {}).admin_nm || '' })); }
 export async function saveSeller(input) {
   const s = requireAdmin(true);
-  ['corp_nm', 'biz_no', 'ceo_nm', 'addr1', 'tel_no'].forEach(k => { if (!String(input[k] || '').trim()) throw new BizError(SELLER_LABEL[k] + '을(를) 넣어 주세요.'); });
-  if (!/^\d{3}-\d{2}-\d{5}$/.test(input.biz_no)) throw new BizError('사업자등록번호는 000-00-00000 형식입니다.');
+  ['corp_nm', 'biz_no', 'ceo_nm', 'addr1', 'tel_no'].forEach(k => { if (!String(input[k] || '').trim()) throw new BizError(SELLER_LABEL[k] + '을(를) 입력해 주세요.'); });
+  if (!/^\d{3}-\d{2}-\d{5}$/.test(input.biz_no)) throw new BizError('사업자등록번호를 000-00-00000 형식으로 입력해 주세요.');
   let changed = [], before;
   await mutate('tb_seller', r => { const x = r[0]; before = { ...x }; Object.keys(SELLER_LABEL).forEach(k => { if (k in input && !k.endsWith('_file') && String(input[k] ?? '') !== String(x[k] ?? '')) { changed.push(SELLER_LABEL[k]); x[k] = input[k]; } }); x.upd_dt = now(); x.upd_admin_id = s.id; }, 'save seller');
   if (!changed.length) return { changed: [] };
@@ -18,8 +18,8 @@ export async function getQuoteSetting() { return (await rows('tb_quote_setting')
 export async function getStampFees() { return rows('tb_stamp_fee'); }
 export async function saveQuoteSetting({ setting, fees }) {
   const s = requireAdmin(false);
-  ['service_term', 'payment_terms', 'valid_period'].forEach(k => { if (!String(setting[k] || '').trim()) throw new BizError('견적 조건을 모두 넣어 주세요.'); });
-  if (fees.some(f => !(Number(f.fee_amt) >= 0))) throw new BizError('전자수입인지 금액은 0 이상 숫자입니다.');
+  ['service_term', 'payment_terms', 'valid_period'].forEach(k => { if (!String(setting[k] || '').trim()) throw new BizError('견적 조건을 모두 입력해 주세요.'); });
+  if (fees.some(f => !(Number(f.fee_amt) >= 0))) throw new BizError('전자수입인지 금액은 0 이상의 숫자로 입력해 주세요.');
   await mutate('tb_quote_setting', r => { Object.assign(r[0], { service_term: setting.service_term, payment_terms: setting.payment_terms, valid_period: setting.valid_period, common_note: setting.common_note, upd_dt: now(), upd_admin_id: s.id }); }, 'save quote setting');
   await mutate('tb_stamp_fee', r => { fees.forEach(f => { const x = r.find(y => y.company_size_cd === f.company_size_cd); x.fee_amt = Number(f.fee_amt); x.upd_dt = now(); }); }, 'save stamp fee');
   await audit('UPDATE', '견적서 양식'); return { ok: true };

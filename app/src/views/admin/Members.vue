@@ -20,7 +20,7 @@
   <Modal v-if="ed" title="회원 정보 수정" wide @close="ed = null"><div class="form" id="me-form" style="grid-template-columns:130px 1fr">
     <label>아이디</label><input :value="ed.login_id" disabled>
     <label class="req">이름</label><input id="me-name" v-model="ed.member_nm"><label>직책</label><input id="me-pos" v-model="ed.position_nm"><label>휴대폰</label><input id="me-phone" v-model="ed.phone_no"><label class="req">이메일</label><input id="me-email" v-model="ed.email">
-    <div style="grid-column:1/-1;border-top:1px solid var(--line);margin:6px 0 2px;padding-top:8px"><b>회사 정보</b> <small class="muted">회사가 바뀌면 사업자등록번호와 아래를 새 회사 정보로 고치고 새 사업자등록증을 올려 주세요. 사업자등록번호를 그대로 두고 회사 정보만 고치면 같은 회사 회원 모두에게 반영됩니다.</small></div>
+    <div style="grid-column:1/-1;border-top:1px solid var(--line);margin:6px 0 2px;padding-top:8px"><b>회사 정보</b> <small class="muted">회사가 바뀌면 사업자등록번호와 아래를 새 회사 정보로 고치고 새 사업자등록증을 첨부해 주세요. 사업자등록번호를 그대로 두고 회사 정보만 고치면 같은 회사 회원 모두에게 반영됩니다.</small></div>
     <label class="req">사업자등록번호</label><input id="me-bizno" v-model="ed.biz_no" placeholder="000-00-00000"><label class="req">회사명</label><input id="me-co" v-model="ed.company_nm"><label class="req">대표자</label><input id="me-ceo" v-model="ed.ceo_nm">
     <label>기업 구분</label><select id="me-size" v-model="ed.company_size_cd"><option v-for="(v, k) in SIZE_NM" :key="k" :value="k">{{ v }}</option></select>
     <label class="req">사업장 주소</label><div class="addr"><div class="inline"><input class="field" id="me-zip" v-model="ed.zip_cd" readonly placeholder="우편번호" style="max-width:140px"><button class="btn sm" type="button" @click="addr = true">주소 검색</button></div><input class="field" id="me-addr1" v-model="ed.addr1" readonly placeholder="도로명주소"><div class="inline"><input class="field" id="me-addr2" v-model="ed.addr2" placeholder="상세주소"><span v-if="ed.addr_ref" class="muted" style="white-space:nowrap">{{ ed.addr_ref }}</span></div></div>
@@ -32,7 +32,7 @@
 </template>
 <script setup>
 import { ref, computed, onMounted } from 'vue'; import MockGrid from '@/components/MockGrid.vue'; import Modal from '@/components/Modal.vue'; import AddrPopup from '@/components/AddrPopup.vue';
-import { api, fileUrl } from '@/api'; import { toast } from '@/composables/ui'; import { readFile, openFile, downloadFile } from '@/composables/file'; import { SIZE_NM, ymdhm } from '@/domain/format';
+import { api, fileUrl } from '@/api'; import { toast, errMsg } from '@/composables/ui'; import { readFile, openFile, downloadFile } from '@/composables/file'; import { SIZE_NM, ymdhm } from '@/domain/format';
 const cols = [{ key: 'company_nm', label: '회사명' }, { key: 'biz_no', label: '사업자등록번호' }, { key: 'login_id', label: '아이디' }, { key: 'member_nm', label: '이름' }, { key: 'company_size_cd', label: '기업 구분' }, { key: 'last_login_dt', label: '최근 로그인' }, { key: 'status_cd', label: '상태' }, { label: '사업자등록증', nosort: true }, { label: '', nosort: true }];
 const ccols = [{ key: 'company_nm', label: '회사명' }, { key: 'biz_no', label: '사업자등록번호' }, { key: 'company_size_cd', label: '기업 구분' }, { key: 'cnt', label: '회원 수(정상)' }, { label: '최근 사업자등록증', nosort: true }, { label: '', nosort: true }];
 const list = ref([]), st = ref(''), ed = ref(null), view = ref('member'), co = ref(null), addr = ref(false), newFile = ref(null), err = ref(''), busy = ref(false);
@@ -49,7 +49,7 @@ function edit(row) { ed.value = { ...row }; newFile.value = null; err.value = ''
 async function save() {
   err.value = ''; busy.value = true;
   try { const { biz_file, addr_ref, ...m } = ed.value; m.addr2 = [String(m.addr2 || '').trim(), addr_ref].filter(Boolean).join(' '); const r = await api.saveMember({ ...m, biz_file: newFile.value ? await readFile(newFile.value) : null }); toast(r.changed && r.changed.length ? '저장했습니다: ' + r.changed.join(', ') + (r.synced ? ' (같은 회사 회원 ' + r.synced + '명에게도 반영)' : '') : '바뀐 내용이 없습니다.'); ed.value = null; await load(); }
-  catch (e) { err.value = e.message; } finally { busy.value = false; }
+  catch (e) { err.value = errMsg(e); } finally { busy.value = false; }
 }
 onMounted(load);
 </script>

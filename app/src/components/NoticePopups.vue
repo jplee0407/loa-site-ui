@@ -14,7 +14,7 @@ const MAX = 8; const pops = ref([]);
 const today = new Date().toISOString().slice(0, 10);
 const key = n => 'loa.notice.hide.' + n.notice_id;
 const cols = computed(() => { const n = pops.value.length; return n <= 4 ? Math.max(n, 1) : Math.ceil(n / 2); });
-onMounted(async () => { try { pops.value = (await api.listNotices({})).filter(n => n.popup_on && localStorage.getItem(key(n)) !== today).slice(0, MAX); } catch (e) { /* */ } });
+onMounted(async () => { if (window.__PRERENDER__) return; try { pops.value = (await api.listNotices({})).filter(n => n.popup_on && localStorage.getItem(key(n)) !== today).slice(0, MAX); } catch (e) { /* */ } });
 function close(n) { pops.value = pops.value.filter(x => x !== n); }
 function hideToday(n) { try { localStorage.setItem(key(n), today); } catch (e) {} close(n); }
 </script>

@@ -10,7 +10,7 @@
     <label>실무 담당자</label><div><select id="p-owner" class="field" style="max-width:200px" v-model.number="p.owner_admin_id"><option v-for="a in admins" :key="a.admin_id" :value="a.admin_id">{{ a.admin_nm }}</option></select> <span class="muted" style="font-size:13px">알림 메일·내 담당 필터 기준</span></div></div>
     <div v-if="pid" class="subpanel" id="p-state"><h3>판매 상태 <span id="p-st"><span class="tag" :class="p.status_cd === 'ON_SALE' ? 'ok' : 'no'">{{ p.status_cd === 'ON_SALE' ? '판매중' : '판매중지' }}</span></span></h3><div class="btns"><button class="btn" type="button" id="p-toggle" @click="toggle">{{ p.status_cd === 'ON_SALE' ? '판매중지' : '판매 재개' }}</button><button class="btn danger" type="button" id="p-del" @click="delAsk = true">상품 삭제</button></div><p class="muted" style="font-size:12px;margin:6px 0 0">판매중지하면 검색 결과에 나오지 않고 상품 목록의 상태가 '판매중지'로 바뀝니다.</p></div></section>
   <section class="panel cat" id="c-price"><h2><span class="catno">2</span>가격 <small class="muted">참조권 구매신청서 [별지 2] 참조권 구매항목별 비용 · 판매물질만</small><button class="btn sm primary sec-save" type="button" data-sec="가격" @click="save('PRICE')">가격 저장</button></h2>
-    <p class="note warn" style="font-size:13px">테스트 버전은 공개 저장소에 저장되므로 실제 가격 대신 테스트용 금액만 넣어 주세요.</p>
+    <TestNote>공개 저장소에 저장되므로 실제 가격 대신 테스트용 금액만 입력해 주세요.</TestNote>
     <div id="prices"><table class="grid"><thead><tr><th>구매항목</th><th>항목</th><th>등록 톤수구간</th><th>구분</th><th style="width:110px">통화</th><th style="width:200px">금액</th></tr></thead><tbody>
       <tr v-for="(x, i) in items" :key="x.item_cd"><td v-if="i === 0" rowspan="6">협의체 참조권</td><td v-if="i === 6" rowspan="3">컨설팅 수수료</td><td>{{ x.item_nm }}</td><td>{{ x.tonnage_txt }}</td><td class="muted">{{ NEED[x.need_cd] }}</td>
         <td><select class="field" aria-label="통화" v-model="price[x.item_cd].currency_cd"><option value="KRW">원</option><option value="EUR">유로</option><option value="USD">달러</option></select></td><td><input class="field right" :data-item="x.item_cd" v-model="price[x.item_cd].price_amt" inputmode="numeric" @input="price[x.item_cd].price_amt = comma($event.target.value)" :placeholder="x.item_cd === 'EXP' ? '비우면 α(별도 협의)' : '금액 없음'"></td></tr></tbody></table></div>
@@ -34,7 +34,7 @@
   <Modal v-if="delAsk" title="상품 삭제" @close="delAsk = false"><p>{{ p.name_ko }}을(를) 삭제할까요? 이미 발급된 견적·구매 기록은 남습니다.</p><template #foot><button class="btn ghost" @click="delAsk = false">취소</button><button class="btn danger" data-ok @click="del">삭제</button></template></Modal>
 </template>
 <script setup>
-import { ref, reactive, computed, onMounted } from 'vue'; import { useRoute, useRouter } from 'vue-router';
+import { ref, reactive, computed, onMounted } from 'vue'; import TestNote from '@/components/TestNote.vue';  import { useRoute, useRouter } from 'vue-router';
 import Modal from '@/components/Modal.vue'; import MockGrid from '@/components/MockGrid.vue';
 import { api } from '@/api'; import { run, toast } from '@/composables/ui'; import { docsFor } from '@/composables/docs'; import { mockAdmin } from '@/domain/docs'; import { savePdf } from '@/domain/docs'; import { BANDS, money, ymdhm } from '@/domain/format';
 const NEED = { REQUIRED: '필수', BAND: '구간 1개 선택', AUTO_10T: '10톤 이상 자동', OPTIONAL: '선택', OPTIONAL_ALPHA: '선택, α' };
