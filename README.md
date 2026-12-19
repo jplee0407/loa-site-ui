@@ -10,6 +10,7 @@ LOA 참조권 구매사이트의 화면(UI) 목업과 화면 설명을 모아 �
 
 | 문서 | 내용 |
 | --- | --- |
+| [CLAUDE.md](CLAUDE.md) | Claude Code 작업 안내: 대화 방식, 변경 반영 순서, 보안 규칙, 빌드·테스트 방법, 운영 이관 원칙 |
 | [docs/requirements.md](docs/requirements.md) | 요구사항: 기능(FR-01~73), 비기능(NFR-01~11), 관리자 설정 반영표(CFG), 제외 범위, 확인 필요 사항 |
 | [app/](app/) | 테스트 버전 프로그램 (Vue 3 + Vite 4, 파일 DB). 배포 주소 https://jplee0407.github.io/loa-site-ui/app/ |
 | [docs/dev/](docs/dev/) | 기능 개발 요건, 테스트 케이스, API 명세, 데이터 구조 |
@@ -54,6 +55,7 @@ site/                    GitHub Pages로 공개하는 목업
 
 | 날짜 | 바뀐 MD | 내용 |
 |---|---|---|
+| 2026-12-19 | docs/requirements.md FR-17, screen-list SCR-M-05-1 | 견적번호를 견적서 첫 쪽 오른쪽 맨 위에 표시 (물질별은 수신자 아래에서 옮김, 통합은 양식의 '견적번호' 칸도 유지) |
 | 2026-12-18 | docs/dev/dev-requirements.md D-A-08 | 올린 워터마크 로고를 흐린(12%) 30° 기울임 타일로 자동 변환, 미리보기·PDF 같은 워터마크 (구현 세부. 분석서 반영 여부는 일괄 수정 때 판단) |
 
 진행 순서: 메인 2안 → 구매자 화면(SCR-P, SCR-M) → 관리자 화면(SCR-A)

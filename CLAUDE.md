@@ -1,0 +1,129 @@
+# CLAUDE.md — LOA 참조권 구매사이트 작업 안내
+
+이 파일은 Claude Code가 작업을 시작할 때 읽는 안내서입니다. 이 저장소에서 일하기 전에 끝까지 읽으세요.
+
+## 1. 사용자와 대화 방식
+
+- 사용자: 이재필 상무(㈜티오이십일 IT부문). **전문 개발자가 아니다.**
+- 항상 **한국어**로 답한다.
+- 설명은 **최대한 자세히** 한다. 용어를 풀어 쓰고, 어디를 누르고 무엇을 입력하는지 순서대로 알려 주며, 정상일 때 화면에 무엇이 보이는지도 알려 준다.
+- 사용자 PC는 Windows다. 명령 예시는 **PowerShell 기준**으로 쓴다.
+- 오류가 나면 원인과 해결을 쉬운 말로 설명한다. 명령만 던지지 않는다.
+
+## 2. 프로젝트 개요
+
+- AX-10 과제 "LOA 참조권 판매 사이트(별도 도메인)". 화평법 공동제출 등록신청자료 참조권(LOA)을 온라인으로 견적·구매신청하는 사이트.
+- 지금은 **테스트 버전** 단계다. 파일 DB(GitHub 저장소)로 실제로 동작하게 만들어 기능을 거의 완벽히 시험한 뒤, **운영 서버로 이관**한다.
+- 이관할 운영 구성(이관이 쉽도록 지금부터 이에 맞춰 만든다):
+  - Apache/Tomcat, **Spring Boot 2.7.9 (Java 8)** — Boot 3/Java 17은 검토 중. 유지보수 개발자가 Spring Boot 경험자라서 백엔드는 Spring Boot로 확정.
+  - **PostgreSQL** (DDL: `db/schema.sql`, 28개 테이블)
+  - 프런트엔드: **Vue 3 (Composition API) + JavaScript, Vite 4**. 표는 AG Grid(무료판)로 바꿀 수 있게 둔다. 공개 화면 SSG는 검토 중.
+
+## 3. 저장소와 주소
+
+| 무엇 | 위치 |
+|---|---|
+| 이 저장소(목업·문서·테스트 앱) | https://github.com/jplee0407/loa-site-ui |
+| 데이터 저장소(테스트 DB) | https://github.com/jplee0407/loa-site-data (같은 상위 폴더에 clone) |
+| 전체 화면 목업 | https://jplee0407.github.io/loa-site-ui/full/ |
+| 테스트 앱 | https://jplee0407.github.io/loa-site-ui/app/ |
+| 요구사항 분석서(Word) | 사용자 PC `C:\Users\jp040\회사문서\미래기술본부\1200. 기술문서\AX전환\과제별 관리\IT솔루션팀\02_LOA 참조권 판매 사이트(별도 도메인)\UI개발\` |
+
+main 브랜치에 push하면 GitHub Actions(`.github/workflows/pages.yml`)가 schema 검사 → 단위 테스트 → 빌드 → GitHub Pages 배포를 한다(2~3분).
+
+## 4. 변경 반영 순서 (꼭 지킬 것)
+
+요구사항이 바뀌거나 새로 생기면:
+
+1. **MD를 먼저 고친다**: `docs/requirements.md`, `docs/screen-list.md`, `docs/screens/SCR-xx.md`, `docs/dev/*.md` 중 해당하는 것.
+2. `README.md`의 **"Word 미반영 변경 목록"** 표에 한 줄 추가한다(날짜 | 바뀐 MD | 내용).
+3. 그다음 목업(`site/`)과 테스트 앱(`app/`)을 고친다.
+4. 요구사항 분석서(Claude Doc·Word)는 **지금 고치지 않는다.** 사용자가 요청할 때 목록을 모아 한 번에 고친다(이 작업은 claude.ai에서 함).
+5. 화면 모양만 바꾸고 요구사항은 바뀌지 않으면 MD를 고칠 필요는 없다. 이때는 "문서 변경은 필요 없었다"고 사용자에게 말한다.
+
+## 5. 보안·데이터 규칙
+
+- 두 저장소 모두 **공개**다. **가격은 테스트(더미) 값만** 넣는다. 그 밖의 실제 회사 정보·직인·로고·양식 파일은 올려도 된다(사용자 확인 완료).
+- **실제 고객 데이터를 테스트 데이터에 넣지 않는다.**
+- 데이터 저장소 **토큰은 절대 코드·파일·커밋·대화에 넣지 않는다.** 테스터가 앱의 [데이터 연결] 화면에 직접 넣으며 브라우저 localStorage(`loa.ghtoken`)에만 저장된다.
+- 테스트 계정 비밀번호 `test1234!`는 테스트 전용이다. 실제 비밀번호를 쓰지 말라고 안내한다.
+- 환율 API 키 등 운영 비밀값은 운영 서버 설정에만 둔다. 저장소에 넣지 않는다.
+- 사용자 PC의 다른 폴더에는 요청받았을 때만 쓴다. 원본 회의록은 고치지 않는다.
+- push·데이터 삭제·이력 정리처럼 되돌리기 어려운 일은 **사용자에게 먼저 묻는다.**
+
+## 6. 폴더 구조
+
+```
+docs/                    요구사항·화면 목록·화면 설명·개발 문서(dev/)·개발계획(dev-plan.md)
+site/                    목업 (GitHub Pages /, /full/)
+  full/assets/full.js    목업 화면 로직 + 견적서·신청서 문서 렌더링 원본
+  full/assets/full.css   목업 디자인 (테스트 앱도 이 CSS를 그대로 씀)
+tools/build_full.py      목업 HTML 생성 (V='60' 버전 숫자를 올리면 브라우저 캐시 갱신)
+tools/sync_req.py        요구사항 MD 동기화 도구
+db/schema.sql            운영 PostgreSQL DDL
+data/                    초기 데이터(JSON, 테이블당 1파일) + files/ (데이터 저장소와 같은 내용)
+app/                     테스트 앱 (Vue 3 + Vite 4)
+  src/api/service/*.js   업무 로직 = 운영 Spring 서비스의 기준 구현(같은 이름·같은 규칙으로 옮긴다)
+  src/api/index.js       화면은 반드시 api.<기능>() 으로만 호출 (파일 DB 직접 접근 금지)
+  src/api/routes.js      기능 ↔ 운영 REST 경로 대응표
+  src/api/store/         저장소 구현: github(토큰) / readonly / local(브라우저) / rest(운영)
+  src/domain/docs-render.js  견적서·신청서 렌더러 — 직접 고치지 말 것 (아래 7-3)
+  src/views/buyer, admin 화면
+  tests/                 화면 자동 테스트(Python + Playwright), fakegh.py(GitHub 흉내)
+```
+
+## 7. 작업 방법
+
+### 7-1. 실행
+```powershell
+cd app
+npm ci          # 처음 한 번
+npm run dev     # http://localhost:5173/loa-site-ui/app/
+```
+
+### 7-2. 빌드·테스트 (고친 뒤 항상)
+```powershell
+cd app
+npm run build          # 반드시 npm run 으로 실행 (npx vite build 는 목업 CSS 복사를 건너뜀)
+npm test               # 단위 테스트
+npm run check:schema   # DDL ↔ 데이터 파일 구조 일치
+npx vite preview --port 4173      # 다른 창에서 띄워 둔 채로
+python tests/e2e_phase1.py        # 기본 흐름
+python tests/e2e_buyer.py         # 구매자 화면 전체
+python tests/e2e_admin.py         # 관리자 화면·권한 (GH_LAG=3 을 주면 GitHub 저장 지연 흉내로 실행)
+```
+마지막 결과는 관리자 29/29, 구매자 32/32, 1단계 15/15, 단위 4/4 통과(2026-12-19). 결과는 `docs/dev/test-cases.md`에 적는다.
+
+### 7-3. 견적서·신청서 문서를 고칠 때
+1. 원본 `site/full/assets/full.js`(로직), `site/full/assets/full.css`(모양)를 고친다.
+2. `python app/scripts/gen-docs.py` 로 `app/src/domain/docs-render.js`를 다시 만든다.
+3. `python tools/build_full.py` (V 숫자를 올린 뒤) 로 목업을 다시 만든다.
+4. 견적서는 **구매자(견적 카트)와 관리자(견적발급 이력 재출력)** 양쪽에서, **화면 미리보기와 PDF** 둘 다 확인한다. 신청서도 미리보기와 PDF를 둘 다 확인한다.
+
+### 7-4. 데이터 구조를 바꿀 때
+`db/schema.sql`, `data/*.json`, 데이터 저장소(`../loa-site-data`)를 같이 고치고 `npm run check:schema`로 확인한다. `docs/dev/data-model.md`도 맞춘다.
+
+### 7-5. 운영 이관을 위한 원칙
+- 화면은 `api.*`만 부른다. 업무 규칙(권한·검증·번호 매기기·스냅샷)은 `src/api/service`에 둔다 → Spring 서비스로 그대로 옮긴다.
+- 권한 검사는 화면 버튼 잠금 + 서비스 내부 검사(`requireAdmin(true)` = 본부장/팀장 전용) 둘 다.
+- 발급 문서(견적서·신청서)는 발급 당시 값을 `snapshot_json`에 저장한다(NFR-09).
+- 메일은 테스트에서 실제로 보내지 않고 `tb_mail_log`에 기록·인증코드를 화면에 표시한다. 운영에서는 실제 발송.
+- 외부 API(주소 검색·환율·메일)는 테스트 범위에서 제외(테스트 환율 EUR 1450, USD 1350 고정).
+
+## 8. 알려진 주의점
+
+- **GitHub 저장 직후 읽기 지연**: 저장 직후 몇 초간 GitHub가 이전 내용을 돌려줄 수 있다. `githubStore.js`가 이 브라우저가 방금 저장한 내용을 우선 쓰도록 처리돼 있다. 저장 관련 코드를 고치면 `GH_LAG=3`으로 관리자 테스트를 돌려 확인한다.
+- **배포 중 열린 화면**: 배포하면 이전에 열린 화면이 옛 파일을 찾다 실패할 수 있어 자동 새로고침이 들어 있다. 사용자에게는 배포 후 **Ctrl+F5**를 안내한다. 사용자가 테스트 중일 때는 배포 전에 알린다.
+- **워터마크**: 관리자가 올린 로고는 문서에 넣을 때 흐린(12%) 30° 기울임 타일로 자동 변환된다(`wmTile`).
+- 목업(`site/full/`)은 디자인 기준으로 유지한다. 테스트 앱은 목업 CSS와 마크업을 그대로 가져와 같은 모양을 낸다.
+
+## 9. 테스트 계정
+
+| 구분 | 아이디 | 권한 |
+|---|---|---|
+| 회원 | hong01 | 구매자 |
+| 관리자 | lead | 본부장/팀장(LEAD) — 판매자 정보·담당자 변경·관리자 계정 가능 |
+| 관리자 | head, kim, lee | 실무 담당자(STAFF) |
+| 관리자 | park | 잠긴 계정(잠금 해제 테스트용) |
+
+비밀번호는 모두 `test1234!`. 관리자 로그인과 회원가입의 인증코드는 메일 대신 화면에 표시된다.

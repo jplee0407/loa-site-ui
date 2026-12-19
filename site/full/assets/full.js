@@ -399,8 +399,8 @@
           return '<tr><td class="ind">• ' + esc(l.n) + '</td><td class="right">' + (l.alpha ? "α" : '<span class="nw">' + (l.cur === "KRW" ? num(l.v) : money(l.v, l.cur)) + "</span>") + '</td><td class="center">1</td><td class="right b">' + (l.alpha ? "별도 협의(α)" : amt(l.krw) + (l.cur !== "KRW" && l.v != null ? '<br><small class="muted nw">' + money(l.v, l.cur) + " × " + num(FX[l.cur]) + "</small>" : "")) + "</td></tr>";
         }).join("");
       }).join("");
-      return '<div class="doc qdoc q1"><h2 class="qtitle box">견&nbsp;&nbsp;&nbsp;적&nbsp;&nbsp;&nbsp;서</h2>' +
-        '<div class="qhead keep"><div class="qto"><p class="co">' + esc(ME.company) + '</p><p class="nm"><u>' + esc(ME.name) + "&nbsp;&nbsp;귀하</u></p><p class=\"lead\">아래와 같이 견적합니다.</p><p class=\"qno\">견적번호 " + no + "</p></div>" + supplierBox(m) + "</div>" +
+      return '<div class="doc qdoc q1"><div class="qnotop">견적번호 ' + no + '</div><h2 class="qtitle box">견&nbsp;&nbsp;&nbsp;적&nbsp;&nbsp;&nbsp;서</h2>' +
+        '<div class="qhead keep"><div class="qto"><p class="co">' + esc(ME.company) + '</p><p class="nm"><u>' + esc(ME.name) + "&nbsp;&nbsp;귀하</u></p><p class=\"lead\">아래와 같이 견적합니다.</p></div>" + supplierBox(m) + "</div>" +
         '<table class="qinfo keep"><colgroup><col style="width:17%"><col style="width:37%"><col style="width:17%"><col></colgroup>' +
         "<tr><th>◎ 용 역 기 간</th><td>: " + esc(s.term) + "</td><th>◎ 대금지불조건</th><td>: " + esc(s.pay) + "</td></tr>" +
         "<tr><th>◎ 납 품 장 소</th><td>: " + esc(ME.company) + "</td><th>◎ 견 적 일 자</th><td>: " + korDate() + "</td></tr>" +
@@ -417,7 +417,7 @@
       return '<tr><td class="center nw">' + m.cas + "</td><td>" + esc(m.en) + '</td><td class="center">' + BANDS[it.band] + '</td><td class="right">' + amt(ref) + (c.eur ? '<br><small class="muted">외화 원화 환산</small>' : "") + '</td><td class="right">' + (st ? amt(st.krw) : "-") + '</td><td class="right">' + (d ? amt(d.krw) : "-") + '</td><td class="right">' + (x ? (x.alpha ? "α" : amt(x.krw)) : "-") + '</td><td class="right b">' + amt(c.krw, c.alpha) + "</td></tr>";
     }).join("");
     function kv(rows) { return '<table class="qkv">' + rows.map(function (r) { return '<tr><th>' + r[0] + "</th><td>: " + r[1] + "</td></tr>"; }).join("") + "</table>"; }
-    return '<div class="doc qdoc q2"><h2 class="qtitle">견&nbsp;&nbsp;&nbsp;적&nbsp;&nbsp;&nbsp;서</h2>' +
+    return '<div class="doc qdoc q2"><div class="qnotop">견적번호 ' + no + '</div><h2 class="qtitle">견&nbsp;&nbsp;&nbsp;적&nbsp;&nbsp;&nbsp;서</h2>' +
       '<div class="q2head keep"><div class="q2l"><p class="dt">' + korDate() + '</p><p class="co">' + esc(ME.company) + "&nbsp;&nbsp;귀중</p>" +
       kv([["등 록 번 호", ME.bizno], ["담 당 자", esc(ME.name) + " 귀하"], ["이 메 일", ME.email], ["견 적 번 호", no], ["납 품 장 소", esc(ME.company)], ["유 효 기 간", esc(s.valid)]]) + "</div>" +
       '<div class="q2r"><div class="q2co">' + (window.WMIMG && WMIMG.qmark ? '<img src="' + WMIMG.qmark + '" alt="">' : "") + '<span class="nm">' + esc(s.co) + "</span></div>" +

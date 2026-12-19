@@ -432,6 +432,7 @@ body:not(.admin) .subpanel > .seg.tabs { margin-bottom: 12px; }
 .q1 .qto .co { font-size: 14px; font-weight: 700; }
 .q1 .qto .nm { font-size: 14px; font-weight: 700; margin-top: 4px; }
 .q1 .qto .lead { margin-top: 28px; font-weight: 700; }
+.qdoc .qnotop { text-align: right; font-size: 11px; color: #64748b; margin: 0 0 4px; line-height: 1.4; }
 .q1 .qto .qno { margin-top: 4px; font-size: 11px; color: #64748b; }
 .qsupw { width: 50%; flex: none; }
 .qdoc .qsup { min-width: 0; margin: 0; border: 1.5px solid #111827; }
