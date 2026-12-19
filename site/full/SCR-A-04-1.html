@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>상품 등록·수정 | LOAHUB 관리자</title>
-<link rel="stylesheet" href="../assets/style.css?v=60">
-<link rel="stylesheet" href="assets/full.css?v=60">
+<link rel="stylesheet" href="../assets/style.css?v=63">
+<link rel="stylesheet" href="assets/full.css?v=63">
 </head>
 <body class="c-blue admin" data-screen="SCR-A-04-1" data-title="상품 등록·수정" data-index="index.html">
 <div id="a-head"></div>
@@ -25,7 +25,7 @@
 <p class="muted" style="font-size:12px">금액이 없어도 항목은 남고 나중에 넣을 수 있습니다. 시험자료 참조권에서 금액이 없는 구간은 판매하지 않는 구간으로 보고 구매자가 고를 수 없습니다. 견적서·신청서 항목표에는 '-'로 나옵니다.</p></section>
 <section class="panel cat" id="c-quote"><h2><span class="catno">3</span>견적 <small class="muted">견적서에 들어가는 정보</small><button class="btn sm primary sec-save" type="button" data-sec="견적">견적 저장</button></h2><div class="form">
 <label class="req">견적 담당자</label><div class="inline" style="flex-wrap:wrap"><select class="field" id="q-name" style="max-width:240px"></select><input class="field" id="q-title" readonly placeholder="직책" style="max-width:90px"><input class="field" id="q-tel" readonly placeholder="회사 전화번호" style="max-width:150px"><input class="field" id="q-mail" readonly placeholder="이메일" style="max-width:200px"></div><span class="hint">관리자 계정에서 고르면 직책·회사 전화번호·이메일이 자동으로 들어가고, 구매자가 보는 견적서 오른쪽 위에 표시됩니다(주로 팀장).</span>
-<label>견적서 비고</label><textarea id="p-memo" placeholder="견적서 [견적 설명]에 들어갈 물질별 안내 문구" style="min-height:90px"></textarea><span class="hint">전자수입인지(행정수수료)는 회원의 기업 구분에 따라 견적서에 자동으로 들어갑니다(금액은 견적서 양식 관리).</span></div></section>
+<label>견적서 비고</label><div><div id="p-common-note" style="background:#f8fafc;border:1px dashed var(--line);border-radius:6px;padding:8px 10px;margin-bottom:6px;color:#94a3b8;font-size:13px;white-space:pre-wrap;cursor:not-allowed"><small style="display:block;font-weight:600;margin-bottom:2px">공통 비고 · 견적서 양식 관리에서 고칩니다 (여기서는 수정할 수 없음)</small><span id="p-common-txt"></span></div><textarea id="p-memo" placeholder="견적서 [비고]에 위 공통 비고 다음으로 들어갈 물질별 안내 문구" style="min-height:90px;width:100%"></textarea></div><span class="hint">전자수입인지(행정수수료)는 회원의 기업 구분에 따라 견적서에 자동으로 들어갑니다(금액은 견적서 양식 관리).</span></div></section>
 <section class="panel cat" id="c-app"><h2><span class="catno">4</span>참조권 구매신청서 <small class="muted">물질마다 다른 부분만 넣습니다 · 비워 두면(공통 따름) 공통 양식 내용이 들어갑니다</small><button class="btn sm primary sec-save" type="button" data-sec="참조권 구매신청서">참조권 구매신청서 저장</button></h2>
 <div class="tri-grid">
 <div class="tri" data-f="foot"><div class="tri-h"><b>[별지 2] 판매 범위 각주</b><span class="seg3"><label><input type="radio" name="a-foot" value="inh"> 공통 따름</label><label><input type="radio" name="a-foot" value="cus"> 직접 입력</label><label><input type="radio" name="a-foot" value="hide"> 표시 안 함</label></span></div><textarea class="field" id="a-foot" placeholder="예) * 협의체의 최대 등록 톤수구간은 100톤 이상 1,000톤 미만으로 등록함에 따라 본 협의체는 1,000톤 미만 참조권만 판매"></textarea><div class="inh" id="i-foot"></div></div>
@@ -39,9 +39,9 @@
 <div class="btns end savebar"><a class="btn ghost" href="SCR-A-04.html">목록</a><button class="btn primary">전체저장</button></div></form>
 <div class="panel"><h2>가격 변동 이력</h2><div id="ph"></div></div>
 </main></div>
-<script src="../assets/app.js?v=60"></script>
-<script src="assets/forms-data.js?v=60"></script>
-<script src="assets/wm-data.js?v=60"></script>
-<script src="assets/full.js?v=60"></script>
+<script src="../assets/app.js?v=63"></script>
+<script src="assets/forms-data.js?v=63"></script>
+<script src="assets/wm-data.js?v=63"></script>
+<script src="assets/full.js?v=63"></script>
 </body>
 </html>

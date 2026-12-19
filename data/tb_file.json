@@ -1,6 +1,6 @@
 {
  "table": "tb_file",
- "next_id": 8,
+ "next_id": 9,
  "rows": [
   {
    "file_id": 1,
@@ -56,6 +56,14 @@
    "mime_type": "image/png",
    "file_size": 3237,
    "storage_path": "files/quote-mark.png",
+   "reg_dt": "2026-12-18T09:00:00"
+  },
+  {
+   "file_id": 8,
+   "file_nm": "사업자등록증_예시.png",
+   "mime_type": "image/png",
+   "file_size": 35190,
+   "storage_path": "files/biz-sample.png",
    "reg_dt": "2026-12-18T09:00:00"
   }
  ]

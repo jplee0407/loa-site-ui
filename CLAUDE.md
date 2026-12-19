@@ -58,7 +58,7 @@ docs/                    요구사항·화면 목록·화면 설명·개발 문�
 site/                    목업 (GitHub Pages /, /full/)
   full/assets/full.js    목업 화면 로직 + 견적서·신청서 문서 렌더링 원본
   full/assets/full.css   목업 디자인 (테스트 앱도 이 CSS를 그대로 씀)
-tools/build_full.py      목업 HTML 생성 (V='60' 버전 숫자를 올리면 브라우저 캐시 갱신)
+tools/build_full.py      목업 HTML 생성 (V='63' 버전 숫자를 올리면 브라우저 캐시 갱신)
 tools/sync_req.py        요구사항 MD 동기화 도구
 db/schema.sql            운영 PostgreSQL DDL
 data/                    초기 데이터(JSON, 테이블당 1파일) + files/ (데이터 저장소와 같은 내용)
@@ -91,8 +91,9 @@ npx vite preview --port 4173      # 다른 창에서 띄워 둔 채로
 python tests/e2e_phase1.py        # 기본 흐름
 python tests/e2e_buyer.py         # 구매자 화면 전체
 python tests/e2e_admin.py         # 관리자 화면·권한 (GH_LAG=3 을 주면 GitHub 저장 지연 흉내로 실행)
+python tests/e2e_quote.py         # 견적 금액 일치(가격 변경 확인, 신청서 = 유효기간 안 견적 금액)
 ```
-마지막 결과는 관리자 29/29, 구매자 32/32, 1단계 15/15, 단위 4/4 통과(2026-12-19, Windows PC에서도 확인). 결과는 `docs/dev/test-cases.md`에 적는다.
+마지막 결과는 관리자 43/43, 구매자 50/50, 견적 12/12, 1단계 15/15, 단위 6/6 통과(2026-12-19, Windows PC). 결과는 `docs/dev/test-cases.md`에 적는다.
 
 ### 7-3. 견적서·신청서 문서를 고칠 때
 1. 원본 `site/full/assets/full.js`(로직), `site/full/assets/full.css`(모양)를 고친다.

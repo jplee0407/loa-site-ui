@@ -2,6 +2,10 @@
   <section class="page"><div class="wrap">
     <h1>참조권 구매신청서 작성 <small>물질마다 한 장</small></h1>
     <div class="note">파란 밑줄 칸과 체크 항목만 입력할 수 있고 나머지 문구는 고칠 수 없습니다. 회원 정보로 미리 채웠습니다. <b>*필수</b> 칸이 비어 있으면 PDF가 발급되지 않습니다. 적용 양식: <b id="tpl">{{ m ? D.template(m) + ' · 워터마크 ' + D.watermark(m) : '' }}</b></div>
+    <div v-if="m && qinfo" id="quote-basis" class="panel" :style="qok ? 'background:#f0f9ff;border-color:#bae6fd' : 'background:#fff7ed;border-color:#fdba74'" style="margin-bottom:12px">
+      <template v-if="qok">금액 기준 견적서: <b id="qb-no">{{ qinfo.quote_no }}</b> · 발급 {{ qinfo.issue_dt.slice(0, 10) }} · 견적유효기간 <b>{{ qinfo.until }}까지</b> <span class="muted" style="font-size:13px">— 유효기간 안에는 견적서 금액으로 신청합니다. 그 뒤 가격이 바뀌어도 이 금액이 유지됩니다.</span></template>
+      <template v-else><b style="color:#c2410c">{{ qinfo.none ? '이 물질의 견적서를 아직 받지 않았습니다.' : '견적유효기간(' + qinfo.until + '까지)이 지났습니다.' }}</b> 신청서 금액은 견적서 금액을 따르므로, 견적서를 {{ qinfo.none ? '먼저' : '다시' }} 받아야 저장·미리보기·PDF 다운로드를 할 수 있습니다.
+        <div class="btns" style="margin-top:8px"><button class="btn primary" id="get-quote" type="button" :disabled="busy" @click="getQuote">현재 금액으로 견적서 받기</button><router-link class="btn ghost" to="/cart">견적 카트로</router-link></div></template></div>
     <div id="app" ref="appEl" @change="read(true)" @input="read(true)">
       <div v-if="m" class="panel"><h2>{{ m.name }} <small class="muted">{{ m.en }} · CAS No. {{ m.cas }}</small></h2>
         <h3 class="center" style="margin:6px 0">&lt; 구매 동의사항 &gt;</h3><p class="muted" style="font-size:13px;margin:0 0 8px">견적 카트에서 고른 값으로 미리 체크했습니다. 바꾸면 금액이 다시 계산됩니다. 시험자료 참조권은 1개 구간만 고릅니다.</p>
@@ -14,7 +18,7 @@
           <div class="bline">계약일 : <input class="field" type="date" data-req data-k="date" v-model="st.b.date" aria-label="계약일"></div><small class="muted">회원가입 정보로 미리 채웠고 고칠 수 있습니다.</small></td></tr></table></div>
     </div>
     <p id="app-msg" class="err" style="margin-top:10px">{{ msg }}</p>
-    <div class="btns end" style="margin-top:10px"><router-link class="btn ghost" to="/cart">견적 카트</router-link><button class="btn primary" id="save" :disabled="busy" @click="save">저장</button><button class="btn" id="preview" :disabled="dirty" @click="preview = true">미리보기</button><button class="btn" id="pdf" :disabled="dirty || busy" @click="download">PDF 다운로드</button></div>
+    <div class="btns end" style="margin-top:10px"><router-link class="btn ghost" to="/cart">견적 카트</router-link><button class="btn primary" id="save" :disabled="busy || !qok" @click="save">저장</button><button class="btn" id="preview" :disabled="dirty || !qok" @click="openPreview">미리보기</button><button class="btn" id="pdf" :disabled="dirty || busy || !qok" @click="download">PDF 다운로드</button></div>
     <p class="muted right" id="savemsg" style="font-size:13px;margin:6px 0 0">{{ dirty ? (appId ? '바뀐 내용이 있습니다. 다시 저장해야 미리보기와 PDF 다운로드를 할 수 있습니다.' : '저장하면 미리보기와 PDF 다운로드를 할 수 있습니다.') : '저장했습니다. 미리보기로 확인하고 PDF로 내려받을 수 있습니다.' }}</p>
     <div class="panel" style="margin-top:16px"><h2>발급 이력 <small class="muted">다운로드할 때마다 새 문서번호</small></h2><ul class="timeline" id="issued"><li v-if="!issued.length" class="muted">아직 내려받은 신청서가 없습니다.</li><li v-for="x in issued" :key="x.doc_no"><b>{{ x.doc_no }}</b> · {{ ymdhm(x.issue_dt) }} 다운로드 · {{ D && m ? D.template(m) : '' }}</li></ul></div>
   </div></section>
@@ -24,15 +28,22 @@
     <template #foot><button class="btn ghost" @click="dlDone = null">나중에 올리기</button><button class="btn primary" @click="upOpen = dlDone; dlDone = null">날인본 업로드</button></template></Modal>
   <UploadModal v-if="upOpen" :app-id="appId" :doc-no="upOpen" :name="m.name" :band="BANDS[st.band]" @close="upOpen = null" @done="upOpen = null; upDone = true" />
   <UploadDone v-if="upDone" @close="upDone = false" />
+  <QuoteModal v-if="newQuote" :snapshot="newQuote" title="견적서 (신청서 금액 기준)" @close="newQuote = null" />
 </template>
 <script setup>
 import { ref, reactive, computed, onMounted, nextTick } from 'vue'; import { useRoute } from 'vue-router';
-import Modal from '@/components/Modal.vue'; import UploadModal from '@/components/UploadModal.vue'; import UploadDone from '@/components/UploadDone.vue';
+import Modal from '@/components/Modal.vue'; import UploadModal from '@/components/UploadModal.vue'; import UploadDone from '@/components/UploadDone.vue'; import QuoteModal from '@/components/QuoteModal.vue';
 import { api } from '@/api'; import { run, toast } from '@/composables/ui'; import { docs, savePdf } from '@/domain/docs'; import { docsFor } from '@/composables/docs'; import { BANDS, num, ymdhm } from '@/domain/format';
 const route = useRoute();
+const qinfo = ref(null), newQuote = ref(null); const qok = computed(() => !!(qinfo.value && !qinfo.value.none && !qinfo.value.expired));
+// 신청서 금액 = 유효기간 안의 최근 견적서 금액 (FR-24). 화면을 열 때·미리보기·견적서를 받은 뒤 서버에서 다시 읽음
+async function loadData(pid) { const r = await api.loadApplicationData({ product_id: pid }); qinfo.value = r.quote; D.value = await docsFor(r.data); const f = r.data.products.find(p => p.id === pid); if (f) m.value = f; return r.data; }
+async function getQuote() { busy.value = true; try { const r = await run(() => api.issueQuote({ kind: 'SINGLE', items: [{ product_id: m.value.id, band: st.band, opt: { doc: st.opt.doc, exp: st.opt.exp } }] })); await loadData(m.value.id); draw(); await nextTick(); read(false); newQuote.value = r.snapshot; toast('견적서 ' + r.quote_no + '를 받았습니다. 이 금액으로 신청서를 작성합니다.'); } finally { busy.value = false; } }
 const appEl = ref(null), m = ref(null), D = ref(null), st = reactive({ band: 0, cu: '', opt: { doc: false, exp: false, risk: false }, b: { co: '', no: '', addr: '', ceo: '', date: new Date().toISOString().slice(0, 10) } });
 const rowsHtml = ref(''), sum = ref(''), msg = ref(''), tried = ref(false), dirty = ref(true), busy = ref(false), appId = ref(null), cartId = ref(null), issued = ref([]), preview = ref(false), dlDone = ref(null), upOpen = ref(null), upDone = ref(false);
 const previewHtml = computed(() => (preview.value ? D.value.fullApp(m.value, JSON.parse(JSON.stringify(st)), '') : ''));
+// 미리보기는 누르는 시점에 서버에서 최신 관리자 설정(양식·가격·판매자·문구)을 다시 읽어 그린다 (NFR-09). PDF는 발급 시점에 서비스가 다시 읽는다.
+async function openPreview() { busy.value = true; try { await loadData(m.value.id); if (!qok.value) { toast('견적유효기간이 지났습니다. 견적서를 다시 받아 주세요.', true); return; } preview.value = true; } finally { busy.value = false; } }
 function draw() { rowsHtml.value = D.value.agreeRows(m.value, st, true); }
 function read(markDirty) {
   const el = appEl.value; if (!el || !m.value) return;
@@ -45,25 +56,24 @@ function read(markDirty) {
   if (markDirty) dirty.value = true;
 }
 onMounted(async () => {
-  const data = await api.loadDocData({}); D.value = await docsFor(data);
   let pid, opt = {};
   if (route.query.cart) { const c = (await api.listCart()).find(x => x.cart_item_id === +route.query.cart); if (c) { cartId.value = c.cart_item_id; pid = c.product_id; st.band = c.band_no; opt = { doc: c.opt_doc_yn === 'Y', exp: c.opt_exp_yn === 'Y' }; } }
   if (route.query.app) { const a = await api.getApplication({ app_id: route.query.app }); appId.value = a.app_id; pid = a.product_id; st.band = a.band_no; opt = a.opt; st.cu = a.cu_cd; Object.assign(st.b, a.buyer); issued.value = a.docs.slice().reverse(); dirty.value = a.status_cd === 'CANCELED'; }
   if (!pid) { msg.value = '견적 카트에서 신청서를 작성할 물질을 골라 주세요.'; return; }
-  m.value = data.products.find(p => p.id === pid);
+  const data = await loadData(pid); if (!m.value) { msg.value = '물질을 찾을 수 없습니다.'; return; }
   st.opt = { doc: !!opt.doc, exp: !!opt.exp, risk: st.band >= 1 && opt.risk !== false };
   if (!route.query.app) { const me = data.ME; st.b.co = me.company; st.b.addr = me.addr; st.b.ceo = me.ceo; }
   draw(); await nextTick(); read(false);
 });
 function check() { tried.value = true; const bad = ['co', 'addr', 'ceo', 'date'].filter(k => !String(st.b[k] || '').trim()).length; const cp = appEl.value.querySelector('.cu-pick'); if (cp) cp.classList.toggle('invalid', !st.cu);
   msg.value = (bad ? '필수 항목 ' + bad + '개가 비어 있습니다. 붉게 표시된 칸을 채워 주세요. ' : '') + (!st.cu ? '소비자용도 유무(O/X)를 골라 주세요.' : ''); return !bad && !!st.cu; }
-async function save() { read(false); if (!check()) return; busy.value = true; try { const r = await run(() => api.saveApplication({ app_id: appId.value, cart_item_id: cartId.value, product_id: m.value.id, band: st.band, opt: st.opt, cu: st.cu, buyer: st.b }), '저장했습니다.'); appId.value = r.app_id; dirty.value = false; } finally { busy.value = false; } }
+async function save() { read(false); if (!check()) return; busy.value = true; try { const r = await run(() => api.saveApplication({ app_id: appId.value, cart_item_id: cartId.value, product_id: m.value.id, band: st.band, opt: st.opt, cu: st.cu, buyer: st.b }), '저장했습니다.'); appId.value = r.app_id; dirty.value = false; } catch (e) { if (String(e.code).startsWith('QUOTE')) await loadData(m.value.id); } finally { busy.value = false; } }
 async function download() {
   busy.value = true;
   try { const r = await run(() => api.issueApplicationDoc({ app_id: appId.value })); const DD = await docsFor(r.snapshot); const mm = r.snapshot.products[0];
     const box = document.createElement('div'); box.className = 'pdf-stage'; box.innerHTML = DD.fullApp(mm, r.snapshot.st, r.doc_no); document.body.appendChild(box);
     await savePdf(box.firstChild, '참조권 구매신청서_' + mm.cas + '_' + r.doc_no + '.pdf', true); setTimeout(() => box.remove(), 3000);
     issued.value.unshift({ doc_no: r.doc_no, issue_dt: new Date().toISOString() }); dlDone.value = r.doc_no;
-  } finally { busy.value = false; }
+  } catch (e) { if (String(e.code).startsWith('QUOTE')) await loadData(m.value.id); } finally { busy.value = false; }
 }
 </script>

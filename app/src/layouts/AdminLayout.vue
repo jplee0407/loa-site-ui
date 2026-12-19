@@ -6,7 +6,7 @@
       <div v-for="g in ADMIN_MENU" :key="g.key" class="a-grp" :class="{ open: isOpen(g), 'has-on': has(g) }"><button class="a-top" type="button" :aria-expanded="isOpen(g)" :title="g.group" @click="toggle(g)"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" v-html="ICON[g.key]"></svg><span class="a-lbl">{{ g.group }}</span><span class="a-car" aria-hidden="true">▾</span></button>
         <div class="a-sub"><router-link v-for="[path, id, t] in g.items" :key="path" :to="'/admin/' + path" :class="{ on: $route.path === '/admin/' + path || $route.meta.parent === path }">{{ t }}</router-link></div></div>
     </nav>
-    <main class="a-main"><router-view /></main>
+    <main class="a-main"><router-view :key="$route.fullPath" /></main><!-- 같은 화면에서 주소만 바뀌어도(상품 1 → 상품 4) 화면을 새로 읽음 -->
   </div>
   <MockBar />
 </template>

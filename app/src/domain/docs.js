@@ -22,9 +22,9 @@ export function mockCommon(commonRows, alphaRows) {
 }
 export function mockQset(seller, setting, fees) {
   const fee = cd => String((fees.find(f => f.company_size_cd === cd) || {}).fee_amt ?? 0);
-  return { co: seller.corp_nm, bizno: seller.biz_no, ceo: seller.ceo_nm, zip: seller.zip_cd, addr: seller.addr, tel: seller.tel_no, fax: seller.fax_no, email: seller.email, url: seller.homepage_url, term: setting.service_term, pay: setting.payment_terms, valid: setting.valid_period, notes: setting.common_note || '', sts: fee('SMALL'), stm: fee('MEDIUM'), stl: fee('LARGE') };
+  return { co: seller.corp_nm, bizno: seller.biz_no, ceo: seller.ceo_nm, zip: seller.zip_cd, addr1: seller.addr1 ?? seller.addr ?? '', addr2: seller.addr2 || '', addr: [seller.addr1 ?? seller.addr, seller.addr2].filter(Boolean).join(' '), tel: seller.tel_no, fax: seller.fax_no, email: seller.email, url: seller.homepage_url, term: setting.service_term, pay: setting.payment_terms, valid: setting.valid_period, notes: setting.common_note || '', sts: fee('SMALL'), stm: fee('MEDIUM'), stl: fee('LARGE') };
 }
-export function mockMe(m) { return m ? { size: SIZE_NM[m.company_size_cd], name: m.member_nm, company: m.company_nm, ceo: m.ceo_nm, bizno: m.biz_no, addr: [m.addr1, m.addr2].filter(Boolean).join(' '), phone: m.phone_no, email: m.email, id: m.login_id } : { size: '', name: '', company: '', ceo: '', bizno: '', addr: '', email: '' }; }
+export function mockMe(m) { return m ? { size: SIZE_NM[m.company_size_cd], name: m.member_nm, company: m.company_nm, ceo: m.ceo_nm, bizno: m.biz_no, zip: m.zip_cd || '', addr1: m.addr1 || '', addr2: m.addr2 || '', addr: [m.addr1, m.addr2].filter(Boolean).join(' '), phone: m.phone_no, title: m.position_nm || '', url: m.homepage_url || '', tel: m.company_tel_no || '', email: m.email, id: m.login_id } : { size: '', name: '', company: '', ceo: '', bizno: '', addr: '', email: '' }; }
 // 이미지 → data URL (html2canvas foreignObject 는 외부 이미지를 못 그림)
 const cache = {};
 export async function toDataUrl(url) { if (!url) return ''; if (url.startsWith('data:')) return url; if (cache[url]) return cache[url]; const b = await (await fetch(url)).blob(); const d = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(b); }); cache[url] = d; return d; }
@@ -59,4 +59,12 @@ export async function savePdf(el, name, frame) {
   let w = html2pdf().set({ margin: [14, 0, 14, 0], filename: name, image: { type: 'jpeg', quality: 0.95 }, html2canvas: { scale: 2, useCORS: true, scrollX: 0, scrollY: 0, x: 0, y: 0, foreignObjectRendering: true }, jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }, pagebreak: { mode: ['css', 'legacy'], before: '.pbreak', avoid: q ? ['.keep', 'tr', 'p', 'h3', '.qhead', '.qinfo', '.q2head', '.qfootw', '.q2lead'] : ['.keep', 'table', 'p', 'h3', '.qhead', '.qinfo'] } }).from(target).toPdf();
   if (frame) w = w.get('pdf').then(pdf => { const n = pdf.internal.getNumberOfPages(); pdf.setDrawColor(40, 40, 40); pdf.setLineWidth(0.4); for (let i = 1; i <= n; i++) { pdf.setPage(i); pdf.rect(9, 9, 192, 279); } });
   await w.save(); target.classList.remove('pdfmode'); if (box) setTimeout(() => box.remove(), 1000);
+}
+// 가격 비교용 값: 항목별 원래 통화 금액·α 여부·수입인지 (환율 제외 → 환율만 바뀌면 같음, FR-17)
+export function priceSig(c) { return c.lines.map(l => [l.k, l.v ?? '', l.cur, l.alpha ? 'a' : ''].join(':')).join('|'); }
+// 견적유효기간: '1개월' → 발급일로부터 1개월이 되는 날까지. 'N일', 'N주'도 읽고, 못 읽으면 1개월 (FR-24)
+export function quoteValidUntil(issueDt, text) {
+  const d = new Date(String(issueDt).slice(0, 10) + 'T00:00:00'), t = String(text || ''); let m;
+  if ((m = t.match(/(\d+)\s*개월/))) d.setMonth(d.getMonth() + +m[1]); else if ((m = t.match(/(\d+)\s*주/))) d.setDate(d.getDate() + 7 * m[1]); else if ((m = t.match(/(\d+)\s*일/))) d.setDate(d.getDate() + +m[1]); else d.setMonth(d.getMonth() + 1);
+  const z = x => ('0' + x).slice(-2); return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate());
 }

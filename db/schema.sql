@@ -30,7 +30,8 @@ CREATE TABLE tb_seller (
   biz_no        varchar(20)  NOT NULL,
   ceo_nm        varchar(50)  NOT NULL,
   zip_cd        varchar(10),
-  addr          varchar(300) NOT NULL,
+  addr1         varchar(300) NOT NULL,           -- 도로명주소 (견적서 공급자 주소 1줄째)
+  addr2         varchar(300),                    -- 상세주소 (2줄째)
   tel_no        varchar(30)  NOT NULL,
   fax_no        varchar(30),
   email         varchar(100),
@@ -197,7 +198,10 @@ CREATE TABLE tb_member (
   member_nm     varchar(50)  NOT NULL,
   email         varchar(100) NOT NULL,
   phone_no      varchar(30),
+  position_nm   varchar(50),                     -- 담당자 직책 (선택, 견적서 공급받는자)
   company_nm    varchar(200) NOT NULL,
+  homepage_url  varchar(200),                    -- 회사 홈페이지 (선택)
+  company_tel_no varchar(30),                    -- 회사 대표전화 (선택)
   biz_no        varchar(20)  NOT NULL,           -- 같은 사업자번호로 여러 명 가입 가능 (FR-10)
   ceo_nm        varchar(50)  NOT NULL,
   company_size_cd varchar(20) NOT NULL,          -- SMALL / MEDIUM / LARGE (CFG-03 금액 결정)
@@ -261,6 +265,7 @@ CREATE TABLE tb_application (
   member_id     bigint       NOT NULL REFERENCES tb_member(member_id),
   product_id    bigint       NOT NULL REFERENCES tb_product(product_id),
   cart_item_id  bigint,
+  quote_no      varchar(30),                     -- 금액 기준 견적번호: 유효기간 안의 최근 견적 (FR-24)
   form_cd       varchar(10)  NOT NULL,
   form_version_no integer    NOT NULL,
   band_no       integer      NOT NULL,

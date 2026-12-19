@@ -6,8 +6,8 @@
 <title>회원가입 | LOA 참조권 구매</title>
 <meta name="description" content="LOA 참조권 구매">
 <meta name="robots" content="noindex">
-<link rel="stylesheet" href="../assets/style.css?v=60">
-<link rel="stylesheet" href="assets/full.css?v=60">
+<link rel="stylesheet" href="../assets/style.css?v=63">
+<link rel="stylesheet" href="assets/full.css?v=63">
 </head>
 <body class="c-blue" data-screen="SCR-M-02" data-title="회원가입" data-home="SCR-P-01.html" data-index="index.html" data-assets="../assets">
 <header id="site-head"></header>
@@ -24,30 +24,35 @@
 <p class="muted" style="font-size:13px">두 항목 모두 동의해야 가입할 수 있습니다.</p>
 <p class="err"></p><div class="btns end"><button class="btn primary" data-step="1" type="button">다음</button></div></section>
 <section class="step panel" hidden><h2>기업 정보 <small class="muted">참조권 구매신청서에 들어갑니다</small></h2><div class="form">
-<label class="req" for="bizno">사업자등록번호</label><input id="bizno" required placeholder="000-00-00000">
-<span class="hint">같은 회사에서 담당자마다 각자 아이디로 가입할 수 있습니다.</span>
+<label class="req" for="bizno">사업자등록번호</label><div class="inline"><input class="field" id="bizno" required placeholder="000-00-00000"><button class="btn sm" id="biz-check" type="button">가입 확인</button></div>
+<span class="hint" id="biz-msg">같은 회사에서 담당자마다 각자 아이디로 가입할 수 있습니다. 먼저 [가입 확인]을 눌러 우리 회사가 이미 가입되어 있는지 확인해 주세요. (예시: 123-45-67890은 가입된 회사)</span>
+<div id="biz-exist" class="panel" style="grid-column:1/-1;background:#f8fafc;margin:4px 0;display:none"><h3 style="margin:0 0 8px;font-size:15px">기존 회사 정보 <small class="muted">이미 가입한 담당자가 등록한 정보입니다</small></h3><dl class="kv"><dt>업체명</dt><dd>예시화학(주)</dd><dt>대표자</dt><dd>김대표</dd><dt>기업 구분</dt><dd>중소기업(중기업)</dd><dt>사업장 주소</dt><dd>(00000) 서울시 ○○구 ○○로 123 (○○동, ○○빌딩 5층)</dd><dt>회사 대표전화</dt><dd>02-000-0000</dd><dt>회사 홈페이지</dt><dd>www.example.com</dd><dt>사업자등록증</dt><dd>등록됨 (2026-12-18)</dd></dl><div style="display:flex;flex-direction:column;gap:6px;margin-top:10px"><label class="check"><input type="radio" name="biz-mode" id="biz-ok" value="ok"> <b>위 회사 정보가 맞습니다.</b> 이 정보와 등록된 사업자등록증으로 가입합니다.</label><label class="check"><input type="radio" name="biz-mode" id="biz-edit" value="edit"> <b>회사 정보가 바뀌었습니다.</b> 아래에서 직접 고칩니다.</label></div><p class="muted" id="biz-edit-note" style="font-size:13px;margin:6px 0 0;color:#b45309;display:none">고친 회사 정보와 새 사업자등록증은 <b>같은 사업자등록번호로 가입한 다른 담당자 모두에게 함께 반영</b>됩니다.</p></div>
+<label class="req" id="bizfile-l">사업자등록증</label><input type="file" id="bizfile" required accept=".pdf,.jpg,.png">
 <label class="req">업체명</label><input required><label class="req">대표자명</label><input required>
 <label class="req" for="csize">기업 구분</label><select id="csize" required><option value="">선택해 주세요</option><option>중소기업(소기업)</option><option>중소기업(중기업)</option><option>대기업(중견기업)</option></select>
 <span class="hint">견적서의 전자수입인지(행정수수료) 금액 기준입니다. 물질 1개당 중소기업(소기업) 4만원, 중소기업(중기업) 10만원, 대기업(중견기업) 20만원.</span>
 <label class="req">사업장 주소</label><div class="addr"><div class="inline"><input class="field" id="zip" required readonly placeholder="우편번호" style="max-width:140px"><button class="btn sm" id="addr-btn" type="button">주소 검색</button></div><input class="field" id="addr1" required readonly placeholder="도로명주소 (주소 검색으로 자동 입력)"><input class="field" id="addr2" placeholder="상세주소 (동·층·호)"></div>
-<span class="hint">행정안전부 도로명주소 API로 검색합니다. 우편번호와 도로명주소는 자동으로 들어가고 상세주소만 입력합니다.</span>
-<label class="req">사업자등록증</label><input type="file" required accept=".pdf,.jpg,.png"></div>
+<span class="hint">행정안전부 도로명주소 API로 검색합니다. 우편번호와 도로명주소는 자동으로 들어가고 상세주소만 입력합니다. 참고항목(동·건물명)은 상세주소 뒤에 자동으로 붙습니다.</span>
+<div style="grid-column:1/-1;border-top:1px dashed var(--line);margin:8px 0 0;padding-top:8px;font-size:13px;color:#64748b"><b>선택 입력</b> · 견적서의 공급받는자 칸에 들어가며, 비워 두면 '-'로 표시됩니다.</div>
+<label>회사 대표전화</label><input placeholder="02-000-0000"><label>회사 홈페이지</label><input placeholder="www.company.co.kr"></div>
 <p class="err"></p><div class="btns end"><button class="btn ghost" data-step="0" type="button">이전</button><button class="btn primary" data-step="2" type="button">다음</button></div></section>
 <section class="step panel" hidden><h2>담당자 정보</h2><div class="form">
 <label class="req" for="uid">아이디</label><div class="inline"><input class="field" id="uid" required autocomplete="username" placeholder="영문·숫자 4~20자"><button class="btn sm" id="idcheck" type="button">중복 확인</button></div><span class="hint" id="idmsg">아이디만 다르면 같은 회사도 가입할 수 있습니다. (예시로 hong01은 이미 쓰는 아이디)</span>
 <label class="req" for="pw1">비밀번호</label><input id="pw1" type="password" required autocomplete="new-password" data-pw>
 <div class="hint"><ul class="pw-rules" data-for="pw1" aria-live="polite"><li data-r="len">8~20자</li><li data-r="alpha">영문 포함</li><li data-r="digit">숫자 포함</li><li data-r="space">공백 없음</li><li data-r="noid">아이디와 다르게</li></ul></div>
 <label class="req" for="pw2">비밀번호 확인</label><input id="pw2" type="password" required autocomplete="new-password" data-pw2="pw1"><span class="hint" id="pw2msg"></span>
-<label class="req">이름</label><input required><label class="req">휴대폰</label><input required placeholder="010-0000-0000"><label class="req" for="email">회사 이메일</label><div class="inline"><input class="field" id="email" type="email" required placeholder="name@company.co.kr"><button class="btn sm" id="code-send" type="button">인증코드 받기</button></div><span class="hint">회사 도메인 이메일을 입력해 주세요. 가입 인증과 알림, 아이디·비밀번호 찾기에 쓰입니다.</span><label class="req" for="ecode">인증코드</label><div class="inline"><input class="field" id="ecode" inputmode="numeric" maxlength="6" placeholder="메일로 받은 6자리" disabled style="max-width:180px"><button class="btn sm" id="code-ok" type="button" disabled>확인</button><span class="timer muted" id="ecode-timer"></span></div><span class="hint" id="ecode-msg">로봇 가입을 막기 위해 메일로 받은 인증코드를 확인해야 가입할 수 있습니다. (목업 코드: 123456)</span></div>
+<label class="req">이름</label><input required><label class="req">휴대폰</label><input required placeholder="010-0000-0000"><label class="req" for="email">회사 이메일</label><div class="inline"><input class="field" id="email" type="email" required placeholder="name@company.co.kr"><button class="btn sm" id="code-send" type="button">인증코드 받기</button></div><span class="hint">회사 도메인 이메일을 입력해 주세요. 가입 인증과 알림, 아이디·비밀번호 찾기에 쓰입니다.</span><label class="req" for="ecode">인증코드</label><div class="inline"><input class="field" id="ecode" inputmode="numeric" maxlength="6" placeholder="메일로 받은 6자리" disabled style="max-width:180px"><button class="btn sm" id="code-ok" type="button" disabled>확인</button><span class="timer muted" id="ecode-timer"></span></div><span class="hint" id="ecode-msg">로봇 가입을 막기 위해 메일로 받은 인증코드를 확인해야 가입할 수 있습니다. (목업 코드: 123456)</span>
+<div style="grid-column:1/-1;border-top:1px dashed var(--line);margin:8px 0 0;padding-top:8px;font-size:13px;color:#64748b"><b>선택 입력</b> · 견적서의 공급받는자 칸에 이름 옆에 표시됩니다.</div>
+<label>직책</label><input placeholder="예: 과장"></div>
 <p class="err"></p><div class="btns end"><button class="btn ghost" data-step="1" type="button">이전</button><button class="btn primary" data-step="3" type="button">가입하기</button></div></section>
 <section class="step panel" hidden><div class="center-msg"><div class="big">🎉</div><h2>회원가입이 완료되었습니다</h2><p>로그인하면 물질 상세, 금액 확인, 견적서 발급을 이용할 수 있습니다.</p><div class="btns center"><a class="btn primary" href="SCR-M-01.html">로그인</a></div></div></section>
 </div></section>
 </main>
 <footer id="site-foot"></footer>
 
-<script src="../assets/app.js?v=60"></script>
-<script src="assets/forms-data.js?v=60"></script>
-<script src="assets/wm-data.js?v=60"></script>
-<script src="assets/full.js?v=60"></script>
+<script src="../assets/app.js?v=63"></script>
+<script src="assets/forms-data.js?v=63"></script>
+<script src="assets/wm-data.js?v=63"></script>
+<script src="assets/full.js?v=63"></script>
 </body>
 </html>

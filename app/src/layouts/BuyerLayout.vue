@@ -12,12 +12,12 @@
       <template v-else><router-link to="/login">로그인</router-link><router-link to="/signup">회원가입</router-link></template>
     </nav>
   </div></header>
-  <main><router-view /></main>
+  <main><router-view :key="$route.path" /></main>
   <footer id="site-foot" class="site-foot"><div class="wrap">
     <div class="foot-logo"><img :src="base + 'img/logo-to21-footer.png'" alt="티오이십일" width="76" height="26"></div>
     <div>
       <nav class="foot-links" aria-label="바닥글 메뉴"><a href="https://www.to21.co.kr/" target="_blank" rel="noopener">기업소개</a><router-link to="/privacy">개인정보처리방침</router-link><router-link to="/terms">이용약관</router-link></nav>
-      <div class="foot-info"><p v-if="seller"><span>{{ seller.zip_cd }} {{ seller.addr }}</span><span class="sep"> </span><span>Tel. {{ seller.tel_no }}</span><span class="sep"> </span><span>Fax. {{ seller.fax_no }}</span></p><p>COPYRIGHT ⓒ TO21. ALL RIGHTS RESERVED.</p></div>
+      <div class="foot-info"><p v-if="seller"><span>{{ seller.zip_cd }} {{ seller.addr1 }} {{ seller.addr2 }}</span><span class="sep"> </span><span>Tel. {{ seller.tel_no }}</span><span class="sep"> </span><span>Fax. {{ seller.fax_no }}</span></p><p>COPYRIGHT ⓒ TO21. ALL RIGHTS RESERVED.</p></div>
     </div>
   </div></footer>
   <MockBar />

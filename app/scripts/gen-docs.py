@@ -23,6 +23,7 @@ src = '\n'.join(parts)
 src = src.replace('window.WMIMG', 'W.WMIMG').replace('window.APPFORMS', 'W.APPFORMS')
 src = src.replace('function korDate() { var t = today().split("-");', 'function korDate() { var t = (ctx.date || today()).split("-");')
 src = src.replace('var A = { kind:', 'var A = { kind:')
+src = src.replace('function issuedAt() { var d = new Date();', 'function issuedAt() { if (ctx.issued) return ctx.issued; var d = new Date();')  # 발급일시: snapshot 값
 head = '''// 자동 생성: app/scripts/gen-docs.py (목업 site/full/assets/full.js 에서 복사). 직접 고치지 말고 목업을 고친 뒤 다시 생성
 /* eslint-disable */
 export function createDocs(ctx) {

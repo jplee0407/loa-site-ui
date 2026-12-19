@@ -87,14 +87,14 @@
   function amtText(mid, band, opt) { var m = mById(mid); if (!m.sale) return "-"; var c = calc(m, band, opt); return (c.eur ? "약 " : "") + num(c.krw) + "원" + (c.alpha ? " + α" : ""); }
   function optText(opt) { opt = opt || {}; var a = []; if (opt.doc) a.push("개별서류 대행"); if (opt.exp) a.push("노출 시나리오"); return a.join(", ") || "-"; }
   // 견적서 공통 설정 (SCR-A-12, FR-64)
-  var QSET_DEF = { co: "(주)티오이십일", bizno: "119-81-34254", ceo: "박현수", zip: "06631", addr: "서울특별시 서초구 서초대로 350, 2층(서초동, 동아빌라트 2타운)", tel: "02-6005-1200", fax: "02-6005-1299", url: "http://www.to21.co.kr", term: "계약일부터 등록 통지일까지", pay: "관련 규정에 준함", valid: "1 개월", notes: "※ 부가세는 별도입니다. 전자수입인지(행정수수료)는 부가세 대상이 아닙니다.", stl: "200000", stm: "100000", sts: "40000" };
+  var QSET_DEF = { co: "(주)티오이십일", bizno: "119-81-34254", ceo: "박현수", zip: "06631", addr1: "서울특별시 서초구 서초대로 350, 2층", addr2: "(서초동, 동아빌라트 2타운)", tel: "02-6005-1200", fax: "02-6005-1299", url: "http://www.to21.co.kr", term: "계약일부터 등록 통지일까지", pay: "관련 규정에 준함", valid: "1 개월", notes: "※ 부가세는 별도입니다. 전자수입인지(행정수수료)는 부가세 대상이 아닙니다.", stl: "200000", stm: "100000", sts: "40000" };
   function stampFor(size) { var s = qset(); return +(size === "대기업(중견기업)" ? s.stl : size === "중소기업(소기업)" ? s.sts : s.stm) || 0; }
   function qset() { var s = store.get("full.qset2", {}); var o = {}; Object.keys(QSET_DEF).forEach(function (k) { o[k] = s[k] != null ? s[k] : QSET_DEF[k]; }); var sl = seller(); SELLER_KEYS.forEach(function (k) { o[k] = sl[k]; }); return o; }
   // 판매자(티오이십일) 정보 (SCR-A-13, FR-73): 견적서 공급자·하단 회사 정보, 사이트 하단에 함께 쓴다
-  var SELLER_KEYS = ["co", "bizno", "ceo", "zip", "addr", "tel", "fax", "email", "url"];
-  var SELLER_LABEL = { co: "법인명", bizno: "사업자등록번호", ceo: "대표자", zip: "우편번호", addr: "주소", tel: "대표 전화", fax: "팩스", email: "대표 이메일", url: "홈페이지" };
-  function seller() { var s = store.get("full.seller", {}), o = {}; SELLER_KEYS.forEach(function (k) { o[k] = s[k] != null ? s[k] : (k === "email" ? "kreach@to21.co.kr" : QSET_DEF[k]); }); return o; }
-  var ME = { size: "중소기업(중기업)", name: "홍길동", company: "예시화학(주)", ceo: "김대표", bizno: "123-45-67890", addr: "서울시 ○○구 ○○로 123", phone: "010-0000-0000", email: "user@example.com", id: "hong01" };
+  var SELLER_KEYS = ["co", "bizno", "ceo", "zip", "addr1", "addr2", "tel", "fax", "email", "url"];
+  var SELLER_LABEL = { co: "법인명", bizno: "사업자등록번호", ceo: "대표자", zip: "우편번호", addr1: "주소1", addr2: "주소2(상세)", tel: "대표 전화", fax: "팩스", email: "대표 이메일", url: "홈페이지" };
+  function seller() { var s = store.get("full.seller", {}), o = {}; if (s.addr != null && s.addr1 == null) s.addr1 = s.addr; /* 예전 저장값(주소 한 칸) */ SELLER_KEYS.forEach(function (k) { o[k] = s[k] != null ? s[k] : (k === "email" ? "kreach@to21.co.kr" : QSET_DEF[k]); }); return o; }
+  var ME = { size: "중소기업(중기업)", name: "홍길동", title: "과장", company: "예시화학(주)", url: "www.example.com", tel: "02-000-0000", ceo: "김대표", bizno: "123-45-67890", zip: "00000", addr1: "서울시 ○○구 ○○로 123", addr2: "(○○동, ○○빌딩 5층)", addr: "서울시 ○○구 ○○로 123 (○○동, ○○빌딩 5층)", phone: "010-0000-0000", email: "user@example.com", id: "hong01" };
 
   // 견적 카트
   var cart = store.get("full.cart", null);
@@ -272,6 +272,21 @@
   init["SCR-M-02"] = function () {
     var step = 0, secs = $all(".step"), lis = $all(".stepper li"), idChecked = false;
     var pwValid = bindPw(function () { return $("#uid").value.trim(); });
+    // 같은 회사 가입 확인 (FR-10): [가입 확인] 전에는 기업 정보 칸을 숨김. 가입된 회사면 기존 정보 확인만, 처음이면 입력
+    var biz = null, f1 = $("#bizno").closest(".form"), coEls = [], after = false;
+    Array.prototype.slice.call(f1.children).forEach(function (el) { if (after && el.id !== "biz-exist") coEls.push(el); if (el.id === "biz-msg") after = true; });
+    coEls.forEach(function (el) { (el.matches("[required]") ? [el] : []).concat($all("[required]", el)).forEach(function (i) { i.dataset.rq = "1"; }); });
+    function setCo(on) { coEls.forEach(function (el) { el.style.display = on ? "" : "none"; }); $all("[data-rq]", f1).forEach(function (i) { if (on) i.setAttribute("required", ""); else i.removeAttribute("required"); }); }
+    setCo(false);
+    $("#bizno").addEventListener("input", function () { biz = null; setCo(false); $("#biz-exist").style.display = "none"; $("#biz-ok").checked = false; $("#biz-edit").checked = false; $("#biz-edit-note").style.display = "none"; });
+    $all("[name=biz-mode]").forEach(function (r) { r.addEventListener("change", function () { var ed = $("#biz-edit").checked; $("#biz-edit-note").style.display = ed ? "" : "none"; setCo(ed); var bf = $("#bizfile"); if (ed) { bf.removeAttribute("required"); $("#bizfile-l").classList.remove("req"); } else $("#bizfile-l").classList.add("req"); }); });
+    $("#biz-check").addEventListener("click", function () {
+      var v = $("#bizno").value.trim(), m = $("#biz-msg");
+      if (!/^\d{3}-\d{2}-\d{5}$/.test(v)) { m.innerHTML = '<span class="err">사업자등록번호는 000-00-00000 형식으로 입력해 주세요.</span>'; return; }
+      biz = v === "123-45-67890" ? "exists" : "new";
+      m.innerHTML = biz === "exists" ? '<b style="color:#1d4ed8">이미 가입된 회사입니다.</b> 아래 기존 정보를 확인해 주세요.' : '<b style="color:#16a34a">처음 가입하는 회사입니다.</b> 사업자등록증을 올리고 아래 기업 정보를 입력해 주세요.';
+      $("#biz-exist").style.display = biz === "exists" ? "" : "none"; setCo(biz === "new"); $("#bizfile-l").classList.add("req");
+    });
     function show(n) {
       step = n; secs.forEach(function (s, i) { s.hidden = i !== n; });
       lis.forEach(function (l, i) { l.className = i < n ? "done" : i === n ? "on" : ""; }); window.scrollTo(0, 0);
@@ -279,6 +294,10 @@
     function valid(sec) {
       var ok = true, msg = "필수 항목(*)을 모두 입력하거나 동의해 주세요.";
       $all("[required]", sec).forEach(function (i) { var bad = i.type === "checkbox" ? !i.checked : !i.value.trim(); i.classList.toggle("invalid", bad); if (bad) ok = false; });
+      if (ok && sec.contains($("#bizno"))) {
+        if (!biz) { ok = false; msg = "사업자등록번호를 넣고 [가입 확인]을 눌러 주세요."; }
+        else if (biz === "exists" && !$("#biz-ok").checked && !$("#biz-edit").checked) { ok = false; msg = "기존 회사 정보가 맞는지, 바뀌었는지 골라 주세요."; }
+      }
       if (ok && sec.contains($("#uid"))) {
         if (!idChecked) { ok = false; msg = "아이디 중복 확인을 해 주세요."; }
         else if (!pwValid()) { ok = false; msg = "비밀번호 규칙을 모두 지키고, 확인 칸에 같은 비밀번호를 입력해 주세요."; }
@@ -364,71 +383,97 @@
   // 견적서: 물질별(개별) 양식과 통합(여러 물질) 양식 (FR-17, FR-64) — 실제 견적서 배치에 맞춘 A4 양식
   function sealImg(cls) { return window.WMIMG && WMIMG.seal ? '<img class="' + (cls || "qseal") + '" src="' + WMIMG.seal + '" alt="직인">' : ""; }
   function qmName(o) { return esc(o.name) + (o.title && o.name.indexOf(o.title) < 0 ? " " + esc(o.title) : ""); }
-  function supplierBox(m) {
-    var s = qset(), o = m.qm || QM;
-    return '<div class="qsupw"><table class="qsup"><colgroup><col style="width:9%"><col style="width:33%"><col></colgroup>' +
-      '<tr><th rowspan="6" class="vt">공<br>급<br>자</th><th>상 호</th><td>' + esc(s.co) + "</td></tr>" +
-      "<tr><th>담 당 자</th><td>" + qmName(o) + "</td></tr>" +
-      "<tr><th>전 화 번 호</th><td>" + esc(o.tel) + "</td></tr>" +
-      "<tr><th>이 메 일</th><td>" + esc(o.email) + "</td></tr>" +
-      "<tr><th>사업자등록번호</th><td>" + esc(s.bizno) + "</td></tr>" +
-      '<tr><th>대 표 자</th><td class="sealcell">' + esc(s.ceo) + ' <span class="in">(인)</span>' + sealImg() + "</td></tr></table></div>";
+  // ── 통일 견적서 (2026-12-19 샘플 quotesample/견적서_통일샘플.html): 위·아래는 물질별·통합이 같고 가운데 금액 표만 다름 ──
+  // 고정 문구(요구사항 FR-17): 슬로건 · 하단 문구 · 발급 사이트 이름 · 문의 메일 설명
+  var QFIX = { slogan: "“사람을 먼저 생각하고, 기술에 도전하는 기업”", tag: "Chemical Management Expert Group, TO21", site: "LOAHUB 참조권 구매사이트", mail: "K-REACH 대표 메일" };
+  function dash(v) { return v != null && String(v).trim() ? esc(v) : "-"; }
+  function lbl(t) { return '<span class="lbl">' + t.split("").map(function (c) { return "<span>" + c + "</span>"; }).join("") + "</span>"; }
+  function qkv(rows) { return '<table class="qkv">' + rows.map(function (r) { return "<tr><th>" + lbl(r[0]) + "</th><td>" + r[1] + "</td></tr>"; }).join("") + "</table>"; }
+  function qlogoImg() { return window.WMIMG && (WMIMG.qlogo || WMIMG.logo) ? '<img class="qlogo" src="' + (WMIMG.qlogo || WMIMG.logo) + '" alt="TO21">' : '<span class="logo">TO21</span>'; }
+  function addrOf(o) { var a1 = o.addr1 != null ? o.addr1 : (o.addr || ""); return { a1: (o.zip ? "(" + esc(o.zip) + ") " : "") + dash(a1), a2: o.addr1 != null ? esc(o.addr2 || "") : "" }; }
+  function wsep() { return '<span class="sep">|</span>'; }
+  // 공급받는자(구매자, 왼쪽) · 공급자(판매자, 오른쪽): 같은 줄에 같은 항목
+  function partyTable(qm) {
+    var s = qset(), b = ME, ab = addrOf(b), as = addrOf(s);
+    var who = function (l, r) { return '<td class="who" colspan="2">' + l + '</td><td class="gap"></td><td class="who" colspan="2">' + r + "</td>"; };
+    var kvr = function (k, l, r, rc) { return '<td class="k">' + (k ? lbl(k) : "") + "</td><td>" + l + '</td><td class="gap"></td><td class="k">' + (k ? lbl(k) : "") + "</td><td" + (rc ? ' class="' + rc + '"' : "") + ">" + r + "</td>"; };
+    return '<table class="qparty"><colgroup><col style="width:12%"><col style="width:35%"><col style="width:6%"><col style="width:12%"><col style="width:35%"></colgroup>' +
+      '<tr class="hd"><th colspan="2"><span class="tt">공급받는자</span><span class="ts">(구매자)</span></th><th class="gap"></th><th colspan="2"><span class="tt">공급자</span><span class="ts">(판매자)</span></th></tr>' +
+      "<tr>" + who("<b>" + dash(b.company) + "</b>" + wsep() + dash(b.url), "<b>" + dash(s.co) + "</b>" + wsep() + dash(s.url)) + "</tr>" +
+      '<tr class="co">' + who("<b>" + dash(b.name) + (b.title ? " " + esc(b.title) : "") + "</b>" + wsep() + dash(b.phone) + wsep() + dash(b.email), "<b>" + qmName(qm) + "</b>" + wsep() + dash(qm.tel) + wsep() + dash(qm.email)) + "</tr>" +
+      "<tr>" + kvr("사업자번호", dash(b.bizno), dash(s.bizno)) + "</tr>" +
+      "<tr>" + kvr("대표자", dash(b.ceo), dash(s.ceo) + '<span class="in">(인)' + sealImg("qseal") + "</span>", "sealcell") + "</tr>" +
+      "<tr>" + kvr("주소", ab.a1, as.a1) + "</tr>" +
+      "<tr>" + kvr("", ab.a2, as.a2) + "</tr>" +
+      '<tr class="last">' + kvr("전화번호", dash(b.tel), dash(s.tel)) + "</tr></table>";
   }
-  function notesHtml(memos, fx) {
+  function quoteHead(no, total, alpha, qm) {
     var s = qset();
-    return '<div class="qnotes">' + (memos.length ? '<h3>[견적 설명]</h3>' + memos.map(function (x) { return '<div class="keep"><p class="nt">' + esc(x.t) + "</p>" + esc(x.memo || "").split("\n").filter(Boolean).map(function (l) { return '<p class="nl">' + esc(l) + "</p>"; }).join("") + "</div>"; }).join("") : "") +
-      '<div class="keep"><h3>[비고]</h3><p class="nl">※ 전자수입인지(행정수수료): 기업 구분 [' + esc(ME.size) + "] 기준 물질 1개당 " + num(stampFor(ME.size)) + "원</p>" +
-      esc(s.notes).split("\n").filter(Boolean).map(function (l) { return '<p class="nl">' + l + "</p>"; }).join("") +
-      (fx ? '<p class="nl">※ 외화 항목의 원화 환산: ' + fxNote() + " · 1 EUR = " + num(FX.EUR) + "원, 1 USD = " + num(FX.USD) + "원</p>" : "") + "</div></div>";
+    return '<div class="qhd keep"><div class="qno">견적번호 : <b>' + esc(no) + "</b></div>" +
+      '<div class="qbrand"><div class="l">' + qlogoImg() + '<div class="slogan">' + QFIX.slogan + '</div></div><div class="t">견적서</div></div>' +
+      partyTable(qm) +
+      '<div class="qcond">' + qkv([["용역기간", esc(s.term)], ["납품장소", dash(ME.company)], ["대금지불조건", esc(s.pay)]]) + qkv([["견적일자", korDate()], ["견적유효기간", esc(s.valid)]]) + "</div>" +
+      '<div class="qsum"><div class="amt">견적금액 :<em>' + amt(total, alpha) + '</em>원 (VAT 별도)</div><div class="unit">(단위: 원)</div></div></div>';
   }
-  function quoteFoot() {
+  // [비고] 상자: ① 공통 비고(SCR-A-12) → ② 상품별 견적서 비고(SCR-A-04-1, 통합은 모든 물질에 같은 문장은 한 번만, 다른 문장은 물질 이름 아래) → 외화가 있을 때만 환율 기준
+  function notesHtml(mats, fx) {
+    var s = qset(), p = function (l) { return '<p class="nl">' + esc(l) + "</p>"; };
+    var cn = String(s.notes || "").split("\n").map(function (l) { return l.trim(); }).filter(Boolean); // 공통 비고(SCR-A-12): 입력한 줄 그대로
+    var lines = function (m) { return String(m.memo || "").split("\n").map(function (l) { return l.trim(); }).filter(Boolean); }; // 견적서 비고(SCR-A-04-1): 입력한 줄 그대로(같은 줄을 여러 번 써도 모두)
+    var common = [], per = [];
+    if (mats.length > 1) mats.forEach(function (m) { lines(m).forEach(function (l) { if (common.indexOf(l) < 0 && mats.every(function (x) { return lines(x).indexOf(l) >= 0; })) common.push(l); }); }); // 통합: 모든 물질에 똑같이 있는 줄만 한 번
+    mats.forEach(function (m) { var own = lines(m).filter(function (l) { return common.indexOf(l) < 0; }); if (own.length) per.push({ m: m, own: own }); });
+    if (mats.length === 1 && per.length) { common = per[0].own; per = []; } // 물질별: 소제목 없이 그대로
+    return '<div class="qnotes"><h4>[비고]</h4>' +
+      cn.map(p).join("") + common.map(p).join("") +
+      per.map(function (x) { return '<p class="nt">' + esc(x.m.en || x.m.name) + " (CAS No. " + esc(x.m.cas) + ")</p>" + x.own.map(p).join(""); }).join("") + // 줄 단위로 쪽을 나눌 수 있게 묶지 않음(paginateQuote)
+      (fx ? '<p class="nl fxnote">※ 환율: 한국수출입은행 매매기준율(영업일 11시 고시, 이전·휴일은 직전 영업일) · ' + esc(FX.date) + " USD " + num(FX.USD) + "원, EUR " + num(FX.EUR) + "원</p><p class=\"nl\">※ 외화 금액의 원화 환산액은 참고용이며, 실제 청구 금액은 세금계산서 발행일의 환율로 다시 계산합니다.</p>" : "") + "</div>";
+  }
+  function quoteFoot(no) {
     var s = qset();
-    return '<div class="keep qfootw"><div class="qfoot"><div>' + esc(s.zip ? s.zip + " " : "") + esc(s.addr) + "<br>Tel) " + esc(s.tel) + (s.fax ? "&nbsp;&nbsp;&nbsp;Fax) " + esc(s.fax) : "") + (s.url ? "&nbsp;&nbsp;&nbsp;Url) " + esc(s.url) : "") + "</div>" +
-      (window.WMIMG ? '<img class="qlogo" src="' + (WMIMG.qlogo || WMIMG.logo) + '" alt="TO21">' : '<span class="logo">TO21</span>') + '</div><p class="qtag">Chemical Management Expert Group, TO21</p></div>';
+    return '<div class="keep qfootw"><div class="qfoot"><div>본 견적서는 <b>' + QFIX.site + "</b>에서 발급한 문서입니다.<br>" +
+      '<span class="nw">견적번호 ' + esc(no) + '</span><span class="sep">·</span><span class="nw">발급일시 ' + esc(issuedAt()) + '</span><br><span class="nw">문의 ' + dash(s.email) + " (" + QFIX.mail + ")</span></div>" + qlogoImg() + "</div>" +
+      '<p class="qtag">' + QFIX.tag + "</p></div>";
   }
   function amt(v, a) { return '<span class="nw">' + num(v) + (a ? " + α" : "") + "</span>"; }
+  var FXSYM = { EUR: "€", USD: "$" };
+  function fxLine(v, c) { return '<span class="fx">' + (FXSYM[c] || c) + " " + num(v) + " × " + num(FX[c]) + "원</span>"; }
   function quoteDoc(items, no, kind) {
-    var s = qset();
     items = items.map(function (it) { return { mid: it.mid, band: it.band, opt: it.opt || {} }; });
     if (items.length === 1 && kind !== "통합") {
       var it = items[0], m = mById(it.mid), c = calc(m, it.band, it.opt), gi = 0;
       var rows = [1, 2, 3].map(function (g) {
         var ls = c.lines.filter(function (l) { return l.g === g; }); if (!ls.length) return "";
         gi++;
-        return '<tr class="grp"><td>' + gi + ". " + GROUPS[g] + (g === 1 ? " (CAS No. " + m.cas + ")" : "") + "</td><td></td><td></td><td></td></tr>" + ls.map(function (l) {
-          return '<tr><td class="ind">• ' + esc(l.n) + '</td><td class="right">' + (l.alpha ? "α" : '<span class="nw">' + (l.cur === "KRW" ? num(l.v) : money(l.v, l.cur)) + "</span>") + '</td><td class="center">1</td><td class="right b">' + (l.alpha ? "별도 협의(α)" : amt(l.krw) + (l.cur !== "KRW" && l.v != null ? '<br><small class="muted nw">' + money(l.v, l.cur) + " × " + num(FX[l.cur]) + "</small>" : "")) + "</td></tr>";
+        return '<tr class="grp"><td colspan="4">' + gi + ". " + GROUPS[g] + (g === 1 ? " (CAS No. " + esc(m.cas) + ")" : "") + "</td></tr>" + ls.map(function (l) {
+          var fx = l.cur !== "KRW" && l.v != null;
+          var unit = l.alpha ? "α" : fx ? '<span class="nw">' + (FXSYM[l.cur] || l.cur) + " " + num(l.v) + '</span><span class="fx">× ' + num(FX[l.cur]) + "원</span>" : amt(l.v);
+          return '<tr><td class="ind">• ' + esc(l.n) + '</td><td class="right">' + unit + '</td><td class="center">1</td><td class="right b">' + (l.alpha ? "별도 협의(α)" : amt(l.krw)) + "</td></tr>";
         }).join("");
       }).join("");
-      return '<div class="doc qdoc q1"><div class="qnotop">견적번호 ' + no + '</div><h2 class="qtitle box">견&nbsp;&nbsp;&nbsp;적&nbsp;&nbsp;&nbsp;서</h2>' +
-        '<div class="qhead keep"><div class="qto"><p class="co">' + esc(ME.company) + '</p><p class="nm"><u>' + esc(ME.name) + "&nbsp;&nbsp;귀하</u></p><p class=\"lead\">아래와 같이 견적합니다.</p></div>" + supplierBox(m) + "</div>" +
-        '<table class="qinfo keep"><colgroup><col style="width:17%"><col style="width:37%"><col style="width:17%"><col></colgroup>' +
-        "<tr><th>◎ 용 역 기 간</th><td>: " + esc(s.term) + "</td><th>◎ 대금지불조건</th><td>: " + esc(s.pay) + "</td></tr>" +
-        "<tr><th>◎ 납 품 장 소</th><td>: " + esc(ME.company) + "</td><th>◎ 견 적 일 자</th><td>: " + korDate() + "</td></tr>" +
-        '<tr><th>◎ 금&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;액</th><td class="b">: ' + amt(c.krw, c.alpha) + " 원 (VAT 별도)</td><th>◎ 견적유효기간</th><td>: " + esc(s.valid) + "</td></tr></table>" +
-        '<table class="qtab q1tab"><colgroup><col style="width:46%"><col style="width:18%"><col style="width:12%"><col style="width:24%"></colgroup><thead><tr><th>구분</th><th>단가(원)</th><th>건수(종)</th><th>금액(원)</th></tr></thead><tbody>' + rows + '</tbody><tfoot><tr><th colspan="3">총 계 (VAT 별도)</th><th class="right">' + amt(c.krw, c.alpha) + "</th></tr></tfoot></table>" +
-        notesHtml([{ t: "1. " + m.en + " (CAS No. " + m.cas + ") 참조권 구매", memo: m.memo }], c.eur) + quoteFoot() + "</div>";
+      return '<div class="doc qdoc qn q1">' + quoteHead(no, c.krw, c.alpha, m.qm || QM) +
+        '<table class="qtab q1tab"><colgroup><col style="width:50%"><col style="width:17%"><col style="width:11%"><col style="width:22%"></colgroup><thead><tr><th>구분</th><th>단가</th><th>건수(종)</th><th>금액(원)</th></tr></thead><tbody>' + rows +
+        '</tbody><tfoot><tr><th colspan="3">총&nbsp;&nbsp;&nbsp;계 (VAT 별도)</th><th class="right">' + amt(c.krw, c.alpha) + "</th></tr></tfoot></table>" +
+        notesHtml([m], c.eur) + quoteFoot(no) + "</div>";
     }
-    var tot = 0, anyA = false, anyFx = false, o0 = mById(items[0].mid).qm || QM;
+    var tot = 0, anyA = false, anyFx = false, m0 = mById(items[0].mid), mats = [];
     var rows2 = items.map(function (it) {
       var m = mById(it.mid), c = calc(m, it.band, it.opt);
-      var ref = c.lines.filter(function (l) { return l.g === 1; }).reduce(function (a, l) { return a + l.krw; }, 0);
+      var g1 = c.lines.filter(function (l) { return l.g === 1; }), ref = g1.reduce(function (a, l) { return a + l.krw; }, 0);
+      var fxl = g1.filter(function (l) { return l.cur !== "KRW" && l.v != null; });
       var d = c.lines.filter(function (l) { return l.k === "doc"; })[0], x = c.lines.filter(function (l) { return l.k === "exp"; })[0], st = c.lines.filter(function (l) { return l.k === "stamp"; })[0];
-      tot += c.krw; anyA = anyA || c.alpha; anyFx = anyFx || c.eur;
-      return '<tr><td class="center nw">' + m.cas + "</td><td>" + esc(m.en) + '</td><td class="center">' + BANDS[it.band] + '</td><td class="right">' + amt(ref) + (c.eur ? '<br><small class="muted">외화 원화 환산</small>' : "") + '</td><td class="right">' + (st ? amt(st.krw) : "-") + '</td><td class="right">' + (d ? amt(d.krw) : "-") + '</td><td class="right">' + (x ? (x.alpha ? "α" : amt(x.krw)) : "-") + '</td><td class="right b">' + amt(c.krw, c.alpha) + "</td></tr>";
+      tot += c.krw; anyA = anyA || c.alpha; anyFx = anyFx || c.eur; if (mats.indexOf(m) < 0) mats.push(m);
+      return '<tr><td class="center nw">' + esc(m.cas) + "</td><td>" + esc(m.en || m.name) + '</td><td class="center nwb">' + BANDS[it.band] + '</td><td class="right">' + amt(ref) + fxl.map(function (l) { return fxLine(l.v, l.cur); }).join("") +
+        '</td><td class="right">' + (st ? amt(st.krw) : "-") + '</td><td class="right">' + (d ? amt(d.krw) : "-") + '</td><td class="right">' + (x ? (x.alpha ? "α" : amt(x.krw)) : "-") + '</td><td class="right b">' + amt(c.krw, c.alpha) + "</td></tr>";
     }).join("");
-    function kv(rows) { return '<table class="qkv">' + rows.map(function (r) { return '<tr><th>' + r[0] + "</th><td>: " + r[1] + "</td></tr>"; }).join("") + "</table>"; }
-    return '<div class="doc qdoc q2"><div class="qnotop">견적번호 ' + no + '</div><h2 class="qtitle">견&nbsp;&nbsp;&nbsp;적&nbsp;&nbsp;&nbsp;서</h2>' +
-      '<div class="q2head keep"><div class="q2l"><p class="dt">' + korDate() + '</p><p class="co">' + esc(ME.company) + "&nbsp;&nbsp;귀중</p>" +
-      kv([["등 록 번 호", ME.bizno], ["담 당 자", esc(ME.name) + " 귀하"], ["이 메 일", ME.email], ["견 적 번 호", no], ["납 품 장 소", esc(ME.company)], ["유 효 기 간", esc(s.valid)]]) + "</div>" +
-      '<div class="q2r"><div class="q2co">' + (window.WMIMG && WMIMG.qmark ? '<img src="' + WMIMG.qmark + '" alt="">' : "") + '<span class="nm">' + esc(s.co) + "</span></div>" +
-      kv([["등 록 번 호", esc(s.bizno)], ["주 소", esc(s.addr)], ["전 화 번 호", esc(s.tel)], ["팩 스 번 호", esc(s.fax || "-")], ["담 당 자", qmName(o0) + " (" + esc(o0.tel) + ")"], ["이 메 일", esc(o0.email)], ["대 표", esc(s.ceo) + ' <span class="in sealat">(印)' + sealImg("qseal q2seal") + "</span>"]]) + "</div></div>" +
-      '<p class="q2lead">*** 하기와 같이 견적합니다 ***</p><p class="unit">(단위: 원)</p>' +
-      '<table class="qtab q2tab"><colgroup><col style="width:11%"><col style="width:16%"><col style="width:12%"><col style="width:13%"><col style="width:11%"><col style="width:11%"><col style="width:10%"><col style="width:16%"></colgroup>' +
-      '<thead><tr><th rowspan="2">CAS No.</th><th rowspan="2">물질명</th><th rowspan="2">등록톤수</th><th rowspan="2">참조권<br>구매비용</th><th rowspan="2">수수료<br><small>(정부수입인지)</small></th><th colspan="2">컨설팅비용</th><th rowspan="2">금 액</th></tr><tr><th>개별서류<br>작성대행</th><th>노출평가</th></tr></thead><tbody>' + rows2 +
-      '</tbody><tfoot><tr><th colspan="7">총&nbsp;&nbsp;&nbsp;계 (VAT 별도)</th><th class="right tot"><span class="nw">₩ ' + num(tot) + "</span>" + (anyA ? ' <span class="nw">+ α</span>' : "") + "</th></tr></tfoot></table>" +
+    return '<div class="doc qdoc qn q2">' + quoteHead(no, tot, anyA, m0.qm || QM) +
+      '<table class="qtab q2tab"><colgroup><col style="width:11%"><col style="width:13%"><col style="width:11%"><col style="width:16%"><col style="width:11%"><col style="width:10%"><col style="width:10%"><col style="width:18%"></colgroup>' +
+      '<thead><tr><th rowspan="2">CAS No.</th><th rowspan="2">물질명</th><th rowspan="2">등록톤수</th><th rowspan="2">참조권<br>구매비용</th><th rowspan="2">수수료<br><small>(정부수입인지)</small></th><th colspan="2">컨설팅비용</th><th rowspan="2">금&nbsp;&nbsp;액</th></tr><tr><th>개별서류<br>작성대행</th><th>노출<br>시나리오</th></tr></thead><tbody>' + rows2 +
+      '</tbody><tfoot><tr><th colspan="7">총&nbsp;&nbsp;&nbsp;계 (VAT 별도)</th><th class="right"><span class="nw">₩ </span>' + amt(tot, anyA) + "</th></tr></tfoot></table>" +
       '<p class="qsm">참조권 구매비용 = 협의체 운영비용 + 시험자료 참조권 + 위해성 자료(유해성 파트, 10톤 이상) + 컨설팅 기관의 참조권 행정비용</p>' +
-      notesHtml([], anyFx) + quoteFoot() + "</div>";
+      notesHtml(mats, anyFx) + quoteFoot(no) + "</div>";
   }
+  function issuedAt() { var d = new Date(); return today() + " " + ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2); }
   function korDate() { var t = today().split("-"); return t[0] + "년 " + t[1] + "월 " + t[2] + "일"; }
   function quoteModal(title, items, no, kind) {
     var mm = modal(title + " (A4)", quoteDoc(items, no, kind), '<button class="btn ghost" data-close>닫기</button><button class="btn primary" data-qpdf>PDF 다운로드</button>', true);
@@ -577,6 +622,8 @@
   }
   // A4 PDF: html2pdf(cdnjs) → 실패하면 인쇄 창(PDF로 저장)
   // 견적서 표가 쪽 경계에 걸리면 행 단위로 나누고 다음 쪽에 머리글을 다시 붙인다
+  // 금액 입력: 숫자만, 3자리마다 쉼표
+  document.addEventListener("input", function (e) { var t = e.target; if (!t.matches || !t.matches("input[data-money]")) return; var d = t.value.replace(/[^0-9]/g, "").replace(/^0+(?=\d)/, ""); t.value = d ? d.replace(/\B(?=(\d{3})+(?!\d))/g, ",") : ""; });
   function paginateQuote(doc) {
     var mm = doc.offsetWidth / 210, pageH = (297 - 28) * mm, guard = 0;
     function topOf(n) { return n.getBoundingClientRect().top - doc.getBoundingClientRect().top; }
@@ -599,10 +646,29 @@
         tb = nt;
       }
     });
-    // 회사 정보(바닥글)는 마지막 쪽 맨 아래로
-    var f = $(".qfootw", doc);
-    if (f) { var ft = topOf(f), fb = botOf(f), pg = Math.floor(ft / pageH), end = (pg + 1) * pageH - 3 * mm;
-      if (Math.floor((fb - 1) / pageH) === pg && end > fb) f.style.marginTop = (parseFloat(getComputedStyle(f).marginTop) + end - fb) + "px"; }
+    // [비고] 상자: 쪽 끝을 넘으면 줄 단위로 나눠 다음 쪽에 "[비고] (계속)" 상자로 이어 씀 (소제목은 다음 줄과 같이 넘김)
+    var nbox = $(".qnotes", doc), pad = 4 * mm;
+    function fillTo(el, pg) { var end = (pg + 1) * pageH - 3 * mm, b = botOf(el); if (end > b) el.style.minHeight = (el.getBoundingClientRect().height + end - b) + "px"; }
+    while (nbox && guard++ < 80) {
+      var kids = $all(":scope > p", nbox), cut = -1, bp = Math.floor(topOf(nbox) / pageH);
+      for (var k = 0; k < kids.length; k++) { var pk = Math.floor(topOf(kids[k]) / pageH), lim = (pk + 1) * pageH - pad; if (botOf(kids[k]) > lim || pk !== bp) { cut = k; break; } }
+      if (cut < 0) break;
+      if (cut > 0 && kids[cut - 1].classList.contains("nt")) cut--;
+      if (cut === 0) { var sp0 = document.createElement("div"); sp0.className = "qsplit"; nbox.parentNode.insertBefore(sp0, nbox); sp0.style.height = Math.max(0, (bp + 1) * pageH - topOf(nbox) + 10 * mm) + "px"; continue; }
+      var nb2 = nbox.cloneNode(false); nb2.style.minHeight = ""; var h = document.createElement("h4"); h.textContent = "[비고] (계속)"; nb2.appendChild(h);
+      kids.slice(cut).forEach(function (n) { nb2.appendChild(n); });
+      var sp = document.createElement("div"); sp.className = "qsplit"; nbox.parentNode.insertBefore(sp, nbox.nextSibling); sp.parentNode.insertBefore(nb2, sp.nextSibling);
+      fillTo(nbox, bp); sp.style.height = Math.max(0, (bp + 1) * pageH - botOf(nbox) + 10 * mm) + "px";
+      nbox = nb2;
+    }
+    // 회사 정보(바닥글)는 마지막 쪽 맨 아래로: 같은 쪽의 마지막 [비고] 상자를 늘려 바닥글 바로 위까지 채움. 바닥글이 쪽 끝을 넘으면 다음 쪽으로
+    var f = $(".qfootw", doc), boxes = $all(".qnotes", doc), lastBox = boxes[boxes.length - 1];
+    if (f) { var ft = topOf(f), fb = botOf(f), pg = Math.floor(ft / pageH);
+      if (Math.floor((fb - 1) / pageH) !== pg) { if (lastBox) fillTo(lastBox, Math.floor(topOf(lastBox) / pageH)); var sp2 = document.createElement("div"); sp2.className = "qsplit"; f.parentNode.insertBefore(sp2, f); sp2.style.height = Math.max(0, (pg + 1) * pageH - botOf(sp2) + 10 * mm) + "px"; ft = topOf(f); fb = botOf(f); pg = Math.floor(ft / pageH); }
+      var end = (pg + 1) * pageH - 3 * mm;
+      if (end > fb) {
+        if (lastBox && Math.floor(topOf(lastBox) / pageH) === pg) lastBox.style.minHeight = (lastBox.getBoundingClientRect().height + end - fb) + "px";
+        else f.style.marginTop = (parseFloat(getComputedStyle(f).marginTop) + end - fb) + "px"; } }
   }
   function savePdf(el, name, frame) {
     if (el.classList.contains("qdoc") && !el.dataset.stage) { // 화면 견적서는 그대로 두고 복사본으로 쪽 나눔
@@ -969,13 +1035,14 @@
     window.__readApp = readApp;
     var m = mById(qs("id") || 0);
     $("#ttl").textContent = m ? "상품 수정" : "상품 등록";
-    if (m) { $("#p-name").value = m.name; $("#p-cas").value = m.cas; $("#p-ke").value = m.ke; $("#p-max").value = m.max; $("#p-sale").value = m.sale ? "판매" : "비판매"; $("#p-kcia").value = m.kcia ? "화산협" : "비화산협"; $("#p-owner").value = m.owner; $("#p-memo").value = m.memo || ""; $("#q-name").value = m.qm.name; }
+    if ($("#p-common-txt")) $("#p-common-txt").textContent = qset().notes || "(공통 비고 없음)";
+    if (m) { $("#p-name").value = m.name; $("#p-cas").value = m.cas; $("#p-ke").value = m.ke; $("#p-max").value = m.max; $("#p-sale").value = m.sale ? "판매" : "비판매"; $("#p-kcia").value = m.kcia ? "화산협" : "비화산협"; $("#p-owner").value = m.owner; $("#p-memo").value = m.memo || ""; if ($("#p-common-txt")) $("#p-common-txt").textContent = qset().notes || "(공통 비고 없음)"; $("#q-name").value = m.qm.name; }
     $("#q-name").innerHTML = ADMINS.map(function (a) { return "<option value=\"" + a.n + "\">" + a.n + " (" + a.t + ", " + a.d + ")</option>"; }).join(""); $("#q-name").value = m ? m.qm.name : "최팀장";
     function qmFill() { var q = qmOf($("#q-name").value); $("#q-tel").value = q.tel; $("#q-mail").value = q.email; $("#q-title").value = q.title; }
     $("#q-name").addEventListener("change", qmFill); qmFill();
     $("#prices").innerHTML = '<table class="grid"><thead><tr><th>구매항목</th><th>항목</th><th>등록 톤수구간</th><th>구분</th><th style="width:110px">통화</th><th style="width:200px">금액</th></tr></thead><tbody>' + ITEMS.map(function (x, i) {
       var p = (m && m.price[x.k]) || [null, "KRW"];
-      return "<tr>" + (i === 0 ? '<td rowspan="6">협의체 참조권</td>' : i === 6 ? '<td rowspan="3">컨설팅 수수료</td>' : "") + "<td>" + x.n + "</td><td>" + x.t + '</td><td class="muted">' + (x.need || "구간 1개 선택") + '</td><td><select class="field" aria-label="통화"><option value="KRW"' + (p[1] === "KRW" ? " selected" : "") + '>원</option><option value="EUR"' + (p[1] === "EUR" ? " selected" : "") + '>유로</option><option value="USD"' + (p[1] === "USD" ? " selected" : "") + '>달러</option></select></td><td><input class="field" inputmode="numeric" value="' + (p[0] != null ? p[0] : "") + '" placeholder="' + (x.k === "exp" ? "비우면 α(별도 협의)" : "금액 없음(나중에 입력)") + '" aria-label="' + x.n + ' 금액"></td></tr>';
+      return "<tr>" + (i === 0 ? '<td rowspan="6">협의체 참조권</td>' : i === 6 ? '<td rowspan="3">컨설팅 수수료</td>' : "") + "<td>" + x.n + "</td><td>" + x.t + '</td><td class="muted">' + (x.need || "구간 1개 선택") + '</td><td><select class="field" aria-label="통화"><option value="KRW"' + (p[1] === "KRW" ? " selected" : "") + '>원</option><option value="EUR"' + (p[1] === "EUR" ? " selected" : "") + '>유로</option><option value="USD"' + (p[1] === "USD" ? " selected" : "") + '>달러</option></select></td><td><input class="field right" data-money inputmode="numeric" value="' + (p[0] != null ? num(p[0]) : "") + '" placeholder="' + (x.k === "exp" ? "비우면 α(별도 협의)" : "금액 없음(나중에 입력)") + '" aria-label="' + x.n + ' 금액"></td></tr>';
     }).join("") + "</tbody></table>";
     function stat() { var s = m ? m.status : "판매중"; $("#p-st").innerHTML = '<span class="tag ' + (s === "판매중" ? "ok" : "no") + '">' + s + "</span>"; $("#p-toggle").textContent = s === "판매중" ? "판매중지" : "판매 재개"; }
     $("#p-state").hidden = !m;
@@ -1019,13 +1086,29 @@
     if (body.dataset.open === "user") userPopup("이구매");
   };
   init["SCR-A-06"] = function () {
-    var rows = [{ co: "예시화학(주)", biz: "123-45-67890", id: "hong01", name: "홍길동", role: "대표 아이디", last: today() + " 09:30", st: "정상" }, { co: "예시화학(주)", biz: "123-45-67890", id: "kim02", name: "김연구", role: "서브 아이디", last: "2026-12-14 17:02", st: "정상" }, { co: "가나소재(주)", biz: "234-56-78901", id: "lee77", name: "이구매", role: "대표 아이디", last: "2026-12-14 10:11", st: "정상" }, { co: "다라케미칼", biz: "345-67-89012", id: "park9", name: "박구매", role: "대표 아이디", last: "2026-12-12 13:45", st: "정상" }, { co: "마바산업(주)", biz: "456-78-90123", id: "jung5", name: "정구매", role: "대표 아이디", last: "2026-11-30 08:20", st: "탈퇴" }];
+    var rows = [{ co: "예시화학(주)", biz: "123-45-67890", id: "hong01", name: "홍길동", role: "대표 아이디", last: today() + " 09:30", st: "정상", file: "사업자등록증_예시.png", fd: "2026-12-18" }, { co: "예시화학(주)", biz: "123-45-67890", id: "kim02", name: "김연구", role: "서브 아이디", last: "2026-12-14 17:02", st: "정상", file: "사업자등록증_예시.png", fd: "2026-12-18" }, { co: "가나소재(주)", biz: "234-56-78901", id: "lee77", name: "이구매", role: "대표 아이디", last: "2026-12-14 10:11", st: "정상", file: "사업자등록증.pdf", fd: "2026-12-10" }, { co: "다라케미칼", biz: "345-67-89012", id: "park9", name: "박구매", role: "대표 아이디", last: "2026-12-12 13:45", st: "정상", file: "", fd: "" }, { co: "마바산업(주)", biz: "456-78-90123", id: "jung5", name: "정구매", role: "대표 아이디", last: "2026-11-30 08:20", st: "탈퇴", file: "사업자등록증.jpg", fd: "2026-11-02" }];
     var st = { s: "" };
-    var g = grid($("#g"), [{ key: "co", label: "회사명" }, { key: "biz", label: "사업자등록번호" }, { key: "id", label: "아이디" }, { key: "name", label: "이름" }, { key: "role", label: "구분" }, { key: "last", label: "최근 로그인" }, { key: "st", label: "상태", render: function (r) { return '<span class="tag ' + (r.st === "탈퇴" ? "no" : "ok") + '">' + r.st + "</span>"; } }, { label: "", nosort: true, render: function (r) { return '<button class="btn sm" data-ed="' + r.id + '">정보 수정</button>'; } }],
+    $("#g").insertAdjacentHTML("beforebegin", '<div class="seg tabs" id="m-view"><button type="button" class="on" data-v="member">회원별</button><button type="button" data-v="company">회사별</button></div>');
+    $("#g").insertAdjacentHTML("afterend", '<div id="gc" hidden></div>');
+    function fbtn(r) { return r.file ? '<button class="btn sm ghost" data-biz="' + r.id + '">보기</button> <button class="btn sm ghost" data-bizdl="' + r.id + '">내려받기</button>' : '<span class="muted">없음</span>'; }
+    var g = grid($("#g"), [{ key: "co", label: "회사명" }, { key: "biz", label: "사업자등록번호" }, { key: "id", label: "아이디" }, { key: "name", label: "이름" }, { key: "role", label: "구분" }, { key: "last", label: "최근 로그인" }, { key: "st", label: "상태", render: function (r) { return '<span class="tag ' + (r.st === "탈퇴" ? "no" : "ok") + '">' + r.st + "</span>"; } }, { label: "사업자등록증", nosort: true, render: fbtn }, { label: "", nosort: true, render: function (r) { return '<button class="btn sm" data-ed="' + r.id + '">정보 수정</button>'; } }],
       rows, { tools: '<select class="field" id="f-s"><option value="">상태 전체</option><option>정상</option><option>탈퇴</option></select>', filter: function (r) { return !st.s || r.st === st.s; } });
     $("#f-s").addEventListener("change", function () { st.s = this.value; g.redraw(); });
-    document.addEventListener("click", function (e) { var b = e.target.closest("[data-ed]"); if (!b) return; var r = rows.filter(function (x) { return x.id === b.dataset.ed; })[0];
-      modal("회원 정보 수정", '<div class="form" style="grid-template-columns:120px 1fr"><label>아이디</label><input value="' + r.id + '" disabled><label>이름</label><input value="' + r.name + '"><label>회사명</label><input value="' + r.co + '"><label>휴대폰</label><input value="010-0000-0000"><label>이메일</label><input value="user@example.com"></div><p class="muted" style="font-size:12px">아이디는 바꿀 수 없습니다.</p>', '<button class="btn ghost" data-close>취소</button><button class="btn primary" data-close>저장</button>'); });
+    // 회사별: 사업자등록번호로 묶음
+    var cos = []; rows.forEach(function (r) { var c = cos.filter(function (x) { return x.biz === r.biz; })[0]; if (!c) { c = { biz: r.biz, co: r.co, ms: [] }; cos.push(c); } c.ms.push(r); });
+    cos.forEach(function (c) { c.cnt = c.ms.filter(function (m) { return m.st === "정상"; }).length; var f = c.ms.filter(function (m) { return m.file; }).sort(function (a, b) { return b.fd.localeCompare(a.fd); })[0]; c.file = f; });
+    grid($("#gc"), [{ key: "co", label: "회사명" }, { key: "biz", label: "사업자등록번호" }, { key: "cnt", label: "회원 수(정상)" }, { label: "최근 사업자등록증", nosort: true, render: function (c) { return c.file ? fbtn(c.file) + ' <small class="muted">' + c.file.fd + "</small>" : '<span class="muted">없음</span>'; } }, { label: "", nosort: true, render: function (c) { return '<button class="btn sm" data-co="' + c.biz + '">회원 보기</button>'; } }], cos, {});
+    $("#m-view").addEventListener("click", function (e) { var b = e.target.closest("[data-v]"); if (!b) return; $all("#m-view button").forEach(function (x) { x.classList.toggle("on", x === b); }); var c = b.dataset.v === "company"; $("#g").hidden = c; $("#gc").hidden = !c; });
+    document.addEventListener("click", function (e) {
+      var dl = e.target.closest("[data-bizdl]"); if (dl) { var rd = rows.filter(function (x) { return x.id === dl.dataset.bizdl; })[0]; toast(rd.file + " 을(를) 내려받습니다 (목업)"); return; }
+      var v = e.target.closest("[data-biz]"); if (v) { var rr = rows.filter(function (x) { return x.id === v.dataset.biz; })[0]; toast(rr.file + " 을(를) 새 창으로 엽니다 (목업)"); return; }
+      var cb = e.target.closest("[data-co]"); if (cb) { var c = cos.filter(function (x) { return x.biz === cb.dataset.co; })[0];
+        modal(c.co + " (" + c.biz + ") 소속 회원", '<div class="grid-wrap"><table class="grid"><thead><tr><th>아이디</th><th>이름</th><th>상태</th><th>사업자등록증</th></tr></thead><tbody>' + c.ms.map(function (m) { return "<tr><td>" + m.id + "</td><td>" + m.name + "</td><td>" + m.st + "</td><td>" + fbtn(m) + (m.fd ? ' <small class="muted">' + m.fd + "</small>" : "") + "</td></tr>"; }).join("") + "</tbody></table></div>", '<button class="btn ghost" data-close>닫기</button>', true); return; }
+      var b = e.target.closest("[data-ed]"); if (!b) return; var r = rows.filter(function (x) { return x.id === b.dataset.ed; })[0];
+      modal("회원 정보 수정", '<div class="form" style="grid-template-columns:130px 1fr"><label>아이디</label><input value="' + r.id + '" disabled><label>이름</label><input value="' + r.name + '"><label>직책</label><input value=""><label>휴대폰</label><input value="010-0000-0000"><label>이메일</label><input value="user@example.com">' +
+        '<div style="grid-column:1/-1;border-top:1px solid var(--line);margin:6px 0 2px;padding-top:8px"><b>회사 정보</b> <small class="muted">회사가 바뀌면 아래를 새 회사 정보로 고치고 새 사업자등록증을 올려 주세요.</small></div>' +
+        '<label>사업자등록번호</label><input value="' + r.biz + '"><label>회사명</label><input value="' + r.co + '"><label>대표자</label><input value="김대표"><label>기업 구분</label><select><option>중소기업(소기업)</option><option selected>중소기업(중기업)</option><option>대기업(중견기업)</option></select><label>사업장 주소</label><input value="서울시 ○○구 ○○로 123"><label>회사 대표전화</label><input value=""><label>회사 홈페이지</label><input value="">' +
+        '<label>사업자등록증</label><div><div style="margin-bottom:6px">현재: ' + (r.file ? r.file + ' <small class="muted">(' + r.fd + ")</small>" : '<span class="muted">없음</span>') + '</div><input type="file" accept=".pdf,.jpg,.png"><small class="muted" style="display:block">새 파일을 고르면 교체됩니다. 예전 파일은 지우지 않고 보관합니다.</small></div></div><p class="muted" style="font-size:12px">아이디는 바꿀 수 없습니다. 이미 발급한 견적서·신청서와 구매건은 발급·신청 당시 정보를 그대로 둡니다.</p>', '<button class="btn ghost" data-close>취소</button><button class="btn primary" data-close>저장</button>', true); });
   };
   init["SCR-A-07"] = function () {
     var T = today(), plus3 = (function () { var d = new Date(); d.setDate(d.getDate() + 3); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); })();
@@ -1092,7 +1175,7 @@
   // 견적서 양식 관리 (FR-64)
   init["SCR-A-12"] = function () {
     var s = qset();
-    $("#q-seller").innerHTML = '<table class="kvt">' + ["co", "bizno", "ceo", "addr", "tel", "fax"].map(function (k) { return "<tr><th>" + SELLER_LABEL[k] + "</th><td>" + esc((k === "addr" ? s.zip + " " : "") + s[k]) + "</td></tr>"; }).join("") + "</table>";
+    $("#q-seller").innerHTML = '<table class="kvt">' + ["co", "bizno", "ceo", "addr", "tel", "fax"].map(function (k) { return "<tr><th>" + (k === "addr" ? "주소" : SELLER_LABEL[k]) + "</th><td>" + esc(k === "addr" ? [s.zip, s.addr1, s.addr2].filter(Boolean).join(" ") : s[k]) + "</td></tr>"; }).join("") + "</table>";
     Object.keys(QSET_DEF).forEach(function (k) { var el = $("#q-" + k); if (el) el.value = s[k]; });
     function collect() { var o = {}; Object.keys(QSET_DEF).forEach(function (k) { var el = $("#q-" + k); if (el) o[k] = el.value; }); return o; }
     $("#qform").addEventListener("submit", function (e) { e.preventDefault(); store.set("full.qset2", collect()); toast("저장했습니다. 다음에 발급하는 견적서부터 적용됩니다."); });
@@ -1113,14 +1196,14 @@
     $("#sform").addEventListener("submit", function (e) {
       e.preventDefault(); var n = {}, ch = [];
       SELLER_KEYS.forEach(function (k) { n[k] = $("#s-" + k).value.trim(); if (n[k] !== s[k]) ch.push(SELLER_LABEL[k]); });
-      if (!n.co || !n.bizno || !n.ceo || !n.addr || !n.tel) { toast("법인명·사업자등록번호·대표자·주소·대표 전화는 꼭 넣어 주세요."); return; }
+      if (!n.co || !n.bizno || !n.ceo || !n.addr1 || !n.tel) { toast("법인명·사업자등록번호·대표자·주소1·대표 전화는 꼭 넣어 주세요."); return; }
       if (!ch.length) { toast("바뀐 내용이 없습니다."); return; }
       store.set("full.seller", n); s = n; hist.unshift({ at: today() + " " + new Date().toTimeString().slice(0, 5), by: "최팀장", what: ch.join(", ") }); store.set("full.sellerhist", hist); drawHist(); syncFoot();
       toast("저장했습니다. 다음에 발급하는 견적서와 사이트 하단에 바로 적용됩니다.");
     });
   };
   // 사이트 하단 회사 정보도 판매자 정보에서
-  function syncFoot() { var p = $("#site-foot .foot-info p"); if (!p) return; var s = seller(); p.innerHTML = "<span>" + esc(s.zip + " " + s.addr) + '</span><span class="sep"> </span><span>Tel. ' + esc(s.tel) + '</span><span class="sep"> </span><span>Fax. ' + esc(s.fax) + "</span>"; }
+  function syncFoot() { var p = $("#site-foot .foot-info p"); if (!p) return; var s = seller(); p.innerHTML = "<span>" + esc([s.zip, s.addr1, s.addr2].filter(Boolean).join(" ")) + '</span><span class="sep"> </span><span>Tel. ' + esc(s.tel) + '</span><span class="sep"> </span><span>Fax. ' + esc(s.fax) + "</span>"; }
   setTimeout(syncFoot, 0);
   init["SCR-A-09"] = function () {
     var rows = [{ k: "날인본 업로드", to: "K-REACH 대표 메일, 김담당", sub: "[LOA] 날인본 업로드 – 예시화학(주) / 니켈", at: today() + " 11:02" }, { k: "문의", to: "K-REACH 대표 메일", sub: "[LOA] 비판매물질 문의 – 가나소재(주) / 벤젠", at: today() + " 10:12" }, { k: "취소", to: "K-REACH 대표 메일, 이담당", sub: "[LOA] 구매신청 취소 – 예시화학(주) / 톨루엔", at: "2026-12-06 14:30" }, { k: "담당자 지정", to: "박담당", sub: "[LOA] 구매요청 담당 지정 – 다라케미칼 / 크실렌", at: "2026-12-12 13:50" }];

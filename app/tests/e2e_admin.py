@@ -58,7 +58,10 @@ async def main():
 
         # 상품: 가격 변경 → 구매자 상세 반영, 가격 이력
         await pg.goto(U + '#/admin/products/1'); await W(pg, 1200)
-        inp = pg.locator('#prices input[data-item]').first; await inp.fill('1234567'); await pg.click('#c-price .btn.primary, button:has-text("가격 저장") >> nth=0'); await W(pg, 1200)
+        cn = pg.locator('#p-common-note'); ok('TC-A4-05 견적서 비고 위에 공통 비고(흐리게·수정 불가)', '부가세는 별도' in await cn.inner_text() and await pg.locator('#p-common-note textarea, #p-common-note input').count() == 0 and 'rgb(148, 163, 184)' == await cn.evaluate('e => getComputedStyle(e).color'))
+        inp = pg.locator('#prices input[data-item]').first; await inp.fill('12ab34'); v1 = await inp.input_value(); await inp.fill('1234567'); v2 = await inp.input_value()
+        ok('TC-A4-06 가격 입력: 숫자만·3자리 쉼표', v1 == '1,234' and v2 == '1,234,567', (v1, v2))
+        await pg.click('#c-price .btn.primary, button:has-text("가격 저장") >> nth=0'); await W(pg, 1200)
         await pg.goto(U + '#/admin/products'); await W(pg); await pg.click('[data-hist="1"]'); await W(pg, 800); ok('TC-A-04 가격 변경 이력', '1,234,567' in await pg.inner_text('.modal'))
         await pg.click('.modal footer .btn >> nth=-1'); await W(pg, 300)
         # 판매중지 → 구매자 검색에서 판매중지 표시
@@ -71,7 +74,9 @@ async def main():
 
         # 견적서 양식: 담당자 이름 바꾸기 → 견적서 반영 (판매자 정보 수정 포함)
         await pg.goto(U + '#/admin/seller'); await W(pg); ok('TC-A-13 LEAD 판매자 정보 저장 가능', not await pg.is_disabled('#sform .btn.primary'))
-        await pg.fill('#s-tel', '02-9999-0000'); await pg.click('#sform .btn.primary'); await W(pg, 1200); ok('TC-A-13 판매자 정보 변경 이력', '전화' in await pg.inner_text('#s-hist'))
+        await pg.fill('#s-tel', '02-9999-0000'); await pg.fill('#s-addr2', '(서초동, 테스트빌딩)'); await pg.click('#sform .btn.primary'); await W(pg, 1200); ok('TC-A-13 판매자 정보 변경 이력', '전화' in await pg.inner_text('#s-hist'))
+        ok('TC-A13-01 판매자 주소2 변경 이력', '주소2' in await pg.inner_text('#s-hist'))
+        await pg.fill('#s-addr1', ''); await pg.click('#sform .btn.primary'); await W(pg, 900); ok('TC-A13-02 주소1 필수', '주소1' in await pg.inner_text('body'))
 
         # 관리자 계정: 추가 → 잠김 해제
         await pg.goto(U + '#/admin/admins'); await W(pg); await pg.click('#new'); await W(pg, 400)
@@ -88,7 +93,38 @@ async def main():
         async with pg.expect_download(timeout=30000) as d: await pg.goto(U + '#/admin/product-excel'); await W(pg, 800); await pg.click('#xtpl')
         ok('TC-A-04-2 엑셀 양식', (await d.value).suggested_filename.endswith('.xlsx'))
         await pg.goto(U + '#/admin/members'); await W(pg); ok('TC-A-06 회원 목록', 'hong01' in await pg.inner_text('#g'))
+        async with c.expect_page(timeout=15000) as np: await pg.click('[data-biz=hong01]')
+        pop = await np.value; ok('TC-A6-01 회원별 사업자등록증 보기', pop is not None); await pop.close()
+        async with pg.expect_download(timeout=15000) as d: await pg.click('[data-dl=hong01]')
+        dn = (await d.value).suggested_filename; ok('TC-A6-04 회원별 사업자등록증 내려받기', dn.startswith('사업자등록증_') and dn.endswith('.png'), dn)
+        await pg.click('#m-view button >> nth=1'); await W(pg, 400); ok('TC-A6-02 회사별 보기(사업자번호로 묶음)', '123-45-67890' in await pg.inner_text('#gc') and await pg.query_selector('#gc [data-cbiz]') is not None)
+        async with pg.expect_download(timeout=15000) as d: await pg.click('[data-cdl="123-45-67890"]')
+        ok('TC-A6-04 회사별 최근 사업자등록증 내려받기', (await d.value).suggested_filename.startswith('사업자등록증_'))
+        await pg.click('[data-co="123-45-67890"]'); await W(pg, 400); ok('TC-A6-02 회사 소속 회원', 'hong01' in await pg.inner_text('#co-members')); await pg.click('.modal footer .btn.ghost'); await W(pg, 200)
+        await pg.click('#m-view button >> nth=0'); await W(pg, 300); await pg.click('[data-ed=hong01]'); await W(pg, 400)
+        await pg.fill('#me-bizno', '123'); await pg.click('#me-save'); await W(pg, 600); ok('TC-A6-03 사업자번호 형식 검사', '형식' in await pg.inner_text('#me-err'))
+        await pg.fill('#me-bizno', '999-88-77777'); await pg.fill('#me-co', '새회사(주)'); await pg.set_input_files('#me-bizfile', {'name': 'new-biz.pdf', 'mimeType': 'application/pdf', 'buffer': b'%PDF-1.4 new'})
+        await pg.click('#me-save'); await W(pg, 1500); g = await pg.inner_text('#g'); ok('TC-A6-03 회사 변경(관리자 직접 수정·사업자등록증 교체)', '새회사(주)' in g and '999-88-77777' in g, g[:120])
         await pg.goto(U + '#/admin/audit'); await W(pg); t = await pg.inner_text('main'); ok('TC-A-11 감사로그(담당자 변경·상품 수정)', '담당자' in t and ('상품' in t or '가격' in t))
+
+        # ── 견적서 [비고] 반영: 공통 비고(SCR-A-12) → 견적서 비고(SCR-A-04-1), 같은 문장은 한 번만 (FR-17, CFG-07)
+        await pg.goto(U + '#/admin/quote-setting'); await W(pg, 900); await pg.fill('#q-notes', '※ 공통비고-자동1\n※ 공통비고-자동2'); await pg.click('#qform .btn.primary'); await W(pg, 1200)
+        await pg.goto(U + '#/admin/products/1'); await W(pg, 1200); ok('TC-A4-05 공통 비고 바꾸면 상품 화면에 바로 표시', '공통비고-자동1' in await pg.inner_text('#p-common-note'))
+        await pg.fill('#p-memo', '※ 공용줄-자동\n※ 니켈비고-자동\n※ 중복줄-자동\n※ 중복줄-자동\n※ 공통비고-자동2'); await pg.click('[data-sec=견적]'); await W(pg, 1200)
+        await pg.goto(U + '#/admin/products/4'); await W(pg, 1200); await pg.fill('#p-memo', '※ 공용줄-자동\n※ 포름비고-자동'); await pg.click('[data-sec=견적]'); await W(pg, 1200)
+        await member_login(pg)
+        await detail(pg, '7440-02-0'); await pg.click('.modal [data-act=add]'); await W(pg, 900); await detail(pg, '50-00-0'); await pg.click('.modal [data-act=add]'); await W(pg, 900)
+        await pg.goto(U + '#/cart'); await W(pg, 1200)
+        def pos(t, *ks): return [t.find(k) for k in ks]
+        await pg.click('[data-quote=each]'); await W(pg, 400); await pg.click('.qpick li:has-text("7440-02-0") [data-one]'); await W(pg, 2000)
+        n1 = await pg.inner_text('.modal .qnotes'); p1 = pos(n1, '공통비고-자동1', '공통비고-자동2', '공용줄-자동', '니켈비고-자동')
+        ok('TC-M5-12 물질별 [비고]: 공통 비고 → 견적서 비고 순서, 입력한 줄 그대로(같은 줄 2번도 2번)', -1 not in p1 and p1 == sorted(p1) and n1.count('공통비고-자동2') == 2 and n1.count('중복줄-자동') == 2 and '포름비고' not in n1 and '부가세는 별도' not in n1, n1.replace('\n', ' / ')[:200])
+        await pg.locator('.modal:has(.qdoc) footer .btn.ghost').click(); await W(pg, 300)
+        while await pg.locator('.modal footer .btn.ghost').count(): await pg.locator('.modal footer .btn.ghost').first.click(); await W(pg, 300)
+        await pg.click('[data-quote=all]'); await W(pg, 2200)
+        n2 = await pg.inner_text('.modal .qnotes'); p2 = pos(n2, '공통비고-자동1', '공용줄-자동', '니켈비고-자동', '포름비고-자동')
+        ok('TC-M5-13 통합 [비고]: 공통 비고 → 모든 물질 공통 줄 한 번 → 물질별(소제목) 순서', -1 not in p2 and p2 == sorted(p2) and n2.count('공용줄-자동') == 1 and n2.count('공통비고-자동2') == 2 and n2.count('중복줄-자동') == 2 and 'CAS No. 50-00-0' in n2, n2.replace('\n', ' / ')[:260])
+        await pg.locator('.modal:has(.qdoc) footer .btn.ghost').click(); await W(pg, 300)
 
         # ── 구매자 화면 반영 확인
         await member_login(pg)
