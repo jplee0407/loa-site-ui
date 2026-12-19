@@ -154,14 +154,6 @@ body.admin { background: #f1f5f9; }
 @media (max-width: 860px) {
   .form { grid-template-columns: 1fr; }
   .form .hint { grid-column: 1; }
-  .a-body { grid-template-columns: 1fr; }
-  .a-nav { display: flex; flex-wrap: wrap; gap: 4px; padding: 8px; border-right: 0; border-bottom: 1px solid var(--line); }
-  .a-fold, .a-resize { display: none; }
-  .a-grp { display: contents; }
-  .a-top { display: none; }
-  .a-sub, .a-grp .a-sub { display: flex !important; flex-wrap: wrap; gap: 4px; padding: 0; }
-  .a-sub a { padding: 6px 10px; }
-  .a-sub a.on::before { display: none; }
   .two { grid-template-columns: 1fr; }
   .doc { padding: 18px; }
 }
@@ -601,3 +593,21 @@ label.btn.disabled { opacity: .5; pointer-events: none; }
 @media (max-width: 760px) { .qdoc.qn .qcond { grid-template-columns: 1fr; } }
 .qdoc.qn table { margin: 0; }
 .qdoc.qn .qparty { margin-top: 10px; }
+
+/* 관리자: PC에서 창을 줄였을 때 (2026-12-20, NFR-03). 관리자 화면은 PC 전용이라 메뉴를 위로 올리지 않고 왼쪽 아이콘 막대로 접는다 */
+.a-nav.narrow { overflow: visible; z-index: 20; }
+.a-nav.narrow .a-fold, .a-nav.narrow .a-resize { display: none; }
+.a-nav.narrow .a-grp { position: relative; }
+.a-nav.narrow .a-grp:hover .a-sub, .a-nav.narrow .a-grp.fly .a-sub {
+  display: block; position: absolute; left: calc(100% + 6px); top: 0; min-width: 190px; padding: 6px;
+  background: #fff; border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px rgba(15,23,42,.14); z-index: 40;
+}
+.a-nav.narrow .a-grp:hover .a-sub::before, .a-nav.narrow .a-grp.fly .a-sub::before { content: ""; position: absolute; left: -8px; top: 0; width: 8px; height: 100%; } /* 아이콘에서 메뉴로 마우스를 옮길 때 끊기지 않게 */
+.a-nav.narrow .a-sub a { padding: 8px 12px; }
+.a-nav.narrow .a-sub a.on::before { display: none; }
+.a-nav.narrow .a-grp.has-on .a-top { background: #eff6ff; }
+@media (max-width: 1100px) {
+  .a-head .tagline { display: none; }
+  .a-head { padding: 0 14px; }
+  body.admin .a-main { padding: 12px 14px 40px; }
+}

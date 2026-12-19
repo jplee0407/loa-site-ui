@@ -2,8 +2,8 @@
   <header class="a-head"><span class="brand"><b>LOA</b>HUB 관리자</span><span class="tagline">LOA 참조권 구매 · 검색엔진 노출 차단</span><span class="sp"></span>
     <span v-if="user" style="font-size:13px">{{ user.name }} ({{ user.role === 'LEAD' ? '본부장/팀장' : '실무 담당자' }}) </span><a href="#" @click.prevent="out">로그아웃</a></header>
   <div class="a-body">
-    <nav class="a-nav" :class="{ mini }" id="anav" aria-label="관리자 메뉴"><button class="a-fold" type="button" title="메뉴 접기/펴기" aria-label="메뉴 접기/펴기" @click="mini = !mini">{{ mini ? '›' : '‹' }}</button>
-      <div v-for="g in ADMIN_MENU" :key="g.key" class="a-grp" :class="{ open: isOpen(g), 'has-on': has(g) }"><button class="a-top" type="button" :aria-expanded="isOpen(g)" :title="g.group" @click="toggle(g)"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" v-html="ICON[g.key]"></svg><span class="a-lbl">{{ g.group }}</span><span class="a-car" aria-hidden="true">▾</span></button>
+    <nav class="a-nav" :class="{ mini: mini || narrow, narrow }" id="anav" aria-label="관리자 메뉴"><button class="a-fold" type="button" title="메뉴 접기/펴기" aria-label="메뉴 접기/펴기" @click="mini = !mini">{{ mini ? '›' : '‹' }}</button>
+      <div v-for="g in ADMIN_MENU" :key="g.key" class="a-grp" :class="{ open: isOpen(g), 'has-on': has(g), fly: fly === g.key }"><button class="a-top" type="button" :aria-expanded="isOpen(g)" :title="g.group" @click="toggle(g)"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" v-html="ICON[g.key]"></svg><span class="a-lbl">{{ g.group }}</span><span class="a-car" aria-hidden="true">▾</span></button>
         <div class="a-sub"><router-link v-for="[path, id, t] in g.items" :key="path" :to="'/admin/' + path" :class="{ on: $route.path === '/admin/' + path || $route.meta.parent === path }">{{ t }}</router-link></div></div>
     </nav>
     <main class="a-main"><router-view :key="$route.fullPath" /></main><!-- 같은 화면에서 주소만 바뀌어도(상품 1 → 상품 4) 화면을 새로 읽음 -->
@@ -11,7 +11,7 @@
   <MockBar />
 </template>
 <script setup>
-import { ref, reactive, watch, onMounted } from 'vue'; import { useRouter, useRoute } from 'vue-router';
+import { ref, reactive, watch, onMounted, onUnmounted } from 'vue'; import { useRouter, useRoute } from 'vue-router';
 import { ADMIN_MENU } from '@/router'; import { api } from '@/api'; import MockBar from '@/components/MockBar.vue'; import { setBodyClass } from '@/composables/body';
 const ICON = {
   buy: '<path d="M3 4h2l2.2 10.2a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.2L20 8H6.2"/><circle cx="9.5" cy="19.5" r="1.3"/><circle cx="17" cy="19.5" r="1.3"/>',
@@ -24,8 +24,16 @@ const LS = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } 
 const mini = ref(LS('loa.nav.mini', false)), closed = reactive(LS('loa.nav.closed', {}));
 const has = g => g.items.some(([p]) => route.path === '/admin/' + p || route.meta.parent === p);
 const isOpen = g => has(g) || !closed[g.key];
-function toggle(g) { if (mini.value) { mini.value = false; return; } closed[g.key] = isOpen(g); try { localStorage.setItem('loa.nav.closed', JSON.stringify(closed)); } catch (e) {} }
-watch(mini, v => { document.documentElement.style.setProperty('--nav-w', (v ? 64 : 230) + 'px'); try { localStorage.setItem('loa.nav.mini', JSON.stringify(v)); } catch (e) {} }, { immediate: true });
-onMounted(async () => { setBodyClass('c-blue admin'); user.value = await api.me(); });
+// 창 폭 1100px 미만(PC에서 창을 줄였을 때): 메뉴를 아이콘 막대로 접고, 아이콘을 누르면(또는 마우스를 올리면) 그 묶음 메뉴가 옆에 펼쳐짐
+const NARROW = typeof window !== 'undefined' ? window.matchMedia('(max-width: 1100px)') : null;
+const narrow = ref(!!(NARROW && NARROW.matches)), fly = ref(null);
+const onNarrow = e => { narrow.value = e.matches; fly.value = null; };
+const outside = e => { if (fly.value && !e.target.closest('#anav')) fly.value = null; };
+watch(() => route.fullPath, () => { fly.value = null; });
+function toggle(g) { if (narrow.value) { fly.value = fly.value === g.key ? null : g.key; return; } if (mini.value) { mini.value = false; return; } closed[g.key] = isOpen(g); try { localStorage.setItem('loa.nav.closed', JSON.stringify(closed)); } catch (e) {} }
+watch(mini, v => { try { localStorage.setItem('loa.nav.mini', JSON.stringify(v)); } catch (e) {} });
+watch([mini, narrow], ([m, n]) => document.documentElement.style.setProperty('--nav-w', (m || n ? 64 : 230) + 'px'), { immediate: true });
+onMounted(async () => { NARROW && NARROW.addEventListener('change', onNarrow); document.addEventListener('click', outside); setBodyClass('c-blue admin'); user.value = await api.me(); });
+onUnmounted(() => { NARROW && NARROW.removeEventListener('change', onNarrow); document.removeEventListener('click', outside); });
 async function out() { await api.logout(); router.push('/admin/login'); }
 </script>

@@ -137,7 +137,26 @@ async def main():
         # 새로 추가한 관리자 로그인
         await admin_login(pg, 'choi'); ok('반영: 새 관리자 로그인', '/admin/requests' in pg.url, pg.url)
 
+        # PC에서 창을 줄였을 때(폭 1100px 미만): 메뉴는 왼쪽 아이콘 막대, 누르면 옆에 펼침 (NFR-03)
+        await pg.set_viewport_size({'width': 900, 'height': 800}); await pg.goto(U + 'admin/products'); await W(pg)
+        nw = await pg.evaluate("document.getElementById('anav').getBoundingClientRect()")
+        ok('좁은 창: 메뉴가 왼쪽 아이콘 막대', nw['width'] < 80 and nw['x'] == 0 and nw['height'] > 300, nw)
+        await pg.click('#anav .a-grp >> nth=0 >> .a-top'); await W(pg, 300)
+        ok('좁은 창: 아이콘을 누르면 메뉴 펼침', await pg.locator('#anav .a-grp.fly .a-sub a').first.is_visible())
+        await pg.click('#anav .a-grp.fly .a-sub a >> text=견적발급 이력'); await W(pg)
+        ok('좁은 창: 펼친 메뉴로 이동·닫힘', '/admin/quotes' in pg.url and await pg.locator('#anav .a-grp.fly').count() == 0, pg.url)
+        ok('좁은 창: 가로 넘침 없음', await pg.evaluate("document.documentElement.scrollWidth") <= 900)
+        await pg.set_viewport_size({'width': 1400, 'height': 900})
         ok('화면 오류 없음', not errs, errs[:3])
+        # 휴대폰으로 관리자 주소를 열면 안내만 (NFR-03, SCR-A-01-2)
+        m = await b.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True, user_agent='Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1')
+        mp = await m.new_page(); gone = []
+        for path in ('admin/login', 'admin/requests', 'admin/find'):
+            await mp.goto(U + path); await W(mp)
+            if '/admin/mobile' not in mp.url or await mp.locator('#alogin').count(): gone.append(path)
+        ok('휴대폰: 관리자 주소는 PC 이용 안내만', not gone and 'PC(노트북)에서 이용해 주세요' in await mp.inner_text('#amobile'), gone)
+        await mp.goto(U); await W(mp); ok('휴대폰: 구매자 화면은 그대로', '/admin' not in mp.url and await mp.locator('.menu-btn').is_visible())
+        await m.close()
         await b.close()
     f = [t for t, c in R if not c]; print(f'\n{len(R) - len(f)}/{len(R)} 통과', f)
 asyncio.run(main())

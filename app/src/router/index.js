@@ -1,3 +1,4 @@
+import { browserIsPhone } from '@/domain/device';
 import { createRouter, createWebHistory } from 'vue-router';
 import { applyRouteSeo } from '@/seo';
 import { api } from '@/api';
@@ -39,6 +40,7 @@ const routes = [
     { path: ':pathMatch(.*)*', name: 'notfound', meta: { title: '페이지를 찾을 수 없습니다' }, component: () => import('@/views/NotFound.vue') }
   ] },
   { path: '/admin/find', meta: { id: 'SCR-A-01-1', title: '관리자 아이디·비밀번호 찾기' }, component: () => import('@/views/admin/AdminFind.vue') },
+  { path: '/admin/mobile', name: 'a-mobile', meta: { id: 'SCR-A-01-2', title: '관리자 휴대폰 접속 안내' }, component: () => import('@/views/admin/AdminMobile.vue') },
   { path: '/admin/login', name: 'a-login', meta: { id: 'SCR-A-01', title: '관리자 로그인' }, component: () => import('@/views/admin/Login.vue') },
   { path: '/admin', component: AdminLayout, meta: { admin: true }, redirect: '/admin/requests', children: adminChildren }
 ];
@@ -47,6 +49,8 @@ if (typeof location !== 'undefined' && location.hash.startsWith('#/')) history.r
 // 의미 있는 주소(/notices/3, /guide/loa)를 쓰도록 history 방식 (NFR-01). # 주소는 바로 위에서 옮겨 준다
 const router = createRouter({ history: createWebHistory(import.meta.env.BASE_URL), routes, scrollBehavior: (to, from, saved) => saved || (to.hash ? { el: to.hash } : { top: 0 }) });
 router.beforeEach(async to => {
+  // 관리자 화면은 PC 전용 (NFR-03): 휴대폰이면 로그인 화면을 포함한 모든 관리자 주소에서 안내만 보여 준다
+  if (to.path.startsWith('/admin') && to.name !== 'a-mobile' && browserIsPhone()) return { name: 'a-mobile' };
   if (to.meta.member) { const s = await api.me(); if (!s || s.type !== 'MEMBER') return { name: 'login', query: { next: to.fullPath } }; }
   if (to.matched.some(r => r.meta.admin)) { const s = await api.me(); if (!s || s.type !== 'ADMIN') return { name: 'a-login', query: { next: to.fullPath } }; api.logMenu({ menu: (to.meta.id || '') + ' ' + (to.meta.title || '') }).catch(() => {}); }
 });

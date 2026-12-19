@@ -280,3 +280,44 @@ app.use(require('express-session')({ secret: process.env.SESSION_SECRET, rolling
 | 탈퇴 회원 정보 | **연락처만 지우고 구매 기록은 남김** (FR-13): 이름→'탈퇴회원', 이메일·휴대폰·직책·email_bidx 삭제, 그 이메일의 인증코드 삭제·메일 기록 받는 주소 지움. 신청서·발급 문서(snapshot)·견적서·날인본·아이디·회사 정보는 보존(개인정보처리방침 4장). 구매 기록 보존 기간(5년) 뒤 처리는 운영 전에 결정 |
 | 관리자 화면 접속 제한(IP·VPN) | 현업 의견을 듣고 나중에 결정 (요구사항 9장 12번) |
 | 개인정보 조회·내려받기 감사로그 | 남기지 않음 |
+| 관리자 휴대폰 접속 (2026-12-20) | **막음.** 임직원은 외부에서도 노트북으로 접속(메일 인증코드 2단계 인증). 휴대폰으로 관리자 주소를 열면 "PC에서 이용해 주세요" 안내만 보여 줌. 기기 등록·승인은 하지 않음 |
+
+### 12-1. 관리자 휴대폰 차단 (운영 서버에서 할 일)
+
+판단 규칙은 테스트 앱 `app/src/domain/device.js`의 `isPhone()`과 같게 한다: 브라우저가 휴대폰이라고 알리거나(`Sec-CH-UA-Mobile: ?1`), 기기 정보(User-Agent)에 `iPhone`·`iPod`·`Android … Mobile`·`Windows Phone`·`IEMobile`·`Opera Mini`·`BlackBerry`가 있으면 휴대폰. 태블릿(아이패드, `Mobile` 없는 안드로이드)은 막지 않는다.
+
+- 테스트 앱은 화면(라우터)에서만 막는다. 운영에서는 **서버에서도** `/admin/**` 화면과 관리자 API(`/api/admin/**`, 관리자 로그인 API)를 같은 규칙으로 막는다(화면 안내 주소 `/admin/mobile`로 보내고, API는 403 + "관리자 화면은 PC에서 이용해 주세요.").
+- 한계: 휴대폰 브라우저의 "데스크톱 사이트로 보기"를 켜면 PC로 보인다. 이 규칙은 **일반적인 휴대폰 접속을 막는 장치**이고, 보안의 중심은 2단계 인증·잠금·자동 로그아웃이다. 더 강하게 막아야 하면 접속 제한(IP·VPN, 요구사항 9장 12번)을 함께 쓴다.
+
+Spring Boot (필터) 예:
+
+```java
+@Component
+public class AdminPhoneBlockFilter extends OncePerRequestFilter {
+  private static final Pattern PHONE = Pattern.compile("iPhone|iPod|Android.*Mobile|Windows Phone|IEMobile|Opera Mini|BlackBerry", Pattern.CASE_INSENSITIVE);
+  static boolean isPhone(HttpServletRequest r) {
+    if ("?1".equals(r.getHeader("Sec-CH-UA-Mobile"))) return true;
+    String ua = r.getHeader("User-Agent"); return ua != null && PHONE.matcher(ua).find();
+  }
+  @Override protected boolean shouldNotFilter(HttpServletRequest r) {
+    String p = r.getRequestURI(); return !(p.startsWith("/api/admin") || (p.startsWith("/admin") && !p.equals("/admin/mobile")));
+  }
+  @Override protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res, FilterChain chain) throws IOException, ServletException {
+    if (!isPhone(req)) { chain.doFilter(req, res); return; }
+    if (req.getRequestURI().startsWith("/api/")) { res.sendError(403, "관리자 화면은 PC에서 이용해 주세요."); return; }
+    res.sendRedirect("/admin/mobile");
+  }
+}
+```
+
+Node.js (Express) 예:
+
+```js
+const PHONE = /iPhone|iPod|Android.*Mobile|Windows Phone|IEMobile|Opera Mini|BlackBerry/i;
+const isPhone = req => req.get('Sec-CH-UA-Mobile') === '?1' || PHONE.test(req.get('User-Agent') || '');
+app.use(['/api/admin', '/admin'], (req, res, next) => {
+  if (!isPhone(req) || req.originalUrl.startsWith('/admin/mobile')) return next();
+  if (req.originalUrl.startsWith('/api/')) return res.status(403).json({ message: '관리자 화면은 PC에서 이용해 주세요.' });
+  res.redirect('/admin/mobile');
+});
+```

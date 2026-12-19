@@ -77,6 +77,7 @@ app/                     테스트 앱 (Vue 3 + Vite 4)
   src/content/guide.js   이용 안내 4쪽 문구(초안, 현업 검토)
   src/components/TestNote.vue  테스트 버전 전용 안내 상자 (운영에서 숨김)
   scripts/seo-files.mjs, prerender.py  robots·sitemap·llms.txt·404.html 생성 / 공개 화면 사전 렌더링
+  src/domain/device.js   휴대폰 판단(관리자 화면은 PC 전용) — 운영 서버도 같은 규칙
   src/domain/search.js   검색·CAS 번호 규칙(표준 모양·확인 숫자) — 검색과 관리자 상품 저장이 함께 씀
   src/domain/docs-render.js  견적서·신청서 렌더러 (화면 미리보기·PDF 공용) — 원본, 직접 고친다 (아래 7-3)
   src/styles/style.css, full.css  화면 디자인 원본 (목업에서 옮겨 옴)
@@ -109,7 +110,7 @@ python tests/e2e_security.py      # 보안(잠금·암호화 저장·메일 가�
 python tests/e2e_seo.py           # 검색 노출(제목·설명·구조화 데이터·noindex·가격 비노출)
 python scripts/prerender.py       # (선택) 공개 화면 사전 렌더링 확인 — 배포(Actions)에서는 자동
 ```
-마지막 결과는 관리자 43/43(GH_LAG=3 포함), 구매자 52/52, 견적 12/12, 1단계 15/15, 보안 16/16, 검색 노출 16/16, 단위 31/31 통과(2026-12-20, Windows PC). 결과는 `docs/dev/test-cases.md`에 적는다.
+마지막 결과는 관리자 49/49(GH_LAG=3 포함), 구매자 52/52, 견적 12/12, 1단계 15/15, 보안 16/16, 검색 노출 16/16, 단위 34/34 통과(2026-12-20, Windows PC). 결과는 `docs/dev/test-cases.md`에 적는다.
 
 ### 7-3. 견적서·신청서 문서를 고칠 때
 1. `app/src/domain/docs-render.js`(로직)와 `app/src/styles/full.css`(모양)를 직접 고친다. (12-19까지는 목업 full.js에서 자동 생성했으나 이제 앱 파일이 원본. gen-docs.py는 삭제)
