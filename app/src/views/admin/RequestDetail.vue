@@ -23,3 +23,8 @@ async function viewDoc() { docHtml.value = (await render()).html; }
 async function pdfDoc() { const { html, d } = await render(); const box = document.createElement('div'); box.className = 'pdf-stage'; box.innerHTML = html; document.body.appendChild(box); await savePdf(box.firstChild, '참조권 구매신청서_' + d.doc_no + '.pdf', true); box.remove(); }
 onMounted(load);
 </script>
+<style scoped>
+/* 위쪽 신청서·날인본 상자: 파일 이름과 버튼만 있으니 낮게 */
+.preview { min-height: 0; padding: 6px 12px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 8px; }
+.preview br { display: none; }   /* 이름과 버튼을 한 줄로 */
+</style>

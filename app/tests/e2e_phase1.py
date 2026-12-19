@@ -26,7 +26,7 @@ async def main():
         ok('TC-P-01', len(await pg.query_selector_all('#results tbody tr .btn')) == 2 and '검색 결과 없음' in await pg.inner_text('#results'))
         await pg.click('#results tbody tr >> nth=0 >> .btn'); await pg.wait_for_timeout(600)
         ok('TC-P-03', '회원만 볼 수 있습니다' in await pg.inner_text('.modal .mbody'))
-        await member_login(pg); ok('TC-A-01', '홍길동 · 예시화학(주)' in await pg.inner_text('.head-nav'))
+        await member_login(pg); ok('TC-A-01', '홍길동 님' in await pg.inner_text('.head-nav'))
         t = await detail_text(pg, '7440-02-0'); ok('TC-P-04', '합계' in t and '100,000원' in t, '(수입인지 100,000원 포함)')
         await pg.goto(U + 'admin/seller'); await pg.wait_for_timeout(600); ok('TC-A-03', '/admin/login' in pg.url)
         await admin_login(pg, 'kim'); ok('TC-A-04', '/admin' in pg.url and 'login' not in pg.url)

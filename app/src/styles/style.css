@@ -180,3 +180,25 @@ a { color: inherit; }
 .att a:hover { text-decoration: underline; }
 .att small { color: var(--muted); }
 .cart-ico { flex: none; }
+
+/* 머리글 (2026-12-20): 왼쪽 안내 메뉴 · 오른쪽 내 메뉴 · 좁은 화면은 ☰ */
+.site-head .wrap { justify-content: flex-start; }
+.head-menu { display: flex; align-items: center; gap: 18px; font-size: 14px; margin-left: 18px; }
+.head-menu a { text-decoration: none; color: var(--ink); }
+.head-menu a:hover, .head-menu a.router-link-active { color: var(--navy-2); }
+.head-nav { margin-left: auto; }
+.head-nav .member { max-width: 9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: default; }
+.menu-btn { display: none; border: 1px solid var(--line); background: #fff; border-radius: 8px; width: 38px; height: 34px; font-size: 18px; line-height: 1; cursor: pointer; color: var(--ink); }
+.m-menu { display: none; }
+@media (max-width: 900px) {
+  .head-menu, .head-nav .pc-only { display: none; }
+  .menu-btn { display: inline-block; }
+  .head-nav { gap: 10px; }
+  .cart-txt { display: none; }
+  .m-menu { display: flex; flex-direction: column; border-top: 1px solid var(--line); background: #fff; padding: 4px 0 8px; }
+  .m-menu > a, .m-menu .m-who { padding: 11px 20px; text-decoration: none; color: var(--ink); font-size: 15px; display: flex; align-items: center; gap: 6px; }
+  .m-menu > a:active { background: var(--tint, #eef4ff); }
+  .m-menu .m-who { color: var(--muted); font-size: 14px; border-top: 1px solid var(--line); margin-top: 4px; flex-wrap: wrap; }
+  .m-menu .m-who small { width: 100%; font-size: 12px; }
+}
+@media (max-width: 420px) { .svc { display: none; } }
