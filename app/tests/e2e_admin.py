@@ -118,7 +118,8 @@ async def main():
         ok('양식: 원본은 보관만(본문 그대로)·이력·내려받기', len(src) == 2 and '시험 원본.docx' in src[0] and await pg.locator('#f-src [data-srcdl]').count() == 1 and '중간 문단 테스트' in (await TX('b1'))[2] and '자동으로 바뀌지 않' in await pg.inner_text('body'))
         pg.remove_listener('dialog', acc)
         # 공통 따름 물질(비화산협 크실렌: 비고 공통 따름)의 신청서 미리보기에 새 공통 비고
-        await pg.goto(U + 'admin/products/6'); await W(pg, 1500); await pg.click('#a-prev'); await W(pg, 1500)
+        await pg.goto(U + 'admin/products/6'); await W(pg, 1500); await pg.fill('#a-foot', '* 가 줄 각주\n* 나 줄 각주'); await pg.click('#a-prev'); await W(pg, 1500)
+        ok('신청서: 판매 범위 각주 줄바꿈 유지', '* 가 줄 각주<br>* 나 줄 각주' in await pg.inner_html('.modal'))
         ok('양식: [별지 2] 공통 비고 → 공통 따름 물질에 반영', '공통 비고 시험 문구' in await pg.inner_text('.modal')); await pg.locator('.modal footer .btn.ghost').click(); await W(pg, 300)
 
         # 엑셀 양식 내려받기

@@ -171,7 +171,7 @@ export function createDocs(ctx) {
   }
   function appNotesHtml(m, hl) {
     var r = resolveApp(m), cls = function (src) { return hl && src === "p" ? ' class="hl-p"' : ""; }, out = "";
-    if (r.foot.v) out += "<p" + cls(r.foot.src) + ">" + esc(r.foot.v) + "</p>";
+    if (r.foot.v) out += "<p" + cls(r.foot.src) + ">" + String(r.foot.v).replace(/\r\n?/g, "\n").split("\n").map(esc).join("<br>") + "</p>"; // 입력한 줄바꿈 유지
     (r.notes.v || []).forEach(function (t) { out += "<p" + cls(r.notes.src) + ">" + esc(t) + "</p>"; }); // 번호는 입력한 그대로
     if (r.alpha.v && ALPHA[r.alpha.v]) out += '<table class="ftab abox' + (hl && r.alpha.src === "p" ? " hl-p" : "") + '"><tr><td>' + ALPHA[r.alpha.v].map(esc).join("<br>") + "</td></tr></table>";
     if (hl) { var h = []; if (r.foot.src === "h") h.push("판매 범위 각주"); if (r.notes.src === "h") h.push("비고 항목"); if (r.alpha.src === "h") h.push("α 안내 박스"); r.hide.forEach(function (k) { h.push("표의 '" + itemName(k) + "' 줄"); }); if (h.length) out += '<p class="hl-h">표시 안 함: ' + h.join(", ") + "</p>"; }
