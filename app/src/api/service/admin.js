@@ -88,9 +88,63 @@ export async function saveNotice(input) {
 }
 export async function deleteNotice({ notice_id }) { requireAdmin(); await mutate('tb_notice', r => { r.find(n => n.notice_id === +notice_id).del_yn = 'Y'; }, 'notice delete'); await audit('DELETE', '공지 ' + notice_id); return { ok: true }; }
 // ---- 신청서 양식 (CFG-09, FR-49)
-export async function getFormsAdmin() { requireAdmin(); const [F, V, FI, AD] = await Promise.all(['tb_app_form', 'tb_app_form_version', 'tb_file', 'tb_admin'].map(rows)); return F.map(f => ({ ...f, watermark_file: byId(FI, 'file_id', f.watermark_file_id), versions: V.filter(v => v.form_cd === f.form_cd).sort((a, b) => b.version_no - a.version_no).map(v => ({ version_no: v.version_no, reg_dt: v.reg_dt, reg_admin_nm: (byId(AD, 'admin_id', v.reg_admin_id) || {}).admin_nm || '', body: JSON.parse(v.body_json) })) })); }
-export async function saveFormVersion({ form_cd, body }) { const s = requireAdmin(); let ver; await mutate('tb_app_form_version', r => { ver = Math.max(0, ...r.filter(v => v.form_cd === form_cd).map(v => v.version_no)) + 1; r.push({ form_cd, version_no: ver, body_json: JSON.stringify(body), reg_dt: now(), reg_admin_id: s.id }); }, 'form version'); await mutate('tb_app_form', r => { const f = r.find(x => x.form_cd === form_cd); f.cur_version_no = ver; f.upd_dt = now(); }, 'form cur version'); await audit('UPDATE', '신청서 양식 ' + form_cd + ' v' + ver); return { version_no: ver }; }
-export async function uploadFormFile({ form_cd, kind, file }) { requireAdmin(); if (kind === 'src') { await storeFile(file, 'form'); await mutate('tb_app_form', r => { r.find(x => x.form_cd === form_cd).src_file_nm = file.name; }, 'form src'); } else { const f = await storeFile(file, 'image'); await mutate('tb_app_form', r => { r.find(x => x.form_cd === form_cd).watermark_file_id = f.file_id; }, 'form watermark'); } await audit('UPLOAD', '신청서 양식 ' + form_cd + ' ' + kind); return { ok: true }; }
+// ---- 참조권 구매신청서 양식 (FR-49, CFG-09) ----
+// 본문 = { head, b1, b3: [[종류, 문구(, {var})]...], b2c: [별지 2] 공통 문구 } — 형식: docs/dev/data-model.md
+export const FORM_SECS = ['head', 'b1', 'b3'];
+const BLK_TYPES = ['t', 'h', 'c', 'p'], ALPHA_CDS = ['none', 'nc', 'ncc'];
+const commonOf = (C, fc) => { const g = cd => { const r = C.find(x => x.form_cd === fc && x.field_cd === cd); try { return r ? JSON.parse(r.content_json) : null; } catch (e) { return null; } }; return { foot: g('FOOT') || '', notes: g('NOTES') || [], alpha: String(g('ALPHA') || 'NONE').toLowerCase() }; };
+export async function getFormsAdmin() {
+  requireAdmin();
+  const [F, V, FI, AD, SRC, C, P, PT] = await Promise.all(['tb_app_form', 'tb_app_form_version', 'tb_file', 'tb_admin', 'tb_app_form_src', 'tb_app_common_text', 'tb_product', 'tb_product_app_text'].map(rows));
+  const adm = id => (byId(AD, 'admin_id', id) || {}).admin_nm || '';
+  return F.map(f => {
+    const kc = f.form_cd === 'KCIA', prods = P.filter(p => p.del_yn === 'N' && (p.kcia_yn === 'Y') === kc);
+    // '공통 따름'인 물질 수 (상품 문구 행이 없거나 INHERIT)
+    const inh = cd => prods.filter(p => { const t = PT.find(x => x.product_id === p.product_id && x.field_cd === cd); return !t || t.mode_cd === 'INHERIT'; }).length;
+    return { ...f, watermark_file: byId(FI, 'file_id', f.watermark_file_id), common: commonOf(C, f.form_cd), inherit: { foot: inh('FOOT'), notes: inh('NOTES'), alpha: inh('ALPHA') }, products: prods.length,
+      sources: SRC.filter(x => x.form_cd === f.form_cd).sort((a, b) => b.src_id - a.src_id).map(x => ({ src_id: x.src_id, file_nm: x.file_nm, reg_dt: x.reg_dt, reg_admin_nm: adm(x.reg_admin_id), file: x.file_id ? byId(FI, 'file_id', x.file_id) || null : null })),
+      versions: V.filter(v => v.form_cd === f.form_cd).sort((a, b) => b.version_no - a.version_no).map(v => ({ version_no: v.version_no, reg_dt: v.reg_dt, reg_admin_nm: adm(v.reg_admin_id), body: JSON.parse(v.body_json) })) };
+  });
+}
+// 본문·공통 문구 검사 후 정리 (빈 문단 제외). 서버에서도 같은 규칙으로 검사한다
+export function cleanFormBody(body, common) {
+  if (!body || typeof body !== 'object') throw new BizError('본문을 확인해 주세요.');
+  const out = {};
+  FORM_SECS.forEach(k => {
+    const list = Array.isArray(body[k]) ? body[k] : [];
+    out[k] = list.filter(b => Array.isArray(b) && String(b[1] == null ? '' : b[1]).trim()).map(b => {
+      if (!BLK_TYPES.includes(b[0])) throw new BizError('문단 종류를 확인해 주세요.');
+      const t = String(b[1]).replace(/\r\n?/g, '\n').trim(); if (t.length > 5000) throw new BizError('문단 하나는 5,000자까지 입력할 수 있습니다.');
+      const o = b[2] && typeof b[2] === 'object' && /^[A-Z0-9_]{1,20}$/.test(String(b[2].var || '')) ? { var: b[2].var } : null; // 물질별 문단 표시(구조만)
+      return o ? [b[0], t, o] : [b[0], t];
+    });
+  });
+  if (!out.head.length) throw new BizError('머리말·약관에 문단을 하나 이상 입력해 주세요.');
+  const c = common || {}; const notes = (Array.isArray(c.notes) ? c.notes : []).map(x => String(x).trim()).filter(Boolean);
+  const alpha = String(c.alpha || 'none').toLowerCase(); if (!ALPHA_CDS.includes(alpha)) throw new BizError('α 안내 박스를 선택해 주세요.');
+  if (String(c.foot || '').length > 1000 || notes.some(n => n.length > 2000)) throw new BizError('[별지 2] 공통 문구가 너무 깁니다. 줄여서 입력해 주세요.');
+  out.b2c = { foot: String(c.foot || '').trim(), notes, alpha };
+  return out;
+}
+export async function saveFormVersion({ form_cd, body, common }) {
+  const s = requireAdmin(); if (!['KCIA', 'TO21'].includes(form_cd)) throw new BizError('양식을 선택해 주세요.');
+  const b = cleanFormBody(body, common); let ver;
+  await mutate('tb_app_form_version', r => { ver = Math.max(0, ...r.filter(v => v.form_cd === form_cd).map(v => v.version_no)) + 1; r.push({ form_cd, version_no: ver, body_json: JSON.stringify(b), reg_dt: now(), reg_admin_id: s.id }); }, 'form version');
+  // [별지 2] 공통 문구 현재 값 (신청서를 만들 때 읽는 표)
+  await mutate('tb_app_common_text', r => { const put = (cd, v) => { const x = r.find(y => y.form_cd === form_cd && y.field_cd === cd); const cj = JSON.stringify(v); if (x) x.content_json = cj; else r.push({ form_cd, field_cd: cd, content_json: cj }); }; put('FOOT', b.b2c.foot); put('NOTES', b.b2c.notes); put('ALPHA', b.b2c.alpha.toUpperCase()); }, 'form common text');
+  await mutate('tb_app_form', r => { const f = r.find(x => x.form_cd === form_cd); f.cur_version_no = ver; f.upd_dt = now(); }, 'form cur version');
+  await audit('UPDATE', '신청서 양식 ' + form_cd + ' v' + ver); return { version_no: ver };
+}
+// 원본(src): docx 보관만 — 자동으로 읽지 않는다. 이전 원본도 이력으로 남긴다 / 워터마크(wm): 이미지
+export async function uploadFormFile({ form_cd, kind, file }) {
+  const s = requireAdmin(); if (!['KCIA', 'TO21'].includes(form_cd)) throw new BizError('양식을 선택해 주세요.');
+  if (kind === 'src') {
+    const f = await storeFile(file, 'form');
+    await mutate('tb_app_form_src', (r, nextId) => { r.push({ src_id: nextId(), form_cd, file_id: f.file_id, file_nm: f.file_nm, reg_dt: now(), reg_admin_id: s.id }); }, 'form src');
+    await mutate('tb_app_form', r => { r.find(x => x.form_cd === form_cd).src_file_nm = f.file_nm; }, 'form src name');
+  } else { const f = await storeFile(file, 'image'); await mutate('tb_app_form', r => { r.find(x => x.form_cd === form_cd).watermark_file_id = f.file_id; }, 'form watermark'); }
+  await audit('UPLOAD', '신청서 양식 ' + form_cd + ' ' + kind); return { ok: true };
+}
 // ---- 상품 (CFG-04~08, FR-40~44, FR-62, FR-67~69)
 export async function listProductsAdmin() {
   requireAdmin(); const [P, PR, AT, AD] = await Promise.all(['tb_product', 'tb_product_price', 'tb_product_app_text', 'tb_admin'].map(rows));

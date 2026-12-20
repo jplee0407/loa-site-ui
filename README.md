@@ -56,6 +56,7 @@ site/                    GitHub Pages로 공개하는 목업
 
 | 날짜 | 바뀐 MD | 내용 |
 |---|---|---|
+| 2026-12-20 | docs/requirements.md FR-49, docs/screens/SCR-A-08.md(새로), docs/screen-list.md, docs/dev/data-model.md·api-spec.md, db/schema.sql | 참조권 신청서 양식관리: 원본 docx는 보관만(자동으로 읽지 않음 안내·이력·내려받기), 문단 편집 개선(끼워 넣기·이동·여러 줄 붙여넣기 나눔·되돌리기), 실시간 A4 미리보기, [별지 2] 공통 문구(각주·비고·α) 편집, 입력 항목은 안내 표, 물질별 문단 확장 구조. 새 표 tb_app_form_src |
 | 2026-12-20 | docs/requirements.md FR-49, docs/screen-list.md SCR-A-08 | 참조권 신청서 양식 원본 올리기는 docx만 받음(한글 hwp·hwpx 불가). 공지 첨부파일은 그대로 hwp 허용 |
 | 2026-12-20 | docs/requirements.md NFR-03·9장 12번, docs/screen-list.md SCR-A-01-2, docs/dev/security.md 12장 | 관리자 화면은 PC(노트북) 전용: 휴대폰으로 열면 "PC에서 이용해 주세요" 안내만 표시(기기 등록 없음, 운영 서버도 같은 규칙으로 차단). PC에서 창을 줄여도 업무 가능(폭 1100px 미만은 왼쪽 메뉴를 아이콘 막대로 접고 눌러서 펼침) |
 | 2026-12-20 | docs/screens/SCR-P-01.md 3.1 머리글 | 구매자 머리글: 왼쪽에 이용 안내·공지사항, 오른쪽에 견적 카트·마이페이지·"이름 님"·로그아웃(회사명·아이디는 머리글에 쓰지 않음), 폭 900px 이하(휴대폰)는 ☰ 메뉴로 접음 |

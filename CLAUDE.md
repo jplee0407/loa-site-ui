@@ -17,7 +17,7 @@
 - 이관할 운영 구성(이관이 쉽도록 지금부터 이에 맞춰 만든다):
   - Apache/Tomcat, **Spring Boot 2.7.9 (Java 8)** — Boot 3/Java 17은 검토 중. 유지보수 개발자가 Spring Boot 경험자라서 백엔드는 Spring Boot로 확정.
   - **(2026-12-20) 백엔드 재검토 중: Spring Boot 3.x 또는 Node.js**, 유지보수 담당자와 논의 후 결정. 유지보수는 AI(바이브 코딩), 배포는 Linux 컨테이너. 어느 쪽이든 이관 작업이 최소가 되도록 준비한다 — 할 일 목록은 `docs/dev-plan.md` 8장(사용자의 남은 기능 수정을 먼저 끝낸 뒤 진행).
-  - **PostgreSQL** (DDL: `db/schema.sql`, 28개 테이블)
+  - **PostgreSQL** (DDL: `db/schema.sql`, 29개 테이블)
   - 프런트엔드: **Vue 3 (Composition API) + JavaScript, Vite 4**. 표는 AG Grid(무료판)로 바꿀 수 있게 둔다. 공개 화면 SSG는 검토 중.
 
 ## 3. 저장소와 주소
@@ -110,7 +110,7 @@ python tests/e2e_security.py      # 보안(잠금·암호화 저장·메일 가�
 python tests/e2e_seo.py           # 검색 노출(제목·설명·구조화 데이터·noindex·가격 비노출)
 python scripts/prerender.py       # (선택) 공개 화면 사전 렌더링 확인 — 배포(Actions)에서는 자동
 ```
-마지막 결과는 관리자 49/49(GH_LAG=3 포함), 구매자 52/52, 견적 12/12, 1단계 15/15, 보안 16/16, 검색 노출 16/16, 단위 34/34 통과(2026-12-20, Windows PC). 결과는 `docs/dev/test-cases.md`에 적는다.
+마지막 결과는 관리자 56/56(GH_LAG=3 포함), 구매자 52/52, 견적 12/12, 1단계 15/15, 보안 16/16, 검색 노출 16/16, 단위 38/38 통과(2026-12-20, Windows PC). 결과는 `docs/dev/test-cases.md`에 적는다.
 
 ### 7-3. 견적서·신청서 문서를 고칠 때
 1. `app/src/domain/docs-render.js`(로직)와 `app/src/styles/full.css`(모양)를 직접 고친다. (12-19까지는 목업 full.js에서 자동 생성했으나 이제 앱 파일이 원본. gen-docs.py는 삭제)

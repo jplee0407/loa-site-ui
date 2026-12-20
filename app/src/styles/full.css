@@ -611,3 +611,10 @@ label.btn.disabled { opacity: .5; pointer-events: none; }
   .a-head { padding: 0 14px; }
   body.admin .a-main { padding: 12px 14px 40px; }
 }
+
+/* 양식관리 편집 미리보기 전용 (2026-12-20): 프로그램이 만드는 부분 회색 점선 표시, 문단 강조 */
+.auto-gen { position: relative; outline: 1.5px dashed #94a3b8; outline-offset: 3px; background: rgba(148,163,184,.08); margin: 14px 0; }
+.auto-gen .auto-lbl { position: absolute; top: -11px; right: 6px; background: #64748b; color: #fff; font-size: 10.5px; line-height: 1; padding: 3px 7px; border-radius: 999px; font-weight: 600; z-index: 1; }
+.a4doc [data-blk] { cursor: pointer; border-radius: 3px; transition: background .15s; }
+.a4doc [data-blk]:hover { background: rgba(37,99,235,.07); }
+.a4doc [data-blk].blk-on { background: #fef08a; box-shadow: 0 0 0 2px #facc15; }

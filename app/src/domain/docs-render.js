@@ -178,18 +178,21 @@ export function createDocs(ctx) {
     return out;
   }
   // 실제 양식 전체 (A4)
-  function fullApp(m, st, no, hl) {
+  // vo (양식관리 편집 미리보기 전용, 2026-12-20): { blk: 문단마다 data-blk="묶음:번호", auto: 프로그램이 만드는 부분을 회색 점선으로 } — 발급 문서·PDF에는 쓰지 않는다
+  function fullApp(m, st, no, hl, vo) {
+    vo = vo || {};
     var F = (W.APPFORMS || {})[m.kcia ? "kc" : "to"] || { head: [], b1: [], b3: [] }, party = m.kcia ? "규약당사자" : "협약당사자";
     var v = { "물질": "[" + m.en + ", CAS No. " + m.cas + "]", "업체명": st.b.co, "주소": st.b.addr, "계약일": st.b.date.replace(/^(\d+)-(\d+)-(\d+)$/, "$1년 $2월 $3일") };
-    function sec(list) { return list.map(function (x) { var t = fill(x[1], v); return x[0] === "t" ? '<h2 class="ftitle">' + t + "</h2>" : x[0] === "h" ? "<h3>" + t + "</h3>" : x[0] === "c" ? '<p class="center">' + t + "</p>" : "<p>" + t + "</p>"; }).join(""); }
+    function sec(list, key) { return list.map(function (x, i) { var t = fill(x[1], v), a = vo.blk ? ' data-blk="' + key + ":" + i + '"' : ""; return x[0] === "t" ? '<h2 class="ftitle"' + a + ">" + t + "</h2>" : x[0] === "h" ? "<h3" + a + ">" + t + "</h3>" : x[0] === "c" ? '<p class="center"' + a + ">" + t + "</p>" : "<p" + a + ">" + t + "</p>"; }).join(""); }
+    function auto(html, label) { return vo.auto ? '<div class="auto-gen"><span class="auto-lbl">' + label + "</span>" + html + "</div>" : html; }
     var c = calc(m, st.band, Object.assign({}, st.opt, { noStamp: true }));
-    return '<div class="a4doc" style="word-break:keep-all;overflow-wrap:break-word;background-image:' + wmBg(m.kcia ? "KCIA" : "TO21") + '">' + (no ? '<div class="a4no">문서번호 ' + no + "</div>" : "") + sec(F.head) +
-      '<div class="keep"><h3 class="center">&lt; 구매 동의사항 &gt;</h3><table class="ftab"><thead><tr><th>구매항목</th><th></th><th>등록 톤수구간</th><th>구매동의</th></tr></thead><tbody>' + agreeRows(m, st, false) + "</tbody></table>" +
-      '<table class="ftab"><tr><th style="width:32%">' + party + "가 아닌<br>공동제출의무자<br>&lt;참조권 구매자&gt;</th><td>업체명 : <b>" + esc(st.b.co) + "</b><br>선임번호(해당 시) : <b>" + esc(st.b.no || "") + "</b><br>주 소 : <b>" + esc(st.b.addr) + "</b><br>대표이사 : <b>" + esc(st.b.ceo) + '</b> <span class="seal">(인)</span></td></tr></table></div>' +
-      '<div class="pbreak"></div>' + sec(F.b1) +
-      '<div class="pbreak"></div><div class="keep"><h3>[별지 2] 참조권 구매항목별 비용</h3><p class="right" style="margin:0;font-size:12px">(단위 : 원' + (hasEUR(m) ? "·외화" : "") + ', 부가세 별도)</p><table class="ftab"><thead><tr><th>구매항목</th><th></th><th>등록 톤수구간</th><th>비용</th></tr></thead><tbody>' + costRows(m) + "</tbody></table></div>" +
-      appNotesHtml(m, hl) +
-      '<div class="pbreak"></div>' + sec(F.b3) + "</div>";
+    return '<div class="a4doc" style="word-break:keep-all;overflow-wrap:break-word;background-image:' + wmBg(m.kcia ? "KCIA" : "TO21") + '">' + (no ? '<div class="a4no">문서번호 ' + no + "</div>" : "") + sec(F.head, "head") +
+      auto('<div class="keep"><h3 class="center">&lt; 구매 동의사항 &gt;</h3><table class="ftab"><thead><tr><th>구매항목</th><th></th><th>등록 톤수구간</th><th>구매동의</th></tr></thead><tbody>' + agreeRows(m, st, false) + "</tbody></table>" +
+      '<table class="ftab"><tr><th style="width:32%">' + party + "가 아닌<br>공동제출의무자<br>&lt;참조권 구매자&gt;</th><td>업체명 : <b>" + esc(st.b.co) + "</b><br>선임번호(해당 시) : <b>" + esc(st.b.no || "") + "</b><br>주 소 : <b>" + esc(st.b.addr) + "</b><br>대표이사 : <b>" + esc(st.b.ceo) + '</b> <span class="seal">(인)</span></td></tr></table></div>', "자동 생성 · 구매 동의사항·구매자 정보 (상품 가격·회원 정보)") +
+      '<div class="pbreak"></div>' + sec(F.b1, "b1") +
+      '<div class="pbreak"></div>' + auto('<div class="keep"><h3>[별지 2] 참조권 구매항목별 비용</h3><p class="right" style="margin:0;font-size:12px">(단위 : 원' + (hasEUR(m) ? "·외화" : "") + ', 부가세 별도)</p><table class="ftab"><thead><tr><th>구매항목</th><th></th><th>등록 톤수구간</th><th>비용</th></tr></thead><tbody>' + costRows(m) + "</tbody></table></div>" +
+      appNotesHtml(m, hl), "자동 생성 · [별지 2] 비용 표(상품 가격) + 각주·비고·α(아래 [별지 2] 공통 문구 또는 개별 상품등록 ④)") +
+      '<div class="pbreak"></div>' + sec(F.b3, "b3") + "</div>";
   }
   // A4 PDF: html2pdf(cdnjs) → 실패하면 인쇄 창(PDF로 저장)
   // 견적서 표가 쪽 경계에 걸리면 행 단위로 나누고 다음 쪽에 머리글을 다시 붙인다

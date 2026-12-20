@@ -170,10 +170,19 @@ CREATE TABLE tb_app_form (
 CREATE TABLE tb_app_form_version (
   form_cd       varchar(10)  NOT NULL,
   version_no    integer      NOT NULL,
-  body_json     text         NOT NULL,           -- 본문 블록 {head:[[type,text]...], b1:[...], b3:[...]}
+  body_json     text         NOT NULL,           -- 본문 블록 {head:[[type,text(,{var})]...], b1:[...], b3:[...], b2c:{foot,notes,alpha}} (docs/dev/data-model.md)
   reg_dt        timestamp    NOT NULL,
   reg_admin_id  bigint,
   PRIMARY KEY (form_cd, version_no)
+);
+-- 신청서 원본 파일 보관 이력 (docx, 자동으로 읽지 않음 · FR-49 2026-12-20). 새로 올려도 이전 원본은 남는다
+CREATE TABLE tb_app_form_src (
+  src_id        bigint       PRIMARY KEY,
+  form_cd       varchar(10)  NOT NULL REFERENCES tb_app_form(form_cd),
+  file_id       bigint       REFERENCES tb_file(file_id),  -- 초기 자료처럼 파일이 없으면 NULL
+  file_nm       varchar(255) NOT NULL,
+  reg_dt        timestamp    NOT NULL,
+  reg_admin_id  bigint
 );
 
 -- CFG-10 공지

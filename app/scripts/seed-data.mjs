@@ -84,6 +84,7 @@ T('tb_app_form', [
   { form_cd: 'KCIA', form_nm: '화산협 양식', party_nm: '규약당사자', cur_version_no: 1, src_file_nm: '(KCIA) 참조권 구매 신청서.docx', watermark_file_id: 3, upd_dt: NOW },
   { form_cd: 'TO21', form_nm: '티오이십일 양식', party_nm: '협약당사자', cur_version_no: 1, src_file_nm: '(KCMA) 참조권 구매 신청서_7440-21-3_2026.docx', watermark_file_id: 4, upd_dt: NOW }]);
 T('tb_app_form_version', [{ form_cd: 'KCIA', version_no: 1, body_json: JSON.stringify(APPFORMS.kc), reg_dt: NOW, reg_admin_id: 1 }, { form_cd: 'TO21', version_no: 1, body_json: JSON.stringify(APPFORMS.to), reg_dt: NOW, reg_admin_id: 1 }]);
+T('tb_app_form_src', [{ src_id: 1, form_cd: 'KCIA', file_id: null, file_nm: '(KCIA) 참조권 구매 신청서.docx', reg_dt: NOW, reg_admin_id: 1 }, { src_id: 2, form_cd: 'TO21', file_id: null, file_nm: '(KCMA) 참조권 구매 신청서_7440-21-3_2026.docx', reg_dt: NOW, reg_admin_id: 1 }]); // 원본 보관 이력 (FR-49)
 
 // 공지 (작성일 고정)
 const day = n => { const d = new Date('2026-12-18T09:00:00'); d.setDate(d.getDate() - n); return d.toISOString().slice(0, 10); };

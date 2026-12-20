@@ -33,7 +33,7 @@
 | getQuoteSetting, getStampFees | GET /settings/quote, GET /settings/stamp-fees | 누구나 | tb_quote_setting, tb_stamp_fee | CFG-02, 03 | ● |
 | saveQuoteSetting | PUT /admin/settings/quote | 관리자 | tb_quote_setting, tb_stamp_fee | CFG-02, 03 | ● |
 | listAdmins / saveAdmin / deleteAdmin / unlockAdmin | /admin/accounts | 본부장/팀장(조회는 관리자) | tb_admin | CFG-06 | ○ |
-| listForms / saveFormVersion | /admin/forms | 관리자 | tb_app_form, tb_app_form_version | CFG-09 | ○ |
+| getFormsAdmin / saveFormVersion({form_cd, body, common}) / uploadFormFile | /admin/forms | 관리자 | tb_app_form, tb_app_form_version, tb_app_common_text, tb_app_form_src | CFG-09 | ○ |
 | listNotices / getNotice / saveNotice / deleteNotice | /notices, /admin/notices | 조회 누구나 / 관리자 | tb_notice, tb_file | CFG-10 | ○ |
 
 ## 상품

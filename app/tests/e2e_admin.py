@@ -89,6 +89,30 @@ async def main():
         # 양식: 새 버전 저장
         await pg.goto(U + 'admin/forms'); await W(pg, 1000); v1 = await pg.inner_text('#f-ver'); await pg.click('#f-save'); await W(pg, 1500); v2 = await pg.inner_text('#f-ver')
         ok('TC-A-08 양식 새 버전', v1 != v2, v1 + '→' + v2)
+        # 양식 편집 (FR-49, 2026-12-20): 중간 끼워 넣기·여러 줄 붙여넣기·표 막기·되돌리기·[별지 2] 공통 문구·원본 보관
+        acc = lambda d: asyncio.ensure_future(d.accept()); pg.on('dialog', acc)
+        await pg.click('#ftabs button >> nth=1'); await W(pg, 1200)   # 티오이십일 양식
+        TX = lambda k: pg.eval_on_selector_all(f'[data-sec="{k}"] .fe-text', 'els => els.map(e => e.value)')
+        b0 = await TX('b1'); await pg.locator('[data-row="b1:1"]').scroll_into_view_if_needed(); await pg.hover('[data-row="b1:1"]'); await pg.click('[data-row="b1:1"] [data-act=ins-down]'); await W(pg, 300)
+        await pg.fill('[data-fb="b1:2"]', '중간 문단 테스트'); await W(pg, 600); b1 = await TX('b1')
+        ok('양식: 중간에 문단 끼워 넣기', b1[2] == '중간 문단 테스트' and b1[3] == b0[2] and '중간 문단 테스트' in await pg.inner_text('#f-live'))
+        PASTE = "(a) => { const el = document.querySelector(a[0]); el.focus(); el.setSelectionRange(el.value.length, el.value.length); const dt = new DataTransfer(); dt.setData('text/plain', a[1]); if (a[2]) dt.setData('text/html', a[2]); el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true })); }"
+        await pg.evaluate(PASTE, ['[data-fb="b1:2"]', '\n제9조 (붙임 시험)\n붙인 문단 하나\n\n붙인 문단 둘', '']); await W(pg, 400); b2 = await TX('b1')
+        ty = await pg.input_value('[data-row="b1:3"] .fe-type')
+        ok('양식: 여러 줄 붙여넣기 → 문단으로 나눔', b2[3:6] == ['제9조 (붙임 시험)', '붙인 문단 하나', '붙인 문단 둘'] and ty == 'h', b2[2:6])
+        await pg.evaluate(PASTE, ['[data-fb="b1:0"]', 'a\tb', '<table><tr><td>a</td><td>b</td></tr></table>']); await W(pg, 300)
+        ok('양식: 표 붙여넣기는 막고 안내', await TX('b1') == b2 and '표는 붙여 넣을 수 없습니다' in await pg.inner_text('body'))
+        await pg.click('#f-undo'); await W(pg, 300); ok('양식: 되돌리기', len(await TX('b1')) == len(b1))
+        await pg.fill('#c-notes', '1. 공통 비고 시험 문구'); await W(pg, 300)
+        await pg.click('#f-save'); await W(pg, 1500)
+        ok('양식: 저장하면 본문·공통 문구 함께 새 버전', '중간 문단 테스트' in (await TX('b1'))[2] and await pg.input_value('#c-notes') == '1. 공통 비고 시험 문구' and await pg.locator('#f-dirty').count() == 0)
+        await pg.set_input_files('#f-up', {'name': '시험 원본.docx', 'mimeType': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'buffer': b'PK\x03\x04' + b'0' * 40}); await W(pg, 1500)
+        src = await pg.eval_on_selector_all('#f-src tbody tr', 'els => els.map(e => e.innerText)')
+        ok('양식: 원본은 보관만(본문 그대로)·이력·내려받기', len(src) == 2 and '시험 원본.docx' in src[0] and await pg.locator('#f-src [data-srcdl]').count() == 1 and '중간 문단 테스트' in (await TX('b1'))[2] and '자동으로 바뀌지 않' in await pg.inner_text('body'))
+        pg.remove_listener('dialog', acc)
+        # 공통 따름 물질(비화산협 크실렌: 비고 공통 따름)의 신청서 미리보기에 새 공통 비고
+        await pg.goto(U + 'admin/products/6'); await W(pg, 1500); await pg.click('#a-prev'); await W(pg, 1500)
+        ok('양식: [별지 2] 공통 비고 → 공통 따름 물질에 반영', '공통 비고 시험 문구' in await pg.inner_text('.modal')); await pg.locator('.modal footer .btn.ghost').click(); await W(pg, 300)
 
         # 엑셀 양식 내려받기
         async with pg.expect_download(timeout=30000) as d: await pg.goto(U + 'admin/product-excel'); await W(pg, 800); await pg.click('#xtpl')
