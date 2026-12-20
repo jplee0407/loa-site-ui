@@ -7,10 +7,10 @@
         <input class="field d1" type="date" v-model="d1" aria-label="시작일" :max="d2 || null"><span>~</span><input class="field d2" type="date" v-model="d2" aria-label="종료일" :min="d1 || null">
         <span class="dq"><button v-for="b in QUICK" :key="b[0]" type="button" :class="{ on: quick === b[0] }" @click="setQuick(b)">{{ b[0] }}</button></span></span>
       <slot name="tools" /><span class="spacer"></span><input v-if="!noFind" class="field gq" type="search" v-model="q" :placeholder="findPh || '표 안에서 찾기'" :aria-label="findPh || '표 안에서 찾기'"></div>
-    <div class="grid-wrap"><table class="grid"><thead><tr>
-      <th v-for="(c, i) in cols" :key="i" :data-sort="c.nosort ? null : i" :class="sortCls(i)" @click="!c.nosort && sort(i)"><slot :name="'h' + i">{{ c.label }}</slot></th>
+    <div class="grid-wrap" :class="{ fz: freeze }" ref="wrap"><table class="grid" ref="tbl" :style="fzVars"><thead><tr>
+      <th v-for="(c, i) in cols" :key="i" :data-sort="c.nosort ? null : i" :class="[sortCls(i), fzCls(i)]" :style="i < freeze ? { left: 'var(--fz' + i + ', 0px)' } : null" @click="!c.nosort && sort(i)"><slot :name="'h' + i">{{ c.label }}</slot></th>
     </tr></thead><tbody>
-      <tr v-for="(r, ri) in paged" :key="rowKey ? r[rowKey] : ri"><td v-for="(c, i) in cols" :key="i" :class="c.cls"><slot :name="'c' + i" :row="r"><span v-if="c.nm" class="nm1" :title="val(r, c)">{{ val(r, c) }}</span><template v-else>{{ val(r, c) }}</template></slot></td></tr>
+      <tr v-for="(r, ri) in paged" :key="rowKey ? r[rowKey] : ri"><td v-for="(c, i) in cols" :key="i" :class="[c.cls, fzCls(i)]" :style="i < freeze ? { left: 'var(--fz' + i + ', 0px)' } : null"><slot :name="'c' + i" :row="r"><span v-if="c.nm" class="nm1" :title="val(r, c)">{{ val(r, c) }}</span><template v-else>{{ val(r, c) }}</template></slot></td></tr>
       <tr v-if="!paged.length"><td :colspan="cols.length" class="empty">{{ emptyText || '조건에 맞는 자료가 없습니다.' }}</td></tr>
     </tbody></table></div>
     <div v-if="pager" class="pager-bar"><label>페이지 크기 <select class="psize" v-model.number="size" @change="page = 1"><option>10</option><option>20</option><option>50</option><option>100</option><option>1000</option></select></label>
@@ -19,8 +19,14 @@
   </div>
 </template>
 <script setup>
-import { ref, computed, watch } from 'vue';
-const props = defineProps({ cols: Array, rows: Array, pager: Boolean, noFind: Boolean, findPh: String, rowKey: String, emptyText: String, filter: Function, dateKey: [String, Array] });
+import { ref, computed, watch, nextTick, onMounted, onUpdated, onUnmounted } from 'vue';
+const props = defineProps({ cols: Array, rows: Array, pager: Boolean, noFind: Boolean, findPh: String, rowKey: String, emptyText: String, filter: Function, dateKey: [String, Array], freeze: { type: Number, default: 0 } });
+// 틀 고정 (엑셀처럼, 2026-12-20): 왼쪽 freeze개 칸과 머리글 줄을 고정. 칸 너비를 재서 고정 위치(left)를 정함
+const wrap = ref(null), tbl = ref(null), fzLeft = ref([]);
+const fzCls = i => (i < props.freeze ? 'fzc' + (i === props.freeze - 1 ? ' fz-last' : '') : '');
+const fzVars = computed(() => Object.fromEntries(fzLeft.value.map((x, i) => ['--fz' + i, x + 'px'])));
+function measure() { if (!props.freeze || !tbl.value) return; const th = [...tbl.value.querySelectorAll('thead th')].slice(0, props.freeze); let x = 0; const out = th.map(t => { const v = x; x += t.getBoundingClientRect().width; return v; }); if (out.join() !== fzLeft.value.join()) fzLeft.value = out; }
+let ro = null; onMounted(() => { if (props.freeze && window.ResizeObserver && tbl.value) { ro = new ResizeObserver(measure); ro.observe(tbl.value); } nextTick(measure); }); onUpdated(() => nextTick(measure)); onUnmounted(() => ro && ro.disconnect());
 // 기간 조회: dateKey = 'reg_dt' 또는 [{ key, label }] (첫 번째가 기본). 라벨이 없으면 같은 이름의 칸 제목을 씀
 const dks = computed(() => { const d = props.dateKey; if (!d) return []; return (Array.isArray(d) ? d : [{ key: d }]).map(x => ({ key: x.key, label: x.label || ((props.cols.find(c => c.key === x.key) || {}).label) || '기간' })); });
 const dk = ref(''), d1 = ref(''), d2 = ref(''), quick = ref('전체');

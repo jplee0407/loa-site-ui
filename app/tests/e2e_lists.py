@@ -25,8 +25,8 @@ async def main():
 
         # 7. 관리자 로그인 2단계 안내: 간결한 두 부분
         async def chk(pg):
-            sent = await pg.inner_text('.acode-sent'); rules = await pg.eval_on_selector_all('.acode-rules li', 'e => e.map(x => x.innerText)')
-            ok('TC-A-01-L 인증코드 안내: "메일로 보냈습니다" + 가린 주소, 규칙 2줄', '인증코드를 메일로 보냈습니다' in sent and '***@' in sent and len(rules) == 2 and '5분' in rules[0] and '5회' in rules[1], [sent.replace('\n', ' '), rules])
+            sent = await pg.inner_text('.acode-sent'); form = await pg.inner_text('#acode')
+            ok('TC-A-01-L 인증코드 안내: "메일로 보냈습니다" + 가린 주소만(아래 규칙 문구 없음)', '인증코드를 메일로 보냈습니다' in sent and '***@' in sent and '5분 안에' not in form and '5회 틀리면' not in form, sent.replace('\n', ' '))
         await admin_login(pg, 'lead', chk)
 
         # 준비: 비판매물질(71-43-2) 이름을 아주 길게 → 회원이 문의(업무 메일)
@@ -93,6 +93,57 @@ async def main():
         ok('TC-A10-04 본인 계정은 잠글 수 없음', '본인 계정은 잠글 수 없습니다' in await pg.inner_text('body')); await pg.click('.modal footer .btn.ghost'); await W(pg, 300)
         await pg.goto(U + 'admin/audit'); await W(pg, 900)
         ok('TC-A10-05 잠금·해제는 감사로그에 남음', '잠금 해제' in await pg.inner_text('#g') and '· 잠금' in await pg.inner_text('#g'))
+        # 1. 상품 목록 틀 고정: 물질명·CAS No. 칸과 머리글 줄
+        await pg.set_viewport_size({'width': 1100, 'height': 800}); await pg.goto(U + 'admin/products'); await W(pg, 1200)
+        fz = await pg.evaluate("""(() => { const w = document.querySelector('#g .grid-wrap'); const th = [...w.querySelectorAll('thead th')];
+          const p0 = th.map(t => t.getBoundingClientRect().left); w.scrollLeft = 400; w.scrollTop = 120;
+          const p1 = th.map(t => t.getBoundingClientRect().left); const top = th[0].getBoundingClientRect().top - w.getBoundingClientRect().top;
+          return { cols: th.slice(0, 2).map(t => t.innerText.trim()), fixed: Math.abs(p0[0] - p1[0]) < 1 && Math.abs(p0[1] - p1[1]) < 1, moved: p0[2] - p1[2] > 100, headTop: Math.round(top), scrolled: w.scrollLeft > 0 }; })()""")
+        ok('TC-A4-FZ 상품 목록 틀 고정: 물질명·CAS No. 칸 고정, 나머지 칸만 가로로 움직임, 머리글 줄 고정', fz['fixed'] and fz['moved'] and fz['headTop'] <= 1 and 'CAS' in fz['cols'][1], fz)
+        await pg.set_viewport_size({'width': 1400, 'height': 900})
+
+        # 2·3·4. 날인본 대기: PDF를 내려받으면 날인본 대기 → 업로드 전 취소는 대기에서만 빠짐 → 업로드 뒤 취소만 '취소'
+        async def dash(uid='kim'):
+            await admin_login(pg, uid); await W(pg, 600)
+            return {c: int(await pg.inner_text(f'#dash-mine [data-st="{c}"] b')) for c in ('', 'RECEIVED', 'UPLOAD_WAIT', 'CANCELED')}
+        await member_login(pg)
+        await pg.goto(U + 'search?q=7440-02-0'); await W(pg); await pg.click('#results tbody tr >> nth=0 >> .btn'); await W(pg, 900); await pg.click('.modal [data-act=add]'); await W(pg, 900)
+        await pg.goto(U + 'cart'); await W(pg, 1200); await pg.click('[data-quote=all]'); await W(pg, 2000); await pg.click('.modal footer .btn.ghost'); await W(pg, 300)
+        await pg.click('#cart tbody tr >> nth=0 >> a.btn'); await W(pg, 1500); await pg.check('input[name=ag-cu][value=O]'); await pg.click('#save'); await W(pg, 1200)
+        d0 = await dash()
+        ok('TC-A15-W0 신청서 저장만 하고 PDF를 안 받으면 구매요청 아님', d0[''] == 0, d0)
+        await member_login(pg); await pg.goto(U + 'mypage'); await W(pg, 1200); await pg.click('#buy tbody tr >> nth=0 >> a.btn'); await W(pg, 1200); app_url = pg.url
+        await pg.goto(app_url.replace('/mypage/', '/application?app=')); await W(pg, 1500)
+        async with pg.expect_download(timeout=90000) as d: await pg.click('#pdf')
+        await d.value; await W(pg, 800); await pg.click('.modal footer .btn.ghost'); await W(pg, 300)
+        d1 = await dash()
+        ok('TC-A15-W1 PDF를 내려받으면 대시보드 날인본 대기 1', d1['UPLOAD_WAIT'] == 1 and d1['CANCELED'] == 0, d1)
+        await pg.goto(U + 'admin/requests'); await W(pg, 900); await pg.select_option('#f-st', 'UPLOAD_WAIT'); await W(pg, 300)
+        r = await pg.inner_text('#g tbody tr >> nth=0')
+        ok('TC-A2-W 구매요청 관리에도 날인본 대기(업로드일 -, 신청서 발행일)', '날인본 대기' in r and '\t-\t' in r, r.replace('\t', ' | '))
+        await pg.click('#g tbody tr >> nth=0 >> a'); await W(pg, 1200)
+        ok('TC-A2-1W 날인본 대기 상세: 신청서는 보이고 날인본은 "아직 올리지 않았습니다"', 'A-' in await pg.inner_text('#doc') and await pg.locator('#no-up').count() == 1)
+        await member_login(pg); await pg.goto(app_url); await W(pg, 1200)
+        ok('TC-M7-CW 날인본 올리기 전에도 [구매신청 취소] 보임', await pg.locator('#cancel').count() == 1)
+        await pg.click('#cancel'); await W(pg, 300); msg = await pg.inner_text('.modal'); await pg.click('.modal [data-ok]'); await W(pg, 1200)
+        ok('TC-M7-CW2 업로드 전 취소: 담당자에게 알리지 않는다는 안내, 상태 취소', '알리지 않습니다' in msg and '취소' in await pg.inner_text('#pinfo'))
+        d2 = await dash()
+        ok('TC-A15-W2 업로드 전 취소: 날인본 대기에서만 빠지고 취소 수에 안 들어감', d2['UPLOAD_WAIT'] == 0 and d2['CANCELED'] == 0 and d2[''] == 0, d2)
+        await pg.goto(U + 'admin/mails'); await W(pg, 900)
+        ok('TC-A9-CW 업로드 전 취소는 취소 메일 없음', '구매신청 취소' not in await pg.inner_text('#g'))
+        # 다시 작성 → PDF → 업로드 → 취소: 이것만 '취소'로 셈
+        await member_login(pg); await pg.goto(app_url.replace('/mypage/', '/application?app=')); await W(pg, 1500)
+        await pg.check('input[name=ag-cu][value=O]'); await pg.click('#save'); await W(pg, 1200)
+        async with pg.expect_download(timeout=90000) as d: await pg.click('#pdf')
+        await d.value; await W(pg, 800); await pg.click('.modal footer .btn.primary'); await W(pg, 500)
+        await pg.set_input_files('#upf', {'name': 'signed.pdf', 'mimeType': 'application/pdf', 'buffer': b'%PDF-1.4 signed'}); await pg.click('.modal footer .btn.primary'); await W(pg, 1500)
+        d3 = await dash()
+        ok('TC-A15-W3 업로드하면 접수완료(대기 0)', d3['RECEIVED'] == 1 and d3['UPLOAD_WAIT'] == 0, d3)
+        await member_login(pg); await pg.goto(app_url); await W(pg, 1200); await pg.click('#cancel'); await W(pg, 300); await pg.click('.modal [data-ok]'); await W(pg, 1200)
+        d4 = await dash()
+        ok('TC-A15-W4 업로드 뒤 취소는 취소 1', d4['CANCELED'] == 1 and d4['RECEIVED'] == 0, d4)
+        await pg.goto(U + 'admin/mails'); await W(pg, 900)
+        ok('TC-A9-C 업로드 뒤 취소는 취소 메일', '구매신청 취소' in await pg.inner_text('#g'))
         ok('화면 오류 없음', not errs, errs[:3])
         await b.close()
     n = sum(1 for _, x in R if x); print(f'결과: {n} / {len(R)} 통과'); sys.exit(0 if n == len(R) else 1)

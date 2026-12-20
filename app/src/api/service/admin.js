@@ -13,8 +13,12 @@ const byId = (list, k, v) => list.find(x => x[k] === v);
 // ---- 구매요청 (FR-31~37)
 export async function listRequests() {
   requireAdmin(); const [A, U, D, P, M, AD] = await Promise.all(['tb_application', 'tb_application_upload', 'tb_application_doc', 'tb_product', 'tb_member', 'tb_admin'].map(rows));
-  return A.filter(a => U.some(u => u.app_id === a.app_id)).map(a => { const up = U.filter(u => u.app_id === a.app_id).pop(); const b = JSON.parse(a.buyer_json); const p = byId(P, 'product_id', a.product_id); const m = byId(M, 'member_id', a.member_id);
-    return { app_id: a.app_id, doc_no: up.doc_no, company: b.co, buyer: m ? m.member_nm : '', product_nm: p.name_ko, cas_no: p.cas_no, band_no: a.band_no, amount_krw: a.amount_krw, upload_dt: up.reg_dt, status_cd: a.status_cd, owner_admin_id: a.owner_admin_id, owner_nm: (byId(AD, 'admin_id', a.owner_admin_id) || {}).admin_nm || '' }; }).sort((x, y) => (x.upload_dt < y.upload_dt ? 1 : -1));
+  // 구매요청 = 구매자가 신청서 PDF를 내려받은 건(날인본 대기)부터. 날인본을 올리기 전에 구매자가 취소한 건은 빼고, 올린 뒤 취소한 건만 '취소'로 남긴다 (FR-33, 12-20)
+  return A.map(a => { const ups = U.filter(u => u.app_id === a.app_id), ds = D.filter(d => d.app_id === a.app_id); return { a, up: ups[ups.length - 1], dc: ds[ds.length - 1] }; })
+    .filter(({ a, up, dc }) => (up || dc) && !(a.status_cd === 'CANCELED' && !up))
+    .map(({ a, up, dc }) => { const b = JSON.parse(a.buyer_json); const p = byId(P, 'product_id', a.product_id); const m = byId(M, 'member_id', a.member_id);
+    return { app_id: a.app_id, doc_no: a.status_cd === 'UPLOAD_WAIT' || !up ? dc.doc_no : up.doc_no, company: b.co, buyer: m ? m.member_nm : '', product_nm: p.name_ko, cas_no: p.cas_no, band_no: a.band_no, amount_krw: a.amount_krw, issue_dt: dc ? dc.issue_dt : null, upload_dt: up && a.status_cd !== 'UPLOAD_WAIT' ? up.reg_dt : null, status_cd: a.status_cd, owner_admin_id: a.owner_admin_id, owner_nm: (byId(AD, 'admin_id', a.owner_admin_id) || {}).admin_nm || '' }; })
+    .sort((x, y) => ((x.upload_dt || x.issue_dt) < (y.upload_dt || y.issue_dt) ? 1 : -1));
 }
 export async function changeOwner({ app_id, admin_id }) {
   requireAdmin(true); const ad = (await rows('tb_admin')).find(x => x.admin_id === +admin_id); if (!ad) throw new BizError('선택한 담당자를 찾을 수 없습니다.');
@@ -25,7 +29,7 @@ export async function changeOwner({ app_id, admin_id }) {
 }
 // 정산 엑셀: 항목별 원래 통화·원화 (FR-37)
 export async function settlementRows({ from, to, include_cancel }) {
-  requireAdmin(); const list = (await listRequests()).filter(r => (!from || r.upload_dt.slice(0, 10) >= from) && (!to || r.upload_dt.slice(0, 10) <= to) && (include_cancel || r.status_cd !== 'CANCELED'));
+  requireAdmin(); const list = (await listRequests()).filter(r => r.upload_dt && (!from || r.upload_dt.slice(0, 10) >= from) && (!to || r.upload_dt.slice(0, 10) <= to) && (include_cancel || r.status_cd !== 'CANCELED'));
   const D = await rows('tb_application_doc'); const out = [];
   list.forEach(r => { const d = D.find(x => x.doc_no === r.doc_no); const s = JSON.parse(d.snapshot_json); const m = s.products[0]; const c = docs(s).calc(m, s.st.band, { ...s.st.opt, noStamp: true });
     c.lines.forEach(l => out.push([r.doc_no, r.company, r.product_nm, r.cas_no, BANDS[r.band_no], l.n, l.v == null ? '' : l.v, l.cur, l.alpha ? 'α' : l.krw, r.upload_dt.slice(0, 10), ({ UPLOAD_WAIT: '날인본 대기', RECEIVED: '접수완료', CANCELED: '취소' })[r.status_cd], r.owner_nm])); });

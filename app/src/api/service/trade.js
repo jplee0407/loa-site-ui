@@ -133,7 +133,9 @@ export async function cancelApplication({ app_id }) {
   await mutate('tb_application_upload', r => r.filter(u => u.app_id === a.app_id && u.cancel_yn === 'N').forEach(u => { u.cancel_yn = 'Y'; u.cancel_dt = now(); }), 'upload cancel');
   await mutate('tb_application', r => { const x = r.find(y => y.app_id === a.app_id); x.status_cd = 'CANCELED'; x.cancel_dt = now(); x.upd_dt = now(); }, 'cancel');
   if (a.cart_item_id) await mutate('tb_cart_item', r => { const c = r.find(y => y.cart_item_id === a.cart_item_id); if (c) c.done_yn = 'N'; }, 'cart undone');
-  await notify(a, 'CANCEL', '구매신청 취소'); await audit('UPDATE', '신청 취소 ' + a.app_id); return { ok: true };
+  // 날인본을 올린 뒤 취소하면 담당자에게 알림. 올리기 전(날인본 대기)에 취소하면 아직 접수 전이라 알리지 않음 (FR-28, 12-20)
+  if (a.status_cd === 'RECEIVED') await notify(a, 'CANCEL', '구매신청 취소');
+  await audit('UPDATE', '신청 취소 ' + a.app_id + (a.status_cd === 'RECEIVED' ? '' : ' (날인본 업로드 전)')); return { ok: true };
 }
 async function notify(a, kind, what) {
   const seller = (await rows('tb_seller'))[0], ad = (await rows('tb_admin')).find(x => x.admin_id === a.owner_admin_id), p = (await rows('tb_product')).find(x => x.product_id === a.product_id), m = (await rows('tb_member')).find(x => x.member_id === a.member_id);

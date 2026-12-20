@@ -5,7 +5,7 @@
     <form v-else-if="step2 && !locked" id="acode" class="form" style="grid-template-columns:1fr" @submit.prevent="verify"><div class="acode-sent" role="status"><span class="acs-ic" aria-hidden="true">✉</span><div><b>인증코드를 메일로 보냈습니다</b><span class="acs-mail">{{ mask(step2.email) }}</span></div></div>
       <label for="acodev">인증코드</label><div class="inline"><input class="field" id="acodev" v-model="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="6자리"><span class="timer muted" id="atimer">{{ timer }}</span></div><p class="err" id="acerr">{{ err }}</p>
       <button class="btn primary" :disabled="busy">인증하고 로그인</button><div class="btns" style="justify-content:space-between"><button class="link sm-link" type="button" @click="go">코드 다시 받기</button><button class="link sm-link" type="button" @click="reset">처음으로</button></div>
-      <ul class="acode-rules"><li>5분 안에 입력해 주세요.</li><li>비밀번호·인증코드를 5회 틀리면 계정이 잠깁니다.</li></ul><TestNote>메일은 실제로 보내지 않습니다. 인증코드: <b class="tcode">{{ step2.test_code }}</b> (수신메일 조회에도 기록)</TestNote></form>
+      <TestNote>메일은 실제로 보내지 않습니다. 인증코드: <b class="tcode">{{ step2.test_code }}</b> (수신메일 조회에도 기록)</TestNote></form>
     <div v-else id="alocked"><div class="center-msg"><div class="big">🔒</div><h2 style="font-size:18px">계정이 잠겼습니다</h2><p class="muted" style="font-size:14px">{{ err }}</p></div><button class="btn ghost" style="width:100%" @click="reset">처음으로</button></div>
     <p id="afind" style="text-align:right;margin:12px 0 0;font-size:14px"><router-link to="/admin/find" style="color:#2563eb">아이디·비밀번호 찾기</router-link></p>
   </div></div>

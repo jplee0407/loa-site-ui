@@ -1,6 +1,6 @@
 <template>
   <h1>상품 목록</h1>
-  <div id="g"><MockGrid :cols="cols" :rows="list" pager :filter="flt" row-key="product_id" :date-key="[{ key: 'reg_dt' }, { key: 'upd_dt' }]">
+  <div id="g"><MockGrid :cols="cols" :rows="list" pager :filter="flt" row-key="product_id" :freeze="2" :date-key="[{ key: 'reg_dt' }, { key: 'upd_dt' }]">
     <template #tools><select class="field" id="f-k" v-model="k"><option value="">판매 구분 전체</option><option value="Y">판매</option><option value="N">비판매</option></select><select class="field" id="f-c" v-model="c"><option value="">화산협 구분 전체</option><option value="Y">화산협</option><option value="N">비화산협</option></select><select class="field" id="f-s" v-model="s"><option value="">상태 전체</option><option value="ON_SALE">판매중</option><option value="STOPPED">판매중지</option></select><select class="field" id="f-a" v-model="a"><option value="">신청서 문구 전체</option><option value="c">공통</option><option value="p">개별</option></select><router-link class="btn sm primary" to="/admin/product-new">상품 등록</router-link></template>
     <template #c3="{ row }">{{ row.sale_yn === 'Y' ? '판매' : '비판매' }}</template>
     <template #c4="{ row }"><span v-if="row.sale_yn === 'Y'" class="tag" :class="row.kcia_yn === 'Y' ? 'blue' : ''">{{ row.kcia_yn === 'Y' ? '화산협' : '비화산협' }}</span><span v-else class="muted">-</span></template>
