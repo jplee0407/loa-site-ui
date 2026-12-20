@@ -2,8 +2,8 @@
   <section class="page"><div class="wrap"><h1>견적 카트</h1>
     <div class="note">물질을 골라 <b>통합 견적서</b>(여러 물질 한 장) 또는 <b>물질별 견적서</b>를 받을 수 있습니다. 참조권 구매신청서는 물질마다 한 장씩 작성합니다. 같은 물질을 여러 번 신청할 수 있습니다. 날인본을 올린 품목은 <b>신청 완료</b>로 표시되며, 필요하지 않으면 삭제해 주세요.</div>
     <div id="cart"><div v-if="loaded && !items.length" class="empty">견적 카트가 비어 있습니다. <router-link to="/search">물질 검색</router-link></div>
-      <MockGrid v-else-if="loaded" :cols="cols" :rows="items" pager find-ph="물질명·CAS 번호로 찾기" row-key="cart_item_id" :filter="inRange">
-        <template #tools><span class="muted" style="font-size:13px">담은 기간</span><input class="field" type="date" v-model="d1" aria-label="시작일"><span>~</span><input class="field" type="date" v-model="d2" aria-label="종료일"></template>
+      <MockGrid v-else-if="loaded" :cols="cols" :rows="items" pager find-ph="물질명·CAS 번호로 찾기" row-key="cart_item_id"  :date-key="[{ key: 'reg_dt', label: '담은 날짜' }]">
+        
         <template #h0><input type="checkbox" class="chk" id="chk-all" :checked="items.length > 0 && sel.length === items.length" :indeterminate.prop="sel.length > 0 && sel.length < items.length" aria-label="전체 선택" title="전체 선택" @change="sel = $event.target.checked ? items.map(i => i.cart_item_id) : []"></template>
         <template #c0="{ row }"><input type="checkbox" class="chk" :value="row.cart_item_id" v-model="sel" aria-label="선택"></template>
         <template #c1="{ row }">{{ ymdhm(row.reg_dt) }}</template>
@@ -36,8 +36,7 @@ import { ref, onMounted } from 'vue';
 import MockGrid from '@/components/MockGrid.vue'; import Modal from '@/components/Modal.vue'; import QuoteModal from '@/components/QuoteModal.vue';
 import { api } from '@/api'; import { run, toast, errMsg } from '@/composables/ui'; import { docs, priceSig } from '@/domain/docs'; import { BANDS, num, ymdhm } from '@/domain/format';
 const cols = [{ label: '', nosort: true }, { key: 'reg_dt', label: '담은 일시' }, { label: '물질', v: r => r.product.name_ko }, { label: 'CAS', v: r => r.product.cas_no }, { key: 'band_no', label: '등록 톤수' }, { label: '선택 항목', v: r => optTxt(r) }, { label: '양식', v: r => r.product.kcia_yn }, { label: '금액(원화, 부가세 별도)', cls: 'right', v: r => amt(r).krw }, { label: '', nosort: true }, { label: '', nosort: true }];
-const items = ref([]), sel = ref([]), loaded = ref(false), d1 = ref(''), d2 = ref(''), pick = ref(null), quote = ref(null), changed = ref(null); let D = null;
-const inRange = r => { const d = r.reg_dt.slice(0, 10); return (!d1.value || d >= d1.value) && (!d2.value || d <= d2.value); };
+const items = ref([]), sel = ref([]), loaded = ref(false), pick = ref(null), quote = ref(null), changed = ref(null); let D = null;
 const optTxt = r => [r.opt_doc_yn === 'Y' && '개별서류 대행', r.opt_exp_yn === 'Y' && '노출 시나리오'].filter(Boolean).join(', ') || '-';
 const amt = r => D.calc(D_m(r.product_id), r.band_no, { doc: r.opt_doc_yn === 'Y', exp: r.opt_exp_yn === 'Y' }); // 관리자 가격·수입인지 기준
 function D_m(id) { return data.products.find(p => p.id === id); }

@@ -30,8 +30,11 @@ export async function audit(action, target, result = 'OK', actor) {
   return mutate('tb_audit_log', (rows, nextId) => { rows.push({ log_id: nextId(), actor_type_cd: s.type, actor_id: s.login_id || '', action_cd: action, target, ip_addr: 'test', result_cd: result, reg_dt: now() }); }, `audit ${action}`);
 }
 // 메일 기록: 인증코드·임시 비밀번호는 기록에 남기지 않는다(본문에서 가림). 실제 메일에만 들어간다. secret = 가릴 값
+// 시스템 메일(인증코드·계정 안내): 요청자 = 'LOAHUB 시스템'. 그 밖(문의·업로드·취소·담당자 지정)은 메일을 일으킨 로그인 사용자 (FR-50, 12-20)
+export const SYSTEM_MAIL = ['AUTH_CODE', 'ACCOUNT_LOCK', 'FIND_ID', 'RESET_PWD'];
 export async function mail(kind, to, subject, body, secret) {
   const logBody = secret ? String(body).split(String(secret)).join('******') : body;
-  return mutate('tb_mail_log', (rows, nextId) => { rows.push({ mail_id: nextId(), mail_kind_cd: kind, to_addr: to, subject, body: logBody, reg_dt: now() }); }, `mail ${kind}`);
+  const s = SYSTEM_MAIL.includes(kind) ? null : session(); const req_type_cd = s ? s.type : 'SYSTEM', req_id = s ? s.id : null;
+  return mutate('tb_mail_log', (rows, nextId) => { rows.push({ mail_id: nextId(), mail_kind_cd: kind, req_type_cd, req_id, to_addr: to, subject, body: logBody, reg_dt: now() }); }, `mail ${kind}`);
 }
 export const yn = b => (b ? 'Y' : 'N');

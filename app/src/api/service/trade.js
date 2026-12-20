@@ -4,7 +4,7 @@ import { BizError, session, requireMember, requireAdmin, audit, mail, yn } from 
 import { loadDocData } from './context';
 import { storeFile } from './files';
 import { docs, priceSig, quoteValidUntil } from '@/domain/docs';
-import { BANDS } from '@/domain/format';
+import { BANDS, short } from '@/domain/format'; // 메일 제목의 물질명은 30자까지(…), 본문은 전체 (12-20)
 const ymd8 = () => now().slice(0, 10).replace(/-/g, '');
 async function product(id) { const p = (await rows('tb_product')).find(x => x.product_id === +id && x.del_yn === 'N'); if (!p) throw new BizError('요청하신 상품을 찾을 수 없습니다.'); return p; }
 // ---- 견적 카트
@@ -137,12 +137,12 @@ export async function cancelApplication({ app_id }) {
 }
 async function notify(a, kind, what) {
   const seller = (await rows('tb_seller'))[0], ad = (await rows('tb_admin')).find(x => x.admin_id === a.owner_admin_id), p = (await rows('tb_product')).find(x => x.product_id === a.product_id), m = (await rows('tb_member')).find(x => x.member_id === a.member_id);
-  await mail(kind, [seller.email, ad && ad.email].filter(Boolean).join(', '), `[LOAHUB] ${what} – ${m.company_nm} / ${p.name_ko}`, `${m.company_nm} ${m.member_nm}님이 ${p.name_ko}(${p.cas_no}) ${BANDS[a.band_no]} ${what}을(를) 했습니다.`);
+  await mail(kind, [seller.email, ad && ad.email].filter(Boolean).join(', '), `[LOAHUB] ${what} – ${m.company_nm} / ${short(p.name_ko)} (${p.cas_no})`, `${m.company_nm} ${m.member_nm}님이 ${p.name_ko}(${p.cas_no}) ${BANDS[a.band_no]} ${what}을(를) 했습니다.`);
 }
 // ---- 비판매물질 문의 (FR-19, FR-20)
 export async function inquire({ product_id, band }) {
   const s = requireMember(); const p = await product(product_id); const m = (await rows('tb_member')).find(x => x.member_id === s.id); const seller = (await rows('tb_seller'))[0];
   await mutate('tb_inquiry', (r, nextId) => { r.push({ inquiry_id: nextId(), member_id: s.id, product_id: p.product_id, band_no: +band, reg_dt: now() }); }, 'inquiry');
-  await mail('INQUIRY', seller.email, `[LOAHUB] 비판매물질 문의 – ${m.company_nm} / ${p.name_ko}`, `${m.company_nm} ${m.member_nm}(${m.email}, ${m.phone_no}) · ${p.name_ko}(${p.cas_no}) · ${BANDS[band]}`);
+  await mail('INQUIRY', seller.email, `[LOAHUB] 비판매물질 문의 – ${m.company_nm} / ${short(p.name_ko)} (${p.cas_no})`, `${m.company_nm} ${m.member_nm}(${m.email}, ${m.phone_no}) · ${p.name_ko}(${p.cas_no}) · ${BANDS[band]}`);
   await audit('CREATE', '문의 ' + p.cas_no); return { ok: true };
 }

@@ -18,7 +18,7 @@
       <div class="actions"><button class="btn primary" id="fx-save" :disabled="busy">저장</button><small class="muted" style="margin-left:8px">저장하면 다음에 보는 금액·발급하는 견적서부터 바로 적용되고, 입력한 사람이 이력에 남습니다.</small></div></form>
   </div>
   <div class="panel" style="margin-top:12px"><h2>입력·갱신 이력</h2>
-    <div id="fx-hist"><MockGrid :cols="cols" :rows="hist" pager row-key="fx_id" empty-text="이력이 없습니다.">
+    <div id="fx-hist"><MockGrid :cols="cols" :rows="hist" pager row-key="fx_id" empty-text="이력이 없습니다." :date-key="[{ key: 'reg_dt' }, { key: 'notice_dt' }]">
       <template #c0="{ row }">{{ ymdhm(row.reg_dt) }}</template><template #c2="{ row }">{{ num(row.usd_rate) }}</template><template #c3="{ row }">{{ num(row.eur_rate) }}</template>
       <template #c5="{ row }">{{ row.reg_admin_nm || (row.src_cd === 'API' ? '(자동)' : '-') }}</template></MockGrid></div></div>
 </template>

@@ -1,7 +1,12 @@
 <!-- 목업 grid()와 같은 표: 머리글 정렬, 표 안에서 찾기, 페이지 크기 (FR-32, FR-72). 관리자 대형 목록은 AG Grid -->
 <template>
   <div>
-    <div v-if="!noFind" class="grid-tools"><slot name="tools" /><span class="spacer"></span><input class="field gq" type="search" v-model="q" :placeholder="findPh || '표 안에서 찾기'" :aria-label="findPh || '표 안에서 찾기'"></div>
+    <div v-if="!noFind || dks.length || $slots.tools" class="grid-tools">
+      <!-- 기간 조회 (공통, 2026-12-20): 날짜 칸이 있는 목록마다 같은 모양. 기준 날짜가 여럿이면 고름 -->
+      <span v-if="dks.length" class="drange" role="group" aria-label="기간 조회"><select v-if="dks.length > 1" class="field dk" v-model="dk" aria-label="기간 기준"><option v-for="x in dks" :key="x.key" :value="x.key">{{ x.label }}</option></select><span v-else class="dlbl">{{ dks[0].label }}</span>
+        <input class="field d1" type="date" v-model="d1" aria-label="시작일" :max="d2 || null"><span>~</span><input class="field d2" type="date" v-model="d2" aria-label="종료일" :min="d1 || null">
+        <span class="dq"><button v-for="b in QUICK" :key="b[0]" type="button" :class="{ on: quick === b[0] }" @click="setQuick(b)">{{ b[0] }}</button></span></span>
+      <slot name="tools" /><span class="spacer"></span><input v-if="!noFind" class="field gq" type="search" v-model="q" :placeholder="findPh || '표 안에서 찾기'" :aria-label="findPh || '표 안에서 찾기'"></div>
     <div class="grid-wrap"><table class="grid"><thead><tr>
       <th v-for="(c, i) in cols" :key="i" :data-sort="c.nosort ? null : i" :class="sortCls(i)" @click="!c.nosort && sort(i)"><slot :name="'h' + i">{{ c.label }}</slot></th>
     </tr></thead><tbody>
@@ -15,14 +20,25 @@
 </template>
 <script setup>
 import { ref, computed, watch } from 'vue';
-const props = defineProps({ cols: Array, rows: Array, pager: Boolean, noFind: Boolean, findPh: String, rowKey: String, emptyText: String, filter: Function });
+const props = defineProps({ cols: Array, rows: Array, pager: Boolean, noFind: Boolean, findPh: String, rowKey: String, emptyText: String, filter: Function, dateKey: [String, Array] });
+// 기간 조회: dateKey = 'reg_dt' 또는 [{ key, label }] (첫 번째가 기본). 라벨이 없으면 같은 이름의 칸 제목을 씀
+const dks = computed(() => { const d = props.dateKey; if (!d) return []; return (Array.isArray(d) ? d : [{ key: d }]).map(x => ({ key: x.key, label: x.label || ((props.cols.find(c => c.key === x.key) || {}).label) || '기간' })); });
+const dk = ref(''), d1 = ref(''), d2 = ref(''), quick = ref('전체');
+watch(dks, v => { if (v.length && !v.some(x => x.key === dk.value)) dk.value = v[0].key; }, { immediate: true });
+const z = x => ('0' + x).slice(-2), day = t => t.getFullYear() + '-' + z(t.getMonth() + 1) + '-' + z(t.getDate());
+const QUICK = [['오늘', 0], ['1주', 7], ['1개월', 'm1'], ['3개월', 'm3'], ['전체', null]];
+let qv = { d1: '', d2: '' }; // 빠른 선택 버튼이 넣은 값 (손으로 날짜를 바꾸면 버튼 표시를 끔)
+function setQuick(b) { quick.value = b[0]; if (b[1] === null) { d1.value = ''; d2.value = ''; } else { const t = new Date(), f = new Date(t); if (typeof b[1] === 'number') f.setDate(t.getDate() - b[1]); else f.setMonth(t.getMonth() - +b[1].slice(1)); d1.value = day(f); d2.value = day(t); } qv = { d1: d1.value, d2: d2.value }; }
+watch([d1, d2], ([a, b]) => { if (a !== qv.d1 || b !== qv.d2) quick.value = !a && !b ? '전체' : ''; });
+const inDate = r => { if (!dks.value.length || (!d1.value && !d2.value)) return true; const v = String(r[dk.value] || '').slice(0, 10); if (!v) return false; return (!d1.value || v >= d1.value) && (!d2.value || v <= d2.value); };
 const q = ref(''), key = ref(null), dir = ref(1), page = ref(1), size = ref(20);
 const val = (r, c) => (typeof c.v === 'function' ? c.v(r) : r[c.key]);
 function sort(i) { dir.value = key.value === i ? -dir.value : 1; key.value = i; }
 const sortCls = i => (key.value === i ? (dir.value === 1 ? 'asc' : 'desc') : '');
-const list = computed(() => { let l = (props.filter ? props.rows.filter(props.filter) : props.rows.slice()); const s = q.value.trim().toLowerCase(); if (s) l = l.filter(r => props.cols.some(c => String(val(r, c) ?? '').toLowerCase().includes(s))); if (key.value !== null) { const c = props.cols[key.value]; l.sort((a, b) => { const x = val(a, c), y = val(b, c); return (x > y ? 1 : x < y ? -1 : 0) * dir.value; }); } return l; });
+const list = computed(() => { let l = props.rows.filter(r => (!props.filter || props.filter(r)) && inDate(r)); const s = q.value.trim().toLowerCase(); if (s) l = l.filter(r => props.cols.some(c => String(val(r, c) ?? '').toLowerCase().includes(s))); if (key.value !== null) { const c = props.cols[key.value]; l.sort((a, b) => { const x = val(a, c), y = val(b, c); return (x > y ? 1 : x < y ? -1 : 0) * dir.value; }); } return l; });
 const total = computed(() => list.value.length), pages = computed(() => (props.pager ? Math.max(1, Math.ceil(total.value / size.value)) : 1));
-watch(pages, p => { if (page.value > p) page.value = p; }); watch(q, () => { page.value = 1; });
+watch(pages, p => { if (page.value > p) page.value = p; }); watch([q, d1, d2, dk], () => { page.value = 1; });
 const from = computed(() => (props.pager ? (Math.min(Math.max(page.value, 1), pages.value) - 1) * size.value : 0));
+defineExpose({ visible: list }); // 화면에 걸러진 줄 전체(엑셀 내려받기 등이 같은 조건을 쓰도록)
 const paged = computed(() => (props.pager ? list.value.slice(from.value, from.value + size.value) : list.value));
 </script>

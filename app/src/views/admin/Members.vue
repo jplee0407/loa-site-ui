@@ -1,7 +1,7 @@
 <template>
   <h1>회원 목록</h1>
   <div class="seg tabs" id="m-view"><button type="button" :class="{ on: view === 'member' }" @click="view = 'member'">회원별</button><button type="button" :class="{ on: view === 'company' }" @click="view = 'company'">회사별</button></div>
-  <div v-if="view === 'member'" id="g"><MockGrid :cols="cols" :rows="list" pager :filter="r => !st || r.status_cd === st" row-key="member_id">
+  <div v-if="view === 'member'" id="g"><MockGrid :cols="cols" :rows="list" pager :filter="r => !st || r.status_cd === st" row-key="member_id" :date-key="[{ key: 'reg_dt', label: '가입일' }, { key: 'last_login_dt', label: '최근 로그인' }]">
     <template #tools><select class="field" id="f-s" v-model="st"><option value="">상태 전체</option><option value="ACTIVE">정상</option><option value="LOCKED">잠금</option><option value="WITHDRAWN">탈퇴</option></select></template>
     <template #c4="{ row }">{{ SIZE_NM[row.company_size_cd] }}</template><template #c5="{ row }">{{ ymdhm(row.last_login_dt) || '-' }}</template>
     <template #c6="{ row }"><span class="tag" :class="row.status_cd === 'ACTIVE' ? 'ok' : 'no'" :title="row.status_cd === 'LOCKED' ? '비밀번호를 5번 틀려 잠김 · 회원이 비밀번호 찾기로 임시 비밀번호를 받으면 풀림' : ''">{{ row.status_cd === 'WITHDRAWN' ? '탈퇴' : row.status_cd === 'LOCKED' ? '잠금' : '정상' }}</span></template>

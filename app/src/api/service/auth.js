@@ -36,7 +36,7 @@ export async function adminLogin({ login_id, password }) {
 }
 async function failAdmin(a) {
   let locked = false;
-  await mutate('tb_admin', r => { const x = r.find(y => y.admin_id === a.admin_id); x.fail_cnt = (x.fail_cnt || 0) + 1; if (x.fail_cnt >= MAX_FAIL) { x.status_cd = 'LOCKED'; locked = true; } }, 'admin login fail');
+  await mutate('tb_admin', r => { const x = r.find(y => y.admin_id === a.admin_id); x.fail_cnt = (x.fail_cnt || 0) + 1; if (x.fail_cnt >= MAX_FAIL) { x.status_cd = 'LOCKED'; x.upd_dt = now(); locked = true; } }, 'admin login fail');
   await audit('LOGIN_FAIL', 'admin:' + a.login_id, 'FAIL', { type: 'ADMIN', login_id: a.login_id });
   if (locked) { await mail('ACCOUNT_LOCK', a.email, '[LOAHUB] 관리자 계정 잠금 안내', '비밀번호 또는 인증코드를 5회 잘못 입력하여 관리자 계정이 잠겼습니다.\n\n본부장·팀장에게 잠금 해제를 요청해 주세요.'); throw new BizError('비밀번호를 5회 잘못 입력하여 계정이 잠겼습니다. 본부장·팀장에게 잠금 해제를 요청해 주세요.', 'LOCKED'); }
 }

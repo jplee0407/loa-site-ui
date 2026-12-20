@@ -1,6 +1,6 @@
 <template>
   <h1>공지 관리</h1><p class="muted" style="margin:-8px 0 14px;font-size:14px">공지는 기간 없이 공지사항 게시판에 계속 남습니다. 팝업으로 띄울 때만 팝업 기간(기본 3일)을 정합니다.</p>
-  <div id="g"><MockGrid :cols="cols" :rows="list" pager row-key="notice_id">
+  <div id="g"><MockGrid :cols="cols" :rows="list" pager row-key="notice_id" date-key="reg_dt">
     <template #tools><button class="btn sm primary" id="new" @click="open()">공지 등록</button></template>
     <template #c1="{ row }"><span v-if="row.file_ids">📎 {{ String(row.file_ids).split(',').length }}</span><span v-else class="muted">-</span></template>
     <template #c2="{ row }"><template v-if="row.popup_yn === 'Y'">{{ row.popup_start_dt }} ~ {{ row.popup_end_dt }}</template><span v-else class="muted">팝업 안 함</span></template>

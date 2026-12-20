@@ -1,7 +1,7 @@
 <!-- SCR-A-04-3 가격 변동 이력 팝업 -->
 <template>
   <Modal :title="'가격 변동 이력 – ' + (p.name_ko.length > 30 ? p.name_ko.slice(0, 30) + '…' : p.name_ko) + ' (' + p.cas_no + ')'" wide @close="$emit('close')">
-    <div id="phg"><MockGrid :cols="cols" :rows="list" no-find empty-text="가격 변동 이력이 없습니다.">
+    <div id="phg"><MockGrid :cols="cols" :rows="list" no-find date-key="reg_dt" empty-text="가격 변동 이력이 없습니다.">
       <template #c0="{ row }">{{ ymdhm(row.reg_dt) }}</template><template #c2="{ row }">{{ money(row.before_amt, row.currency_cd) }}</template><template #c3="{ row }">{{ money(row.after_amt, row.currency_cd) }}</template></MockGrid></div>
     <template #foot><router-link class="btn ghost" :to="'/admin/products/' + p.product_id">상품 수정</router-link><button class="btn primary" @click="$emit('close')">닫기</button></template>
   </Modal>

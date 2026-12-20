@@ -35,7 +35,7 @@
 | tb_quote_setting | 견적 조건 (용역기간, 지불조건, 유효기간, 공통 비고) | CFG-02 | FR-64 |
 | tb_stamp_fee | 기업 구분별 전자수입인지 금액 | CFG-03 | FR-66 |
 | tb_price_item | [별지 2] 구매항목 (코드성) | | FR-41 |
-| tb_admin | 관리자 계정 (견적 담당자) | CFG-06 | FR-51, FR-61 |
+| tb_admin | 관리자 계정 (견적 담당자). upd_dt = 최근 갱신일(12-20) | CFG-06 | FR-51, FR-61 |
 | tb_product | 상품 기본정보, 판매 상태, 담당자, 견적 비고 | CFG-04, CFG-07 | FR-40~44 |
 | tb_product_price, tb_product_price_hist | 항목별 통화·금액, 가격 변동 이력 | CFG-05 | FR-43, FR-62 |
 | tb_app_common_text, tb_app_alpha | 신청서 공통 문구, α 안내 | CFG-08 | FR-67 |
@@ -51,7 +51,7 @@
 | tb_application_doc | 신청서 발급본(문서번호 A-처음 발급일-그날 순번-v버전)과 당시 내용. 내용이 바뀐 뒤 받을 때만 새 행(v+1) | | FR-25 |
 | tb_application_upload | 날인본 업로드·취소 | | FR-27, FR-28, FR-33 |
 | tb_inquiry | 비판매물질 문의 | | FR-19, FR-20, FR-45 |
-| tb_mail_log | 알림 메일 (테스트: 발송 대신 기록) | | FR-50 |
+| tb_mail_log | 알림 메일 (테스트: 발송 대신 기록). req_type_cd·req_id = 요청자(MEMBER / ADMIN / SYSTEM, 12-20) — 이름은 저장하지 않고 조회 때 붙임 | | FR-50 |
 | tb_audit_log | 감사로그 | | FR-55 |
 
 ## 발급 문서의 발급 당시 값 (NFR-09)

@@ -108,7 +108,8 @@ CREATE TABLE tb_admin (
   status_cd     varchar(20)  NOT NULL,           -- ACTIVE / LOCKED
   fail_cnt      integer      NOT NULL DEFAULT 0,
   last_login_dt timestamp,
-  reg_dt        timestamp    NOT NULL
+  reg_dt        timestamp    NOT NULL,
+  upd_dt        timestamp                        -- 최근 갱신일: 계정 수정·잠금·잠금 해제·비밀번호 재설정 (FR-51, 2026-12-20)
 );
 
 -- CFG-04, CFG-07 상품
@@ -335,6 +336,8 @@ CREATE TABLE tb_inquiry (
 CREATE TABLE tb_mail_log (
   mail_id       bigint       PRIMARY KEY,
   mail_kind_cd  varchar(30)  NOT NULL,           -- INQUIRY / UPLOAD / CANCEL / OWNER_CHANGE / AUTH_CODE / ...
+  req_type_cd   varchar(10),                     -- 요청자 구분: MEMBER / ADMIN / SYSTEM(인증코드·계정 안내) (FR-50, 2026-12-20)
+  req_id        bigint,                          -- 요청자 member_id 또는 admin_id (SYSTEM이면 비움)
   to_addr       text         NOT NULL,           -- 암호문 enc:v1 (AES-256-GCM, db/crypto-columns.json)
   subject       varchar(300) NOT NULL,
   body          text,                            -- 암호문 enc:v1 (AES-256-GCM, db/crypto-columns.json) · 인증코드·임시 비밀번호는 ******로 가림

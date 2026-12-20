@@ -13,7 +13,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'; import { useRoute } from 'vue-router'; import { useTabTitle } from '@/composables/adminTabs'; import Modal from '@/components/Modal.vue';
 import { api, fileUrl } from '@/api'; import { run, toast } from '@/composables/ui'; import { useAdmin } from '@/composables/admin'; import { docsFor } from '@/composables/docs'; import { savePdf } from '@/domain/docs'; import { BANDS, num, ymdhm, docFileName } from '@/domain/format';
-const ST = { UPLOAD_WAIT: '업로드 대기', RECEIVED: '접수완료', CANCELED: '취소' };
+const ST = { UPLOAD_WAIT: '날인본 대기', RECEIVED: '접수완료', CANCELED: '취소' };
 const { lead } = useAdmin(); const route = useRoute(); const setTab = useTabTitle(); /* 탭 이름 뒤에 문서번호 (FR-77) */ const a = ref(null), admins = ref([]), owner = ref(null), docHtml = ref('');
 const lastUp = computed(() => (a.value ? a.value.uploads[a.value.uploads.length - 1] : null));
 async function load() { a.value = await api.getApplication({ app_id: route.params.id }); admins.value = await api.listAdmins(); owner.value = a.value.owner_admin_id; setTab(lastUp.value ? lastUp.value.doc_no : ''); }

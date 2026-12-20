@@ -25,7 +25,7 @@
     <div class="dash-chips" role="group" aria-label="상태로 거르기">
       <button v-for="c in chips" :key="c.v" type="button" class="chip" :class="{ on: st === c.v }" :data-st="c.v" :aria-pressed="st === c.v" @click="st = c.v">{{ c.t }} <b>{{ c.n }}</b></button>
     </div>
-    <MockGrid :cols="cols" :rows="d.mine" pager no-find row-key="app_id" :filter="r => !st || r.status_cd === st" empty-text="담당 중인 구매요청이 없습니다.">
+    <MockGrid :cols="cols" :rows="d.mine" pager no-find row-key="app_id" date-key="upload_dt" :filter="r => !st || r.status_cd === st" empty-text="담당 중인 구매요청이 없습니다.">
       <template #c0="{ row }"><router-link :to="'/admin/requests/' + row.app_id">{{ row.doc_no }}</router-link></template>
       <template #c4="{ row }">{{ BANDS[row.band_no] }}</template><template #c5="{ row }">{{ num(row.amount_krw) }}원</template><template #c6="{ row }">{{ ymd(row.upload_dt) }}</template>
       <template #c7="{ row }"><span class="tag" :class="ST[row.status_cd].cls">{{ ST[row.status_cd].t }}</span></template>
@@ -38,7 +38,7 @@ import { ref, computed, onMounted } from 'vue';
 import MockGrid from '@/components/MockGrid.vue';
 import { api } from '@/api'; import { run } from '@/composables/ui'; import { BANDS, num, ymd } from '@/domain/format';
 const d = ref(null), st = ref(''), hv = ref(null);
-const ST = { RECEIVED: { t: '접수완료', cls: 'ok' }, UPLOAD_WAIT: { t: '날인본 대기', cls: 'wait' }, CANCELED: { t: '취소', cls: 'no' } };
+import { REQ_ST as ST } from '@/composables/admin';
 const cards = computed(() => (d.value ? [
   { key: 'buy', label: '구매이력', menu: '구매요청 관리', to: '/admin/requests', s: d.value.buy },
   { key: 'quote', label: '견적이력', menu: '견적발급 이력', to: '/admin/quotes', s: d.value.quote },
@@ -83,6 +83,5 @@ onMounted(async () => { d.value = await run(() => api.getDashboard()); });
 .chip { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 4px 12px; font: inherit; font-size: 13px; color: #475569; cursor: pointer; }
 .chip b { margin-left: 2px; color: var(--ink); }
 .chip.on { background: var(--navy); border-color: var(--navy); color: #fff; } .chip.on b { color: #fff; }
-.tag.wait { background: #fef3c7; color: #92400e; }
 @media (max-width: 1000px) { .dash-cards { grid-template-columns: 1fr; } }
 </style>

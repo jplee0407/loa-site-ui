@@ -16,7 +16,8 @@
    "fail_cnt": 0,
    "last_login_dt": null,
    "reg_dt": "2026-12-18T09:00:00",
-   "email_bidx": "65ea44ad416f784615cdfab1daee496b5d0e72069cef37547581136e66ad3b05"
+   "email_bidx": "65ea44ad416f784615cdfab1daee496b5d0e72069cef37547581136e66ad3b05",
+   "upd_dt": null
   },
   {
    "admin_id": 2,
@@ -32,7 +33,8 @@
    "fail_cnt": 0,
    "last_login_dt": null,
    "reg_dt": "2026-12-18T09:00:00",
-   "email_bidx": "809ab47d1a354f1621b1708cea7697a4740fc6fbd5b5bf76a00b5fd2e54fe58f"
+   "email_bidx": "809ab47d1a354f1621b1708cea7697a4740fc6fbd5b5bf76a00b5fd2e54fe58f",
+   "upd_dt": null
   },
   {
    "admin_id": 3,
@@ -48,7 +50,8 @@
    "fail_cnt": 0,
    "last_login_dt": null,
    "reg_dt": "2026-12-18T09:00:00",
-   "email_bidx": "491d940e4762c64ca546756e27fc2dd1dc83508d3bb559567e6c1c13d0afaeb5"
+   "email_bidx": "491d940e4762c64ca546756e27fc2dd1dc83508d3bb559567e6c1c13d0afaeb5",
+   "upd_dt": null
   },
   {
    "admin_id": 4,
@@ -64,7 +67,8 @@
    "fail_cnt": 0,
    "last_login_dt": null,
    "reg_dt": "2026-12-18T09:00:00",
-   "email_bidx": "0fc3faceaead2a420f39c3e2a710cda18ceac24229f27341a72b398d515a5461"
+   "email_bidx": "0fc3faceaead2a420f39c3e2a710cda18ceac24229f27341a72b398d515a5461",
+   "upd_dt": null
   },
   {
    "admin_id": 5,
@@ -80,7 +84,8 @@
    "fail_cnt": 0,
    "last_login_dt": null,
    "reg_dt": "2026-12-18T09:00:00",
-   "email_bidx": "07d926c88837553f3ab1d80df24bb2a007d974171c70e5d9fc520ac583f47931"
+   "email_bidx": "07d926c88837553f3ab1d80df24bb2a007d974171c70e5d9fc520ac583f47931",
+   "upd_dt": null
   }
  ]
 }
