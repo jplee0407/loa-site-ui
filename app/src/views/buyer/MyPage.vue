@@ -11,8 +11,9 @@
         <template #c7="{ row }"><span v-if="row.status_cd === 'CANCELED'" class="muted">-</span><span v-else-if="row.uploaded" class="tag ok">업로드 완료</span><button v-else class="btn sm primary" :data-upl="row.app_id" @click="up = row">날인본 업로드</button></template>
         <template #c8="{ row }"><router-link class="btn sm ghost" :to="'/mypage/' + row.app_id">자세히</router-link></template></MockGrid></div>
       <div v-show="tab === 'quo'" class="tabpane" id="quo"><MockGrid :cols="qcols" :rows="quotes" pager row-key="quote_id" empty-text="견적 이력이 없습니다.">
-        <template #c0="{ row }"><a href="#" class="qno" @click.prevent="view(row)">{{ row.quote_no }}</a></template><template #c1="{ row }">{{ ymd(row.issue_dt) }}</template><template #c2="{ row }">{{ row.kind_cd === 'COMBINED' ? '통합' : '물질별' }}</template>
-        <template #c4="{ row }"><button class="btn sm" :data-qv="row.quote_no" @click="view(row)">다시 보기</button></template></MockGrid></div></div>
+        <template #c0="{ row }">{{ ymd(row.issue_dt) }}</template><template #c1="{ row }"><a href="#" class="qno" title="견적서 보기" @click.prevent="view(row)">{{ row.quote_no }}</a></template><template #c2="{ row }">{{ row.kind_cd === 'COMBINED' ? '통합' : '물질별' }}</template>
+        <template #c4="{ row }"><span :title="row.count > 1 ? row.items : ''">{{ row.cas_no }}<b v-if="row.count > 1" class="more" :aria-label="'외 ' + (row.count - 1) + '개 물질'">…</b></span></template>
+        <template #c6="{ row }">{{ num(row.total_krw) }}원{{ row.alpha_yn === 'Y' ? ' + α' : '' }}</template></MockGrid></div></div>
   </div></section>
   <UploadModal v-if="up" :app-id="up.app_id" :doc-no="up.doc_no" :name="up.product.name_ko" :band="BANDS[up.band_no]" @close="up = null" @done="up = null; done = true; load()" />
   <UploadDone v-if="done" @close="done = false" />
@@ -24,7 +25,7 @@ import MockGrid from '@/components/MockGrid.vue'; import UploadModal from '@/com
 import { api } from '@/api'; import { run } from '@/composables/ui'; import { BANDS, num, ymd } from '@/domain/format'; import { downloadCsv } from '@/composables/excel';
 const ST = { UPLOAD_WAIT: '업로드 대기', RECEIVED: '접수완료', CANCELED: '취소' }; const stCls = s => (s === 'CANCELED' ? 'no' : s === 'RECEIVED' ? 'ok' : 'blue');
 const bcols = [{ key: 'doc_no', label: '문서번호' }, { label: '물질', v: r => r.product.name_ko }, { label: 'CAS', v: r => r.product.cas_no }, { key: 'band_no', label: '등록 톤수' }, { key: 'amount_krw', label: '금액' }, { key: 'reg_dt', label: '신청일' }, { key: 'status_cd', label: '상태' }, { label: '날인본', v: r => (r.uploaded ? 1 : 0) }, { label: '', nosort: true }];
-const qcols = [{ key: 'quote_no', label: '견적번호' }, { key: 'issue_dt', label: '발행일' }, { key: 'kind_cd', label: '구분' }, { key: 'items', label: '물질', cls: 'wrap' }, { label: '', nosort: true }];
+const qcols = [{ key: 'issue_dt', label: '발행일' }, { key: 'quote_no', label: '견적번호' }, { key: 'kind_cd', label: '구분' }, { key: 'band', label: '등록톤수' }, { key: 'cas_no', label: 'CAS' }, { key: 'name', label: '물질명' }, { key: 'total_krw', label: '가격', cls: 'right' }];
 const tab = ref('buy'), apps = ref([]), quotes = ref([]), up = ref(null), done = ref(false), quote = ref(null);
 const wait = computed(() => apps.value.filter(a => a.status_cd === 'UPLOAD_WAIT' && !a.uploaded && a.doc_no));
 async function load() { apps.value = await api.listMyApplications(); quotes.value = await api.listMyQuotes(); }
@@ -32,4 +33,4 @@ async function view(r) { const q = await run(() => api.getQuote({ quote_no: r.qu
 function excel() { downloadCsv('구매이력.csv', ['문서번호', '물질', 'CAS', '등록 톤수', '금액(원)', '신청일', '상태'], apps.value.map(a => [a.doc_no, a.product.name_ko, a.product.cas_no, BANDS[a.band_no], a.amount_krw, ymd(a.reg_dt), ST[a.status_cd]])); }
 onMounted(load);
 </script>
-<style scoped>.qno{color:var(--navy);font-weight:600;text-decoration:underline;cursor:pointer}</style>
+<style scoped>.qno{color:var(--navy);font-weight:600;text-decoration:underline;cursor:pointer} .more{margin-left:3px;color:var(--navy);cursor:help}</style>

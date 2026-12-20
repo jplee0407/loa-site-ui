@@ -56,6 +56,7 @@ site/                    GitHub Pages로 공개하는 목업
 
 | 날짜 | 바뀐 MD | 내용 |
 |---|---|---|
+| 2026-12-20 | docs/requirements.md FR-29, docs/screen-list.md SCR-M-07 | 회원 견적 이력: [다시 보기] 버튼 삭제(견적번호를 누르면 견적서), 칸 순서 발행일·견적번호·구분·등록톤수·CAS·물질명·가격, 통합 견적은 첫 물질 + CAS에 '…' |
 | 2026-12-20 | docs/screens/SCR-A-08.md v1.1 | 양식관리 보완: 왼쪽 편집에 자동 생성 부분 안내 칸(구매 동의사항·구매자 정보 / [별지 2], 만드는 곳 표시), 이 양식이 적용되는 상품 수·목록은 표시하지 않음, 미리보기 예시 물질에 공통/개별 표시, 원본 올려도 버전은 그대로라는 안내, 적용 대상의 "(통화와 상관없음)" 삭제 |
 | 2026-12-20 | docs/requirements.md FR-49, docs/screens/SCR-A-08.md(새로), docs/screen-list.md, docs/dev/data-model.md·api-spec.md, db/schema.sql | 참조권 신청서 양식관리: 원본 docx는 보관만(자동으로 읽지 않음 안내·이력·내려받기), 문단 편집 개선(끼워 넣기·이동·여러 줄 붙여넣기 나눔·되돌리기), 실시간 A4 미리보기, [별지 2] 공통 문구(각주·비고·α) 편집, 입력 항목은 안내 표, 물질별 문단 확장 구조. 새 표 tb_app_form_src |
 | 2026-12-20 | docs/requirements.md FR-49, docs/screen-list.md SCR-A-08 | 참조권 신청서 양식 원본 올리기는 docx만 받음(한글 hwp·hwpx 불가). 공지 첨부파일은 그대로 hwp 허용 |

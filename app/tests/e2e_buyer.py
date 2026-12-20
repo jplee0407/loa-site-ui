@@ -96,6 +96,12 @@ async def main():
         await pg.goto(U + 'cart'); await W(pg, 1200); ok('카트 신청 완료 표시', '신청 완료' in await pg.inner_text('#cart'))
         await pg.goto(U + 'mypage'); await W(pg, 1200); ok('마이페이지 구매 이력', '접수완료' in await pg.inner_text('#buy'))
         await pg.click('.seg button >> nth=1'); await W(pg, 300); q = len(await pg.query_selector_all('#quo tbody tr')); ok('견적 이력 2건', q == 2, q)
+        hd = [h.strip() for h in await pg.eval_on_selector_all('#quo thead th', 'e => e.map(x => x.textContent)')]
+        ok('견적 이력 칸 순서(발행일·견적번호·구분·등록톤수·CAS·물질명·가격), 다시 보기 버튼 없음', [h.rstrip('▲▼↕ ') for h in hd][:7] == ['발행일', '견적번호', '구분', '등록톤수', 'CAS', '물질명', '가격'] and await pg.query_selector('#quo [data-qv]') is None, hd)
+        rs = await pg.eval_on_selector_all('#quo tbody tr', 'e => e.map(r => [...r.cells].map(c => c.textContent.trim()))')
+        cb = [r for r in rs if r[2] == '통합']; ok('통합 견적은 첫 물질 + CAS에 …', bool(cb) and cb[0][4].endswith('…') and cb[0][5] != '', cb[:1])
+        await pg.click('#quo tbody tr >> nth=0 >> a.qno'); await W(pg, 1500); ok('견적번호를 누르면 견적서', await pg.query_selector('.modal .qdoc') is not None)
+        await pg.locator('.modal:has(.qdoc) footer .btn.ghost').click(); await W(pg, 300)
         await pg.click('.seg button >> nth=0'); await W(pg, 300); await pg.click('#buy tbody tr >> nth=0 >> a'); await W(pg, 1200); await pg.click('#cancel'); await W(pg, 300); await pg.click('.modal [data-ok]'); await W(pg, 1500)
         ok('TC-M7-02 구매신청 취소', '취소' in await pg.inner_text('#pinfo'))
         await pg.goto(U + 'myinfo'); await W(pg, 900); await pg.fill('#mi-phone', '010-9999-8888'); await pg.fill('#mi-url', 'www.test.co.kr'); await pg.click('form.save .btn.primary'); await W(pg, 800)
