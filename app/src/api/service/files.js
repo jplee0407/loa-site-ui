@@ -9,7 +9,7 @@ export const MAX_FILE_MB = 10;
 export const FILE_KINDS = {
   doc: ['pdf', 'jpg', 'jpeg', 'png'],
   image: ['png', 'jpg', 'jpeg'],
-  form: ['docx', 'hwp', 'hwpx'],
+  form: ['docx'],   // 신청서 원본 양식: docx만 (한글 hwp·hwpx 불가, FR-49 2026-12-20)
   attach: ['pdf', 'jpg', 'jpeg', 'png', 'gif', 'docx', 'xlsx', 'pptx', 'hwp', 'hwpx', 'doc', 'xls', 'ppt', 'txt', 'csv', 'zip']
 };
 const MIME = { pdf: 'application/pdf', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif', txt: 'text/plain', csv: 'text/csv', zip: 'application/zip', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation', doc: 'application/msword', xls: 'application/vnd.ms-excel', ppt: 'application/vnd.ms-powerpoint', hwp: 'application/x-hwp', hwpx: 'application/hwp+zip' };
@@ -18,7 +18,7 @@ const SIG = { pdf: ['25504446'], png: ['89504e47'], jpg: ['ffd8ff'], jpeg: ['ffd
 export function checkUpload({ name, b64 }, kind = 'doc') {
   const allow = FILE_KINDS[kind]; if (!allow) throw new BizError('파일을 처리할 수 없습니다. 잠시 후 다시 시도해 주세요.');
   const nm = String(name || '').trim(); const ext = (nm.match(/\.([A-Za-z0-9]+)$/) || [])[1];
-  if (!ext || !allow.includes(ext.toLowerCase())) throw new BizError('첨부할 수 있는 파일 형식: ' + allow.join(', '));
+  if (!ext || !allow.includes(ext.toLowerCase())) throw new BizError(kind === 'form' ? '신청서 원본은 Word 파일(docx)만 올릴 수 있습니다. 한글 파일은 Word 형식(docx)으로 저장한 뒤 올려 주세요.' : '첨부할 수 있는 파일 형식: ' + allow.join(', '));
   if (!b64 || typeof b64 !== 'string') throw new BizError('내용이 없는 파일입니다. 파일을 확인해 주세요.');
   const size = Math.floor(b64.replace(/=+$/, '').length * 3 / 4);
   if (size === 0) throw new BizError('내용이 없는 파일입니다. 파일을 확인해 주세요.');

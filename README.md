@@ -56,6 +56,7 @@ site/                    GitHub Pages로 공개하는 목업
 
 | 날짜 | 바뀐 MD | 내용 |
 |---|---|---|
+| 2026-12-20 | docs/requirements.md FR-49, docs/screen-list.md SCR-A-08 | 참조권 신청서 양식 원본 올리기는 docx만 받음(한글 hwp·hwpx 불가). 공지 첨부파일은 그대로 hwp 허용 |
 | 2026-12-20 | docs/requirements.md NFR-03·9장 12번, docs/screen-list.md SCR-A-01-2, docs/dev/security.md 12장 | 관리자 화면은 PC(노트북) 전용: 휴대폰으로 열면 "PC에서 이용해 주세요" 안내만 표시(기기 등록 없음, 운영 서버도 같은 규칙으로 차단). PC에서 창을 줄여도 업무 가능(폭 1100px 미만은 왼쪽 메뉴를 아이콘 막대로 접고 눌러서 펼침) |
 | 2026-12-20 | docs/screens/SCR-P-01.md 3.1 머리글 | 구매자 머리글: 왼쪽에 이용 안내·공지사항, 오른쪽에 견적 카트·마이페이지·"이름 님"·로그아웃(회사명·아이디는 머리글에 쓰지 않음), 폭 900px 이하(휴대폰)는 ☰ 메뉴로 접음 |
 | 2026-12-20 | docs/requirements.md FR-01·FR-40, docs/screen-list.md SCR-A-04-2, screens/SCR-P-01.md, dev-requirements, api-spec | CAS 번호 규칙: 숫자·하이픈 검색어는 CAS 번호로 보고 하이픈 없이 입력해도 표준 모양으로 바꿔 찾음, 확인 숫자(CAS 공식 계산법)가 틀리면 "CAS 번호를 확인해 주세요". 관리자 상품 등록·엑셀 일괄 등록도 표준 모양으로 저장하고 확인 숫자가 틀리면 저장 안 함(엑셀은 오류 행이 있으면 등록 불가) |
