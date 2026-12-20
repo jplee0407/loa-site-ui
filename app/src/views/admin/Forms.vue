@@ -20,7 +20,7 @@
       <select class="field" id="f-ins" v-model="ins" @change="insertPh"><option value="">입력 항목 자리 넣기…</option><option v-for="x in PH" :key="x">{{ x }}</option></select>
       <button class="btn sm ghost" type="button" id="f-undo" :disabled="!undoStack.length" title="되돌리기 (문구 칸 밖에서 Ctrl+Z)" @click="undo">↶ 되돌리기</button>
       <span class="sp"></span>
-      <label class="muted" style="font-size:12.5px" title="이 양식을 쓰는 물질 중 미리보기에 쓸 예시를 고릅니다">미리보기 예시 물질 <select class="field" id="f-sample" v-model="sampleId" style="width:auto;display:inline-block;padding:4px 8px"><option v-for="m in samples" :key="m.id" :value="m.id">{{ m.name }} ({{ m.cas }}) · {{ diffOf(m).length ? diffOf(m).join('·') + ' 개별' : '[별지 2] 공통' }}</option></select></label>
+      <label class="muted" style="font-size:12.5px" title="이 양식을 쓰는 물질 중 미리보기에 쓸 예시를 고릅니다">미리보기 예시 물질 <select class="field" id="f-sample" v-model="sampleId" style="width:auto;display:inline-block;padding:4px 8px"><option v-for="m in samples" :key="m.id" :value="m.id">{{ short(m.name) }} ({{ m.cas }}) · {{ diffOf(m).length ? diffOf(m).join('·') + ' 개별' : '[별지 2] 공통' }}</option></select></label>
       <span v-if="sampleDiff.length" class="muted" id="f-sdiff" style="font-size:12px;flex-basis:100%;text-align:right">이 물질은 [별지 2] {{ sampleDiff.join('·') }}을(를) 개별 상품등록에서 따로 정해, 미리보기에는 공통 문구 대신 그 값이 보입니다.</span>
       <span v-if="dirty" class="tag" id="f-dirty" style="background:#fef3c7;color:#92400e">저장하지 않은 변경</span>
     </div>
@@ -75,7 +75,7 @@
 // 참조권 구매신청서 양식 관리 (SCR-A-08, FR-49). 본문은 문단 단위 편집 + 실시간 A4 미리보기. 원본 docx는 보관만(자동으로 읽지 않음)
 import { ref, reactive, computed, watch, nextTick, onMounted, onUnmounted } from 'vue'; import { onBeforeRouteLeave } from 'vue-router';
 import MockGrid from '@/components/MockGrid.vue'; import Modal from '@/components/Modal.vue';
-import { api, fileUrl } from '@/api'; import { run, toast } from '@/composables/ui'; import { readFile } from '@/composables/file'; import { docsFor } from '@/composables/docs'; import { savePdf } from '@/domain/docs'; import { ymd } from '@/domain/format';
+import { api, fileUrl } from '@/api'; import { short } from '@/domain/format'; import { run, toast } from '@/composables/ui'; import { readFile } from '@/composables/file'; import { docsFor } from '@/composables/docs'; import { savePdf } from '@/domain/docs'; import { ymd } from '@/domain/format';
 const SECS = [['head', '머리말·약관'], ['b1', '[별지 1]'], ['b3', '[별지 3]']]; const PH = ['{{업체명}}', '{{주소}}', '{{물질}}', '{{계약일}}'];
 const FIELDS = [{ n: '업체명', ph: '{{업체명}}', req: true, auto: '회원정보(업체명)' }, { n: '주소', ph: '{{주소}}', req: true, auto: '회원정보(사업장 주소)' }, { n: '대표이사', ph: '구매자 정보 표', req: true, auto: '회원정보(대표자명)' }, { n: '선임번호(해당 시)', ph: '구매자 정보 표', req: false, auto: '-' }, { n: '계약일', ph: '{{계약일}}', req: true, auto: '오늘 날짜' }, { n: '물질명·CAS No.', ph: '{{물질}}', req: true, auto: '상품 정보' }, { n: '구매 동의사항 O/-', ph: '구매 동의사항 표', req: true, auto: '고른 톤수·선택 항목' }, { n: '소비자용도 유무(O/X)', ph: '구매 동의사항 표', req: true, auto: '구매자가 선택' }, { n: '[별지 2] 가격표', ph: '별지 2', req: true, auto: '상품 가격' }, { n: '물질별 문구', ph: '별지 2 비고', req: false, auto: '상품 등록의 신청서 물질별 문구 (없으면 [별지 2] 공통 문구)' }];
 const fcols = [{ key: 'n', label: '입력 항목' }, { key: 'ph', label: '본문 위치' }, { label: '필수', v: r => r.req }, { key: 'auto', label: '미리 채우는 값' }];

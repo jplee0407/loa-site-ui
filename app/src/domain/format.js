@@ -11,3 +11,5 @@ export const escHtml = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => 
 export function docFileName(kind, m, no) { const c = v => String(v == null ? '' : v).replace(/[\\/:*?"<>|\r\n\t]+/g, '_').trim(); const nm = c(m && m.name); return [kind, nm.length > 30 ? nm.slice(0, 30).trim() + '…' : nm, c(m && m.cas), c(no)].filter(Boolean).join('_') + '.pdf'; } // 물질명은 30자까지
 // 견적서의 첫 물질 (통합 견적서는 담은 순서의 맨 처음 물질)
 export function quoteFirst(snap) { const id = snap.items && snap.items[0] && snap.items[0].mid; return (snap.products || []).find(p => p.id === id) || (snap.products || [])[0] || {}; }
+// 물질명 짧게: 선택 목록·알림처럼 화면 … 처리를 못 쓰는 곳 (2026-12-20, 한 줄 표시)
+export const short = (t, n = 30) => { t = String(t ?? ''); return t.length > n ? t.slice(0, n).trim() + '…' : t; };

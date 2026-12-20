@@ -87,7 +87,7 @@ table.grid td.wrap { white-space: normal; min-width: 260px; }
 .modal header .x { background: none; border: 0; font-size: 22px; cursor: pointer; color: var(--muted); line-height: 1; }
 .modal .mbody { padding: 18px 20px; }
 .modal footer { padding: 14px 20px; border-top: 1px solid var(--line); display: flex; justify-content: flex-end; gap: 8px; }
-.kv { display: grid; grid-template-columns: 120px 1fr; gap: 6px 12px; font-size: 14px; margin-bottom: 14px; }
+.kv { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 6px 12px; font-size: 14px; margin-bottom: 14px; }
 .kv dt { color: var(--muted); }
 .kv dd { margin: 0; font-weight: 600; }
 .tons { display: grid; gap: 8px; }
@@ -482,7 +482,7 @@ body:not(.admin) .subpanel > .seg.tabs { margin-bottom: 12px; }
 
 /* 물질별 견적서 목록 팝업 */
 .qpick { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 8px; }
-.qpick li { display: grid; grid-template-columns: 34px 1fr auto auto; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; transition: border-color .15s, background .15s; }
+.qpick li { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto auto; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; transition: border-color .15s, background .15s; }
 .qpick li:hover { border-color: #93c5fd; background: #f8fbff; }
 .qpick .no { width: 28px; height: 28px; border-radius: 50%; background: #eff6ff; color: #1d4ed8; font-weight: 700; font-size: 13px; display: grid; place-items: center; }
 .qpick .nm { font-weight: 700; }

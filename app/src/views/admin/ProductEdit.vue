@@ -31,13 +31,13 @@
   <div v-if="pid" class="panel"><h2>가격 변동 이력</h2><div id="ph"><MockGrid :cols="hcols" :rows="hist" no-find empty-text="가격 변동 이력이 없습니다."><template #c0="{ row }">{{ ymdhm(row.reg_dt) }}</template><template #c2="{ row }">{{ money(row.before_amt, row.currency_cd) }}</template><template #c3="{ row }">{{ money(row.after_amt, row.currency_cd) }}</template></MockGrid></div></div>
   <Modal v-if="prev" :title="'신청서 미리보기 – ' + (p.kcia_yn === 'Y' ? '화산협 양식' : '티오이십일 양식') + ' + 이 상품 문구 (A4)'" wide a4 @close="prev = ''"><p class="muted" style="font-size:13px;margin:0 0 8px">노란색: 이 상품에서 직접 넣은 부분 · 회색 줄: 표시 안 함으로 뺀 부분 (구매자 PDF에는 색이 없습니다)</p><div v-html="prev"></div>
     <template #foot><button class="btn ghost" @click="prev = ''">닫기</button><button class="btn primary" data-apdf @click="prevPdf">PDF 다운로드 (구매자 양식과 동일)</button></template></Modal>
-  <Modal v-if="delAsk" title="상품 삭제" @close="delAsk = false"><p>{{ p.name_ko }}을(를) 삭제할까요? 이미 발급된 견적·구매 기록은 남습니다.</p><template #foot><button class="btn ghost" @click="delAsk = false">취소</button><button class="btn danger" data-ok @click="del">삭제</button></template></Modal>
+  <Modal v-if="delAsk" title="상품 삭제" @close="delAsk = false"><p><span class="nm1" style="--nmw:60%" :title="p.name_ko">{{ p.name_ko }}</span>을(를) 삭제할까요? 이미 발급된 견적·구매 기록은 남습니다.</p><template #foot><button class="btn ghost" @click="delAsk = false">취소</button><button class="btn danger" data-ok @click="del">삭제</button></template></Modal>
 </template>
 <script setup>
 import { parseCas, normCas, CAS_ERR } from '@/domain/search';
 import { ref, reactive, computed, onMounted } from 'vue'; import TestNote from '@/components/TestNote.vue';  import { useRoute, useRouter } from 'vue-router';
 import Modal from '@/components/Modal.vue'; import MockGrid from '@/components/MockGrid.vue';
-import { api } from '@/api'; import { run, toast } from '@/composables/ui'; import { docsFor } from '@/composables/docs'; import { mockAdmin } from '@/domain/docs'; import { savePdf } from '@/domain/docs'; import { BANDS, money, ymdhm } from '@/domain/format';
+import { api } from '@/api'; import { short } from '@/domain/format'; import { run, toast } from '@/composables/ui'; import { docsFor } from '@/composables/docs'; import { mockAdmin } from '@/domain/docs'; import { savePdf } from '@/domain/docs'; import { BANDS, money, ymdhm } from '@/domain/format';
 const NEED = { REQUIRED: '필수', BAND: '구간 1개 선택', AUTO_10T: '10톤 이상 자동', OPTIONAL: '선택', OPTIONAL_ALPHA: '선택, α' };
 const MODES = [['inh', '공통 따름'], ['cus', '직접 입력'], ['hide', '표시 안 함']]; const MD = { INHERIT: 'inh', CUSTOM: 'cus', HIDE: 'hide' }, MDR = { inh: 'INHERIT', cus: 'CUSTOM', hide: 'HIDE' };
 const route = useRoute(), router = useRouter();
@@ -63,7 +63,7 @@ async function load() {
 function dupCheck() { // CAS 번호: 표준 모양으로 바꾸고 확인 숫자 검사 (FR-40)
   if (!p.cas_no.trim()) { dup.value = ''; return; }
   const c = parseCas(p.cas_no); if (!c.ok) { dup.value = CAS_ERR; return; } p.cas_no = c.std;
-  const d = data.value.products.find(x => normCas(x.cas) === c.std && x.id !== pid.value); dup.value = d ? '이미 등록된 CAS 번호입니다 (' + d.name + ').' : ''; }
+  const d = data.value.products.find(x => normCas(x.cas) === c.std && x.id !== pid.value); dup.value = d ? '이미 등록된 CAS 번호입니다 (' + short(d.name) + ').' : ''; }
 function appRows() { const list = notesTxt.value.split('\n').map(s => s.trim()).filter(Boolean); return [{ field_cd: 'FOOT', mode_cd: MDR[A.foot.m], content_json: A.foot.m === 'cus' ? JSON.stringify(A.foot.t.trim()) : null }, { field_cd: 'NOTES', mode_cd: MDR[A.notes.m], content_json: A.notes.m === 'cus' ? JSON.stringify(list) : null }, { field_cd: 'ALPHA', mode_cd: MDR[A.alpha.m], content_json: A.alpha.m === 'cus' ? JSON.stringify(A.alpha.type.toUpperCase()) : null }].concat(A.hide.length ? [{ field_cd: 'HIDE_ITEMS', mode_cd: 'CUSTOM', content_json: JSON.stringify(A.hide.map(h => h.toUpperCase())) }] : []); }
 const NM = { PRODUCT: '상품', PRICE: '가격', QUOTE: '견적', APP: '참조권 구매신청서' };
 async function save(section) {
@@ -75,7 +75,7 @@ function draftMock() { const pr = {}; Object.keys(price).forEach(k => { const v 
 let PD = null, pm = null, pst = null;
 async function preview() { pm = draftMock(); PD = await docsFor({ ...data.value, products: [pm] }); let band = 0; for (let b = 0; b <= pm.max; b++) if (PD.bandOk(pm, b)) { band = b; break; } pst = { band, cu: '', opt: { doc: false, exp: false, risk: band >= 1 }, b: { co: '(구매자 업체명)', no: '', addr: '(구매자 주소)', ceo: '(대표이사)', date: new Date().toISOString().slice(0, 10) } }; prev.value = PD.fullApp(pm, pst, '', true); }
 async function prevPdf() { const box = document.createElement('div'); box.className = 'pdf-stage'; box.innerHTML = PD.fullApp(pm, pst, '미리보기', false); document.body.appendChild(box); await savePdf(box.firstChild, '참조권 구매신청서_미리보기_' + pm.cas + '.pdf', true); box.remove(); }
-async function toggle() { const s = p.status_cd === 'ON_SALE' ? 'STOPPED' : 'ON_SALE'; await run(() => api.setProductStatus({ product_id: pid.value, status_cd: s })); p.status_cd = s; toast(p.name_ko + ': ' + (s === 'ON_SALE' ? '판매중' : '판매중지 · 검색 결과에 나오지 않습니다.')); }
+async function toggle() { const s = p.status_cd === 'ON_SALE' ? 'STOPPED' : 'ON_SALE'; await run(() => api.setProductStatus({ product_id: pid.value, status_cd: s })); p.status_cd = s; toast(short(p.name_ko) + ': ' + (s === 'ON_SALE' ? '판매중' : '판매중지 · 검색 결과에 나오지 않습니다.')); }
 async function del() { await run(() => api.deleteProduct({ product_id: pid.value }), '삭제했습니다.'); router.push('/admin/products'); }
 onMounted(load);
 </script>

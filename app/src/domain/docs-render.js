@@ -113,7 +113,7 @@ export function createDocs(ctx) {
         gi++;
         return '<tr class="grp"><td colspan="4">' + gi + ". " + GROUPS[g] + (g === 1 ? " (CAS No. " + esc(m.cas) + ")" : "") + "</td></tr>" + ls.map(function (l) {
           var fx = l.cur !== "KRW" && l.v != null;
-          var unit = l.alpha ? "α" : fx ? '<span class="nw">' + (FXSYM[l.cur] || l.cur) + " " + num(l.v) + '</span><span class="fx">× ' + num(FX[l.cur]) + "원</span>" : amt(l.v);
+          var unit = l.alpha ? "α" : fx ? '<span class="nw">' + num(l.krw) + "</span>" + fxLines([l]) : amt(l.v); // 외화: 위에 원화, 아래에 '$ 700 × 1,500원 포함' (통합 견적서와 같은 모양)
           return '<tr><td class="ind">• ' + esc(l.n) + '</td><td class="right">' + unit + '</td><td class="center">1</td><td class="right b">' + (l.alpha ? "별도 협의(α)" : amt(l.krw)) + "</td></tr>";
         }).join("");
       }).join("");
