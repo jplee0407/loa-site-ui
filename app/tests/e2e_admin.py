@@ -44,6 +44,12 @@ async def main():
         await W(pg, 600); n = len(await pg.query_selector_all('#g tbody tr .owner-sel'))
         ok('TC-A-02 구매요청 목록 표시', n >= 1, n)
         ok('TC-A-02 STAFF 담당자 변경 불가', n >= 1 and await pg.is_disabled('#g tbody tr .owner-sel >> nth=0'))
+        # 환율 관리 (FR-75): 맨 위 표시, 실무 담당자도 입력, 이력에 입력자
+        ok('TC-A-14 맨 위 환율 표시', '환율 ' in await pg.inner_text('#fx-chip') and 'USD' in await pg.inner_text('#fx-chip'), await pg.inner_text('#fx-chip'))
+        await pg.click('#fx-chip'); await W(pg); await pg.fill('#fx-in-usd', '1388.5'); await pg.fill('#fx-memo', '자동 시험'); await pg.click('#fx-save'); await W(pg, 1500)
+        h0 = await pg.inner_text('#fx-hist tbody tr >> nth=0')
+        ok('TC-A-14 STAFF 환율 입력 · 이력에 입력자', '1,388.5' in await pg.inner_text('#fx-chip') and '김담당' in h0 and '자동 시험' in h0, h0.replace('\t', ' | '))
+        await pg.fill('#fx-in-usd', '1350'); await pg.fill('#fx-memo', ''); await pg.click('#fx-save'); await W(pg, 1500)  # 원래 값으로 (뒤 시험의 금액 유지)
         await pg.goto(U + 'admin/seller'); await W(pg); ok('TC-A-13 STAFF 판매자 정보 저장 불가', await pg.is_disabled('#sform .btn.primary'))
         await pg.goto(U + 'admin/admins'); await W(pg); ok('TC-A-10 STAFF 계정 추가 불가', await pg.is_disabled('#new') and await pg.query_selector('#lead-note') is not None)
         await pg.goto(U + 'admin/inquiries'); await W(pg); ok('TC-A-05 문의 이력', '71-43-2' in await pg.inner_text('#g'))

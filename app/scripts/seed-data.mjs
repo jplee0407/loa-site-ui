@@ -47,6 +47,7 @@ T('tb_file', files);
 
 // CFG-01~03
 T('tb_seller', [{ seller_id: 1, corp_nm: '(주)티오이십일', biz_no: '119-81-34254', ceo_nm: '박현수', zip_cd: '06631', addr: '서울특별시 서초구 서초대로 350, 2층(서초동, 동아빌라트 2타운)', tel_no: '02-6005-1200', fax_no: '02-6005-1299', email: 'kreach@to21.co.kr', homepage_url: 'http://www.to21.co.kr', logo_file_id: 1, seal_file_id: 2, upd_dt: NOW, upd_admin_id: 1 }]);
+T('tb_fx_rate', [{ fx_id: 1, notice_dt: '2026-12-18', usd_rate: 1350, eur_rate: 1450, src_cd: 'MANUAL', memo: '최초 입력 (테스트 고정값)', reg_dt: '2026-12-18T09:00:00', reg_admin_id: 1 }]);
 T('tb_seller_hist', [{ hist_id: 1, seller_id: 1, chg_items: '최초 등록', before_json: null, after_json: null, reg_dt: NOW, reg_admin_id: 1 }]);
 T('tb_quote_setting', [{ setting_id: 1, service_term: '계약일부터 등록 통지일까지', payment_terms: '관련 규정에 준함', valid_period: '1 개월', common_note: '※ 부가세는 별도입니다. 전자수입인지(행정수수료)는 부가세 대상이 아닙니다.', upd_dt: NOW, upd_admin_id: 1 }]);
 T('tb_stamp_fee', [['SMALL', 40000], ['MEDIUM', 100000], ['LARGE', 200000]].map(([c, a]) => ({ company_size_cd: c, fee_amt: a, upd_dt: NOW })));

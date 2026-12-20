@@ -51,6 +51,19 @@ CREATE TABLE tb_seller_hist (
   reg_admin_id  bigint
 );
 
+-- CFG-11 환율 (입력·자동 갱신마다 새 행 = 이력, 현재 값 = 고시일이 가장 늦은 행, FR-75)
+CREATE TABLE tb_fx_rate (
+  fx_id         bigint        PRIMARY KEY,
+  notice_dt     date          NOT NULL,          -- 고시일 (한국수출입은행 매매기준율)
+  usd_rate      numeric(10,2) NOT NULL,          -- 1 USD = 원
+  eur_rate      numeric(10,2) NOT NULL,          -- 1 EUR = 원
+  src_cd        varchar(10)   NOT NULL,          -- API(서버 자동 갱신) / MANUAL(관리자 입력)
+  memo          varchar(200),
+  reg_dt        timestamp     NOT NULL,
+  reg_admin_id  bigint                           -- 입력한 관리자 (API면 NULL)
+);
+CREATE INDEX ix_fx_rate_notice ON tb_fx_rate (notice_dt DESC, fx_id DESC);
+
 -- CFG-02 견적 조건 (1행)
 CREATE TABLE tb_quote_setting (
   setting_id    integer      PRIMARY KEY,        -- 항상 1

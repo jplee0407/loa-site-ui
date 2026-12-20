@@ -9,10 +9,10 @@ const Todo = () => import('@/views/Todo.vue');
 export const ADMIN_MENU = [
   { key: 'buy', group: '구매·견적', items: [['requests', 'SCR-A-02', '구매요청 관리'], ['quotes', 'SCR-A-03', '견적발급 이력'], ['inquiries', 'SCR-A-05', '문의 이력']] },
   { key: 'prod', group: '상품', items: [['products', 'SCR-A-04', '상품 목록'], ['product-new', 'SCR-A-04-1', '개별 상품등록'], ['product-excel', 'SCR-A-04-2', '엑셀 일괄 등록']] },
-  { key: 'ops', group: '회원·운영', items: [['members', 'SCR-A-06', '회원 목록'], ['notices', 'SCR-A-07', '공지 관리'], ['forms', 'SCR-A-08', '참조권 신청서 양식관리'], ['quote-setting', 'SCR-A-12', '견적서 양식 관리'], ['seller', 'SCR-A-13', '판매자 정보 관리'], ['mails', 'SCR-A-09', '수신메일 조회'], ['admins', 'SCR-A-10', '관리자 계정 관리']] },
+  { key: 'ops', group: '회원·운영', items: [['members', 'SCR-A-06', '회원 목록'], ['notices', 'SCR-A-07', '공지 관리'], ['forms', 'SCR-A-08', '참조권 신청서 양식관리'], ['quote-setting', 'SCR-A-12', '견적서 양식 관리'], ['fx', 'SCR-A-14', '환율 관리'], ['seller', 'SCR-A-13', '판매자 정보 관리'], ['mails', 'SCR-A-09', '수신메일 조회'], ['admins', 'SCR-A-10', '관리자 계정 관리']] },
   { key: 'sec', group: '보안', items: [['audit', 'SCR-A-11', '감사로그']] }
 ];
-const V = { requests: 'Requests', quotes: 'QuotesAdmin', inquiries: 'Inquiries', products: 'Products', 'product-new': 'ProductEdit', 'product-excel': 'ProductExcel', members: 'Members', notices: 'NoticesAdmin', forms: 'Forms', 'quote-setting': 'QuoteSetting', seller: 'Seller', mails: 'Mails', admins: 'Admins', audit: 'Audit' };
+const V = { requests: 'Requests', quotes: 'QuotesAdmin', inquiries: 'Inquiries', products: 'Products', 'product-new': 'ProductEdit', 'product-excel': 'ProductExcel', members: 'Members', notices: 'NoticesAdmin', forms: 'Forms', 'quote-setting': 'QuoteSetting', fx: 'Fx', seller: 'Seller', mails: 'Mails', admins: 'Admins', audit: 'Audit' };
 const views = import.meta.glob('@/views/admin/*.vue');
 const view = n => views['/src/views/admin/' + n + '.vue'];
 const adminChildren = ADMIN_MENU.flatMap(g => g.items).map(([path, id, title]) => ({ path, name: 'a-' + path, meta: { id, title }, component: view(V[path]) || Todo }))

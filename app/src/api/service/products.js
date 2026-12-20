@@ -4,7 +4,7 @@ import { session, BizError } from './common';
 import { priceMap, bandOk, calcQuote } from '@/domain/pricing';
 import { SIZE_NM } from '@/domain/format';
 import { matchSearch } from '@/domain/search';
-export const FX = { EUR: 1450, USD: 1350, source: '한국수출입은행 매매기준율(테스트용 고정값)' }; // 환율 API 연동은 테스트 범위 밖
+import { loadFx } from './fx'; // 저장된 최신 환율 (FR-75)
 export async function searchProducts({ q }) {
   const list = (await rows('tb_product')).filter(p => p.status_cd === 'ON_SALE' && p.del_yn === 'N');
   const pub = list.map(p => ({ product_id: p.product_id, name_ko: p.name_ko, name_en: p.name_en, cas_no: p.cas_no, ke_no: p.ke_no, max_band: p.max_band, sale_yn: p.sale_yn }));
@@ -20,7 +20,7 @@ export async function getProductDetail({ product_id }) {
   const prices = priceMap(await rows('tb_product_price'), p.product_id), items = await rows('tb_price_item');
   const bands = [0, 1, 2, 3].filter(b => b <= p.max_band).map(b => ({ band: b, ok: bandOk(p, prices, b), price: prices['T' + b] || null }));
   const hide = (await rows('tb_product_app_text')).find(r => r.product_id === p.product_id && r.field_cd === 'HIDE_ITEMS');
-  return { ...base, prices, items, bands, fx: FX, hide_items: hide && hide.content_json ? JSON.parse(hide.content_json) : [] };
+  return { ...base, prices, items, bands, fx: await loadFx(), hide_items: hide && hide.content_json ? JSON.parse(hide.content_json) : [] };
 }
 export async function previewAmount({ product_id, band, opt }) { // 금액은 회원만 (FR-04)
   const s = session(); if (!s || s.type !== 'MEMBER') throw new BizError('로그인 후 이용해 주세요.', 'AUTH');
@@ -28,5 +28,5 @@ export async function previewAmount({ product_id, band, opt }) { // 금액은 �
   const prices = priceMap(await rows('tb_product_price'), p.product_id), items = await rows('tb_price_item');
   let fee = null, sizeNm = '';
   if (s && s.type === 'MEMBER') { const m = (await rows('tb_member')).find(x => x.member_id === s.id); const f = (await rows('tb_stamp_fee')).find(x => x.company_size_cd === m.company_size_cd); fee = f ? f.fee_amt : null; sizeNm = SIZE_NM[m.company_size_cd]; }
-  return calcQuote({ product: p, prices, items, band, opt, fx: FX, stampFee: fee, sizeNm });
+  return calcQuote({ product: p, prices, items, band, opt, fx: await loadFx(), stampFee: fee, sizeNm });
 }

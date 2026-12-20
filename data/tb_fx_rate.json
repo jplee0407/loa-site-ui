@@ -1,0 +1,16 @@
+{
+ "table": "tb_fx_rate",
+ "next_id": 2,
+ "rows": [
+  {
+   "fx_id": 1,
+   "notice_dt": "2026-12-18",
+   "usd_rate": 1350,
+   "eur_rate": 1450,
+   "src_cd": "MANUAL",
+   "memo": "최초 입력 (테스트 고정값)",
+   "reg_dt": "2026-12-18T09:00:00",
+   "reg_admin_id": 1
+  }
+ ]
+}

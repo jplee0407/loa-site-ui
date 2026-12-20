@@ -1,7 +1,8 @@
 // 견적서·신청서를 그릴 때 필요한 관리자 설정을 한 번에 읽는다 (CFG-01~09)
 import { rows } from '../store/db';
 import { session, BizError } from './common';
-import { FX } from './products';
+import { loadFx } from './fx';
+const fxOrNull = () => loadFx().catch(() => ({ USD: null, EUR: null, date: '' })); // 환율이 없어도 원화 상품 문서는 만들 수 있게
 import { mockItems, mockProduct, mockCommon, mockQset, mockMe } from '@/domain/docs';
 // 가격·회원 정보가 들어 있어 로그인한 회원·관리자만. 다른 회원(member_id)의 정보는 관리자만 지정할 수 있다
 export async function loadDocData({ member_id } = {}) {
@@ -14,7 +15,7 @@ export async function loadDocData({ member_id } = {}) {
   const body = fc => { const f = forms.find(x => x.form_cd === fc); const v = formVers.find(x => x.form_cd === fc && x.version_no === f.cur_version_no); return v ? JSON.parse(v.body_json) : { head: [], b1: [], b3: [] }; };
   return {
     ITEMS: mockItems(items), products: products.filter(p => p.del_yn === 'N').map(p => mockProduct(p, { prices, appTexts, admins })),
-    COMMONAPP, ALPHA, QSET: mockQset(seller[0], setting[0], fees), ME: mockMe(members.find(m => m.member_id === mid)), FX: { ...FX, date: new Date().toISOString().slice(0, 10), src: FX.source },
+    COMMONAPP, ALPHA, QSET: mockQset(seller[0], setting[0], fees), ME: mockMe(members.find(m => m.member_id === mid)), FX: { ...(await fxOrNull()), src: '한국수출입은행 매매기준율' },
     APPFORMS: { kc: body('KCIA'), to: body('TO21') }, forms: forms.map(f => ({ form_cd: f.form_cd, version_no: f.cur_version_no })),
     imageFiles: { seal: fileOf(seller[0].seal_file_id), qlogo: fileOf(seller[0].logo_file_id), qmark: fileOf(7), kcia: fileOf((forms.find(f => f.form_cd === 'KCIA') || {}).watermark_file_id), to21: fileOf((forms.find(f => f.form_cd === 'TO21') || {}).watermark_file_id) }
   };

@@ -1,0 +1,35 @@
+<!-- SCR-A-14 환율 관리 (FR-17, FR-75): 현재 환율·직접 입력(관리자 누구나)·입력/갱신 이력(누가·언제) -->
+<template>
+  <h1>환율 관리</h1>
+  <p class="muted" style="margin:-8px 0 14px;font-size:14px">견적서와 금액 표시(상세·견적 카트)에 쓰는 환율입니다. 구매자 화면은 여기 저장된 최신 환율만 쓰므로, 환율 API가 실패해도 구매자는 그대로 진행합니다. 운영에서는 서버가 영업일마다 한국수출입은행 API로 자동 갱신하고, 관리자는 누구나 직접 입력할 수 있습니다. 이미 발급한 견적서는 발급 당시 환율을 그대로 둡니다.</p>
+  <TestNote>테스트 버전에는 API 자동 갱신이 없어 관리자가 입력한 환율만 씁니다.</TestNote>
+  <div class="two">
+    <div class="panel" id="fx-cur"><h2>현재 적용 환율</h2>
+      <p v-if="cur && cur.none" class="err">저장된 환율이 없습니다. 오른쪽에서 환율을 입력해 주세요. (외화 상품의 금액을 보여 줄 수 없습니다)</p>
+      <dl v-else-if="cur" class="kv"><dt>고시일</dt><dd><b>{{ cur.notice_dt }}</b></dd><dt>USD</dt><dd id="fx-usd">{{ num(cur.usd_rate) }}원</dd><dt>EUR</dt><dd id="fx-eur">{{ num(cur.eur_rate) }}원</dd>
+        <dt>출처</dt><dd>{{ cur.src_nm }}<template v-if="cur.reg_admin_nm"> · {{ cur.reg_admin_nm }}</template> · {{ ymdhm(cur.reg_dt) }}</dd>
+        <dt>상태</dt><dd><span v-if="cur.stale" class="tag no" id="fx-state">갱신 안 됨 (영업일 {{ cur.lag }}일 지남)</span><span v-else class="tag ok" id="fx-state">정상</span> <small class="muted">기대 고시일 {{ cur.expected_dt }}</small></dd></dl></div>
+    <form class="panel" id="fx-form" @submit.prevent="save"><h2>직접 입력</h2>
+      <div class="form" style="grid-template-columns:110px 1fr">
+        <label class="req">고시일</label><input id="fx-dt" class="field" type="date" v-model="f.notice_dt" :max="today" style="max-width:180px">
+        <label class="req">USD</label><div><input id="fx-in-usd" class="field" type="number" step="0.01" v-model="f.usd" style="max-width:180px"> 원</div>
+        <label class="req">EUR</label><div><input id="fx-in-eur" class="field" type="number" step="0.01" v-model="f.eur" style="max-width:180px"> 원</div>
+        <label>메모</label><input id="fx-memo" class="field" v-model="f.memo" maxlength="200" placeholder="예) 은행 고시표를 보고 입력 (선택)"></div>
+      <div class="actions"><button class="btn primary" id="fx-save" :disabled="busy">저장</button><small class="muted" style="margin-left:8px">저장하면 다음에 보는 금액·발급하는 견적서부터 바로 적용되고, 입력한 사람이 이력에 남습니다.</small></div></form>
+  </div>
+  <div class="panel" style="margin-top:12px"><h2>입력·갱신 이력</h2>
+    <div id="fx-hist"><MockGrid :cols="cols" :rows="hist" pager row-key="fx_id" empty-text="이력이 없습니다.">
+      <template #c0="{ row }">{{ ymdhm(row.reg_dt) }}</template><template #c2="{ row }">{{ num(row.usd_rate) }}</template><template #c3="{ row }">{{ num(row.eur_rate) }}</template>
+      <template #c5="{ row }">{{ row.reg_admin_nm || (row.src_cd === 'API' ? '(자동)' : '-') }}</template></MockGrid></div></div>
+</template>
+<script setup>
+import { ref, reactive, onMounted } from 'vue';
+import MockGrid from '@/components/MockGrid.vue'; import TestNote from '@/components/TestNote.vue';
+import { api } from '@/api'; import { run } from '@/composables/ui'; import { num, ymdhm } from '@/domain/format';
+const cols = [{ key: 'reg_dt', label: '입력 일시' }, { key: 'notice_dt', label: '고시일' }, { key: 'usd_rate', label: 'USD(원)', cls: 'right' }, { key: 'eur_rate', label: 'EUR(원)', cls: 'right' }, { key: 'src_nm', label: '출처' }, { key: 'reg_admin_nm', label: '입력자' }, { key: 'memo', label: '메모', cls: 'wrap' }];
+const cur = ref(null), hist = ref([]), busy = ref(false), today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+const f = reactive({ notice_dt: '', usd: '', eur: '', memo: '' });
+async function load() { cur.value = await api.getFxCurrent(); hist.value = await api.getFxHist(); const c = cur.value; Object.assign(f, { notice_dt: c.expected_dt, usd: c.none ? '' : c.usd_rate, eur: c.none ? '' : c.eur_rate, memo: '' }); }
+async function save() { busy.value = true; try { await run(() => api.saveFxRate({ ...f }), '환율을 저장했습니다. 다음에 보는 금액·발급하는 견적서부터 적용됩니다.'); window.dispatchEvent(new Event('fx-changed')); await load(); } catch (e) { /* run이 알림 */ } finally { busy.value = false; } }
+onMounted(load);
+</script>

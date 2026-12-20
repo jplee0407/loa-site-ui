@@ -56,6 +56,7 @@ site/                    GitHub Pages로 공개하는 목업
 
 | 날짜 | 바뀐 MD | 내용 |
 |---|---|---|
+| 2026-12-20 | docs/requirements.md FR-17·FR-75(신규), docs/screen-list.md·docs/screens/SCR-A-14.md(신규), docs/dev/data-model.md·api-spec.md, docs/dev-plan.md 8-2 | 환율 관리: 저장된 최신 환율 사용(API 실패해도 진행), 처음엔 관리자 입력·이후 서버 자동 갱신, 관리자 누구나 입력·이력(누가·언제), 관리자 화면 맨 위 환율 표시(갱신 안 됨·미입력 경고), 새 표 tb_fx_rate |
 | 2026-12-20 | docs/requirements.md FR-14, docs/screen-list.md SCR-M-04 | 견적 카트에 같은 물질이 이미 있으면 확인 창(담긴 줄 표시, 취소 / 견적 카트 보기 / 그래도 담기) |
 | 2026-12-20 | docs/requirements.md FR-17·FR-25, docs/dev/data-model.md | 번호·파일명 규칙 통일: 견적번호 Q-발급일-그날 순번(3자리), 신청서 A-처음 발급일-그날 순번(3자리)-v버전, v는 내용이 바뀐 뒤 받을 때만 올림, 파일 이름 '문서_물질명_CAS_번호.pdf'(통합 견적서는 첫 물질, 구매자·관리자 같음) / 브라우저 탭 아이콘(파비콘) LOAHUB 로고 |
 | 2026-12-20 | docs/requirements.md FR-29, docs/screen-list.md SCR-M-07 | 회원 견적 이력: [다시 보기] 버튼 삭제(견적번호를 누르면 견적서), 칸 순서 발행일·견적번호·구분·등록톤수·CAS·물질명·가격, 통합 견적은 첫 물질 + CAS에 '…' |
