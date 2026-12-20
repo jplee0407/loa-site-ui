@@ -1,5 +1,5 @@
 # 목록 공통 기간 조회·수신메일·관리자 계정·구매요청 상태·로그인 안내 (2026-12-20 보완) 자동 테스트 (로컬 데이터 모드)
-import asyncio, sys
+import asyncio, sys, io, openpyxl
 from playwright.async_api import async_playwright
 U = sys.argv[1] if len(sys.argv) > 1 else 'http://localhost:4173/loa-site-ui/app/'
 R = []
@@ -55,9 +55,10 @@ async def main():
         ok('TC-A9-07 메일 보기 창: 전체 물질명을 줄바꿈해 모두 보여 줌(가로 넘침 없음)', ov[0] and ov[1], ov)
         await pg.click('.modal footer .btn'); await W(pg, 300)
         # 5. 공통 기간 조회
-        await pg.click('#g .dq button >> text=오늘'); await W(pg, 300); n1 = await pg.locator('#g tbody tr .mail-subj').count()
+        qb = await pg.eval_on_selector_all('#g .dq button', 'e => e.map(x => x.innerText.trim())')
+        await pg.click('#g .dq button >> text=1개월'); await W(pg, 300); n1 = await pg.locator('#g tbody tr .mail-subj').count()
         await pg.fill('#g .d1', '2099-01-01'); await W(pg, 300)
-        ok('TC-COM-01 기간 조회: [오늘]은 오늘 메일, 미래 시작일이면 없음', n1 >= 1 and '조건에 맞는 자료가 없습니다' in await pg.inner_text('#g'), n1)
+        ok('TC-COM-01 기간 조회: 빠른 버튼은 1개월·3개월·전체, [1개월]은 최근 메일, 미래 시작일이면 없음', qb == ['1개월', '3개월', '전체'] and n1 >= 1 and '조건에 맞는 자료가 없습니다' in await pg.inner_text('#g'), [qb, n1])
         await pg.click('#g .dq button >> text=전체'); await W(pg, 300)
         ok('TC-COM-02 [전체]로 기간 해제', await pg.input_value('#g .d1') == '' and await pg.locator('#g tbody tr .mail-subj').count() >= 1)
         miss = []
@@ -130,7 +131,12 @@ async def main():
         ok('TC-A15-W1 PDF를 내려받으면 대시보드 날인본 대기 1', d1['UPLOAD_WAIT'] == 1 and d1['CANCELED'] == 0, d1)
         await pg.goto(U + 'admin/requests'); await W(pg, 900); await pg.select_option('#f-st', 'UPLOAD_WAIT'); await W(pg, 300)
         r = await pg.inner_text('#g tbody tr >> nth=0')
-        ok('TC-A2-W 구매요청 관리에도 날인본 대기(업로드일 -, 신청서 발행일)', '날인본 대기' in r and '\t-\t' in r, r.replace('\t', ' | '))
+        ok('TC-A2-W 구매요청 관리에도 날인본 대기(업로드일 -)', '날인본 대기' in r and '\t-\t' in r, r.replace('\t', ' | '))
+        hd = await pg.eval_on_selector_all('#g thead th', 'e => e.map(x => x.innerText.trim())'); await pg.click('#g .dq button >> text=1개월'); await W(pg, 300)
+        wait_in = await pg.locator('#g tbody tr:has-text("날인본 대기")').count()
+        top = await pg.evaluate("(() => { const b = document.querySelector('#xls'); return !!b && !b.closest('#g') && !!b.closest('.page-head'); })()")
+        ok('TC-A2-D 구매요청: 기간은 업로드일만(기준 선택 없음), 신청서 발행일 칸 없음, 대기 건은 기간과 관계없이 보임, 정산 버튼은 맨 위', await pg.locator('#g .drange .dk').count() == 0 and '신청서 발행일' not in hd and wait_in >= 1 and top, [hd, wait_in, top])
+        await pg.click('#g .dq button >> text=전체'); await W(pg, 300)
         await pg.click('#g tbody tr >> nth=0 >> a'); await W(pg, 1200)
         ok('TC-A2-1W 날인본 대기 상세: 신청서는 보이고 날인본은 "아직 올리지 않았습니다"', 'A-' in await pg.inner_text('#doc') and await pg.locator('#no-up').count() == 1)
         await member_login(pg); await pg.goto(app_url); await W(pg, 1200)
@@ -152,6 +158,16 @@ async def main():
         await pg.set_input_files('#upf', {'name': 'signed.pdf', 'mimeType': 'application/pdf', 'buffer': b'%PDF-1.4 signed'}); await pg.click('.modal footer .btn.primary'); await W(pg, 1500)
         d3 = await dash()
         ok('TC-A15-W3 업로드하면 접수완료(대기 0)', d3['RECEIVED'] == 1 and d3['UPLOAD_WAIT'] == 0, d3)
+        # 0. 정산 보고서 엑셀: 금액 = 접수된 신청서 금액, 보고서 형식
+        await pg.goto(U + 'admin/requests'); await W(pg, 1000); amt = (await pg.inner_text('#g tbody tr:has-text("접수완료") >> nth=0')).split('\t')[5]
+        await pg.click('#xls'); await W(pg, 300); note = await pg.inner_text('#xls-note')
+        async with pg.expect_download(timeout=60000) as d: await pg.click('#xls-go')
+        dl = await d.value; wb = openpyxl.load_workbook(io.BytesIO(open(await dl.path(), 'rb').read()))
+        ws = wb['정산 보고서']; vals = [[c.value for c in r] for r in ws.iter_rows()]
+        tot = [r for r in vals if isinstance(r[0], str) and r[0].startswith('합계')]
+        want = int(amt.replace(',', '').replace('원', '').strip())
+        ok('TC-A2-XL 정산 보고서: 제목·요약·소계·합계, 합계 = 접수된 신청서 금액, 건별 합계 시트', vals[0][0] == '구매요청 정산 보고서' and tot and tot[0][12] == want and '건별 합계' in wb.sheetnames and ws.freeze_panes is not None, [dl.suggested_filename, tot[0][12] if tot else None, want])
+        ok('TC-A2-XL2 안내: 금액·환율은 날인본으로 올라온 신청서 그대로', '신청서에 적힌 값 그대로' in note, note[:60])
         await member_login(pg); await pg.goto(app_url2); await W(pg, 1200); await pg.click('#cancel'); await W(pg, 300); await pg.click('.modal [data-ok]'); await W(pg, 1200)
         h = await pg.inner_text('#hist')
         ok('TC-M7-H 업로드 뒤 취소 이력: "구매자 취소 · 취소 메일 발송"만, "업로드 전" 줄 없음', '취소 메일 발송' in h and '업로드 전' not in h, h.split('\n')[:3])
@@ -168,6 +184,25 @@ async def main():
         d5 = await dash()
         ok('TC-A15-W5 다시 작성해도 예전 건은 취소로 남고(취소 1), 새 건은 날인본 대기 1', d5['CANCELED'] == 1 and d5['UPLOAD_WAIT'] == 1, d5)
         ok('TC-M7-RN2 구매목록: 취소 2건(업로드 전·뒤) + 새 건 1건', sorted(sts) == sorted(['취소', '취소', '업로드 대기']), sts)
+        # 10. 상품 목록 엑셀(보고서 형식): 화면에 보이는 목록 그대로
+        await admin_login(pg, 'lead'); await pg.goto(U + 'admin/products'); await W(pg, 1200); await pg.select_option('#f-k', 'Y'); await W(pg, 300)
+        n = int((await pg.inner_text('#g .pager-bar')).split('/')[1].split()[0]) if await pg.locator('#g .pager-bar').count() else await pg.locator('#g tbody tr').count()
+        async with pg.expect_download(timeout=60000) as d: await pg.click('#p-xls')
+        dl = await d.value; wb = openpyxl.load_workbook(io.BytesIO(open(await dl.path(), 'rb').read())); ws = wb.active
+        hdr = [c.value for c in next(r for r in ws.iter_rows() if r[0].value == 'No')]; body = [r for r in ws.iter_rows(values_only=True) if isinstance(r[0], int)]
+        ok('TC-A4-XL 상품 목록 엑셀: 제목·조건·머리글 고정, 화면 줄 수 그대로', ws['A1'].value == '상품 목록' and '판매' in ws['A2'].value and 'CAS No.' in hdr and len(body) == n and ws.freeze_panes is not None and dl.suggested_filename.startswith('상품목록_'), [dl.suggested_filename, len(body), n])
+        # 6. 관리자 내 정보
+        await admin_login(pg, 'kim'); await pg.click('#a-me'); await W(pg, 1000)
+        acct = await pg.inner_text('#me-acct')
+        await pg.fill('#me-form input >> nth=1', '자동직책'); await pg.click('#me-form .btn.primary'); await W(pg, 1000); await pg.reload(); await W(pg, 1200)
+        ok('TC-A16-01 내 정보: 오른쪽 위 이름으로 열림, 아이디·권한 표시, 직책 저장', 'kim' in acct and '실무 담당자' in acct and await pg.input_value('#me-form input >> nth=1') == '자동직책', acct.replace('\n', ' ')[:60])
+        await pg.fill('#me-form input[type=email]', 'kim-new@example.com'); await W(pg, 200); await pg.click('#me-form .btn.primary'); await W(pg, 800); e1 = await pg.inner_text('#me-err')
+        await pg.fill('#me-cur', 'test1234!'); await pg.click('#me-form .btn.primary'); await W(pg, 1000)
+        ok('TC-A16-02 이메일 변경은 현재 비밀번호가 있어야 저장', '현재 비밀번호' in e1 and await pg.input_value('#me-form input[type=email]') == 'kim-new@example.com' and await pg.locator('#me-cur').count() == 0, e1)
+        pws = pg.locator('#me-pw input'); await pws.nth(0).fill('wrong999!'); await pws.nth(1).fill('Newpass12!'); await pws.nth(2).fill('Newpass12!'); await pg.click('#me-pw .btn.primary'); await W(pg, 800); e2 = await pg.inner_text('#me-pw-err')
+        await pws.nth(0).fill('test1234!'); await pg.click('#me-pw .btn.primary'); await W(pg, 1200); e3 = await pg.inner_text('#me-pw-err')
+        await pg.click('header a:has-text("로그아웃")'); await W(pg, 800); await pg.goto(U + 'admin/login'); await W(pg, 600); await pg.fill('#alogin input[autocomplete=username]', 'kim'); await pg.fill('#apw', 'Newpass12!'); await pg.click('#alogin .btn.primary'); await W(pg, 1200)
+        ok('TC-A16-03 비밀번호 변경: 현재 비밀번호가 틀리면 안 됨, 맞으면 바뀌고 새 비밀번호로 로그인', '일치하지 않습니다' in e2 and not e3 and await pg.locator('.acode-sent').count() == 1, [e2, e3])
         ok('화면 오류 없음', not errs, errs[:3])
         await b.close()
     n = sum(1 for _, x in R if x); print(f'결과: {n} / {len(R)} 통과'); sys.exit(0 if n == len(R) else 1)

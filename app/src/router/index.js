@@ -18,7 +18,7 @@ const V = { dashboard: 'Dashboard', requests: 'Requests', quotes: 'QuotesAdmin',
 const views = import.meta.glob('@/views/admin/*.vue');
 const view = n => views['/src/views/admin/' + n + '.vue'];
 const adminChildren = ADMIN_MENU.flatMap(g => g.items).map(([path, id, title]) => ({ path, name: 'a-' + path, meta: { id, title }, component: view(V[path]) || Todo }))
-  .concat([{ path: 'requests/:id', meta: { id: 'SCR-A-02-1', title: '구매요청 상세', parent: 'requests' }, component: view('RequestDetail') }, { path: 'products/:id', meta: { id: 'SCR-A-04-1', title: '상품 등록·수정', parent: 'products' }, component: view('ProductEdit') }]);
+  .concat([{ path: 'requests/:id', meta: { id: 'SCR-A-02-1', title: '구매요청 상세', parent: 'requests' }, component: view('RequestDetail') }, { path: 'products/:id', meta: { id: 'SCR-A-04-1', title: '상품 등록·수정', parent: 'products' }, component: view('ProductEdit') }, { path: 'me', name: 'a-me', meta: { id: 'SCR-A-16', title: '내 정보' }, component: view('AdminMe') }]); // 내 정보: 오른쪽 위 이름을 누름 (12-20)
 const routes = [
   { path: '/', component: BuyerLayout, children: [
     { path: '', name: 'home', meta: { id: 'SCR-P-01', title: '메인(검색)', seoTitle: 'LOAHUB | LOA 참조권 구매', public: true, foldFoot: true }, component: () => import('@/views/buyer/Home.vue') },

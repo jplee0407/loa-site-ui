@@ -55,6 +55,7 @@ export const ROUTES = {
   listRequests: ['GET', '/admin/requests'],
   changeOwner: ['PUT', '/admin/requests/{app_id}/owner'],
   settlementRows: ['GET', '/admin/requests/settlement'],
+  getMyAdmin: ['GET', '/admin/me'], updateMyAdmin: ['PUT', '/admin/me'], changeAdminPassword: ['PUT', '/admin/me/password'], // 관리자 내 정보 (SCR-A-16)
   listQuotesAdmin: ['GET', '/admin/quotes'],
   listInquiries: ['GET', '/admin/inquiries'],
   getMemberDetail: ['GET', '/admin/members/{member_id}'],

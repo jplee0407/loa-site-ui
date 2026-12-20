@@ -1,6 +1,6 @@
 // 관리자 업무 (FR-31~55). 권한: requireAdmin(true) = 본부장/팀장만
 import { rows, mutate, now, bidx } from '../store/db';
-import { BizError, session, requireAdmin, audit, mail, hashPwd, tempPassword, yn, SYSTEM_MAIL } from './common';
+import { BizError, session, setSession, requireAdmin, audit, mail, hashPwd, checkPwd, tempPassword, yn, SYSTEM_MAIL } from './common';
 import { storeFile } from './files';
 import { syncCompany, pwOk } from './member';
 const noSecret = ({ pwd_hash, email_bidx, ...rest }) => rest; // 화면으로 비밀번호 해시·검색용 지문을 보내지 않는다
@@ -28,12 +28,17 @@ export async function changeOwner({ app_id, admin_id }) {
   await audit('UPDATE', '구매요청 ' + app_id + ' 실무 담당자 ' + oldNm + ' → ' + ad.admin_nm); return { ok: true, old_nm: oldNm, new_nm: ad.admin_nm };
 }
 // 정산 엑셀: 항목별 원래 통화·원화 (FR-37)
+// 정산 보고서 (FR-37, 2026-12-20): 금액·환율은 모두 '날인본으로 올라온 신청서'(업로드할 때의 문서번호 저장본) 그대로 — 내려받는 시점의 환율로 다시 계산하지 않는다
 export async function settlementRows({ from, to, include_cancel }) {
-  requireAdmin(); const list = (await listRequests()).filter(r => r.upload_dt && (!from || r.upload_dt.slice(0, 10) >= from) && (!to || r.upload_dt.slice(0, 10) <= to) && (include_cancel || r.status_cd !== 'CANCELED'));
-  const D = await rows('tb_application_doc'); const out = [];
-  list.forEach(r => { const d = D.find(x => x.doc_no === r.doc_no); const s = JSON.parse(d.snapshot_json); const m = s.products[0]; const c = docs(s).calc(m, s.st.band, { ...s.st.opt, noStamp: true });
-    c.lines.forEach(l => out.push([r.doc_no, r.company, r.product_nm, r.cas_no, BANDS[r.band_no], l.n, l.v == null ? '' : l.v, l.cur, l.alpha ? 'α' : l.krw, r.upload_dt.slice(0, 10), ({ UPLOAD_WAIT: '날인본 대기', RECEIVED: '접수완료', CANCELED: '취소' })[r.status_cd], r.owner_nm])); });
-  await audit('DOWNLOAD', '정산용 엑셀 (' + (from || '') + ' ~ ' + (to || '') + ')'); return out;
+  const s0 = requireAdmin(); const list = (await listRequests()).filter(r => r.upload_dt && (!from || r.upload_dt.slice(0, 10) >= from) && (!to || r.upload_dt.slice(0, 10) <= to) && (include_cancel || r.status_cd !== 'CANCELED'));
+  const D = await rows('tb_application_doc'); const ST = { UPLOAD_WAIT: '날인본 대기', RECEIVED: '접수완료', CANCELED: '취소' };
+  const apps = list.map(r => { const d = D.find(x => x.doc_no === r.doc_no); const s = JSON.parse(d.snapshot_json); const m = s.products[0]; const c = docs(s).calc(m, s.st.band, { ...s.st.opt, noStamp: true });
+    const fx = s.FX || {}; const used = [...new Set(c.lines.filter(l => l.cur && l.cur !== 'KRW' && l.v != null).map(l => l.cur))];
+    return { doc_no: r.doc_no, company: r.company, product_nm: r.product_nm, cas_no: r.cas_no, band: BANDS[r.band_no], upload_dt: r.upload_dt.slice(0, 10), status: ST[r.status_cd], owner_nm: r.owner_nm,
+      fx: used.map(cu => cu + ' ' + (fx[cu] || '-')).join(', '), fx_date: used.length ? (fx.date || '') : '',
+      lines: c.lines.map(l => ({ name: l.n, value: l.v == null ? null : l.v, cur: l.cur, krw: l.alpha ? null : l.krw, alpha: !!l.alpha })), total_krw: c.krw, alpha: !!c.alpha }; });
+  await audit('DOWNLOAD', '정산용 엑셀 (' + (from || '') + ' ~ ' + (to || '') + ')');
+  return { from: from || '', to: to || '', include_cancel: !!include_cancel, made_by: s0.name, made_dt: now().slice(0, 16).replace('T', ' '), apps };
 }
 // ---- 대시보드 (FR-76, SCR-A-15): 위 = 사이트 전체 구매·견적·문의 건수(이번 달·지난달·12주), 아래 = 내 담당 구매요청
 export async function getDashboard() {
@@ -210,3 +215,23 @@ export async function commitImport({ items }) { requireAdmin(); const AD = await
   return { count: n, updated: pv.filter(x => x.kind === '갱신').length, created: pv.filter(x => x.kind === '신규').length }; }
 // 신청서 미리보기용 데이터 (FR-68)
 export async function adminDocData() { requireAdmin(); return loadDocData({}); }
+
+// ---- 관리자 내 정보 (SCR-A-16, 2026-12-20): 본인 정보 보기·고치기, 비밀번호 변경. 아이디·권한·상태는 바꿀 수 없음(관리자 계정 관리에서)
+export async function getMyAdmin() { const s = requireAdmin(); const a = (await rows('tb_admin')).find(x => x.admin_id === s.id); const { pwd_hash, email_bidx, fail_cnt, ...rest } = a; return rest; }
+export async function updateMyAdmin(input) {
+  const s = requireAdmin(); const a = (await rows('tb_admin')).find(x => x.admin_id === s.id);
+  const v = k => String(input[k] ?? '').trim();
+  if (!v('admin_nm') || !v('email')) throw new BizError('이름과 이메일을 입력해 주세요.');
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v('email'))) throw new BizError('이메일 주소를 정확히 입력해 주세요.');
+  const mailChg = v('email').toLowerCase() !== String(a.email).toLowerCase();
+  if (mailChg && !(await checkPwd(input.current || '', a.pwd_hash))) throw new BizError('이메일을 바꾸려면 현재 비밀번호를 정확히 입력해 주세요. 로그인 인증코드가 새 이메일로 가기 때문입니다.');
+  if (mailChg) { const eb = await bidx('tb_admin', 'email', v('email')); if ((await rows('tb_admin')).some(x => x.admin_id !== s.id && x.email_bidx === eb)) throw new BizError('다른 관리자가 쓰는 이메일입니다.'); }
+  await mutate('tb_admin', r => { const x = r.find(y => y.admin_id === s.id); Object.assign(x, { admin_nm: v('admin_nm'), position_nm: v('position_nm'), dept_nm: v('dept_nm'), tel_no: v('tel_no'), email: v('email'), upd_dt: now() }); }, 'my admin ' + s.id);
+  setSession({ ...s, name: v('admin_nm') }); await audit('UPDATE', '관리자 내 정보' + (mailChg ? ' · 이메일 변경' : '')); return { ok: true };
+}
+export async function changeAdminPassword({ current, password }) {
+  const s = requireAdmin(); const a = (await rows('tb_admin')).find(x => x.admin_id === s.id);
+  if (!(await checkPwd(current || '', a.pwd_hash))) throw new BizError('현재 비밀번호가 일치하지 않습니다.');
+  if (!pwOk(password, a.login_id)) throw new BizError('비밀번호 규칙(영문·숫자·특수문자 모두, 8~20자, 공백 없음, 아이디 포함 금지)에 맞게 입력해 주세요.');
+  const h = await hashPwd(password); await mutate('tb_admin', r => { const x = r.find(y => y.admin_id === s.id); x.pwd_hash = h; x.upd_dt = now(); }, 'my admin pwd'); await audit('UPDATE', '관리자 비밀번호 변경'); return { ok: true };
+}

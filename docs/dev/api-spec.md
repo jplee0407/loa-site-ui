@@ -4,7 +4,7 @@
 
 - 응답 형식(운영): `{ "data": ... }`, 오류 `{ "code": "BIZ|AUTH|FORBIDDEN|LOCKED", "message": "..." }` (HTTP 4xx)
 - 인증(운영): 세션 쿠키. `/admin/**`은 관리자, 회원 기능은 회원 로그인 필요. 표의 권한 칸 참고
-- 상태: ● 구현·테스트 완료 / ○ 예정 (단계 ②~④)
+- 상태: ● 구현·테스트 완료 / ○ 예정. **2026-12-21 현행화**: 테스트 앱의 기능 전부 ●(자동 테스트 통과). 경로는 `app/src/api/routes.js`가 기준
 
 ## 인증·공통
 
@@ -18,10 +18,9 @@
 | idleState | GET /auth/idle | 누구나 | | {expired} — 30분 미사용이면 세션을 끝내고 true. 세션 시간을 늘리지 않음 | | NFR-12 | ● |
 | touch | POST /auth/touch | 로그인 | | 화면 사용 알림(세션 시간 연장) | | NFR-12 | ● |
 | getCodes | GET /codes | 누구나 | code_grp | 코드 목록 | tb_code | | ● |
-| signupSendCode / signup | POST /auth/signup/code, POST /auth/signup | 누구나 | 이메일 / 가입 정보·코드·사업자등록증 | 회원 | tb_member, tb_auth_code, tb_file | FR-09~11, FR-54, FR-60 | ○ |
-| findId / resetPassword | POST /auth/find-id, POST /auth/reset-password | 누구나 | 이메일 | | tb_member, tb_mail_log | FR-12, FR-58 | ○ |
-| updateMyInfo / withdraw | PUT /me, DELETE /me | 회원 | | | tb_member | FR-13 | ○ |
-
+| sendSignupCode / verifyCode / signup | POST /auth/signup/code, POST /auth/signup | 누구나 | 이메일 / 가입 정보·코드·사업자등록증 | 회원 | tb_member, tb_auth_code, tb_file | FR-09~11, FR-54, FR-60 | ● |
+| findId / resetPassword | POST /auth/find-id, POST /auth/reset-password | 누구나 | 이메일 | | tb_member, tb_mail_log | FR-12, FR-58 | ● |
+| updateMyInfo / withdraw | PUT /me, DELETE /me | 회원 | | | tb_member | FR-13 | ● |
 ## 관리자 설정 (CFG)
 
 | 기능 | 메서드·경로 | 권한 | 테이블 | CFG | 상태 |
@@ -34,13 +33,12 @@
 | getFxHist | GET /admin/fx | 관리자 | tb_fx_rate (입력·갱신 이력, 입력자) | CFG-11 | ● |
 | saveFxRate | POST /admin/fx | 관리자(누구나) | tb_fx_rate, tb_audit_log | CFG-11 | ● |
 | (서버 작업) 환율 자동 갱신 | 영업일 11:10·11:40·13:00·15:00 수출입은행 API → tb_fx_rate (src_cd=API) | 서버 | tb_fx_rate | CFG-11 | 운영 |
-| uploadSellerImage | POST /admin/settings/seller/image | 본부장/팀장 | tb_file, tb_seller | CFG-01 | ○ |
+| uploadSellerImage | POST /admin/settings/seller/image | 본부장/팀장 | tb_file, tb_seller | CFG-01 | ● |
 | getQuoteSetting, getStampFees | GET /settings/quote, GET /settings/stamp-fees | 누구나 | tb_quote_setting, tb_stamp_fee | CFG-02, 03 | ● |
 | saveQuoteSetting | PUT /admin/settings/quote | 관리자 | tb_quote_setting, tb_stamp_fee | CFG-02, 03 | ● |
-| listAdmins / saveAdmin / deleteAdmin / unlockAdmin | /admin/accounts | 본부장/팀장(조회는 관리자) | tb_admin | CFG-06 | ○ |
-| getFormsAdmin / saveFormVersion({form_cd, body, common}) / uploadFormFile | /admin/forms | 관리자 | tb_app_form, tb_app_form_version, tb_app_common_text, tb_app_form_src | CFG-09 | ○ |
-| listNotices / getNotice / saveNotice / deleteNotice | /notices, /admin/notices | 조회 누구나 / 관리자 | tb_notice, tb_file | CFG-10 | ○ |
-
+| listAdmins / saveAdmin / deleteAdmin / unlockAdmin | /admin/accounts | 본부장/팀장(조회는 관리자) | tb_admin | CFG-06 | ● |
+| getFormsAdmin / saveFormVersion({form_cd, body, common}) / uploadFormFile | /admin/forms | 관리자 | tb_app_form, tb_app_form_version, tb_app_common_text, tb_app_form_src | CFG-09 | ● |
+| listNotices / getNotice / saveNotice / deleteNotice | /notices, /admin/notices | 조회 누구나 / 관리자 | tb_notice, tb_file | CFG-10 | ● |
 ## 상품
 
 | 기능 | 메서드·경로 | 권한 | 테이블 | 요구사항 | 상태 |
@@ -48,38 +46,60 @@
 | searchProducts | GET /products?q= | 누구나 (판매중지 제외). 응답: 검색어 순서대로 물질 목록(각 줄에 찾은 검색어 `term`), 맞는 물질이 없는 검색어는 `{ term, not_found: true }` 줄, 확인 숫자가 틀린 CAS 번호는 `{ term, not_found: true, cas_invalid: true }` 줄. CAS 번호는 표준 모양으로 바꿔 비교. 규칙은 `app/src/domain/search.js`(단위 테스트 `search.test.js`) | tb_product | FR-01~03, FR-07 | ● |
 | getProductDetail | GET /products/{product_id} | 누구나 (금액은 회원만) | tb_product, tb_product_price, tb_price_item | FR-04, FR-05, FR-14 | ● |
 | previewAmount | POST /products/{product_id}/amount | 누구나 (전자수입인지는 회원 기업 구분) | + tb_stamp_fee, tb_member | FR-14, FR-62, FR-63, FR-66 | ● |
-| listProductsAdmin / getProductAdmin | GET /admin/products | 관리자 | tb_product 외 | FR-41, FR-69 | ○ |
-| saveProduct (섹션별·전체) | PUT /admin/products/{id} | 관리자 | tb_product, tb_product_price(+hist), tb_product_app_text | FR-41~44, FR-62, FR-67 | ○ |
-| previewApplicationForm | POST /admin/products/{id}/app-preview | 관리자 | | FR-68 | ○ |
-| importProductsExcel | POST /admin/products/import | 관리자 | tb_product, tb_product_price(+hist) | FR-40, FR-42 | ○ |
-| getPriceHistory | GET /admin/products/{id}/price-history | 관리자 | tb_product_price_hist | FR-43 | ○ |
-
+| listProductsAdmin / getProductAdmin | GET /admin/products | 관리자 | tb_product 외 | FR-41, FR-69 | ● |
+| saveProduct (섹션별·전체) | PUT /admin/products/{id} | 관리자 | tb_product, tb_product_price(+hist), tb_product_app_text | FR-41~44, FR-62, FR-67 | ● |
+| adminDocData | GET /admin/doc-data (미리보기는 화면에서 그림) | 관리자 | | FR-68 | ● |
+| previewImport / commitImport | POST /admin/products/import/preview, POST /admin/products/import | 관리자 | tb_product, tb_product_price(+hist) | FR-40, FR-42 | ● |
+| getPriceHistory | GET /admin/products/{id}/price-history | 관리자 | tb_product_price_hist | FR-43 | ● |
 ## 견적·신청·구매 (회원)
 
 | 기능 | 메서드·경로 | 테이블 | 요구사항 | 상태 |
 |---|---|---|---|---|
-| listCart / addCart / removeCart | /cart | tb_cart_item | FR-14~16, FR-59, FR-71 | ○ |
-| issueQuote | POST /quotes (items, kind) | tb_quote, tb_quote_item (발급 당시 값 저장) | FR-16, FR-17, FR-66 | ○ |
-| listMyQuotes / getQuote | GET /me/quotes, GET /quotes/{no} | tb_quote | FR-29 | ○ |
-| saveApplication | POST /applications | tb_application | FR-21~24, FR-56, FR-70 | ○ |
-| issueApplicationDoc | POST /applications/{id}/docs | tb_application_doc (문서번호, 당시 내용) | FR-24, FR-25, FR-65 | ○ |
-| uploadSigned / cancelApplication | POST /applications/{id}/upload, POST /applications/{id}/cancel | tb_application_upload, tb_file, tb_mail_log | FR-27, FR-28 | ○ |
-| listMyApplications | GET /me/applications | tb_application | FR-29 | ○ |
-| inquire | POST /inquiries | tb_inquiry, tb_mail_log | FR-19, FR-20 | ○ |
-
+| listCart / addCart / removeCart | /cart | tb_cart_item | FR-14~16, FR-59, FR-71 | ● |
+| issueQuote | POST /quotes (items, kind) | tb_quote, tb_quote_item (발급 당시 값 저장) | FR-16, FR-17, FR-66 | ● |
+| listMyQuotes / getQuote | GET /me/quotes, GET /quotes/{no} | tb_quote | FR-29 | ● |
+| saveApplication | POST /applications | tb_application | FR-21~24, FR-56, FR-70 | ● |
+| issueApplicationDoc | POST /applications/{id}/docs | tb_application_doc (문서번호, 당시 내용) | FR-24, FR-25, FR-65 | ● |
+| uploadSigned / cancelApplication | POST /applications/{id}/upload, POST /applications/{id}/cancel | tb_application_upload, tb_file, tb_mail_log | FR-27, FR-28 | ● |
+| listMyApplications | GET /me/applications | tb_application | FR-29 | ● |
+| inquire | POST /inquiries | tb_inquiry, tb_mail_log | FR-19, FR-20 | ● |
 ## 관리자 업무
 
 | 기능 | 메서드·경로 | 테이블 | 요구사항 | 상태 |
 |---|---|---|---|---|
-| listRequests / getRequest / changeOwner / exportSettlement | /admin/requests | tb_application, tb_application_doc(날인본 대기 = PDF 발행 후), tb_application_upload, tb_mail_log | FR-31~37 | ○ |
-| listQuotesAdmin | GET /admin/quotes | tb_quote | FR-38, FR-39 | ○ |
-| listInquiries | GET /admin/inquiries | tb_inquiry, tb_member | FR-45 | ○ |
-| listMembers / saveMember | /admin/members | tb_member | FR-46, FR-47 | ○ |
-| listMails | GET /admin/mails | tb_mail_log | FR-50 | ○ |
-| listAudit / exportAudit | GET /admin/audit | tb_audit_log | FR-55 | ○ |
-
+| listRequests / getApplication / changeOwner / settlementRows | /admin/requests (settlementRows = 정산 보고서 자료: 날인본으로 올라온 신청서 저장본 그대로, 보고서 형식 엑셀은 화면에서 만듦) | tb_application, tb_application_doc(날인본 대기 = PDF 발행 후), tb_application_upload, tb_mail_log | FR-31~37 | ● |
+| listQuotesAdmin | GET /admin/quotes | tb_quote | FR-38, FR-39 | ● |
+| listInquiries | GET /admin/inquiries | tb_inquiry, tb_member | FR-45 | ● |
+| listMembers / saveMember | /admin/members | tb_member | FR-46, FR-47 | ● |
+| listMails | GET /admin/mails | tb_mail_log | FR-50 | ● |
+| listAudit | GET /admin/audit (엑셀은 화면에 걸러진 목록으로 만듦) | tb_audit_log | FR-55 | ● |
 ## 테스트 범위 밖 (API 연동)
 
 - 도로명주소 API(FR-57): 테스트 단계는 예시 주소 목록에서 고름
 - 한국수출입은행 환율 API(FR-17, FR-37): 테스트 단계는 고정 환율(EUR 1,450원, USD 1,350원)
 - 메일 발송: 테스트 단계는 `tb_mail_log`에 기록하고 수신메일 조회(SCR-A-09)에서 확인
+
+## 그 밖의 기능 (2026-12-21 현행화 때 추가)
+
+| 기능 | 메서드·경로 | 설명 | 상태 |
+|---|---|---|---|
+| changeAdminPassword | PUT /admin/me/password | 관리자 내 정보: 비밀번호 변경(현재 비밀번호 확인) · SCR-A-16 | ● |
+| changePassword | PUT /me/password | 회원 비밀번호 변경 · FR-54 | ● |
+| checkBizNo | GET /auth/signup/check-biz | 사업자등록번호로 가입한 회사 확인 · FR-10 | ● |
+| checkLoginId | GET /auth/signup/check-id | 아이디 중복 확인 | ● |
+| deleteProduct | DELETE /admin/products/{product_id} | 상품 삭제 · FR-44 | ● |
+| findAdminId | POST /auth/admin/find-id | 관리자 아이디 찾기(메일) · FR-58 | ● |
+| getApplicationDoc | GET /application-docs/{doc_no} | 발급한 신청서 저장본 보기 · FR-35 | ● |
+| getFile | GET /files/{file_id} | 파일 내려받기 | ● |
+| getMemberDetail | GET /admin/members/{member_id} | 회원 상세 · FR-45 | ● |
+| getMyAdmin | GET /admin/me | 관리자 내 정보 조회 · SCR-A-16 | ● |
+| getMyInfo | GET /me | 회원 내 정보 · FR-13 | ● |
+| getPriceItems | GET /price-items | 가격 항목 목록 · FR-62 | ● |
+| listNoticesAdmin | GET /admin/notices | 공지 관리 목록 · FR-48 | ● |
+| loadApplicationData | GET /applications/doc-data | 신청서 화면 자료(기준 견적 금액) · FR-24 | ● |
+| loadDocData | GET /doc-data | 견적서·신청서 그리기 자료 · NFR-09 | ● |
+| logMenu | POST /admin/audit/menu | 메뉴 접근 감사로그 · FR-55 | ● |
+| resetAdminPassword | POST /auth/admin/reset-password | 관리자 임시 비밀번호 발급(메일) · FR-58 | ● |
+| saveFile | POST /files | 파일 올리기(storeFile 검사) | ● |
+| setProductStatus | PUT /admin/products/{product_id}/status | 판매중지·재개 · FR-44 | ● |
+| updateMyAdmin | PUT /admin/me | 관리자 내 정보 저장(이메일 변경은 현재 비밀번호 필요) · SCR-A-16 | ● |
