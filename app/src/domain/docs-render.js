@@ -89,8 +89,8 @@ export function createDocs(ctx) {
   }
   function amt(v, a) { return '<span class="nw">' + num(v) + (a ? " + α" : "") + "</span>"; }
   var FXSYM = { EUR: "€", USD: "$" };
-  // 통합 견적서 참조권 구매비용 칸: 원화 항목과 합친 금액 아래에 외화 부분의 환산 결과를 "… = …원 포함"으로 (원화 합계로 오해하지 않게)
-  function fxLine(v, c, krw) { return '<span class="fx">' + (FXSYM[c] || c) + " " + num(v) + " × " + num(FX[c]) + "원" + (krw != null ? "<br>= " + num(krw) + "원 포함" : "") + "</span>"; }
+  // 통합 견적서 참조권 구매비용 칸: 원화 항목과 합친 금액 아래에 외화 부분을 "€ … × 환율원 포함"(항목마다 한 줄) — 합계를 외화×환율로 오해하지 않게, 칸은 2줄 유지
+  function fxLines(ls) { return ls.length ? '<span class="fx">' + ls.map(function (l) { return (FXSYM[l.cur] || l.cur) + " " + num(l.v) + " × " + num(FX[l.cur]) + "원 포함"; }).join("<br>") + "</span>" : ""; }
   function quoteDoc(items, no, kind) {
     items = items.map(function (it) { return { mid: it.mid, band: it.band, opt: it.opt || {} }; });
     if (items.length === 1 && kind !== "통합") {
@@ -116,11 +116,11 @@ export function createDocs(ctx) {
       var fxl = g1.filter(function (l) { return l.cur !== "KRW" && l.v != null; });
       var d = c.lines.filter(function (l) { return l.k === "doc"; })[0], x = c.lines.filter(function (l) { return l.k === "exp"; })[0], st = c.lines.filter(function (l) { return l.k === "stamp"; })[0];
       tot += c.krw; anyA = anyA || c.alpha; anyFx = anyFx || c.eur; if (mats.indexOf(m) < 0) mats.push(m);
-      return '<tr><td class="center nw">' + esc(m.cas) + "</td><td>" + esc(m.en || m.name) + '</td><td class="center nwb">' + BANDS[it.band] + '</td><td class="right">' + amt(ref) + fxl.map(function (l) { return fxLine(l.v, l.cur, l.krw); }).join("") +
+      return '<tr><td class="center nw">' + esc(m.cas) + "</td><td>" + esc(m.en || m.name) + '</td><td class="center nwb">' + BANDS[it.band] + '</td><td class="right">' + amt(ref) + fxLines(fxl) +
         '</td><td class="right">' + (st ? amt(st.krw) : "-") + '</td><td class="right">' + (d ? amt(d.krw) : "-") + '</td><td class="right">' + (x ? (x.alpha ? "α" : amt(x.krw)) : "-") + '</td><td class="right b">' + amt(c.krw, c.alpha) + "</td></tr>";
     }).join("");
     return '<div class="doc qdoc qn q2">' + quoteHead(no, tot, anyA, m0.qm || QM) +
-      '<table class="qtab q2tab"><colgroup><col style="width:11%"><col style="width:13%"><col style="width:11%"><col style="width:16%"><col style="width:11%"><col style="width:10%"><col style="width:10%"><col style="width:18%"></colgroup>' +
+      '<table class="qtab q2tab"><colgroup><col style="width:11%"><col style="width:13%"><col style="width:11%"><col style="width:18%"><col style="width:11%"><col style="width:10%"><col style="width:10%"><col style="width:16%"></colgroup>' +
       '<thead><tr><th rowspan="2">CAS No.</th><th rowspan="2">물질명</th><th rowspan="2">등록톤수</th><th rowspan="2">참조권<br>구매비용</th><th rowspan="2">수수료<br><small>(정부수입인지)</small></th><th colspan="2">컨설팅비용</th><th rowspan="2">금&nbsp;&nbsp;액</th></tr><tr><th>개별서류<br>작성대행</th><th>노출<br>시나리오</th></tr></thead><tbody>' + rows2 +
       '</tbody><tfoot><tr><th colspan="7">총&nbsp;&nbsp;&nbsp;계 (VAT 별도)</th><th class="right"><span class="nw">₩ </span>' + amt(tot, anyA) + "</th></tr></tfoot></table>" +
       '<p class="qsm">참조권 구매비용 = 협의체 운영비용 + 시험자료 참조권 + 위해성 자료(유해성 파트, 10톤 이상) + 컨설팅 기관의 참조권 행정비용</p>' +

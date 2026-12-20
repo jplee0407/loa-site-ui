@@ -576,6 +576,7 @@ label.btn.disabled { opacity: .5; pointer-events: none; }
 .qdoc.qn .qtab tr.grp td { font-weight: 700; background: #f8fafc; }
 .qdoc.qn .qtab td.ind { padding-left: 18px; }
 .qdoc.qn .qtab .fx { display: block; font-size: 10px; color: #1d4ed8; line-height: 1.25; white-space: nowrap; font-weight: 400; }
+.qdoc.qn .q2tab .fx { white-space: normal; overflow-wrap: anywhere; } /* 통합 견적서: 길면 칸 안에서 줄바꿈 (옆 칸으로 넘치지 않게) */
 .qdoc.qn .qtab td.nwb { white-space: nowrap; }
 .qdoc.qn .qsm { font-size: 10.5px; color: #475569; margin: 4px 0 0; }
 .qdoc.qn .qnotes { margin: 12px 0 8px; flex: 1; border: 1px solid #94a3b8; padding: 8px 12px 10px; }
