@@ -64,7 +64,7 @@ onMounted(async () => {
   let pid, opt = {};
   let appQ = route.query.app;
   if (route.query.cart) { const c = (await api.listCart()).find(x => x.cart_item_id === +route.query.cart); if (c) { cartId.value = c.cart_item_id; pid = c.product_id; st.band = c.band_no; opt = { doc: c.opt_doc_yn === 'Y', exp: c.opt_exp_yn === 'Y' };
-    if (c.open_app_id) { appQ = c.open_app_id; router.replace({ query: { app: c.open_app_id } }); toast('이 품목으로 작성 중인 신청서를 이어서 엽니다.'); } } } // 작성 중인 신청서가 있으면 새로 만들지 않음 (12-20)
+    if (c.open_app_id) { appQ = c.open_app_id; router.replace({ query: { app: c.open_app_id } }); toast('작성 중이던 신청서를 불러왔습니다.'); } } } // 작성 중인 신청서가 있으면 새로 만들지 않음 (12-20)
   if (appQ) { const a = await api.getApplication({ app_id: appQ }); canceled.value = a.status_cd === 'CANCELED'; appId.value = a.app_id; pid = a.product_id; st.band = a.band_no; opt = a.opt; st.cu = a.cu_cd; Object.assign(st.b, a.buyer); issued.value = a.docs.slice().reverse(); dirty.value = a.status_cd === 'CANCELED'; }
   if (!pid) { msg.value = '견적 카트에서 신청서를 작성할 물질을 선택해 주세요.'; return; }
   const data = await loadData(pid); if (!m.value) { msg.value = '선택한 물질 정보를 찾을 수 없습니다. 견적 카트에서 다시 선택해 주세요.'; return; }

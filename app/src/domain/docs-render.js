@@ -135,7 +135,7 @@ export function createDocs(ctx) {
     return '<div class="doc qdoc qn q2">' + quoteHead(no, tot, anyA, m0.qm || QM) +
       '<table class="qtab q2tab"><colgroup><col style="width:10%"><col style="width:15%"><col style="width:10%"><col style="width:20%"><col style="width:10%"><col style="width:10%"><col style="width:9%"><col style="width:16%"></colgroup>' +
       '<thead><tr><th rowspan="2">CAS No.</th><th rowspan="2">물질명</th><th rowspan="2">등록톤수</th><th rowspan="2">참조권<br>구매비용</th><th rowspan="2">수수료<br><small>(정부수입인지)</small></th><th colspan="2">컨설팅비용</th><th rowspan="2">금&nbsp;&nbsp;액</th></tr><tr><th>개별서류<br>작성대행</th><th>노출<br>시나리오</th></tr></thead><tbody>' + rows2 +
-      '</tbody><tfoot><tr><th colspan="7">총&nbsp;&nbsp;&nbsp;계 (VAT 별도)</th><th class="right"><span class="nw">₩ </span>' + amt(tot, anyA) + "</th></tr></tfoot></table>" +
+      '</tbody><tfoot><tr><th colspan="7">총&nbsp;&nbsp;&nbsp;계 (VAT 별도)</th><th class="right q2sum"><span class="nw">₩ ' + num(tot) + '</span>' + (anyA ? ' <span class="nw">+ α</span>' : '') + "</th></tr></tfoot></table>" +
       '<p class="qsm">참조권 구매비용 = 협의체 운영비용 + 시험자료 참조권 + 위해성 자료(유해성 파트, 10톤 이상) + 컨설팅 기관의 참조권 행정비용</p>' +
       notesHtml(mats, anyFx) + quoteFoot(no) + "</div>";
   }
@@ -206,7 +206,7 @@ export function createDocs(ctx) {
       '<table class="ftab"><tr><th style="width:32%">' + party + "가 아닌<br>공동제출의무자<br>&lt;참조권 구매자&gt;</th><td>업체명 : <b>" + esc(st.b.co) + "</b><br>선임번호(해당 시) : <b>" + esc(st.b.no || "") + "</b><br>주 소 : <b>" + esc(st.b.addr) + "</b><br>대표이사 : <b>" + esc(st.b.ceo) + '</b> <span class="seal">(인)</span></td></tr></table></div>', "자동 생성 · 구매 동의사항·구매자 정보 (상품 가격·회원 정보)") +
       '<div class="pbreak"></div>' + sec(F.b1, "b1") +
       '<div class="pbreak"></div>' + auto('<div class="keep"><h3>[별지 2] 참조권 구매항목별 비용</h3><p class="right" style="margin:0;font-size:12px">(단위 : 원' + (hasEUR(m) ? "·외화" : "") + ', 부가세 별도)</p><table class="ftab"><thead><tr><th>구매항목</th><th></th><th>등록 톤수구간</th><th>비용</th></tr></thead><tbody>' + costRows(m) + "</tbody></table></div>" +
-      appNotesHtml(m, hl), "자동 생성 · [별지 2] 비용 표(상품 가격) + 각주·비고·α(아래 [별지 2] 공통 문구 또는 개별 상품등록 ④)") +
+      '<div class="anotes">' + appNotesHtml(m, hl) + "</div>", "자동 생성 · [별지 2] 비용 표(상품 가격) + 각주·비고·α(아래 [별지 2] 공통 문구 또는 개별 상품등록 ④)") +
       '<div class="pbreak"></div>' + sec(F.b3, "b3") + "</div>";
   }
   // A4 PDF: html2pdf(cdnjs) → 실패하면 인쇄 창(PDF로 저장)

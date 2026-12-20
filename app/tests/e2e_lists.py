@@ -117,7 +117,11 @@ async def main():
         await pg.click('#cart tbody tr >> nth=0 >> a.btn'); await W(pg, 1500); cont = pg.url
         await pg.check('input[name=ag-cu][value=O]'); await pg.click('#save'); await W(pg, 1200)
         await pg.goto(U + 'mypage'); await W(pg, 1200); nrow = await pg.locator('#buy tbody tr').count()
-        ok('TC-M5-26 카트에서 작성 중인 신청서는 "이어서 작성"으로 같은 건을 엶(구매목록 1건)', '이어서' in btn and 'app=' in cont and nrow == 1, [btn, cont[-12:], nrow])
+        ok('TC-M5-26 카트 버튼 이름은 그대로, 작성 중인 신청서가 있으면 같은 건을 엶(구매목록 1건)', btn.strip() == '참조권 구매신청서 작성' and 'app=' in cont and nrow == 1, [btn, cont[-12:], nrow])
+        upb = await pg.locator('#buy tbody tr >> nth=0 >> [data-upl]').count()
+        await pg.click('#buy tbody tr >> nth=0 >> [data-upl]'); await W(pg, 500); await pg.set_input_files('#upf', {'name': 's.pdf', 'mimeType': 'application/pdf', 'buffer': b'%PDF-1.4 x'}); await pg.click('.modal footer .btn.primary'); await W(pg, 1200)
+        em = await pg.inner_text('.modal'); await pg.click('.modal footer .btn.ghost'); await W(pg, 300)
+        ok('TC-M7-NP PDF를 안 받은 건도 [날인본 업로드] 표시, 올리면 "PDF를 먼저 내려받아" 안내', upb == 1 and 'PDF를 먼저 내려받아' in em, em.replace('\n', ' ')[-80:])
         await pg.click('#buy tbody tr >> nth=0 >> a.btn'); await W(pg, 1200); app_url = pg.url
         await pg.goto(app_url.replace('/mypage/', '/application?app=')); await W(pg, 1500)
         async with pg.expect_download(timeout=90000) as d: await pg.click('#pdf')

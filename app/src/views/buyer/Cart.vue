@@ -12,7 +12,7 @@
         <template #c6="{ row }"><span class="tag">{{ row.product.kcia_yn === 'Y' ? '화산협 양식' : '티오이십일 양식' }}</span></template>
         <template #c7="{ row }">{{ amtTxt(row) }}</template>
         <template #c8="{ row }"><button class="btn sm ghost" type="button" :data-quote-one="row.cart_item_id" title="이 줄 물질의 견적서만 발급합니다" @click="issue([row], 'SINGLE')">물질별 견적서</button></template>
-        <template #c9="{ row }"><router-link class="btn sm" :to="row.open_app_id ? '/application?app=' + row.open_app_id : '/application?cart=' + row.cart_item_id" :title="row.open_app_id ? '작성 중인 신청서를 이어서 엽니다' : ''">{{ row.open_app_id ? '신청서 이어서 작성' : '참조권 구매신청서 작성' }}</router-link></template>
+        <template #c9="{ row }"><router-link class="btn sm" :to="row.open_app_id ? '/application?app=' + row.open_app_id : '/application?cart=' + row.cart_item_id">참조권 구매신청서 작성</router-link></template>
         <template #c10="{ row }"><button class="btn sm ghost" @click="del(row)">삭제</button></template>
       </MockGrid></div>
     <div class="btns end" style="margin-top:14px"><router-link class="btn ghost" to="/search">물질 더 찾기</router-link><button class="btn primary" data-quote="all" @click="issue(selected(), 'COMBINED')">통합 견적서</button></div>
