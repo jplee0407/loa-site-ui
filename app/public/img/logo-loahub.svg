@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 228 48" role="img" aria-label="LOAHUB">
   <g transform="translate(24 24)">
-    <polygon points="0,-20 17.3,-10 17.3,10 0,20 -17.3,10 -17.3,-10" fill="none" stroke="#0d6b63" stroke-width="3.2" stroke-linejoin="round"/>
-    <g stroke="#0d6b63" stroke-width="2.4"><line x1="0" y1="0" x2="0" y2="-20"/><line x1="0" y1="0" x2="17.3" y2="10"/><line x1="0" y1="0" x2="-17.3" y2="10"/></g>
-    <circle r="6" fill="#0d6b63"/>
-    <circle cx="0" cy="-20" r="4" fill="#2bb3a3"/><circle cx="17.3" cy="10" r="4" fill="#2bb3a3"/><circle cx="-17.3" cy="10" r="4" fill="#2bb3a3"/>
+    <polygon points="0,-20 17.3,-10 17.3,10 0,20 -17.3,10 -17.3,-10" fill="none" stroke="#2563eb" stroke-width="3.2" stroke-linejoin="round"/>
+    <g stroke="#2563eb" stroke-width="2.4"><line x1="0" y1="0" x2="0" y2="-20"/><line x1="0" y1="0" x2="17.3" y2="10"/><line x1="0" y1="0" x2="-17.3" y2="10"/></g>
+    <circle r="6" fill="#2563eb"/>
+    <circle cx="0" cy="-20" r="4" fill="#60a5fa"/><circle cx="17.3" cy="10" r="4" fill="#60a5fa"/><circle cx="-17.3" cy="10" r="4" fill="#60a5fa"/>
   </g>
-  <text x="56" y="34" font-family="Pretendard, 'Noto Sans CJK KR', Arial, sans-serif" font-size="30" font-weight="800" letter-spacing="-0.5" fill="#0d6b63">LOA<tspan fill="#1d2330" font-weight="500">HUB</tspan></text>
+  <text x="56" y="34" font-family="Pretendard, 'Noto Sans CJK KR', Arial, sans-serif" font-size="30" font-weight="800" letter-spacing="-0.5" fill="#2563eb">LOA<tspan fill="#0f172a" font-weight="500">HUB</tspan></text>
 </svg>
