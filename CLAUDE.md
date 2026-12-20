@@ -110,7 +110,7 @@ python tests/e2e_security.py      # 보안(잠금·암호화 저장·메일 가�
 python tests/e2e_seo.py           # 검색 노출(제목·설명·구조화 데이터·noindex·가격 비노출)
 python scripts/prerender.py       # (선택) 공개 화면 사전 렌더링 확인 — 배포(Actions)에서는 자동
 ```
-마지막 결과는 관리자 61/61(GH_LAG=3은 59/59까지 확인), 구매자 62/62, 견적 14/14, 1단계 15/15, 보안 16/16, 검색 노출 16/16, 단위 40/40 통과(2026-12-20, Windows PC). 결과는 `docs/dev/test-cases.md`에 적는다.
+마지막 결과는 관리자 61/61(GH_LAG=3은 59/59까지 확인), 구매자 62/62, 견적 17/17, 1단계 15/15, 보안 16/16, 검색 노출 16/16, 단위 43/43 통과(2026-12-20, Windows PC). 결과는 `docs/dev/test-cases.md`에 적는다.
 
 ### 7-3. 견적서·신청서 문서를 고칠 때
 1. `app/src/domain/docs-render.js`(로직)와 `app/src/styles/full.css`(모양)를 직접 고친다. (12-19까지는 목업 full.js에서 자동 생성했으나 이제 앱 파일이 원본. gen-docs.py는 삭제)
