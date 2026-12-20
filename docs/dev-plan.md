@@ -104,6 +104,7 @@
 | 4 | **화면 자동 테스트를 대상 주소만 바꿔 실행** 가능하게 정리 | 운영 서버도 같은 테스트(약 180건)로 "다 통과하면 완성" 판정 | 대기 |
 | 5 | **Vite 4 → 최신** (Vitest·plugin-vue 함께) | 지원 종료 도구 정리. 빌드·사전 렌더링·단위·화면 테스트 전부 확인 | 대기 |
 | 7 | **환율 자동 갱신 작업**(FR-75): 영업일 11:10·11:40·13:00·15:00에 한국수출입은행 API(인증키는 환경변수) → `tb_fx_rate`에 src_cd=API로 저장, 빈 응답(고시 전·휴일)·오류면 저장하지 않고 다음 시각 재시도, 공휴일 목록 반영. 테스트 버전은 관리자 입력만 있음 | 사용자는 API 실패와 무관 | 대기 |
+| 8 | **대시보드 집계**(FR-76, `getDashboard`): 테스트 앱은 표 전체를 읽어 세지만, 운영은 SQL `date_trunc`+`GROUP BY`로 센다. 자료가 많아지면 `tb_quote(issue_dt)`·`tb_inquiry(reg_dt)`·`tb_application_upload(reg_dt)`·`tb_application(owner_admin_id)` 인덱스. 탭·[새로고침](FR-77)은 화면만의 기능이라 서버 작업 없음 | 조회가 빨라짐 | 대기 |
 | 6 | (백엔드 결정 후) 기술 구성 문서 수정(CLAUDE.md·요구사항 NFR-10·이 문서), 배포 문서 `docs/dev/deploy.md`(Dockerfile·docker-compose.yml 예시) 작성 | 서버 관리자에게 그대로 전달 | 결정 후 |
 
 기능을 고치는 동안에도 지킬 것: 화면은 `api.*`만 부르고, 업무 규칙은 `src/api/service`·`src/domain`에만 두고, DB 구조를 바꾸면 `db/schema.sql`과 문서를 함께 고친다.

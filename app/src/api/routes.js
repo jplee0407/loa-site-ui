@@ -51,6 +51,7 @@ export const ROUTES = {
   getFile: ['GET', '/files/{file_id}'],
   loadDocData: ['GET', '/doc-data'],
   loadApplicationData: ['GET', '/applications/doc-data'],
+  getDashboard: ['GET', '/admin/dashboard'],   // 대시보드 (FR-76)
   listRequests: ['GET', '/admin/requests'],
   changeOwner: ['PUT', '/admin/requests/{app_id}/owner'],
   settlementRows: ['GET', '/admin/requests/settlement'],

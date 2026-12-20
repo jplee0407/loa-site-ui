@@ -5,18 +5,28 @@
     <span v-if="user" style="font-size:13px">{{ user.name }} ({{ user.role === 'LEAD' ? '본부장/팀장' : '실무 담당자' }}) </span><a href="#" @click.prevent="out">로그아웃</a></header>
   <div class="a-body">
     <nav class="a-nav" :class="{ mini: mini || narrow, narrow }" id="anav" aria-label="관리자 메뉴"><button class="a-fold" type="button" title="메뉴 접기/펴기" aria-label="메뉴 접기/펴기" @click="mini = !mini">{{ mini ? '›' : '‹' }}</button>
-      <div v-for="g in ADMIN_MENU" :key="g.key" class="a-grp" :class="{ open: isOpen(g), 'has-on': has(g), fly: fly === g.key }"><button class="a-top" type="button" :aria-expanded="isOpen(g)" :title="g.group" @click="toggle(g)"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" v-html="ICON[g.key]"></svg><span class="a-lbl">{{ g.group }}</span><span class="a-car" aria-hidden="true">▾</span></button>
-        <div class="a-sub"><router-link v-for="[path, id, t] in g.items" :key="path" :to="'/admin/' + path" :class="{ on: $route.path === '/admin/' + path || $route.meta.parent === path }">{{ t }}</router-link></div></div>
+      <div v-for="g in ADMIN_MENU" :key="g.key" class="a-grp" :class="{ open: isOpen(g), 'has-on': has(g), fly: fly === g.key, 'a-one': g.link }"><router-link v-if="g.link" class="a-top" :to="'/admin/' + g.items[0][0]" :title="g.group" @click="markRestore"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" v-html="ICON[g.key]"></svg><span class="a-lbl">{{ g.group }}</span></router-link><template v-else><button class="a-top" type="button" :aria-expanded="isOpen(g)" :title="g.group" @click="toggle(g)"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" v-html="ICON[g.key]"></svg><span class="a-lbl">{{ g.group }}</span><span class="a-car" aria-hidden="true">▾</span></button>
+        <div class="a-sub"><router-link v-for="[path, id, t] in g.items" :key="path" :to="'/admin/' + path" :class="{ on: $route.path === '/admin/' + path || $route.meta.parent === path }" @click="markRestore">{{ t }}</router-link></div></template></div>
     </nav>
-    <main class="a-main"><router-view :key="$route.fullPath" /></main><!-- 같은 화면에서 주소만 바뀌어도(상품 1 → 상품 4) 화면을 새로 읽음 -->
+    <main class="a-main">
+      <!-- 탭 줄 (FR-77, SCR-A-00): 연 화면 최대 7개 + 지금 화면 [새로고침] -->
+      <div class="a-tabs" id="atabs" role="tablist" aria-label="열린 화면"><div class="a-tabs-in" ref="tabBox">
+        <div v-for="t in tabs" :key="t.path" class="a-tab" :class="{ on: t.path === $route.path }" :data-path="t.path" role="tab" :aria-selected="t.path === $route.path" :title="label(t)">
+          <a :href="href(t.path)" class="a-tab-go" @click.prevent="go(t.path)">{{ label(t) }}</a><button type="button" class="a-tab-x" :aria-label="label(t) + ' 탭 닫기'" title="탭 닫기" @click="close(t.path)">×</button></div></div>
+        <button type="button" class="btn sm ghost a-refresh" id="arefresh" title="이 화면의 내용을 다시 읽습니다" @click="refresh">↻ 새로고침</button></div>
+      <!-- 탭마다 화면을 따로 보관(KeepAlive). 이름(경로#세대)이 목록에서 빠지면 버리고, 세대가 바뀌면 새로 읽음 -->
+      <router-view v-slot="{ Component, route: r }"><KeepAlive :include="cacheNames" :max="MAX_TABS + 1"><component :is="wrap(r.path)" v-if="Component" :key="wrapName(r.path)"><component :is="Component" /></component></KeepAlive></router-view>
+    </main>
   </div>
   <MockBar />
 </template>
 <script setup>
 import { num } from '@/domain/format';
-import { ref, reactive, computed, watch, onMounted, onUnmounted } from 'vue'; import { useRouter, useRoute } from 'vue-router';
+import { ref, reactive, computed, watch, nextTick, onMounted, onUnmounted, defineComponent } from 'vue'; import { useRouter, useRoute } from 'vue-router';
 import { ADMIN_MENU } from '@/router'; import { api } from '@/api'; import MockBar from '@/components/MockBar.vue'; import { setBodyClass } from '@/composables/body';
+import { tabs, cacheNames, nameOf, tabOf, markRestore, closeTab, refreshTab, clearTabs, MAX_TABS } from '@/composables/adminTabs'; import { dropCache } from '@/api';
 const ICON = {
+  home: '<path d="M4 13h6V4H4v9Zm0 7h6v-4H4v4Zm10 0h6v-9h-6v9Zm0-16v4h6V4h-6Z"/>',
   buy: '<path d="M3 4h2l2.2 10.2a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.2L20 8H6.2"/><circle cx="9.5" cy="19.5" r="1.3"/><circle cx="17" cy="19.5" r="1.3"/>',
   prod: '<path d="M12 3 3.5 7.5v9L12 21l8.5-4.5v-9L12 3Z"/><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9"/>',
   sec: '<path d="M12 3 4.5 6v5.5c0 4.6 3.1 8.4 7.5 9.5 4.4-1.1 7.5-4.9 7.5-9.5V6L12 3Z"/><path d="m9 12 2 2 4-4"/>',
@@ -42,5 +52,19 @@ watch(mini, v => { try { localStorage.setItem('loa.nav.mini', JSON.stringify(v))
 watch([mini, narrow], ([m, n]) => document.documentElement.style.setProperty('--nav-w', (m || n ? 64 : 230) + 'px'), { immediate: true });
 onMounted(async () => { NARROW && NARROW.addEventListener('change', onNarrow); document.addEventListener('click', outside); setBodyClass('c-blue admin'); user.value = await api.me(); window.addEventListener('fx-changed', loadFx); if (user.value) loadFx(); });
 onUnmounted(() => { NARROW && NARROW.removeEventListener('change', onNarrow); document.removeEventListener('click', outside); window.removeEventListener('fx-changed', loadFx); });
-async function out() { await api.logout(); router.push('/admin/login'); }
+async function out() { await api.logout(); clearTabs(); router.push('/admin/login'); }
+// ---- 탭 (FR-77) ----
+const tabBox = ref(null);
+const label = t => (t.sub ? t.title + ' ' + t.sub : t.title);
+const href = p => router.resolve(p).href;
+// 탭마다 이름이 다른 감싸개 컴포넌트: KeepAlive가 이름으로 보관·삭제한다
+const WRAP = new Map();
+const wrapName = p => { const t = tabOf(p); return t ? nameOf(t) : 'tab:' + p + '#new'; };
+function wrap(p) { const n = wrapName(p); if (!WRAP.has(n)) WRAP.set(n, defineComponent({ name: n, setup: (_, { slots }) => () => (slots.default ? slots.default() : null) })); return WRAP.get(n); }
+watch(tabs, () => { const keep = new Set(cacheNames.value); [...WRAP.keys()].forEach(k => { if (!keep.has(k) && k !== wrapName(route.path)) WRAP.delete(k); }); }, { deep: true });
+function go(p) { if (p === route.path) return; markRestore(); router.push(p); }
+function close(p) { const next = closeTab(p); if (next) router.push(next); }
+function refresh() { if (!refreshTab(route.path)) return; dropCache(); loadFx(); }
+// 지금 탭이 탭 줄 밖에 있으면 보이게 가로로 밀어 줌 (창이 좁을 때)
+watch(() => route.path, () => nextTick(() => { const box = tabBox.value; const el = box && box.querySelector('.a-tab.on'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }));
 </script>

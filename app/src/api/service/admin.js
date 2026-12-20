@@ -8,6 +8,7 @@ import { loadDocData } from './context';
 import { docs } from '@/domain/docs';
 import { BANDS } from '@/domain/format';
 import { parseCas, normCas, CAS_ERR } from '@/domain/search';
+import { countSeries } from '@/domain/dashboard';
 const byId = (list, k, v) => list.find(x => x[k] === v);
 // ---- 구매요청 (FR-31~37)
 export async function listRequests() {
@@ -29,6 +30,19 @@ export async function settlementRows({ from, to, include_cancel }) {
   list.forEach(r => { const d = D.find(x => x.doc_no === r.doc_no); const s = JSON.parse(d.snapshot_json); const m = s.products[0]; const c = docs(s).calc(m, s.st.band, { ...s.st.opt, noStamp: true });
     c.lines.forEach(l => out.push([r.doc_no, r.company, r.product_nm, r.cas_no, BANDS[r.band_no], l.n, l.v == null ? '' : l.v, l.cur, l.alpha ? 'α' : l.krw, r.upload_dt.slice(0, 10), r.status_cd === 'CANCELED' ? '취소' : '접수완료', r.owner_nm])); });
   await audit('DOWNLOAD', '정산용 엑셀 (' + (from || '') + ' ~ ' + (to || '') + ')'); return out;
+}
+// ---- 대시보드 (FR-76, SCR-A-15): 위 = 사이트 전체 구매·견적·문의 건수(이번 달·지난달·12주), 아래 = 내 담당 구매요청
+export async function getDashboard() {
+  const s = requireAdmin(); const today = now().slice(0, 10);
+  const [U, Q, I] = await Promise.all(['tb_application_upload', 'tb_quote', 'tb_inquiry'].map(rows));
+  const mine = (await listRequests()).filter(r => r.owner_admin_id === s.id);
+  return {
+    today,
+    buy: countSeries(U.filter(u => u.cancel_yn !== 'Y').map(u => u.reg_dt), today), // 날인본 업로드(취소된 업로드 제외)
+    quote: countSeries(Q.map(q => q.issue_dt), today),
+    inquiry: countSeries(I.map(i => i.reg_dt), today),
+    mine
+  };
 }
 // ---- 견적발급 이력 (FR-38, FR-39)
 export async function listQuotesAdmin() {

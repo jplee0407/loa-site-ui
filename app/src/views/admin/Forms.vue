@@ -73,7 +73,7 @@
 </template>
 <script setup>
 // 참조권 구매신청서 양식 관리 (SCR-A-08, FR-49). 본문은 문단 단위 편집 + 실시간 A4 미리보기. 원본 docx는 보관만(자동으로 읽지 않음)
-import { ref, reactive, computed, watch, nextTick, onMounted, onUnmounted } from 'vue'; import { onBeforeRouteLeave } from 'vue-router';
+import { ref, reactive, computed, watch, nextTick, onMounted, onUnmounted, onActivated } from 'vue'; import { useDirty, useWindowEvent } from '@/composables/adminTabs';
 import MockGrid from '@/components/MockGrid.vue'; import Modal from '@/components/Modal.vue';
 import { api, fileUrl } from '@/api'; import { short } from '@/domain/format'; import { run, toast } from '@/composables/ui'; import { readFile } from '@/composables/file'; import { docsFor } from '@/composables/docs'; import { savePdf } from '@/domain/docs'; import { ymd } from '@/domain/format';
 const SECS = [['head', '머리말·약관'], ['b1', '[별지 1]'], ['b3', '[별지 3]']]; const PH = ['{{업체명}}', '{{주소}}', '{{물질}}', '{{계약일}}'];
@@ -193,18 +193,20 @@ async function up(kind, e) { const f = e.target.files[0]; if (!f) return; try { 
   forms.value = await api.getFormsAdmin(); F.value = forms.value[cur.value]; // 고치던 본문은 그대로 둔다
   if (kind === 'wm') { D = await docsFor(data.value); renderLive(); } }
 
-// ---- 화면 떠날 때 확인 ----
-onBeforeRouteLeave(() => !dirty.value || confirm(LEAVE_MSG));
+// ---- 저장 안 한 내용 보호 (FR-77): 탭을 옮겨도 화면은 남아 있으므로 묻지 않고, 탭 닫기·새로고침·자동 닫기 때만 확인 ----
+useDirty(() => dirty.value);
 const beforeUnload = e => { if (dirty.value) { e.preventDefault(); e.returnValue = ''; } };
 let growT = null; const regrow = () => { clearTimeout(growT); growT = setTimeout(() => document.querySelectorAll('.fe-text').forEach(grow), 150); }; // 창 크기가 바뀌면 문구 칸 높이 다시 맞춤
 const keyUndo = e => { if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z' && !/^(TEXTAREA|INPUT|SELECT)$/.test((document.activeElement || {}).tagName || '') && undoStack.value.length) { e.preventDefault(); undo(); } };
+useWindowEvent('keydown', keyUndo); useWindowEvent('resize', regrow); // 숨은 탭일 때는 떼어 둠(다른 탭의 Ctrl+Z가 양식을 되돌리지 않도록)
+onActivated(regrow); // 숨어 있는 동안 창 크기가 바뀌었을 수 있음
 onMounted(async () => {
-  window.addEventListener('beforeunload', beforeUnload); window.addEventListener('keydown', keyUndo); window.addEventListener('resize', regrow);
+  window.addEventListener('beforeunload', beforeUnload);
   data.value = await api.adminDocData(); D = await docsFor(data.value); await load(0);
   await nextTick(); document.querySelectorAll('.fe-text').forEach(grow); fitZoom();
   if (window.ResizeObserver && scrollBox.value) { ro = new ResizeObserver(fitZoom); ro.observe(scrollBox.value); }
 });
-onUnmounted(() => { window.removeEventListener('beforeunload', beforeUnload); window.removeEventListener('keydown', keyUndo); window.removeEventListener('resize', regrow); if (ro) ro.disconnect(); clearTimeout(liveT); });
+onUnmounted(() => { window.removeEventListener('beforeunload', beforeUnload); if (ro) ro.disconnect(); clearTimeout(liveT); });
 watch(() => [body.head.length, body.b1.length, body.b3.length, cur.value], () => nextTick(() => document.querySelectorAll('.fe-text').forEach(grow)));
 </script>
 <style scoped>

@@ -56,6 +56,7 @@ site/                    GitHub Pages로 공개하는 목업
 
 | 날짜 | 바뀐 MD | 내용 |
 |---|---|---|
+| 2026-12-20 | docs/requirements.md FR-76·FR-77(신규), docs/screen-list.md, docs/screens/SCR-A-15.md·SCR-A-00.md(신규), docs/dev/api-spec.md, docs/dev-plan.md 8-2 | 관리자 대시보드(로그인 후 첫 화면: 위 구매·견적·문의 이력 이번 달 건수·지난달 대비·12주 추이 그래프, 아래 내 담당 구매요청), 관리자 탭(최대 7개, 넘으면 가장 먼저 연 탭 자동 닫기, 돌아오면 보던 상태 유지)·화면 [새로고침] |
 | 2026-12-20 | docs/requirements.md FR-17 | 물질명 한 줄 표시: 화면·견적서·신청서에서 물질명이 길면 두 줄로 나누지 않고 `…`로 줄임(CAS No.로 구분), 화면은 마우스를 올리면 전체 이름. 파일 이름의 물질명은 30자까지. 통합 견적서 참조권 구매비용 칸의 외화는 `€ 금액 × 환율원 포함` 한 줄씩. 물질별 견적서 단가 칸도 위에 원화, 아래에 `$ 700 × 1,350원 포함` |
 | 2026-12-20 | docs/requirements.md FR-17·FR-75(신규), docs/screen-list.md·docs/screens/SCR-A-14.md(신규), docs/dev/data-model.md·api-spec.md, docs/dev-plan.md 8-2 | 환율 관리: 저장된 최신 환율 사용(API 실패해도 진행), 처음엔 관리자 입력·이후 서버 자동 갱신, 관리자 누구나 입력·이력(누가·언제), 관리자 화면 맨 위 환율 표시(갱신 안 됨·미입력 경고), 새 표 tb_fx_rate |
 | 2026-12-20 | docs/requirements.md FR-14, docs/screen-list.md SCR-M-04 | 견적 카트에 같은 물질이 이미 있으면 확인 창(담긴 줄 표시, 취소 / 견적 카트 보기 / 그래도 담기) |

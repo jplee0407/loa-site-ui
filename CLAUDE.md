@@ -76,6 +76,7 @@ app/                     테스트 앱 (Vue 3 + Vite 4)
   src/seo.js             검색 노출: 화면별 제목·설명·noindex·구조화 데이터 (docs/dev/seo.md)
   src/content/guide.js   이용 안내 4쪽 문구(초안, 현업 검토)
   src/components/TestNote.vue  테스트 버전 전용 안내 상자 (운영에서 숨김)
+  src/composables/adminTabs.js 관리자 탭(최대 7개)·새로고침·저장 안 한 내용 보호(useDirty)·숨은 탭 단축키 차단(useWindowEvent) (docs/screens/SCR-A-00.md)
   scripts/seo-files.mjs, prerender.py  robots·sitemap·llms.txt·404.html 생성 / 공개 화면 사전 렌더링
   src/domain/device.js   휴대폰 판단(관리자 화면은 PC 전용) — 운영 서버도 같은 규칙
   src/domain/search.js   검색·CAS 번호 규칙(표준 모양·확인 숫자) — 검색과 관리자 상품 저장이 함께 씀
@@ -108,9 +109,10 @@ python tests/e2e_admin.py         # 관리자 화면·권한 (GH_LAG=3 을 주�
 python tests/e2e_quote.py         # 견적 금액 일치(가격 변경 확인, 신청서 = 유효기간 안 견적 금액)
 python tests/e2e_security.py      # 보안(잠금·암호화 저장·메일 가림·30분 자동 로그아웃, 약 40초)
 python tests/e2e_seo.py           # 검색 노출(제목·설명·구조화 데이터·noindex·가격 비노출)
+python tests/e2e_tabs.py          # 관리자 대시보드·탭(최대 7개)·새로고침
 python scripts/prerender.py       # (선택) 공개 화면 사전 렌더링 확인 — 배포(Actions)에서는 자동
 ```
-마지막 결과는 관리자 61/61(GH_LAG=3은 59/59까지 확인), 구매자 62/62, 견적 17/17, 1단계 15/15, 보안 16/16, 검색 노출 16/16, 단위 43/43 통과(2026-12-20, Windows PC). 결과는 `docs/dev/test-cases.md`에 적는다.
+마지막 결과는 관리자 61/61(GH_LAG=3 포함), 구매자 62/62, 견적 17/17, 1단계 15/15, 보안 16/16, 검색 노출 16/16, 탭·대시보드 26/26, 단위 46/46 통과(2026-12-20, Windows PC). 결과는 `docs/dev/test-cases.md`에 적는다.
 
 ### 7-3. 견적서·신청서 문서를 고칠 때
 1. `app/src/domain/docs-render.js`(로직)와 `app/src/styles/full.css`(모양)를 직접 고친다. (12-19까지는 목업 full.js에서 자동 생성했으나 이제 앱 파일이 원본. gen-docs.py는 삭제)
@@ -131,6 +133,7 @@ python scripts/prerender.py       # (선택) 공개 화면 사전 렌더링 확�
 - **GitHub 저장 직후 읽기 지연**: 저장 직후 몇 초간 GitHub가 이전 내용을 돌려줄 수 있다. `githubStore.js`가 이 브라우저가 방금 저장한 내용을 우선 쓰도록 처리돼 있다. 저장 관련 코드를 고치면 `GH_LAG=3`으로 관리자 테스트를 돌려 확인한다.
 - **배포 중 열린 화면**: 배포하면 이전에 열린 화면이 옛 파일을 찾다 실패할 수 있어 자동 새로고침이 들어 있다. 사용자에게는 배포 후 **Ctrl+F5**를 안내한다. 사용자가 테스트 중일 때는 배포 전에 알린다.
 - **워터마크**: 관리자가 올린 로고는 문서에 넣을 때 흐린(12%) 30° 기울임 타일로 자동 변환된다(`wmTile`).
+- **관리자 탭(12-20, FR-77)**: 관리자 화면은 탭으로 보관(KeepAlive)되어 숨어 있어도 살아 있다. 새 관리자 화면에서 `window`에 키보드·창 크기 이벤트를 붙일 때는 `useWindowEvent`(숨으면 자동으로 뗌)를, 저장 안 한 내용 확인은 `onBeforeRouteLeave` 대신 `useDirty`를 쓴다(`src/composables/adminTabs.js`). 데이터는 `onMounted`에서 읽으면 [새로고침]이 그대로 다시 실행한다.
 - 목업(`site/`)은 2026-12-19부터 **보관용**이다(화면 맨 위에 안내 띠). 화면 모양·기능의 기준은 테스트 앱이며, 새 요구사항은 테스트 앱에 바로 반영한다.
 
 ## 9. 테스트 계정

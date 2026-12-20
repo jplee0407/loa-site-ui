@@ -35,12 +35,12 @@
 </template>
 <script setup>
 import { parseCas, normCas, CAS_ERR } from '@/domain/search';
-import { ref, reactive, computed, onMounted } from 'vue'; import TestNote from '@/components/TestNote.vue';  import { useRoute, useRouter } from 'vue-router';
+import { ref, reactive, computed, onMounted } from 'vue'; import TestNote from '@/components/TestNote.vue';  import { useRoute, useRouter } from 'vue-router'; import { useTabTitle } from '@/composables/adminTabs';
 import Modal from '@/components/Modal.vue'; import MockGrid from '@/components/MockGrid.vue';
 import { api } from '@/api'; import { short } from '@/domain/format'; import { run, toast } from '@/composables/ui'; import { docsFor } from '@/composables/docs'; import { mockAdmin } from '@/domain/docs'; import { savePdf } from '@/domain/docs'; import { BANDS, money, ymdhm } from '@/domain/format';
 const NEED = { REQUIRED: '필수', BAND: '구간 1개 선택', AUTO_10T: '10톤 이상 자동', OPTIONAL: '선택', OPTIONAL_ALPHA: '선택, α' };
 const MODES = [['inh', '공통 따름'], ['cus', '직접 입력'], ['hide', '표시 안 함']]; const MD = { INHERIT: 'inh', CUSTOM: 'cus', HIDE: 'hide' }, MDR = { inh: 'INHERIT', cus: 'CUSTOM', hide: 'HIDE' };
-const route = useRoute(), router = useRouter();
+const route = useRoute(), router = useRouter(); const setTab = useTabTitle(); // 탭 이름 뒤에 물질명 (FR-77)
 const pid = ref(route.params.id ? +route.params.id : null), ready = ref(false), items = ref([]), admins = ref([]), data = ref(null), hist = ref([]), dup = ref(''), prev = ref(''), delAsk = ref(false);
 const p = reactive({ product_id: null, name_ko: '', name_en: '', cas_no: '', ke_no: '', sale_yn: 'Y', kcia_yn: 'Y', max_band: 3, owner_admin_id: null, quote_admin_id: 1, quote_note: '', status_cd: 'ON_SALE' });
 const price = reactive({}); const A = reactive({ foot: { m: 'inh', t: '' }, notes: { m: 'inh', list: [] }, alpha: { m: 'inh', type: 'nc' }, hide: [] }); const notesTxt = ref('');
@@ -56,7 +56,7 @@ async function load() {
   if (pid.value) { const d = await api.getProductAdmin({ product_id: pid.value }); Object.keys(p).forEach(k => { if (k in d) p[k] = d[k]; });
     d.prices.forEach(r => { price[r.item_cd] = { currency_cd: r.currency_cd, price_amt: r.price_amt == null ? '' : comma(r.price_amt) }; });
     d.app_texts.forEach(t => { const v = t.content_json ? JSON.parse(t.content_json) : null; if (t.field_cd === 'FOOT') { A.foot.m = MD[t.mode_cd]; A.foot.t = v || ''; } if (t.field_cd === 'NOTES') { A.notes.m = MD[t.mode_cd]; A.notes.list = v || []; } if (t.field_cd === 'ALPHA') { A.alpha.m = MD[t.mode_cd]; A.alpha.type = v ? String(v).toLowerCase() : 'nc'; } if (t.field_cd === 'HIDE_ITEMS') A.hide = (v || []).map(x => String(x).toLowerCase()); });
-    notesTxt.value = A.notes.list.join('\n'); hist.value = await api.getPriceHistory({ product_id: pid.value }); }
+    notesTxt.value = A.notes.list.join('\n'); hist.value = await api.getPriceHistory({ product_id: pid.value }); setTab(p.name_ko); }
   else { p.owner_admin_id = (admins.value.find(a => a.role_cd === 'STAFF') || admins.value[0]).admin_id; p.quote_admin_id = (admins.value.find(a => a.role_cd === 'LEAD') || admins.value[0]).admin_id; }
   ready.value = true;
 }

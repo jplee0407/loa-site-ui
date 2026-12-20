@@ -627,3 +627,19 @@ label.btn.disabled { opacity: .5; pointer-events: none; }
 .a-head .fx-chip.err { background: #dc2626; border-color: #dc2626; color: #fff; font-weight: 700; }
 @media (max-width: 1100px) { .a-head .fx-chip .fx-num { display: none; } }
 .qdoc.qn .q2tab td.qnm { white-space: nowrap; overflow: hidden; } /* 통합 견적서 물질명: 한 줄 (길면 렌더러가 … 로 자름) */
+/* ---- 관리자 탭 줄·새로고침 (FR-77, SCR-A-00) ---- */
+.a-tabs { position: sticky; top: 52px; z-index: 15; display: flex; align-items: flex-end; gap: 8px; margin: -14px -20px 12px; padding: 6px 20px 0; background: #f8fafc; border-bottom: 1px solid var(--line); }
+.a-tabs-in { flex: 1; min-width: 0; display: flex; gap: 2px; overflow-x: auto; scrollbar-width: thin; }
+.a-tab { flex: none; display: flex; align-items: center; max-width: 220px; border: 1px solid var(--line); border-bottom: 0; border-radius: 7px 7px 0 0; background: #eef2f6; margin-bottom: -1px; }
+.a-tab.on { background: #fff; border-color: var(--line); box-shadow: inset 0 2px 0 var(--navy); }
+.a-tab-go { padding: 6px 4px 6px 12px; font-size: 13px; color: #475569; text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.a-tab.on .a-tab-go { color: var(--ink); font-weight: 700; }
+.a-tab-go:hover { color: var(--ink); }
+.a-tab-x { flex: none; width: 22px; height: 22px; margin-right: 4px; border: 0; border-radius: 4px; background: none; color: var(--muted); font-size: 15px; line-height: 1; cursor: pointer; }
+.a-tab-x:hover { background: #e2e8f0; color: var(--ink); }
+.a-refresh { flex: none; margin-bottom: 5px; white-space: nowrap; }
+@media (max-width: 1100px) { .a-tabs { margin: -12px -14px 10px; padding: 6px 14px 0; } }
+/* 메뉴 맨 위 '대시보드'(하위 메뉴 없는 단일 링크) */
+.a-grp.a-one .a-top { text-decoration: none; }
+.a-grp.a-one.has-on .a-top { background: var(--navy); color: #fff; }
+.a-grp.a-one.has-on .a-top svg { color: #fff; }

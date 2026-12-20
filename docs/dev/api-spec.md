@@ -29,6 +29,7 @@
 | getSeller | GET /settings/seller | 누구나 | tb_seller, tb_file | CFG-01 | ● |
 | saveSeller | PUT /admin/settings/seller | 본부장/팀장 | tb_seller, tb_seller_hist, tb_audit_log | CFG-01 | ● |
 | getSellerHist | GET /admin/settings/seller/history | 관리자 | tb_seller_hist | CFG-01 | ● |
+| getDashboard | GET /admin/dashboard | 관리자 | tb_application·tb_application_upload·tb_quote·tb_inquiry (이번 달·지난달·12주 건수, 내 담당 구매요청) | FR-76 | ● |
 | getFxCurrent | GET /admin/fx/current | 관리자 | tb_fx_rate (현재 환율·갱신 안 됨 여부) | CFG-11 | ● |
 | getFxHist | GET /admin/fx | 관리자 | tb_fx_rate (입력·갱신 이력, 입력자) | CFG-11 | ● |
 | saveFxRate | POST /admin/fx | 관리자(누구나) | tb_fx_rate, tb_audit_log | CFG-11 | ● |

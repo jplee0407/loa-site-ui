@@ -40,8 +40,8 @@ async def main():
         ok('준비: 구매신청 접수', '업로드 완료' in await pg.inner_text('body'))
 
         # ── 실무 담당자(STAFF) 권한
-        await admin_login(pg, 'kim'); ok('TC-A-01 실무 담당자 로그인(2단계 인증)', '/admin/requests' in pg.url, pg.url)
-        await W(pg, 600); n = len(await pg.query_selector_all('#g tbody tr .owner-sel'))
+        await admin_login(pg, 'kim'); ok('TC-A-01 실무 담당자 로그인(2단계 인증) → 대시보드', '/admin/dashboard' in pg.url, pg.url)
+        await pg.goto(U + 'admin/requests'); await W(pg, 600); n = len(await pg.query_selector_all('#g tbody tr .owner-sel'))
         ok('TC-A-02 구매요청 목록 표시', n >= 1, n)
         ok('TC-A-02 STAFF 담당자 변경 불가', n >= 1 and await pg.is_disabled('#g tbody tr .owner-sel >> nth=0'))
         # 환율 관리 (FR-75): 맨 위 표시, 실무 담당자도 입력, 이력에 입력자
@@ -58,7 +58,7 @@ async def main():
         # ── 본부장/팀장(LEAD) 권한
         await admin_login(pg, 'lead')
         await pg.goto(U + 'admin/requests'); await W(pg); ok('TC-A-02 LEAD 담당자 변경 가능', not await pg.is_disabled('#g tbody tr .owner-sel >> nth=0'))
-        await pg.click('#g tbody tr >> nth=0 >> a'); await W(pg, 1200); ok('TC-A-02-1 구매요청 상세', 'A-' in await pg.inner_text('main') and '/admin/requests/' in pg.url)
+        await pg.click('#g tbody tr >> nth=0 >> a'); await W(pg, 1200); ok('TC-A-02-1 구매요청 상세', 'A-' in await pg.inner_text('main') and '/admin/requests/' in pg.url, pg.url)
         opts = await pg.eval_on_selector_all('#owner option', 'o=>o.map(x=>x.value)'); cur = await pg.eval_on_selector('#owner', 'e=>e.value')
         nxt = [v for v in opts if v and v != cur][0]; await pg.select_option('#owner', nxt); await pg.click('#owner-save'); await W(pg, 1200)
         await pg.goto(U + 'admin/mails'); await W(pg); ok('TC-A-09 담당자 지정 메일 기록', '담당자' in await pg.inner_text('#g'))
@@ -173,13 +173,13 @@ async def main():
         await pg.goto(U + 'terms'); await W(pg); ok('반영: 판매자 전화번호(바닥글)', '02-9999-0000' in await pg.inner_text('footer'))
         await pg.evaluate("sessionStorage.removeItem('loa.session'); sessionStorage.removeItem('loa.session.last')"); await pg.goto(U + 'notices'); await W(pg); ok('반영: 비회원은 회원 공지 안 보임', '회원 전용 팝업' not in await pg.inner_text('main'))
         # 새로 추가한 관리자 로그인
-        await admin_login(pg, 'choi'); ok('반영: 새 관리자 로그인', '/admin/requests' in pg.url, pg.url)
+        await admin_login(pg, 'choi'); ok('반영: 새 관리자 로그인', '/admin/dashboard' in pg.url, pg.url)
 
         # PC에서 창을 줄였을 때(폭 1100px 미만): 메뉴는 왼쪽 아이콘 막대, 누르면 옆에 펼침 (NFR-03)
         await pg.set_viewport_size({'width': 900, 'height': 800}); await pg.goto(U + 'admin/products'); await W(pg)
         nw = await pg.evaluate("document.getElementById('anav').getBoundingClientRect()")
         ok('좁은 창: 메뉴가 왼쪽 아이콘 막대', nw['width'] < 80 and nw['x'] == 0 and nw['height'] > 300, nw)
-        await pg.click('#anav .a-grp >> nth=0 >> .a-top'); await W(pg, 300)
+        await pg.click('#anav .a-grp:not(.a-one) >> nth=0 >> .a-top'); await W(pg, 300)
         ok('좁은 창: 아이콘을 누르면 메뉴 펼침', await pg.locator('#anav .a-grp.fly .a-sub a').first.is_visible())
         await pg.click('#anav .a-grp.fly .a-sub a >> text=견적발급 이력'); await W(pg)
         ok('좁은 창: 펼친 메뉴로 이동·닫힘', '/admin/quotes' in pg.url and await pg.locator('#anav .a-grp.fly').count() == 0, pg.url)
