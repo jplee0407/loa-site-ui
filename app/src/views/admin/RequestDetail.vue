@@ -12,7 +12,7 @@
 </template>
 <script setup>
 import { ref, computed, onMounted } from 'vue'; import { useRoute } from 'vue-router'; import { useTabTitle } from '@/composables/adminTabs'; import Modal from '@/components/Modal.vue';
-import { api, fileUrl } from '@/api'; import { run, toast } from '@/composables/ui'; import { useAdmin } from '@/composables/admin'; import { docsFor } from '@/composables/docs'; import { savePdf } from '@/domain/docs'; import { BANDS, num, ymdhm, docFileName } from '@/domain/format';
+import { api, fileUrl } from '@/api'; import { run, toast } from '@/composables/ui'; import { useAdmin } from '@/composables/admin'; import { docsFor } from '@/composables/docs'; import { savePdf } from '@/domain/docs'; import { BANDS, num, ymdhm, docFileName, docCompany } from '@/domain/format';
 const ST = { UPLOAD_WAIT: '날인본 대기', RECEIVED: '접수완료', CANCELED: '취소' };
 const { lead } = useAdmin(); const route = useRoute(); const setTab = useTabTitle(); /* 탭 이름 뒤에 문서번호 (FR-77) */ const a = ref(null), admins = ref([]), owner = ref(null), docHtml = ref('');
 const lastUp = computed(() => (a.value ? a.value.uploads[a.value.uploads.length - 1] : null));
@@ -22,7 +22,7 @@ async function load() { a.value = await api.getApplication({ app_id: route.param
 async function save() { if (owner.value === a.value.owner_admin_id) { toast('이미 이 건의 담당자로 지정되어 있습니다.'); return; } const r = await run(() => api.changeOwner({ app_id: a.value.app_id, admin_id: owner.value })); toast(r.old_nm + ' → ' + r.new_nm + ' · ' + r.new_nm + ' 님에게 메일을 보냈습니다.'); await load(); }
 async function render() { const d = await api.getApplicationDoc({ doc_no: docNo.value }); const D = await docsFor(d.snapshot); return { html: D.fullApp(d.snapshot.products[0], d.snapshot.st, d.doc_no), d }; }
 async function viewDoc() { docHtml.value = (await render()).html; }
-async function pdfDoc() { const { html, d } = await render(); const box = document.createElement('div'); box.className = 'pdf-stage'; box.innerHTML = html; document.body.appendChild(box); await savePdf(box.firstChild, docFileName('참조권 구매신청서', d.snapshot.products[0], d.doc_no), true); box.remove(); }
+async function pdfDoc() { const { html, d } = await render(); const box = document.createElement('div'); box.className = 'pdf-stage'; box.innerHTML = html; document.body.appendChild(box); await savePdf(box.firstChild, docFileName('참조권 구매신청서', { co: docCompany(d.snapshot), cas: d.snapshot.products[0].cas }, d.doc_no), true); box.remove(); }
 onMounted(load);
 </script>
 <style scoped>

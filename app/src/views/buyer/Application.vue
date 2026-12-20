@@ -38,7 +38,7 @@
 <script setup>
 import { ref, reactive, computed, onMounted, nextTick } from 'vue'; import { useRoute, useRouter } from 'vue-router';
 import Modal from '@/components/Modal.vue'; import UploadModal from '@/components/UploadModal.vue'; import UploadDone from '@/components/UploadDone.vue'; import QuoteModal from '@/components/QuoteModal.vue';
-import { api } from '@/api'; import { run, toast } from '@/composables/ui'; import { docs, savePdf } from '@/domain/docs'; import { docsFor } from '@/composables/docs'; import { BANDS, num, ymdhm, docFileName } from '@/domain/format';
+import { api } from '@/api'; import { run, toast } from '@/composables/ui'; import { docs, savePdf } from '@/domain/docs'; import { docsFor } from '@/composables/docs'; import { BANDS, num, ymdhm, docFileName, docCompany } from '@/domain/format';
 const route = useRoute();
 const qinfo = ref(null), newQuote = ref(null); const qok = computed(() => !!(qinfo.value && !qinfo.value.none && !qinfo.value.expired));
 // 신청서 금액 = 유효기간 안의 최근 견적서 금액 (FR-24). 화면을 열 때·미리보기·견적서를 받은 뒤 서버에서 다시 읽음
@@ -79,7 +79,7 @@ async function download() {
   busy.value = true;
   try { const r = await run(() => api.issueApplicationDoc({ app_id: appId.value })); const DD = await docsFor(r.snapshot); const mm = r.snapshot.products[0];
     const box = document.createElement('div'); box.className = 'pdf-stage'; box.innerHTML = DD.fullApp(mm, r.snapshot.st, r.doc_no); document.body.appendChild(box);
-    await savePdf(box.firstChild, docFileName('참조권 구매신청서', mm, r.doc_no), true); setTimeout(() => box.remove(), 3000);
+    await savePdf(box.firstChild, docFileName('참조권 구매신청서', { co: docCompany(r.snapshot), cas: mm.cas }, r.doc_no), true); setTimeout(() => box.remove(), 3000);
     if (!issued.value.some(x => x.doc_no === r.doc_no)) issued.value.unshift({ doc_no: r.doc_no, issue_dt: new Date().toISOString() }); dlDone.value = r.doc_no; // 내용이 같으면 같은 번호라 목록에 다시 넣지 않음
   } catch (e) { if (String(e.code).startsWith('QUOTE')) await loadData(m.value.id); } finally { busy.value = false; }
 }

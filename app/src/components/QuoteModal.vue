@@ -6,11 +6,11 @@
   </Modal>
 </template>
 <script setup>
-import { docFileName, quoteFirst } from '@/domain/format';
+import { docFileName, quoteFirst, docCompany } from '@/domain/format';
 import { ref, onMounted, nextTick } from 'vue'; import Modal from './Modal.vue';
 import { docsFor } from '@/composables/docs'; import { savePdf } from '@/domain/docs'; import { run } from '@/composables/ui';
 const props = defineProps({ snapshot: Object, title: { type: String, default: '견적서 보기' } }); defineEmits(['close']);
 const html = ref(''), docEl = ref(null); let D = null;
 onMounted(async () => { D = await docsFor(props.snapshot); html.value = D.quoteDoc(props.snapshot.items, props.snapshot.no, props.snapshot.kind); });
-async function pdf() { const el = docEl.value.querySelector('.qdoc'); el.__paginate = t => D.paginateQuote(t); await run(() => savePdf(el, docFileName('견적서', quoteFirst(props.snapshot), props.snapshot.no))); }
+async function pdf() { const el = docEl.value.querySelector('.qdoc'); el.__paginate = t => D.paginateQuote(t); await run(() => savePdf(el, docFileName('견적서', { co: docCompany(props.snapshot), cas: quoteFirst(props.snapshot).cas }, props.snapshot.no))); }
 </script>

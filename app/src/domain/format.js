@@ -8,7 +8,10 @@ export function korDate(dt) { const t = ymd(dt).split('-'); return t[0] + '년 '
 // HTML 특수문자 바꾸기 (v-html 에 사용자 입력을 넣을 때 반드시 거친다 — XSS 방지)
 export const escHtml = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 // 내려받는 문서 파일 이름: 문서_물질명(30자까지)_CAS_번호.pdf (FR-17·FR-25, 견적서·신청서, 구매자·관리자 공통). 파일 이름에 못 쓰는 글자는 _로
-export function docFileName(kind, m, no) { const c = v => String(v == null ? '' : v).replace(/[\\/:*?"<>|\r\n\t]+/g, '_').trim(); const nm = c(m && m.name); return [kind, nm.length > 30 ? nm.slice(0, 30).trim() + '…' : nm, c(m && m.cas), c(no)].filter(Boolean).join('_') + '.pdf'; } // 물질명은 30자까지
+// 내려받는 PDF 파일 이름: 문서_회사명_CAS_번호.pdf (2026-12-20: 물질명 대신 구매 회사명, 30자까지)
+export function docFileName(kind, d, no) { const c = v => String(v == null ? '' : v).replace(/[\\/:*?"<>|\r\n\t]+/g, '_').trim(); const co = c(d && d.co); return [kind, co.length > 30 ? co.slice(0, 30).trim() + '…' : co, c(d && d.cas), c(no)].filter(Boolean).join('_') + '.pdf'; }
+// 문서에 적힌 구매 회사명: 신청서는 신청서에 입력한 업체명, 견적서는 공급받는자(회원 회사)
+export const docCompany = snap => (snap && snap.st && snap.st.b && snap.st.b.co) || (snap && snap.ME && snap.ME.company) || '';
 // 견적서의 첫 물질 (통합 견적서는 담은 순서의 맨 처음 물질)
 export function quoteFirst(snap) { const id = snap.items && snap.items[0] && snap.items[0].mid; return (snap.products || []).find(p => p.id === id) || (snap.products || [])[0] || {}; }
 // 물질명 짧게: 선택 목록·알림처럼 화면 … 처리를 못 쓰는 곳 (2026-12-20, 한 줄 표시)
