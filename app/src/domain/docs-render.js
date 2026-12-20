@@ -89,7 +89,8 @@ export function createDocs(ctx) {
   }
   function amt(v, a) { return '<span class="nw">' + num(v) + (a ? " + α" : "") + "</span>"; }
   var FXSYM = { EUR: "€", USD: "$" };
-  function fxLine(v, c) { return '<span class="fx">' + (FXSYM[c] || c) + " " + num(v) + " × " + num(FX[c]) + "원</span>"; }
+  // 통합 견적서 참조권 구매비용 칸: 원화 항목과 합친 금액 아래에 외화 부분의 환산 결과를 "… = …원 포함"으로 (원화 합계로 오해하지 않게)
+  function fxLine(v, c, krw) { return '<span class="fx">' + (FXSYM[c] || c) + " " + num(v) + " × " + num(FX[c]) + "원" + (krw != null ? "<br>= " + num(krw) + "원 포함" : "") + "</span>"; }
   function quoteDoc(items, no, kind) {
     items = items.map(function (it) { return { mid: it.mid, band: it.band, opt: it.opt || {} }; });
     if (items.length === 1 && kind !== "통합") {
@@ -115,7 +116,7 @@ export function createDocs(ctx) {
       var fxl = g1.filter(function (l) { return l.cur !== "KRW" && l.v != null; });
       var d = c.lines.filter(function (l) { return l.k === "doc"; })[0], x = c.lines.filter(function (l) { return l.k === "exp"; })[0], st = c.lines.filter(function (l) { return l.k === "stamp"; })[0];
       tot += c.krw; anyA = anyA || c.alpha; anyFx = anyFx || c.eur; if (mats.indexOf(m) < 0) mats.push(m);
-      return '<tr><td class="center nw">' + esc(m.cas) + "</td><td>" + esc(m.en || m.name) + '</td><td class="center nwb">' + BANDS[it.band] + '</td><td class="right">' + amt(ref) + fxl.map(function (l) { return fxLine(l.v, l.cur); }).join("") +
+      return '<tr><td class="center nw">' + esc(m.cas) + "</td><td>" + esc(m.en || m.name) + '</td><td class="center nwb">' + BANDS[it.band] + '</td><td class="right">' + amt(ref) + fxl.map(function (l) { return fxLine(l.v, l.cur, l.krw); }).join("") +
         '</td><td class="right">' + (st ? amt(st.krw) : "-") + '</td><td class="right">' + (d ? amt(d.krw) : "-") + '</td><td class="right">' + (x ? (x.alpha ? "α" : amt(x.krw)) : "-") + '</td><td class="right b">' + amt(c.krw, c.alpha) + "</td></tr>";
     }).join("");
     return '<div class="doc qdoc qn q2">' + quoteHead(no, tot, anyA, m0.qm || QM) +

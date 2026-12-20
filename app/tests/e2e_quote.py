@@ -60,6 +60,7 @@ async def main():
         await pg.goto(U + 'search?q=108-88-3'); await W(pg); await pg.click('#results tbody tr >> nth=0 >> .btn'); await W(pg, 900); await pg.click('.modal [data-act=add]'); await W(pg, 900)
         await pg.goto(U + 'cart'); await W(pg, 1200); await pg.click('[data-quote=all]'); await W(pg, 2200)
         n = await pg.inner_text('.modal .qnotes'); ok('TC-M5-17 외화 상품: 환율 줄 다음에 세금계산서 발행일 환율 안내', n.find('※ 환율') < n.find('세금계산서 발행일의 환율') and '견적일 환율' not in n, n.replace('\n', ' / ')[-160:])
+        q2 = await pg.inner_text('.modal .q2tab'); ok('TC-M5-20 통합 견적서 외화 환산 표시(= …원 포함)', '원 포함' in q2 and '× ' in q2, [x for x in q2.split('\n') if '포함' in x][:2])
         ok('TC-M5-19 견적서 환율 줄 = 저장된 환율의 고시일·값(FR-75)', '2026-12-18' in n and 'USD 1,350' in n and 'EUR 1,450' in n, n[n.find('※ 환율'):][:90])
         ok('화면 오류 없음', not errs, errs[:3]); await b.close()
     print('결과: %d / %d 통과' % (sum(1 for _, x in R if x), len(R))); sys.exit(0 if all(x for _, x in R) else 1)
