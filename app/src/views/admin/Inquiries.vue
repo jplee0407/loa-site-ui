@@ -11,7 +11,7 @@
 import { ref, onMounted } from 'vue'; import MockGrid from '@/components/MockGrid.vue'; import Modal from '@/components/Modal.vue';
 import { api } from '@/api'; import { useAdmin, inRange } from '@/composables/admin'; import { BANDS, ymd, ymdhm } from '@/domain/format';
 const { me } = useAdmin();
-const cols = [{ key: 'product_nm', label: '물질' }, { key: 'cas_no', label: 'CAS' }, { key: 'company', label: '회사명' }, { key: 'buyer', label: '문의자' }, { key: 'band_no', label: '톤수' }, { key: 'reg_dt', label: '문의 일시' }];
+const cols = [{ key: 'product_nm', label: '물질', nm: true }, { key: 'cas_no', label: 'CAS' }, { key: 'company', label: '회사명' }, { key: 'buyer', label: '문의자' }, { key: 'band_no', label: '톤수' }, { key: 'reg_dt', label: '문의 일시' }];
 const list = ref([]), d1 = ref(''), d2 = ref(''), mine = ref(false), u = ref(null);
 const flt = r => (!mine.value || r.owner_admin_id === me.value.id) && inRange(r.reg_dt, d1.value, d2.value);
 async function user(r) { u.value = await api.getMemberDetail({ member_id: r.member_id }); }

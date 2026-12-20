@@ -78,7 +78,7 @@ export function createDocs(ctx) {
     if (mats.length === 1 && per.length) { common = per[0].own; per = []; } // 물질별: 소제목 없이 그대로
     return '<div class="qnotes"><h4>[비고]</h4>' +
       cn.map(p).join("") + common.map(p).join("") +
-      per.map(function (x) { return '<p class="nt">' + esc(x.m.en || x.m.name) + " (CAS No. " + esc(x.m.cas) + ")</p>" + x.own.map(p).join(""); }).join("") + // 줄 단위로 쪽을 나눌 수 있게 묶지 않음(paginateQuote)
+      per.map(function (x) { return '<p class="nt">' + esc(fitW(x.m.en || x.m.name, 440, 12, true)) + " (CAS No. " + esc(x.m.cas) + ")</p>" + x.own.map(p).join(""); }).join("") + // 줄 단위로 쪽을 나눌 수 있게 묶지 않음(paginateQuote)
       (fx ? '<p class="nl fxnote">※ 환율: 한국수출입은행 매매기준율(영업일 11시 고시, 이전·휴일은 직전 영업일) · ' + esc(FX.date) + " USD " + num(FX.USD) + "원, EUR " + num(FX.EUR) + "원</p><p class=\"nl\">※ 외화 금액의 원화 환산액은 참고용이며, 실제 청구 금액은 세금계산서 발행일의 환율로 다시 계산합니다.</p>" : "") + "</div>";
   }
   function quoteFoot(no) {
@@ -90,6 +90,19 @@ export function createDocs(ctx) {
   function amt(v, a) { return '<span class="nw">' + num(v) + (a ? " + α" : "") + "</span>"; }
   var FXSYM = { EUR: "€", USD: "$" };
   // 통합 견적서 참조권 구매비용 칸: 원화 항목과 합친 금액 아래에 외화 부분을 "€ … × 환율원 포함"(항목마다 한 줄) — 합계를 외화×환율로 오해하지 않게, 칸은 2줄 유지
+  // 물질명 한 줄 (2026-12-20): 이름이 길면 글자 폭을 재서 정해진 폭 안으로 자르고 "…" — 태그 없이 글자만 바꾸므로 미리보기와 PDF가 같다. 물질은 CAS No.로 구분
+  var _cv = null;
+  function textW(t, px, bold) {
+    try { if (!_cv) _cv = document.createElement("canvas").getContext("2d"); _cv.font = (bold ? "700 " : "400 ") + px + "px " + (getComputedStyle(document.body).fontFamily || "sans-serif"); return _cv.measureText(t).width * 1.04; }
+    catch (e) { var w = 0; for (var i = 0; i < t.length; i++) { var c = t.charAt(i); w += /[\u1100-\uD7A3]/.test(c) ? 1 : /[A-Z0-9]/.test(c) ? 0.64 : 0.54; } return w * px; }
+  }
+  function fitW(t, maxPx, px, bold) {
+    t = String(t || ""); if (textW(t, px, bold) <= maxPx) return t;
+    var lo = 0, hi = t.length, f = function (n) { return t.slice(0, n).replace(/[\s,(\[-]+$/, "") + "…"; };
+    while (lo < hi) { var mid = (lo + hi + 1) >> 1; if (textW(f(mid), px, bold) <= maxPx) lo = mid; else hi = mid - 1; }
+    return f(lo);
+  }
+  function nobr(t) { return String(t).replace(/ /g, "\u00a0").replace(/([-\/])/g, "$1\u2060"); } // 문장 안 물질명이 줄 끝에서 둘로 나뉘지 않게
   function fxLines(ls) { return ls.length ? '<span class="fx">' + ls.map(function (l) { return (FXSYM[l.cur] || l.cur) + " " + num(l.v) + " × " + num(FX[l.cur]) + "원 포함"; }).join("<br>") + "</span>" : ""; }
   function quoteDoc(items, no, kind) {
     items = items.map(function (it) { return { mid: it.mid, band: it.band, opt: it.opt || {} }; });
@@ -116,11 +129,11 @@ export function createDocs(ctx) {
       var fxl = g1.filter(function (l) { return l.cur !== "KRW" && l.v != null; });
       var d = c.lines.filter(function (l) { return l.k === "doc"; })[0], x = c.lines.filter(function (l) { return l.k === "exp"; })[0], st = c.lines.filter(function (l) { return l.k === "stamp"; })[0];
       tot += c.krw; anyA = anyA || c.alpha; anyFx = anyFx || c.eur; if (mats.indexOf(m) < 0) mats.push(m);
-      return '<tr><td class="center nw">' + esc(m.cas) + "</td><td>" + esc(m.en || m.name) + '</td><td class="center nwb">' + BANDS[it.band] + '</td><td class="right">' + amt(ref) + fxLines(fxl) +
+      return '<tr><td class="center nw">' + esc(m.cas) + "</td><td class=\"qnm\" title=\"" + esc(m.en || m.name) + "\">" + esc(fitW(m.en || m.name, 88, 11.5)) + '</td><td class="center nwb">' + BANDS[it.band] + '</td><td class="right">' + amt(ref) + fxLines(fxl) +
         '</td><td class="right">' + (st ? amt(st.krw) : "-") + '</td><td class="right">' + (d ? amt(d.krw) : "-") + '</td><td class="right">' + (x ? (x.alpha ? "α" : amt(x.krw)) : "-") + '</td><td class="right b">' + amt(c.krw, c.alpha) + "</td></tr>";
     }).join("");
     return '<div class="doc qdoc qn q2">' + quoteHead(no, tot, anyA, m0.qm || QM) +
-      '<table class="qtab q2tab"><colgroup><col style="width:11%"><col style="width:13%"><col style="width:11%"><col style="width:18%"><col style="width:11%"><col style="width:10%"><col style="width:10%"><col style="width:16%"></colgroup>' +
+      '<table class="qtab q2tab"><colgroup><col style="width:10%"><col style="width:15%"><col style="width:10%"><col style="width:20%"><col style="width:10%"><col style="width:10%"><col style="width:9%"><col style="width:16%"></colgroup>' +
       '<thead><tr><th rowspan="2">CAS No.</th><th rowspan="2">물질명</th><th rowspan="2">등록톤수</th><th rowspan="2">참조권<br>구매비용</th><th rowspan="2">수수료<br><small>(정부수입인지)</small></th><th colspan="2">컨설팅비용</th><th rowspan="2">금&nbsp;&nbsp;액</th></tr><tr><th>개별서류<br>작성대행</th><th>노출<br>시나리오</th></tr></thead><tbody>' + rows2 +
       '</tbody><tfoot><tr><th colspan="7">총&nbsp;&nbsp;&nbsp;계 (VAT 별도)</th><th class="right"><span class="nw">₩ </span>' + amt(tot, anyA) + "</th></tr></tfoot></table>" +
       '<p class="qsm">참조권 구매비용 = 협의체 운영비용 + 시험자료 참조권 + 위해성 자료(유해성 파트, 10톤 이상) + 컨설팅 기관의 참조권 행정비용</p>' +
@@ -183,8 +196,9 @@ export function createDocs(ctx) {
   function fullApp(m, st, no, hl, vo) {
     vo = vo || {};
     var F = (W.APPFORMS || {})[m.kcia ? "kc" : "to"] || { head: [], b1: [], b3: [] }, party = m.kcia ? "규약당사자" : "협약당사자";
-    var v = { "물질": "[" + m.en + ", CAS No. " + m.cas + "]", "업체명": st.b.co, "주소": st.b.addr, "계약일": st.b.date.replace(/^(\d+)-(\d+)-(\d+)$/, "$1년 $2월 $3일") };
-    function sec(list, key) { return list.map(function (x, i) { var t = fill(x[1], v), a = vo.blk ? ' data-blk="' + key + ":" + i + '"' : ""; return x[0] === "t" ? '<h2 class="ftitle"' + a + ">" + t + "</h2>" : x[0] === "h" ? "<h3" + a + ">" + t + "</h3>" : x[0] === "c" ? '<p class="center"' + a + ">" + t + "</p>" : "<p" + a + ">" + t + "</p>"; }).join(""); }
+    var nm = m.en || m.name, v = { "물질": "[" + nobr(fitW(nm, 300, 12.5)) + ", CAS No. " + m.cas + "]", "업체명": st.b.co, "주소": st.b.addr, "계약일": st.b.date.replace(/^(\d+)-(\d+)-(\d+)$/, "$1년 $2월 $3일") };
+    function titleV(s) { var rest = String(s).replace(/\{\{(\S+?)\}\}/g, function (_, k) { return k === "물질" ? "[, CAS No. " + m.cas + "]" : String(v[k] || ""); }); return Object.assign({}, v, { "물질": "[" + nobr(fitW(nm, Math.max(120, 668 - textW(rest, 18, true)), 18, true)) + ", CAS No. " + m.cas + "]" }); }
+    function sec(list, key) { return list.map(function (x, i) { var t = fill(x[1], x[0] === "t" ? titleV(x[1]) : v), a = vo.blk ? ' data-blk="' + key + ":" + i + '"' : ""; return x[0] === "t" ? '<h2 class="ftitle"' + a + ">" + t + "</h2>" : x[0] === "h" ? "<h3" + a + ">" + t + "</h3>" : x[0] === "c" ? '<p class="center"' + a + ">" + t + "</p>" : "<p" + a + ">" + t + "</p>"; }).join(""); }
     function auto(html, label) { return vo.auto ? '<div class="auto-gen"><span class="auto-lbl">' + label + "</span>" + html + "</div>" : html; }
     var c = calc(m, st.band, Object.assign({}, st.opt, { noStamp: true }));
     return '<div class="a4doc" style="word-break:keep-all;overflow-wrap:break-word;background-image:' + wmBg(m.kcia ? "KCIA" : "TO21") + '">' + (no ? '<div class="a4no">문서번호 ' + no + "</div>" : "") + sec(F.head, "head") +

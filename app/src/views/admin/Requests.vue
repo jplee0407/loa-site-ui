@@ -15,7 +15,7 @@
 import { ref, onMounted } from 'vue'; import TestNote from '@/components/TestNote.vue';  import MockGrid from '@/components/MockGrid.vue'; import Modal from '@/components/Modal.vue';
 import { api } from '@/api'; import { run, toast } from '@/composables/ui'; import { useAdmin, inRange } from '@/composables/admin'; import { downloadXlsx } from '@/composables/xlsx'; import { BANDS, num, ymd } from '@/domain/format';
 const { me, lead } = useAdmin();
-const cols = [{ key: 'doc_no', label: '문서번호' }, { key: 'company', label: '구매업체' }, { key: 'product_nm', label: '물질' }, { key: 'cas_no', label: 'CAS' }, { key: 'band_no', label: '톤수' }, { key: 'amount_krw', label: '금액', cls: 'right' }, { key: 'upload_dt', label: '업로드일' }, { key: 'status_cd', label: '상태' }, { key: 'owner_nm', label: '실무 담당자' }];
+const cols = [{ key: 'doc_no', label: '문서번호' }, { key: 'company', label: '구매업체' }, { key: 'product_nm', label: '물질', nm: true }, { key: 'cas_no', label: 'CAS' }, { key: 'band_no', label: '톤수' }, { key: 'amount_krw', label: '금액', cls: 'right' }, { key: 'upload_dt', label: '업로드일' }, { key: 'status_cd', label: '상태' }, { key: 'owner_nm', label: '실무 담당자' }];
 const list = ref([]), admins = ref([]), cas = ref(''), d1 = ref(''), d2 = ref(''), st = ref(''), mine = ref(false), xls = ref(false), x1 = ref(''), x2 = ref(''), xc = ref(false);
 const flt = r => (!cas.value || r.cas_no.includes(cas.value.trim())) && (!st.value || r.status_cd === st.value) && (!mine.value || r.owner_admin_id === me.value.id) && inRange(r.upload_dt, d1.value, d2.value);
 async function load() { list.value = await api.listRequests(); admins.value = await api.listAdmins(); }

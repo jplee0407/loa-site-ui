@@ -202,3 +202,5 @@ a { color: inherit; }
   .m-menu .m-who small { width: 100%; font-size: 12px; }
 }
 @media (max-width: 420px) { .svc { display: none; } }
+/* 긴 물질명: 화면 어디서나 한 줄 + …, 마우스를 올리면 전체 이름(title) — CAS No.로 구분 (2026-12-20) */
+.nm1 { display: inline-block; max-width: var(--nmw, 240px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }

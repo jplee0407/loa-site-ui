@@ -10,7 +10,7 @@
 import { ref, onMounted } from 'vue'; import MockGrid from '@/components/MockGrid.vue'; import QuoteModal from '@/components/QuoteModal.vue';
 import { api } from '@/api'; import { run } from '@/composables/ui'; import { useAdmin, inRange } from '@/composables/admin'; import { num, ymd } from '@/domain/format';
 const { me } = useAdmin();
-const cols = [{ key: 'quote_no', label: '견적번호' }, { key: 'company', label: '업체' }, { key: 'buyer', label: '담당자' }, { key: 'products', label: '물질' }, { key: 'bands', label: '톤수' }, { key: 'total_krw', label: '금액', cls: 'right' }, { key: 'issue_dt', label: '발행일' }];
+const cols = [{ key: 'quote_no', label: '견적번호' }, { key: 'company', label: '업체' }, { key: 'buyer', label: '담당자' }, { key: 'products', label: '물질', nm: true }, { key: 'bands', label: '톤수' }, { key: 'total_krw', label: '금액', cls: 'right' }, { key: 'issue_dt', label: '발행일' }];
 const list = ref([]), cas = ref(''), d1 = ref(''), d2 = ref(''), mine = ref(false), snap = ref(null);
 const flt = r => (!cas.value || r.cas.includes(cas.value.trim())) && (!mine.value || r.owner_ids.includes(me.value.id)) && inRange(r.issue_dt, d1.value, d2.value);
 async function re(r) { const q = await run(() => api.getQuote({ quote_no: r.quote_no })); snap.value = q.snapshot; }

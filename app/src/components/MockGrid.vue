@@ -5,7 +5,7 @@
     <div class="grid-wrap"><table class="grid"><thead><tr>
       <th v-for="(c, i) in cols" :key="i" :data-sort="c.nosort ? null : i" :class="sortCls(i)" @click="!c.nosort && sort(i)"><slot :name="'h' + i">{{ c.label }}</slot></th>
     </tr></thead><tbody>
-      <tr v-for="(r, ri) in paged" :key="rowKey ? r[rowKey] : ri"><td v-for="(c, i) in cols" :key="i" :class="c.cls"><slot :name="'c' + i" :row="r">{{ val(r, c) }}</slot></td></tr>
+      <tr v-for="(r, ri) in paged" :key="rowKey ? r[rowKey] : ri"><td v-for="(c, i) in cols" :key="i" :class="c.cls"><slot :name="'c' + i" :row="r"><span v-if="c.nm" class="nm1" :title="val(r, c)">{{ val(r, c) }}</span><template v-else>{{ val(r, c) }}</template></slot></td></tr>
       <tr v-if="!paged.length"><td :colspan="cols.length" class="empty">{{ emptyText || '조건에 맞는 자료가 없습니다.' }}</td></tr>
     </tbody></table></div>
     <div v-if="pager" class="pager-bar"><label>페이지 크기 <select class="psize" v-model.number="size" @change="page = 1"><option>10</option><option>20</option><option>50</option><option>100</option><option>1000</option></select></label>

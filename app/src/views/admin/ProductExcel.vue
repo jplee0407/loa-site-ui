@@ -11,7 +11,7 @@
 import { ref, computed } from 'vue'; import TestNote from '@/components/TestNote.vue';  import MockGrid from '@/components/MockGrid.vue'; import { api } from '@/api'; import { run } from '@/composables/ui'; import { downloadXlsx, readXlsx } from '@/composables/xlsx'; import { BANDS } from '@/domain/format';
 const ITEMS = ['OP', 'T0', 'T1', 'T2', 'T3', 'RISK', 'ADM', 'DOC', 'EXP'];
 const HEAD = ['CAS No.', '물질명', '영문명', 'KE 번호', '최대 톤수(0~3)', '판매(Y/N)', '화산협(Y/N)', '실무 담당자 아이디', ...ITEMS.flatMap(i => [i + ' 금액', i + ' 통화'])];
-const cols = [{ key: 'kind', label: '처리' }, { key: 'name_ko', label: '물질명' }, { key: 'cas_no', label: 'CAS No.' }, { label: '내용', cls: 'wrap', nosort: true }];
+const cols = [{ key: 'kind', label: '처리' }, { key: 'name_ko', label: '물질명', nm: true }, { key: 'cas_no', label: 'CAS No.' }, { label: '내용', cls: 'wrap', nosort: true }];
 const nBad = computed(() => pv.value.filter(x => x.kind === '오류').length);
 const step = ref(0), file = ref(null), msg = ref(''), pv = ref([]), busy = ref(false), res = ref({});
 async function tpl() { const P = await api.listProductsAdmin(); downloadXlsx('상품등록_양식.xlsx', HEAD, [['7440-02-0', '니켈', 'Nickel', 'KE-예시0001', 3, 'Y', 'Y', 'kim', 9800000, 'KRW', 1200000, 'KRW', 2600000, 'KRW', 2600000, 'KRW', '', 'KRW', 5400000, 'KRW', 2000000, 'KRW', 2000000, 'KRW', '', 'KRW']], '상품'); }

@@ -16,7 +16,7 @@
 import { ref, onMounted } from 'vue'; import MockGrid from '@/components/MockGrid.vue'; import PriceHistModal from '@/components/PriceHistModal.vue';
 import { api } from '@/api'; import { BANDS, ymd } from '@/domain/format';
 const CUR = { KRW: '원', EUR: '유로', USD: '달러' };
-const cols = [{ key: 'name_ko', label: '물질명' }, { key: 'cas_no', label: 'CAS No.' }, { key: 'ke_no', label: 'KE 번호' }, { key: 'sale_yn', label: '판매 구분' }, { key: 'kcia_yn', label: '구분' }, { key: 'max_band', label: '최대 톤수' }, { label: '통화', v: r => r.currencies.join('') }, { key: 'owner_nm', label: '담당자' }, { key: 'reg_dt', label: '최초 등록일' }, { key: 'upd_dt', label: '최종 수정일' }, { label: '가격 이력', nosort: true }, { key: 'status_cd', label: '상태' }, { label: '신청서 문구', v: r => r.app_diff.length }, { label: '', nosort: true }];
+const cols = [{ key: 'name_ko', label: '물질명', nm: true }, { key: 'cas_no', label: 'CAS No.' }, { key: 'ke_no', label: 'KE 번호' }, { key: 'sale_yn', label: '판매 구분' }, { key: 'kcia_yn', label: '구분' }, { key: 'max_band', label: '최대 톤수' }, { label: '통화', v: r => r.currencies.join('') }, { key: 'owner_nm', label: '담당자' }, { key: 'reg_dt', label: '최초 등록일' }, { key: 'upd_dt', label: '최종 수정일' }, { label: '가격 이력', nosort: true }, { key: 'status_cd', label: '상태' }, { label: '신청서 문구', v: r => r.app_diff.length }, { label: '', nosort: true }];
 const list = ref([]), k = ref(''), c = ref(''), s = ref(''), a = ref(''), hist = ref(null);
 const flt = r => (!k.value || r.sale_yn === k.value) && (!c.value || (r.sale_yn === 'Y' && r.kcia_yn === c.value)) && (!s.value || r.status_cd === s.value) && (!a.value || (r.sale_yn === 'Y' && (a.value === 'p') === (r.app_diff.length > 0)));
 onMounted(async () => { list.value = await api.listProductsAdmin(); });

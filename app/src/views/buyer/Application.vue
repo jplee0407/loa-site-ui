@@ -11,7 +11,7 @@
       <template v-else><b style="color:#c2410c">{{ qinfo.none ? '이 물질의 견적서를 아직 받지 않았습니다.' : '견적유효기간(' + qinfo.until + '까지)이 지났습니다.' }}</b> 신청서 금액은 견적서 금액을 따르므로, 견적서를 {{ qinfo.none ? '먼저' : '다시' }} 받아야 저장·미리보기·PDF 다운로드를 할 수 있습니다.
         <div class="btns" style="margin-top:8px"><button class="btn primary" id="get-quote" type="button" :disabled="busy" @click="getQuote">현재 금액으로 견적서 받기</button><router-link class="btn ghost" to="/cart">견적 카트로</router-link></div></template></div>
     <div id="app" ref="appEl" @change="read(true)" @input="read(true)">
-      <div v-if="m" class="panel"><h2>{{ m.name }} <small class="muted">{{ m.en }} · CAS No. {{ m.cas }}</small></h2>
+      <div v-if="m" class="panel"><h2 class="app-nm"><span class="nm1" style="--nmw:45%" :title="m.name">{{ m.name }}</span> <small class="muted"><span class="nm1" style="--nmw:40%" :title="m.en">{{ m.en }}</span> · CAS No. {{ m.cas }}</small></h2>
         <h3 class="center" style="margin:6px 0">&lt; 구매 동의사항 &gt;</h3><p class="muted" style="font-size:13px;margin:0 0 8px">견적 카트에서 고른 값으로 미리 체크했습니다. 바꾸면 금액이 다시 계산됩니다. 시험자료 참조권은 1개 구간만 고릅니다.</p>
         <div class="grid-wrap"><table class="grid agree" id="agree"><thead><tr><th>구매항목</th><th></th><th>등록 톤수구간</th><th class="right">비용</th><th class="center">구매동의</th></tr></thead><tbody v-html="rowsHtml"></tbody><tfoot><tr><th colspan="3" class="right">이번 신청 금액 합계 <small class="muted">(구매 동의 항목, 부가세 별도)</small></th><th class="right" colspan="2" id="appsum" v-html="sum"></th></tr></tfoot></table></div>
         <table class="grid buyer" style="margin-top:12px"><tr><th style="width:26%">{{ m.kcia ? '규약당사자' : '협약당사자' }}가 아닌<br>공동제출의무자<br>&lt;참조권 구매자&gt;</th><td>

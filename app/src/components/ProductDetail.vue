@@ -5,7 +5,7 @@
     <template #foot><router-link class="btn ghost" to="/signup">회원가입</router-link><router-link class="btn primary" :to="{ name: 'login', query: { next: $route.fullPath } }">로그인</router-link></template>
   </Modal>
   <Modal v-else-if="d && !added && !asked && !dup" title="물질 상세" :wide="d.sale_yn === 'Y'" @close="$emit('close')">
-    <dl class="kv"><dt>화학물질명</dt><dd>{{ d.name_ko }} <small class="muted">{{ d.name_en }}</small></dd><dt>CAS 번호</dt><dd>{{ d.cas_no }}</dd><dt>KE 번호</dt><dd>{{ d.ke_no }}</dd><dt>최대 등록톤수</dt><dd>{{ BANDS[d.max_band] }}</dd></dl>
+    <dl class="kv"><dt>화학물질명</dt><dd><span class="nm1" style="--nmw:100%" :title="d.name_ko + (d.name_en ? ' · ' + d.name_en : '')">{{ d.name_ko }} <small class="muted">{{ d.name_en }}</small></span></dd><dt>CAS 번호</dt><dd>{{ d.cas_no }}</dd><dt>KE 번호</dt><dd>{{ d.ke_no }}</dd><dt>최대 등록톤수</dt><dd>{{ BANDS[d.max_band] }}</dd></dl>
     <p style="font-weight:700;margin:0 0 8px">등록 톤수 선택</p>
     <div class="tons"><label v-for="b in bandList" :key="b.band" :class="{ off: !b.ok }"><span><input type="radio" name="band" :value="b.band" v-model="band" :disabled="!b.ok"> {{ BANDS[b.band] }}</span>
       <template v-if="d.sale_yn === 'Y'"><span v-if="b.ok" class="price">{{ money(b.price.price_amt, b.price.currency_cd) }}</span><span v-else class="muted" style="font-size:12px">판매하지 않는 구간</span></template></label></div>
@@ -22,13 +22,13 @@
     <template #foot><button class="btn ghost" @click="$emit('close')">닫기</button><button v-if="d.sale_yn === 'Y'" class="btn primary" data-act="add" :disabled="busy" @click="add(false)">견적 카트에 담기</button><button v-else class="btn primary" data-act="ask" @click="ask">문의하기</button></template>
   </Modal>
   <Modal v-if="dup" title="이미 견적 카트에 있는 물질입니다" @close="dup = null"><div id="cart-dup">
-    <p>{{ d.name_ko }}(CAS No. {{ d.cas_no }})은 이미 견적 카트에 담겨 있습니다.</p>
+    <p><span class="nm1" style="--nmw:60%" :title="d.name_ko">{{ d.name_ko }}</span>(CAS No. {{ d.cas_no }})은 이미 견적 카트에 담겨 있습니다.</p>
     <ul class="dup-list"><li v-for="(c, i) in dup" :key="i">{{ BANDS[c.band_no] }}<template v-if="c.opt_doc_yn === 'Y' || c.opt_exp_yn === 'Y'"> · {{ [c.opt_doc_yn === 'Y' && '개별서류 대행', c.opt_exp_yn === 'Y' && '노출 시나리오'].filter(Boolean).join(', ') }}</template> ({{ ymd(c.reg_dt) }} 담음)<b v-if="c.done_yn === 'Y'" class="done"> (신청 완료)</b></li></ul>
     <p>그래도 하나 더 담을까요?</p></div>
     <template #foot><button class="btn ghost" data-dup="cancel" @click="dup = null">취소</button><router-link class="btn" data-dup="cart" to="/cart">견적 카트 보기</router-link><button class="btn primary" data-dup="add" :disabled="busy" @click="add(true)">그래도 담기</button></template></Modal>
-  <Modal v-if="added" title="견적 카트에 담았습니다" @close="$emit('close')"><p>{{ d.name_ko }} · {{ BANDS[band] }}<template v-if="opt.doc || opt.exp"> · {{ [opt.doc && '개별서류 대행', opt.exp && '노출 시나리오'].filter(Boolean).join(', ') }}</template></p>
+  <Modal v-if="added" title="견적 카트에 담았습니다" @close="$emit('close')"><p><span class="nm1" style="--nmw:60%" :title="d.name_ko">{{ d.name_ko }}</span> · {{ BANDS[band] }}<template v-if="opt.doc || opt.exp"> · {{ [opt.doc && '개별서류 대행', opt.exp && '노출 시나리오'].filter(Boolean).join(', ') }}</template></p>
     <template #foot><button class="btn ghost" @click="$emit('close')">계속 검색</button><router-link class="btn primary" to="/cart">견적 카트 보기</router-link></template></Modal>
-  <Modal v-if="asked" title="문의가 접수되었습니다" @close="$emit('close')"><div class="center-msg"><div class="big">✉️</div><p><b>{{ d.name_ko }} ({{ d.cas_no }}) · {{ BANDS[band] }}</b></p><p>담당자가 연락드리겠습니다.</p><p class="muted" style="font-size:13px">문의 내용은 K-REACH 대표 메일로 전달되었습니다.</p></div>
+  <Modal v-if="asked" title="문의가 접수되었습니다" @close="$emit('close')"><div class="center-msg"><div class="big">✉️</div><p><b><span class="nm1" style="--nmw:60%" :title="d.name_ko">{{ d.name_ko }}</span> ({{ d.cas_no }}) · {{ BANDS[band] }}</b></p><p>담당자가 연락드리겠습니다.</p><p class="muted" style="font-size:13px">문의 내용은 K-REACH 대표 메일로 전달되었습니다.</p></div>
     <template #foot><button class="btn primary" @click="$emit('close')">확인</button></template></Modal>
 </template>
 <script setup>

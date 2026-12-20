@@ -7,7 +7,7 @@
         <template #h0><input type="checkbox" class="chk" id="chk-all" :checked="items.length > 0 && sel.length === items.length" :indeterminate.prop="sel.length > 0 && sel.length < items.length" aria-label="전체 선택" title="전체 선택" @change="sel = $event.target.checked ? items.map(i => i.cart_item_id) : []"></template>
         <template #c0="{ row }"><input type="checkbox" class="chk" :value="row.cart_item_id" v-model="sel" aria-label="선택"></template>
         <template #c1="{ row }">{{ ymdhm(row.reg_dt) }}</template>
-        <template #c2="{ row }"><b>{{ row.product.name_ko }}</b> <span v-if="row.done_yn === 'Y'" class="tag ok" title="날인본을 올려 접수된 품목입니다. 필요하지 않으면 삭제해 주세요.">신청 완료</span></template>
+        <template #c2="{ row }"><b class="nm1" style="--nmw:140px" :title="row.product.name_ko">{{ row.product.name_ko }}</b> <span v-if="row.done_yn === 'Y'" class="tag ok" title="날인본을 올려 접수된 품목입니다. 필요하지 않으면 삭제해 주세요.">신청 완료</span></template>
         <template #c4="{ row }">{{ BANDS[row.band_no] }}</template><template #c5="{ row }">{{ optTxt(row) }}</template>
         <template #c6="{ row }"><span class="tag">{{ row.product.kcia_yn === 'Y' ? '화산협 양식' : '티오이십일 양식' }}</span></template>
         <template #c7="{ row }">{{ amtTxt(row) }}</template>
@@ -18,14 +18,14 @@
   </div></section>
   <Modal v-if="pick" title="물질별 견적서" @close="pick = null">
     <p class="muted" style="margin:0 0 10px;font-size:13px">고른 물질마다 견적서를 따로 발급합니다. 보려는 물질의 [견적서 보기]를 누르세요.</p>
-    <ul class="qpick"><li v-for="(it, i) in pick" :key="it.cart_item_id"><span class="no">{{ i + 1 }}</span><div><div class="nm">{{ it.product.name_ko }}</div><div class="sub">CAS No. {{ it.product.cas_no }} · {{ BANDS[it.band_no] }} · {{ it.product.kcia_yn === 'Y' ? '화산협 양식' : '티오이십일 양식' }}</div></div><span class="am">{{ amtTxt(it) }}</span><button class="btn sm primary" type="button" :data-one="i" @click="issue([it], 'SINGLE')">견적서 보기</button></li></ul>
+    <ul class="qpick"><li v-for="(it, i) in pick" :key="it.cart_item_id"><span class="no">{{ i + 1 }}</span><div><div class="nm"><span class="nm1" style="--nmw:100%" :title="it.product.name_ko">{{ it.product.name_ko }}</span></div><div class="sub">CAS No. {{ it.product.cas_no }} · {{ BANDS[it.band_no] }} · {{ it.product.kcia_yn === 'Y' ? '화산협 양식' : '티오이십일 양식' }}</div></div><span class="am">{{ amtTxt(it) }}</span><button class="btn sm primary" type="button" :data-one="i" @click="issue([it], 'SINGLE')">견적서 보기</button></li></ul>
     <div class="qpick-sum"><span class="muted">{{ pick.length }}개 물질 · 부가세 별도</span><b>합계 {{ num(pick.reduce((s, it) => s + amt(it).krw, 0)) }}원</b></div>
     <template #foot><button class="btn ghost" @click="pick = null">닫기</button></template>
   </Modal>
   <Modal v-if="changed" title="가격이 변경되었습니다" @close="cancelChange">
     <div id="price-changed"><p style="margin:0 0 10px">화면을 연 뒤 관리자가 가격을 바꿨습니다. 아래 바뀐 금액으로 견적서를 발급합니다.</p>
       <table class="grid"><thead><tr><th>물질</th><th class="right">화면에 보이던 금액</th><th class="right">바뀐 금액</th></tr></thead><tbody>
-        <tr v-for="c in changed.list" :key="c.product_id"><td><b>{{ c.name }}</b> <small class="muted">{{ c.cas }}</small></td><td class="right muted" style="text-decoration:line-through">{{ c.before == null ? '-' : num(c.before) + '원' }}</td><td class="right"><b>{{ num(c.after) }}원{{ c.alpha ? ' + α' : '' }}</b></td></tr></tbody></table>
+        <tr v-for="c in changed.list" :key="c.product_id"><td><b class="nm1" :title="c.name">{{ c.name }}</b> <small class="muted">{{ c.cas }}</small></td><td class="right muted" style="text-decoration:line-through">{{ c.before == null ? '-' : num(c.before) + '원' }}</td><td class="right"><b>{{ num(c.after) }}원{{ c.alpha ? ' + α' : '' }}</b></td></tr></tbody></table>
       <p class="muted" style="font-size:12px;margin:8px 0 0">부가세 별도 · 외화 금액의 원화 환산액은 참고용이며, 환율 변동만으로는 이 안내가 나오지 않습니다.</p></div>
     <template #foot><button class="btn ghost" @click="cancelChange">취소</button><button class="btn primary" id="price-accept" @click="acceptChange">바뀐 금액으로 발급</button></template>
   </Modal>

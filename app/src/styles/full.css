@@ -576,7 +576,7 @@ label.btn.disabled { opacity: .5; pointer-events: none; }
 .qdoc.qn .qtab tr.grp td { font-weight: 700; background: #f8fafc; }
 .qdoc.qn .qtab td.ind { padding-left: 18px; }
 .qdoc.qn .qtab .fx { display: block; font-size: 10px; color: #1d4ed8; line-height: 1.25; white-space: nowrap; font-weight: 400; }
-.qdoc.qn .q2tab .fx { white-space: normal; overflow-wrap: anywhere; } /* 통합 견적서: 길면 칸 안에서 줄바꿈 (옆 칸으로 넘치지 않게) */
+.qdoc.qn .q2tab .fx { font-size: 9.5px; letter-spacing: -.2px; white-space: normal; word-break: keep-all; } /* 통합 견적서: 금액 아래 한 줄. 아주 길면 띄어쓰기 자리에서만 줄바꿈 (글자 중간·옆 칸 넘침 없음) */
 .qdoc.qn .qtab td.nwb { white-space: nowrap; }
 .qdoc.qn .qsm { font-size: 10.5px; color: #475569; margin: 4px 0 0; }
 .qdoc.qn .qnotes { margin: 12px 0 8px; flex: 1; border: 1px solid #94a3b8; padding: 8px 12px 10px; }
@@ -626,4 +626,4 @@ label.btn.disabled { opacity: .5; pointer-events: none; }
 .a-head .fx-chip.warn { background: #f59e0b; border-color: #f59e0b; color: #1f2937; font-weight: 700; }
 .a-head .fx-chip.err { background: #dc2626; border-color: #dc2626; color: #fff; font-weight: 700; }
 @media (max-width: 1100px) { .a-head .fx-chip .fx-num { display: none; } }
-
+.qdoc.qn .q2tab td.qnm { white-space: nowrap; overflow: hidden; } /* 통합 견적서 물질명: 한 줄 (길면 렌더러가 … 로 자름) */

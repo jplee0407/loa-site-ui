@@ -5,7 +5,7 @@
     <p id="rcount" class="muted" style="margin:4px 0 10px">{{ q ? "'" + q + "' 검색 결과 " + found + '건' + (missing ? ' · 결과 없음 ' + missing + '건' : '') : '' }}</p>
     <div id="results"><MockGrid :cols="cols" :rows="list" no-find row-key="_k" empty-text="검색 결과가 없습니다. CAS 번호나 물질명을 다시 확인해 주세요.">
       <template #c0="{ row }"><span v-if="row.not_found" class="nf">{{ isCas(row.term) ? row.term : '' }}</span><template v-else>{{ row.cas_no }}</template></template>
-      <template #c1="{ row }"><span v-if="row.not_found" class="nf">{{ isCas(row.term) ? '' : row.term }}</span><template v-else><b>{{ row.name_ko }}</b> <small class="muted">{{ row.name_en }}</small></template></template>
+      <template #c1="{ row }"><span v-if="row.not_found" class="nf">{{ isCas(row.term) ? '' : row.term }}</span><span v-else class="nm1" style="--nmw:420px" :title="row.name_ko + (row.name_en ? ' · ' + row.name_en : '')"><b>{{ row.name_ko }}</b> <small class="muted">{{ row.name_en }}</small></span></template>
       <template #c2="{ row }">{{ row.not_found ? '' : row.ke_no }}</template>
       <template #c3="{ row }">{{ row.not_found ? '' : BANDS[row.max_band] }}</template>
       <template #c4="{ row }"><span v-if="row.not_found" class="nf-txt" :class="{ bad: row.cas_invalid }">{{ row.cas_invalid ? 'CAS 번호를 확인해 주세요' : '검색 결과 없음' }}</span><button v-else class="btn sm primary" @click="open(row)">상세 보기</button></template>
