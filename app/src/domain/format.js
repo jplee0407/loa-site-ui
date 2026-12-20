@@ -7,3 +7,7 @@ export function ymdhm(dt) { return dt ? String(dt).slice(0, 16).replace('T', ' '
 export function korDate(dt) { const t = ymd(dt).split('-'); return t[0] + '년 ' + t[1] + '월 ' + t[2] + '일'; }
 // HTML 특수문자 바꾸기 (v-html 에 사용자 입력을 넣을 때 반드시 거친다 — XSS 방지)
 export const escHtml = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+// 내려받는 문서 파일 이름: 문서_물질명_CAS_번호.pdf (FR-17·FR-25, 견적서·신청서, 구매자·관리자 공통). 파일 이름에 못 쓰는 글자는 _로
+export function docFileName(kind, m, no) { const c = v => String(v == null ? '' : v).replace(/[\\/:*?"<>|\r\n\t]+/g, '_').trim(); return [kind, c(m && m.name), c(m && m.cas), c(no)].filter(Boolean).join('_') + '.pdf'; }
+// 견적서의 첫 물질 (통합 견적서는 담은 순서의 맨 처음 물질)
+export function quoteFirst(snap) { const id = snap.items && snap.items[0] && snap.items[0].mid; return (snap.products || []).find(p => p.id === id) || (snap.products || [])[0] || {}; }

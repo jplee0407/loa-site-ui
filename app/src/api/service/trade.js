@@ -9,8 +9,11 @@ const ymd8 = () => now().slice(0, 10).replace(/-/g, '');
 async function product(id) { const p = (await rows('tb_product')).find(x => x.product_id === +id && x.del_yn === 'N'); if (!p) throw new BizError('요청하신 상품을 찾을 수 없습니다.'); return p; }
 // ---- 견적 카트
 export async function listCart() { const s = requireMember(); const P = await rows('tb_product'); return (await rows('tb_cart_item')).filter(c => c.member_id === s.id).map(c => ({ ...c, product: P.find(p => p.product_id === c.product_id) })).filter(c => c.product); }
-export async function addCart({ product_id, band, opt = {} }) {
+export async function addCart({ product_id, band, opt = {}, confirm = false }) {
   const s = requireMember(); const p = await product(product_id);
+  // 같은 물질이 이미 카트에 있으면(톤수가 달라도) 확인을 받은 뒤에만 담음 (FR-14)
+  const dup = (await rows('tb_cart_item')).filter(c => c.member_id === s.id && c.product_id === p.product_id);
+  if (dup.length && !confirm) { const e = new BizError('이미 견적 카트에 있는 물질입니다.', 'CART_DUP'); e.items = dup.map(c => ({ band_no: c.band_no, opt_doc_yn: c.opt_doc_yn, opt_exp_yn: c.opt_exp_yn, done_yn: c.done_yn, reg_dt: c.reg_dt })); throw e; }
   if (p.status_cd !== 'ON_SALE' || p.sale_yn !== 'Y') throw new BizError('현재 판매하지 않는 물질입니다.');
   const pr = (await rows('tb_product_price')).find(r => r.product_id === p.product_id && r.item_cd === 'T' + band);
   if (band > p.max_band || !pr || pr.price_amt == null) throw new BizError('선택하신 톤수 구간은 판매하지 않습니다.');
@@ -88,11 +91,14 @@ export async function issueApplicationDoc({ app_id }) {
   if (!a || !s || (s.type === 'MEMBER' && a.member_id !== s.id)) throw new BizError('요청하신 신청서를 찾을 수 없습니다.');
   const lq = await latestQuote(a.member_id, a.product_id); requireValidQuote(lq); // PDF를 받을 때도 유효기간 확인
   const data = applyQuote(await loadDocData({ member_id: a.member_id }), lq.snap, a.product_id); const m = data.products.find(x => x.id === a.product_id);
-  const ver = (await rows('tb_application_doc')).filter(d => d.app_id === a.app_id).length + 1;
-  const no = 'A-' + a.reg_dt.slice(0, 10).replace(/-/g, '') + '-' + String(a.app_id).padStart(4, '0') + '-v' + ver;
+  // 문서번호 A-처음 발급일-그날 순번(3자리)-v버전 (FR-25). 같은 신청 건은 앞부분 유지, 내용이 바뀐 뒤 받을 때만 v+1
+  const AD = await rows('tb_application_doc'); const prev = AD.filter(d => d.app_id === a.app_id).sort((x, y) => y.version_no - x.version_no)[0];
+  const base = prev ? prev.doc_no.replace(/-v\d+$/, '') : 'A-' + ymd8() + '-' + String(new Set(AD.filter(d => d.doc_no.startsWith('A-' + ymd8() + '-')).map(d => d.doc_no.replace(/-v\d+$/, ''))).size + 1).padStart(3, '0');
+  const ver = prev ? prev.version_no + 1 : 1, no = base + '-v' + ver;
   const st = { band: a.band_no, cu: a.cu_cd, opt: JSON.parse(a.opt_json), b: JSON.parse(a.buyer_json) };
   const snap = { ITEMS: data.ITEMS, products: [m], COMMONAPP: data.COMMONAPP, ALPHA: data.ALPHA, APPFORMS: { [m.kcia ? 'kc' : 'to']: data.APPFORMS[m.kcia ? 'kc' : 'to'] }, FX: data.FX, QSET: data.QSET, ME: data.ME, imageFiles: data.imageFiles, mid: m.id, st, no, quote_no: lq.quote_no, form: { form_cd: a.form_cd, version_no: a.form_version_no } };
   if (a.quote_no !== lq.quote_no) { const amt = docs(data).calc(m, a.band_no, { ...st.opt, noStamp: true }).krw; await mutate('tb_application', r => { const x = r.find(y => y.app_id === a.app_id); if (x) Object.assign(x, { quote_no: lq.quote_no, amount_krw: amt, upd_dt: now() }); }, 'application quote ' + a.app_id); } // 새 견적을 받은 뒤면 기준 견적·금액을 바꿈
+  if (prev) { const ps = JSON.parse(prev.snapshot_json); if (JSON.stringify({ ...ps, no: '' }) === JSON.stringify({ ...snap, no: '' })) { await audit('DOWNLOAD', '신청서 ' + prev.doc_no); return { doc_no: prev.doc_no, snapshot: ps }; } } // 내용이 같으면 같은 번호로 다시 받음
   await mutate('tb_application_doc', r => { r.push({ doc_no: no, app_id: a.app_id, version_no: ver, snapshot_json: JSON.stringify(snap), issue_dt: now() }); }, 'app doc ' + no);
   await audit('DOWNLOAD', '신청서 ' + no); return { doc_no: no, snapshot: snap };
 }

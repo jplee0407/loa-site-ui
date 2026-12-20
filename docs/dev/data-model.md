@@ -47,7 +47,7 @@
 | tb_cart_item | 견적 카트 | | FR-14~16, FR-59, FR-71 |
 | tb_quote, tb_quote_item | 견적서 (발급 당시 값 snapshot_json) | | FR-16, FR-17, FR-38, FR-39 |
 | tb_application | 참조권 구매신청서 (물질 1건). quote_no = 금액 기준 견적번호(유효기간 안의 최근 견적) | | FR-21~28, FR-70 |
-| tb_application_doc | 신청서 다운로드마다 문서번호와 내용 | | FR-25 |
+| tb_application_doc | 신청서 발급본(문서번호 A-처음 발급일-그날 순번-v버전)과 당시 내용. 내용이 바뀐 뒤 받을 때만 새 행(v+1) | | FR-25 |
 | tb_application_upload | 날인본 업로드·취소 | | FR-27, FR-28, FR-33 |
 | tb_inquiry | 비판매물질 문의 | | FR-19, FR-20, FR-45 |
 | tb_mail_log | 알림 메일 (테스트: 발송 대신 기록) | | FR-50 |
