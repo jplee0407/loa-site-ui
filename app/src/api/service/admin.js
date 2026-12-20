@@ -95,13 +95,10 @@ const BLK_TYPES = ['t', 'h', 'c', 'p'], ALPHA_CDS = ['none', 'nc', 'ncc'];
 const commonOf = (C, fc) => { const g = cd => { const r = C.find(x => x.form_cd === fc && x.field_cd === cd); try { return r ? JSON.parse(r.content_json) : null; } catch (e) { return null; } }; return { foot: g('FOOT') || '', notes: g('NOTES') || [], alpha: String(g('ALPHA') || 'NONE').toLowerCase() }; };
 export async function getFormsAdmin() {
   requireAdmin();
-  const [F, V, FI, AD, SRC, C, P, PT] = await Promise.all(['tb_app_form', 'tb_app_form_version', 'tb_file', 'tb_admin', 'tb_app_form_src', 'tb_app_common_text', 'tb_product', 'tb_product_app_text'].map(rows));
+  const [F, V, FI, AD, SRC, C] = await Promise.all(['tb_app_form', 'tb_app_form_version', 'tb_file', 'tb_admin', 'tb_app_form_src', 'tb_app_common_text'].map(rows));
   const adm = id => (byId(AD, 'admin_id', id) || {}).admin_nm || '';
   return F.map(f => {
-    const kc = f.form_cd === 'KCIA', prods = P.filter(p => p.del_yn === 'N' && (p.kcia_yn === 'Y') === kc);
-    // '공통 따름'인 물질 수 (상품 문구 행이 없거나 INHERIT)
-    const inh = cd => prods.filter(p => { const t = PT.find(x => x.product_id === p.product_id && x.field_cd === cd); return !t || t.mode_cd === 'INHERIT'; }).length;
-    return { ...f, watermark_file: byId(FI, 'file_id', f.watermark_file_id), common: commonOf(C, f.form_cd), inherit: { foot: inh('FOOT'), notes: inh('NOTES'), alpha: inh('ALPHA') }, products: prods.length,
+    return { ...f, watermark_file: byId(FI, 'file_id', f.watermark_file_id), common: commonOf(C, f.form_cd),
       sources: SRC.filter(x => x.form_cd === f.form_cd).sort((a, b) => b.src_id - a.src_id).map(x => ({ src_id: x.src_id, file_nm: x.file_nm, reg_dt: x.reg_dt, reg_admin_nm: adm(x.reg_admin_id), file: x.file_id ? byId(FI, 'file_id', x.file_id) || null : null })),
       versions: V.filter(v => v.form_cd === f.form_cd).sort((a, b) => b.version_no - a.version_no).map(v => ({ version_no: v.version_no, reg_dt: v.reg_dt, reg_admin_nm: adm(v.reg_admin_id), body: JSON.parse(v.body_json) })) };
   });

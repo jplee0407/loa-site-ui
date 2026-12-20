@@ -103,6 +103,13 @@ async def main():
         await pg.evaluate(PASTE, ['[data-fb="b1:0"]', 'a\tb', '<table><tr><td>a</td><td>b</td></tr></table>']); await W(pg, 300)
         ok('양식: 표 붙여넣기는 막고 안내', await TX('b1') == b2 and '표는 붙여 넣을 수 없습니다' in await pg.inner_text('body'))
         await pg.click('#f-undo'); await W(pg, 300); ok('양식: 되돌리기', len(await TX('b1')) == len(b1))
+        # 다른 묶음으로 옮기기 (목록 상자가 열려야 함) · 자동 생성 안내 칸
+        await pg.locator('[data-row="head:2"]').scroll_into_view_if_needed(); await pg.hover('[data-row="head:2"]'); sel = '[data-row="head:2"] select[data-act=to]'
+        opens = await pg.evaluate("s => { const e = new MouseEvent('mousedown', { bubbles: true, cancelable: true }); document.querySelector(s).dispatchEvent(e); return !e.defaultPrevented; }", sel)
+        mv = await pg.input_value('[data-fb="head:2"]'); await pg.select_option(sel, 'b3'); await W(pg, 300); b3 = await TX('b3')
+        ok('양식: 다른 묶음으로 옮기기(목록 열림)', opens and b3[-1] == mv, mv[:20])
+        await pg.click('#f-undo'); await W(pg, 300)
+        ok('양식: 자동 생성 안내 칸(구매 동의사항·[별지 2])', '구매 동의사항' in await pg.inner_text('#fe-auto-head') and '[별지 2]' in await pg.inner_text('#fe-auto-b1'))
         await pg.fill('#c-notes', '1. 공통 비고 시험 문구'); await W(pg, 300)
         await pg.click('#f-save'); await W(pg, 1500)
         ok('양식: 저장하면 본문·공통 문구 함께 새 버전', '중간 문단 테스트' in (await TX('b1'))[2] and await pg.input_value('#c-notes') == '1. 공통 비고 시험 문구' and await pg.locator('#f-dirty').count() == 0)

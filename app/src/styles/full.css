@@ -618,3 +618,4 @@ label.btn.disabled { opacity: .5; pointer-events: none; }
 .a4doc [data-blk] { cursor: pointer; border-radius: 3px; transition: background .15s; }
 .a4doc [data-blk]:hover { background: rgba(37,99,235,.07); }
 .a4doc [data-blk].blk-on { background: #fef08a; box-shadow: 0 0 0 2px #facc15; }
+.auto-gen.auto-on { outline-color: #2563eb; background: rgba(37,99,235,.10); }

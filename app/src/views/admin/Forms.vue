@@ -4,9 +4,9 @@
   <template v-if="F">
   <div class="two">
     <div class="panel"><h2>양식 정보 <span class="tag blue" id="f-ver">v{{ F.cur_version_no }}</span></h2>
-      <dl class="kv"><dt>적용 대상</dt><dd id="f-use">{{ F.form_cd === 'KCIA' ? '화산협 물질 (통화와 상관없음)' : '비화산협 물질 (통화와 상관없음)' }} · {{ F.products }}개</dd>
+      <dl class="kv"><dt>적용 대상</dt><dd id="f-use">{{ F.form_cd === 'KCIA' ? '화산협 물질' : '비화산협 물질' }}</dd>
         <dt>원본 파일</dt><dd><span id="f-file">{{ F.src_file_nm }}</span><br><label class="btn sm ghost" style="margin-top:6px">원본 올리기 (docx)<input type="file" id="f-up" accept=".docx" hidden @change="up('src', $event)"></label>
-          <p class="src-note" id="f-src-note">ℹ 원본 파일은 <b>보관용</b>입니다. 올려도 아래 본문은 바뀌지 않습니다. 문구를 고치려면 Word에서 해당 부분을 복사해 본문에 붙여 넣으세요.</p></dd></dl>
+          <p class="src-note" id="f-src-note">ℹ 원본 파일은 <b>보관용</b>입니다. 올려도 아래 본문은 바뀌지 않고 <b>버전도 그대로</b>입니다(버전은 본문을 저장할 때 올라갑니다). 문구를 고치려면 Word에서 해당 부분을 복사해 본문에 붙여 넣으세요.</p></dd></dl>
       <details class="src-hist" :open="F.sources.length <= 3"><summary>보관 이력 {{ F.sources.length }}건</summary>
         <table class="grid mini" id="f-src"><thead><tr><th>파일</th><th>올린 날짜</th><th>올린 사람</th><th></th></tr></thead><tbody>
           <tr v-for="x in F.sources" :key="x.src_id"><td>{{ x.file_nm }}</td><td>{{ ymd(x.reg_dt) }}</td><td>{{ x.reg_admin_nm }}</td>
@@ -20,7 +20,7 @@
       <select class="field" id="f-ins" v-model="ins" @change="insertPh"><option value="">입력 항목 자리 넣기…</option><option v-for="x in PH" :key="x">{{ x }}</option></select>
       <button class="btn sm ghost" type="button" id="f-undo" :disabled="!undoStack.length" title="되돌리기 (문구 칸 밖에서 Ctrl+Z)" @click="undo">↶ 되돌리기</button>
       <span class="sp"></span>
-      <label class="muted" style="font-size:12.5px">미리보기 물질 <select class="field" id="f-sample" v-model="sampleId" style="width:auto;display:inline-block;padding:4px 8px"><option v-for="m in samples" :key="m.id" :value="m.id">{{ m.name }} ({{ m.cas }})</option></select></label>
+      <label class="muted" style="font-size:12.5px" title="이 양식을 쓰는 물질 중 미리보기에 쓸 예시를 고릅니다">미리보기 예시 물질 <select class="field" id="f-sample" v-model="sampleId" style="width:auto;display:inline-block;padding:4px 8px"><option v-for="m in samples" :key="m.id" :value="m.id">{{ m.name }} ({{ m.cas }}) · {{ diffOf(m).length ? diffOf(m).join('·') + ' 개별' : '[별지 2] 공통' }}</option></select></label>
       <span v-if="sampleDiff.length" class="muted" id="f-sdiff" style="font-size:12px;flex-basis:100%;text-align:right">이 물질은 [별지 2] {{ sampleDiff.join('·') }}을(를) 개별 상품등록에서 따로 정해, 미리보기에는 공통 문구 대신 그 값이 보입니다.</span>
       <span v-if="dirty" class="tag" id="f-dirty" style="background:#fef3c7;color:#92400e">저장하지 않은 변경</span>
     </div>
@@ -35,7 +35,7 @@
               <span class="fe-hd" draggable="true" title="끌어서 옮기기" @dragstart="dragStart(sec[0], i, $event)" @dragend="dragEnd">⋮⋮</span>
               <select class="field fe-type" v-model="blk[0]" :title="'문단 종류'" @change="snapNow"><option value="t">제목</option><option value="h">소제목</option><option value="c">가운데</option><option value="p">본문</option></select>
               <textarea class="field fe-text" :class="'ty-' + blk[0]" v-model="blk[1]" rows="1" :data-fb="sec[0] + ':' + i" @focus="onFocus(sec[0], i, $event)" @input="onInput($event)" @paste="onPaste(sec[0], i, $event)" @keyup="caretOf($event)" @click="caretOf($event)"></textarea>
-              <div class="fe-tools" @mousedown.prevent>
+              <div class="fe-tools" @mousedown="keepFocus">
                 <button type="button" title="위로" :disabled="i === 0" @click="move(sec[0], i, -1)">▲</button><button type="button" title="아래로" :disabled="i === body[sec[0]].length - 1" @click="move(sec[0], i, 1)">▼</button>
                 <button type="button" title="위에 새 문단 넣기" data-act="ins-up" @click="addAt(sec[0], i)">＋위</button><button type="button" title="아래에 새 문단 넣기" data-act="ins-down" @click="addAt(sec[0], i + 1)">＋아래</button>
                 <button type="button" title="이 문단 복제" data-act="dup" @click="dup(sec[0], i)">복제</button>
@@ -46,6 +46,9 @@
             </div>
             <button class="fe-gap" type="button" :data-gap="sec[0] + ':' + (i + 1)" title="여기에 문단 넣기" @click="addAt(sec[0], i + 1)">＋</button>
           </template>
+          <div v-if="AUTO[sec[0]]" class="fe-auto" :id="'fe-auto-' + sec[0]" role="button" tabindex="0" title="누르면 미리보기의 이 부분으로 이동" @click="toAuto(AUTO[sec[0]].n)" @keydown.enter="toAuto(AUTO[sec[0]].n)">
+            <div class="fe-auto-t">🔒 자동 생성 — {{ AUTO[sec[0]].t }} <small>(여기서 고치지 않음 · 누르면 미리보기로 이동)</small></div>
+            <ul><li v-for="x in AUTO[sec[0]].src" :key="x[0]"><b>{{ x[0] }}</b> = {{ x[1] }}</li></ul></div>
         </section>
       </div>
       <div class="fe-prev"><div class="fe-prev-h">미리보기 <small class="muted">A4 · 실시간 · 문단을 누르면 왼쪽으로 이동</small></div>
@@ -55,9 +58,9 @@
 
   <div class="panel" id="f-common"><h2>[별지 2] 공통 문구 <small class="muted">개별 상품등록 ④에서 '공통 따름'인 물질에 들어갑니다 · 물질마다 다르면 개별 상품등록 ④에서 직접 입력</small></h2>
     <div class="form" style="grid-template-columns:150px 1fr">
-      <label>판매 범위 각주</label><div><textarea class="field" id="c-foot" v-model="common.foot" rows="2" placeholder="예) * 협의체의 최대 등록 톤수구간은 … 참조권만 판매 (없으면 비워 둠)"></textarea><span class="hint">공통 따름 물질 {{ F.inherit.foot }}개에 적용</span></div>
-      <label>비고 항목</label><div><textarea class="field" id="c-notes" v-model="common.notes" rows="6" placeholder="한 줄에 한 항목, 번호도 직접 입력 (예: 1. …)"></textarea><span class="hint">한 줄에 한 항목 · 공통 따름 물질 {{ F.inherit.notes }}개에 적용</span></div>
-      <label>α 안내 박스</label><div><select class="field" id="c-alpha" v-model="common.alpha" style="max-width:280px"><option value="none">없음</option><option value="nc">비발암만 (300만원)</option><option value="ncc">비발암+발암 (300만원 / 350만원)</option></select><span class="hint">공통 따름 물질 {{ F.inherit.alpha }}개에 적용</span></div>
+      <label>판매 범위 각주</label><div><textarea class="field" id="c-foot" v-model="common.foot" rows="2" placeholder="예) * 협의체의 최대 등록 톤수구간은 … 참조권만 판매 (없으면 비워 둠)"></textarea></div>
+      <label>비고 항목</label><div><textarea class="field" id="c-notes" v-model="common.notes" rows="6" placeholder="한 줄에 한 항목, 번호도 직접 입력 (예: 1. …)"></textarea><span class="hint">한 줄에 한 항목, 번호도 직접 입력</span></div>
+      <label>α 안내 박스</label><div><select class="field" id="c-alpha" v-model="common.alpha" style="max-width:280px"><option value="none">없음</option><option value="nc">비발암만 (300만원)</option><option value="ncc">비발암+발암 (300만원 / 350만원)</option></select></div>
     </div>
   </div>
   <div class="btns end fe-save"><span v-if="dirty" class="muted" style="font-size:13px">저장하지 않은 변경이 있습니다</span><button class="btn" type="button" id="f-prev" @click="openBig">A4 미리보기·PDF 확인</button><button class="btn primary" id="f-save" type="button" @click="save">저장 (새 버전)</button></div>
@@ -76,6 +79,11 @@ import { api, fileUrl } from '@/api'; import { run, toast } from '@/composables/
 const SECS = [['head', '머리말·약관'], ['b1', '[별지 1]'], ['b3', '[별지 3]']]; const PH = ['{{업체명}}', '{{주소}}', '{{물질}}', '{{계약일}}'];
 const FIELDS = [{ n: '업체명', ph: '{{업체명}}', req: true, auto: '회원정보(업체명)' }, { n: '주소', ph: '{{주소}}', req: true, auto: '회원정보(사업장 주소)' }, { n: '대표이사', ph: '구매자 정보 표', req: true, auto: '회원정보(대표자명)' }, { n: '선임번호(해당 시)', ph: '구매자 정보 표', req: false, auto: '-' }, { n: '계약일', ph: '{{계약일}}', req: true, auto: '오늘 날짜' }, { n: '물질명·CAS No.', ph: '{{물질}}', req: true, auto: '상품 정보' }, { n: '구매 동의사항 O/-', ph: '구매 동의사항 표', req: true, auto: '고른 톤수·선택 항목' }, { n: '소비자용도 유무(O/X)', ph: '구매 동의사항 표', req: true, auto: '구매자가 선택' }, { n: '[별지 2] 가격표', ph: '별지 2', req: true, auto: '상품 가격' }, { n: '물질별 문구', ph: '별지 2 비고', req: false, auto: '상품 등록의 신청서 물질별 문구 (없으면 [별지 2] 공통 문구)' }];
 const fcols = [{ key: 'n', label: '입력 항목' }, { key: 'ph', label: '본문 위치' }, { label: '필수', v: r => r.req }, { key: 'auto', label: '미리 채우는 값' }];
+// 왼쪽 편집에서 신청서 순서대로 보여 주는 '자동 생성' 안내 (머리말·약관 다음 / 별지 1 다음)
+const AUTO = {
+  head: { n: 0, t: '< 구매 동의사항 > 표 · 소비자용도 유무(O/X) · 구매자 정보 표', src: [['구매항목·톤수구간', '개별 상품등록 ① 최대 톤수 · ② 가격 (표에서 뺄 항목은 ④)'], ['구매동의 O/- · 소비자용도 O/X', '구매자가 신청서 작성 화면에서 선택'], ['업체명·선임번호·주소·대표이사', '회원 정보 (구매자가 신청서 작성 화면에서 확인·수정)']] },
+  b1: { n: 1, t: '[별지 2] 참조권 구매항목별 비용 표 + 판매 범위 각주·비고·α 안내', src: [['비용', '개별 상품등록 ② 가격'], ['표에서 뺄 항목 · 물질별 각주·비고·α', '개별 상품등록 ④ 참조권 구매신청서'], ['공통 각주·비고·α', "이 화면 아래 '[별지 2] 공통 문구' (④에서 '공통 따름'인 물질)"]] }
+};
 const TABLE_MSG = '표는 붙여 넣을 수 없습니다. 구매 동의사항·구매자 정보·[별지 2] 표는 프로그램이 상품·회원 정보로 만듭니다.';
 const LEAVE_MSG = '저장하지 않은 변경이 있습니다. 이 화면을 떠날까요?';
 
@@ -154,6 +162,10 @@ function dragStart(k, i, e) { drag = [k, i]; e.dataTransfer.effectAllowed = 'mov
 function dragOver(k, i, e) { if (!drag) return; const row = e.currentTarget, r = row.getBoundingClientRect(), after = row.classList.contains('fe-row') && e.clientY > r.top + r.height / 2; dropAt = [k, after ? i + 1 : i]; dropMark.value = row.classList.contains('fe-row') ? k + ':' + i + ':' + (after ? 'a' : 'b') : ''; }
 function drop() { if (!drag || !dropAt) return dragEnd(); const [k, i] = drag; let [t, j] = dropAt; if (k === t && (j === i || j === i + 1)) return dragEnd(); snapNow(); const [b] = body[k].splice(i, 1); if (k === t && j > i) j--; body[t].splice(j, 0, b); dragEnd(); focusBlock(t, j); }
 function dragEnd() { drag = null; dropAt = null; dropMark.value = ''; }
+// 도구 버튼을 눌러도 문구 칸의 커서를 유지 (목록 상자는 열려야 하므로 제외)
+function keepFocus(e) { if (e.target.tagName !== 'SELECT' && e.target.tagName !== 'OPTION') e.preventDefault(); }
+// 자동 생성 부분 안내 칸 → 미리보기의 그 위치로
+function toAuto(n) { const box = scrollBox.value; const el = box && box.querySelectorAll('.auto-gen')[n]; if (!el) return; box.scrollTop += el.getBoundingClientRect().top - box.getBoundingClientRect().top - 20; el.classList.add('auto-on'); setTimeout(() => el.classList.remove('auto-on'), 1500); }
 // 자리표시 넣기
 function insertPh() { const v = ins.value; ins.value = ''; if (!v) return; if (!focusRef || !focusEl) { toast('자리를 넣을 문단을 먼저 눌러 주세요.'); return; } const [k, i] = focusRef, b = body[k][i]; if (!b) return; snapNow(); const s = focusEl.selectionStart ?? b[1].length; b[1] = b[1].slice(0, s) + v + b[1].slice(focusEl.selectionEnd ?? s); focusBlock(k, i, s + v.length); }
 // 붙여넣기: 여러 줄 → 문단으로 나눔, 표 → 넣지 않음
@@ -215,6 +227,9 @@ watch(() => [body.head.length, body.b1.length, body.b3.length, cur.value], () =>
 .fe-tools button:hover:not(:disabled) { border-color: var(--navy); color: var(--navy); } .fe-tools button:disabled { opacity: .35; cursor: default; } .fe-tools .del { color: #b91c1c; }
 .fe-gap { display: block; width: 100%; height: 10px; margin: 0; padding: 0; border: 0; background: none; color: transparent; font-size: 11px; line-height: 10px; cursor: pointer; border-radius: 4px; }
 .fe-gap:hover, .fe-gap:focus-visible { background: #dbeafe; color: #1d4ed8; height: 18px; line-height: 18px; }
+.fe-auto { margin: 8px 0 4px 24px; padding: 8px 12px; border: 1.5px dashed #94a3b8; border-radius: 8px; background: #f1f5f9; color: #475569; font-size: 12.5px; cursor: pointer; }
+.fe-auto:hover { border-color: var(--navy); background: #eef2ff; } .fe-auto-t { font-weight: 700; color: #334155; } .fe-auto-t small { font-weight: 400; color: var(--muted); }
+.fe-auto ul { margin: 4px 0 0; padding-left: 18px; line-height: 1.6; }
 .fe-prev { position: sticky; top: 64px; border: 1px solid var(--line); border-radius: 10px; background: #f1f5f9; overflow: hidden; }
 .fe-prev-h { padding: 7px 12px; font-size: 13px; font-weight: 700; background: #fff; border-bottom: 1px solid var(--line); }
 .fe-scroll { height: calc(100vh - 140px); min-height: 420px; overflow: auto; padding: 12px; }
