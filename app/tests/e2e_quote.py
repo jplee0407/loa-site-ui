@@ -64,7 +64,7 @@ async def main():
         ok('TC-M5-19 견적서 환율 줄 = 저장된 환율의 고시일·값(FR-75)', '2026-12-18' in n and 'USD 1,350' in n and 'EUR 1,450' in n, n[n.find('※ 환율'):][:90])
         await pg.locator('.modal:has(.qdoc) footer .btn.ghost').click(); await W(pg, 300)
         # 물질별 견적서 단가 칸: 위에 원화, 아래 '€ … × 환율원 포함' (통합 견적서와 같은 모양)
-        await pg.click('[data-quote=each]'); await W(pg, 600); await pg.locator('.qpick li:has-text("108-88-3") [data-one]').click(); await W(pg, 2200)
+        await pg.locator('#cart tbody tr:has-text("108-88-3") [data-quote-one]').click(); await W(pg, 2200)
         fx1 = await pg.eval_on_selector_all('.modal .q1tab td:has(.fx)', 'e => e.map(t => t.innerText.split("\\n"))')
         ok('TC-M5-21 물질별 견적서 외화 단가: 위 원화, 아래 × 환율원 포함', fx1 and all(x[0].replace(',', '').strip().isdigit() and '× ' in x[-1] and x[-1].endswith('원 포함') for x in fx1), fx1[:2])
         await pg.goto(U + 'mypage'); await W(pg, 300)
@@ -74,8 +74,7 @@ async def main():
         await pg.goto(U + 'cart'); await W(pg, 1500)
         one = "e => e.map(x => [Math.round(x.getBoundingClientRect().height / (parseFloat(getComputedStyle(x).lineHeight) || 20)), x.title || x.getAttribute('title') || ''])"
         cl = await pg.eval_on_selector_all('#cart .nm1', one)
-        await pg.click('[data-quote=each]'); await W(pg, 600); qp = await pg.eval_on_selector_all('.qpick .nm1', one)
-        ok('TC-M5-22 긴 물질명: 견적 카트·견적서 고르기 창 한 줄 + 전체 이름(title)', cl and qp and all(n == 1 and t for n, t in cl + qp) and any(t == LONG for _, t in qp), [cl, qp])
+        ok('TC-M5-22 긴 물질명: 견적 카트 한 줄 + 전체 이름(title)', cl and all(n == 1 and t for n, t in cl) and any(t == LONG for _, t in cl), cl)
         await pg.goto(U + 'mypage'); await W(pg, 300); await pg.goto(U + 'cart'); await W(pg, 1500); await pg.click('[data-quote=all]'); await W(pg, 2500)
         nm = await pg.eval_on_selector_all('.modal .q2tab td.qnm', "e => e.map(t => [t.innerText, t.scrollWidth <= t.clientWidth + 1, t.getBoundingClientRect().height < 40])")
         ok('TC-M5-22 긴 물질명: 통합 견적서 물질명 칸 한 줄 + …', any(x[0].endswith('…') for x in nm) and all(x[1] for x in nm), nm)

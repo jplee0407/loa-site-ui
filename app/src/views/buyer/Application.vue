@@ -21,6 +21,7 @@
           <div class="bline">대표이사 : <input class="field" data-req data-k="ceo" v-model="st.b.ceo" :class="{ invalid: tried && !st.b.ceo.trim() }" aria-label="대표이사"> (인)</div>
           <div class="bline">계약일 : <input class="field" type="date" data-req data-k="date" v-model="st.b.date" aria-label="계약일"></div><small class="muted">회원가입 정보로 미리 채워져 있으며 수정할 수 있습니다.</small></td></tr></table></div>
     </div>
+    <div v-if="canceled" class="note" id="canceled-note" style="margin-top:10px">취소한 신청입니다. 내용을 확인하고 <b>[저장]</b>하면 <b>새 구매건</b>으로 접수되고, 취소한 예전 건은 마이페이지 구매목록에 '취소'로 남습니다.</div>
     <p id="app-msg" class="err" style="margin-top:10px">{{ msg }}</p>
     <div class="btns end" style="margin-top:10px"><router-link class="btn ghost" to="/cart">견적 카트</router-link><button class="btn primary" id="save" :disabled="busy || !qok" @click="save">저장</button><button class="btn" id="preview" :disabled="dirty || !qok" @click="openPreview">미리보기</button><button class="btn" id="pdf" :disabled="dirty || busy || !qok" @click="download">PDF 다운로드</button></div>
     <p class="muted right" id="savemsg" style="font-size:13px;margin:6px 0 0">{{ dirty ? (appId ? '바뀐 내용이 있습니다. 다시 저장해야 미리보기와 PDF 다운로드를 할 수 있습니다.' : '저장하면 미리보기와 PDF 다운로드를 할 수 있습니다.') : '저장했습니다. 미리보기로 확인하고 PDF로 내려받을 수 있습니다.' }}</p>
@@ -35,7 +36,7 @@
   <QuoteModal v-if="newQuote" :snapshot="newQuote" title="견적서 (신청서 금액 기준)" @close="newQuote = null" />
 </template>
 <script setup>
-import { ref, reactive, computed, onMounted, nextTick } from 'vue'; import { useRoute } from 'vue-router';
+import { ref, reactive, computed, onMounted, nextTick } from 'vue'; import { useRoute, useRouter } from 'vue-router';
 import Modal from '@/components/Modal.vue'; import UploadModal from '@/components/UploadModal.vue'; import UploadDone from '@/components/UploadDone.vue'; import QuoteModal from '@/components/QuoteModal.vue';
 import { api } from '@/api'; import { run, toast } from '@/composables/ui'; import { docs, savePdf } from '@/domain/docs'; import { docsFor } from '@/composables/docs'; import { BANDS, num, ymdhm, docFileName } from '@/domain/format';
 const route = useRoute();
@@ -44,7 +45,7 @@ const qinfo = ref(null), newQuote = ref(null); const qok = computed(() => !!(qin
 async function loadData(pid) { const r = await api.loadApplicationData({ product_id: pid }); qinfo.value = r.quote; D.value = await docsFor(r.data); const f = r.data.products.find(p => p.id === pid); if (f) m.value = f; return r.data; }
 async function getQuote() { busy.value = true; try { const r = await run(() => api.issueQuote({ kind: 'SINGLE', items: [{ product_id: m.value.id, band: st.band, opt: { doc: st.opt.doc, exp: st.opt.exp } }] })); await loadData(m.value.id); draw(); await nextTick(); read(false); newQuote.value = r.snapshot; toast('견적서 ' + r.quote_no + '를 받았습니다. 이 금액으로 신청서를 작성합니다.'); } finally { busy.value = false; } }
 const appEl = ref(null), m = ref(null), D = ref(null), st = reactive({ band: 0, cu: '', opt: { doc: false, exp: false, risk: false }, b: { co: '', no: '', addr: '', ceo: '', date: new Date().toISOString().slice(0, 10) } });
-const rowsHtml = ref(''), sum = ref(''), msg = ref(''), tried = ref(false), dirty = ref(true), busy = ref(false), appId = ref(null), cartId = ref(null), issued = ref([]), preview = ref(false), dlDone = ref(null), upOpen = ref(null), upDone = ref(false);
+const router = useRouter(), canceled = ref(false); const rowsHtml = ref(''), sum = ref(''), msg = ref(''), tried = ref(false), dirty = ref(true), busy = ref(false), appId = ref(null), cartId = ref(null), issued = ref([]), preview = ref(false), dlDone = ref(null), upOpen = ref(null), upDone = ref(false);
 const previewHtml = computed(() => (preview.value ? D.value.fullApp(m.value, JSON.parse(JSON.stringify(st)), '') : ''));
 // 미리보기는 누르는 시점에 서버에서 최신 관리자 설정(양식·가격·판매자·문구)을 다시 읽어 그린다 (NFR-09). PDF는 발급 시점에 서비스가 다시 읽는다.
 async function openPreview() { busy.value = true; try { await loadData(m.value.id); if (!qok.value) { toast('견적유효기간이 지났습니다. 견적서를 다시 받아 주세요.', true); return; } preview.value = true; } finally { busy.value = false; } }
@@ -61,8 +62,10 @@ function read(markDirty) {
 }
 onMounted(async () => {
   let pid, opt = {};
-  if (route.query.cart) { const c = (await api.listCart()).find(x => x.cart_item_id === +route.query.cart); if (c) { cartId.value = c.cart_item_id; pid = c.product_id; st.band = c.band_no; opt = { doc: c.opt_doc_yn === 'Y', exp: c.opt_exp_yn === 'Y' }; } }
-  if (route.query.app) { const a = await api.getApplication({ app_id: route.query.app }); appId.value = a.app_id; pid = a.product_id; st.band = a.band_no; opt = a.opt; st.cu = a.cu_cd; Object.assign(st.b, a.buyer); issued.value = a.docs.slice().reverse(); dirty.value = a.status_cd === 'CANCELED'; }
+  let appQ = route.query.app;
+  if (route.query.cart) { const c = (await api.listCart()).find(x => x.cart_item_id === +route.query.cart); if (c) { cartId.value = c.cart_item_id; pid = c.product_id; st.band = c.band_no; opt = { doc: c.opt_doc_yn === 'Y', exp: c.opt_exp_yn === 'Y' };
+    if (c.open_app_id) { appQ = c.open_app_id; router.replace({ query: { app: c.open_app_id } }); toast('이 품목으로 작성 중인 신청서를 이어서 엽니다.'); } } } // 작성 중인 신청서가 있으면 새로 만들지 않음 (12-20)
+  if (appQ) { const a = await api.getApplication({ app_id: appQ }); canceled.value = a.status_cd === 'CANCELED'; appId.value = a.app_id; pid = a.product_id; st.band = a.band_no; opt = a.opt; st.cu = a.cu_cd; Object.assign(st.b, a.buyer); issued.value = a.docs.slice().reverse(); dirty.value = a.status_cd === 'CANCELED'; }
   if (!pid) { msg.value = '견적 카트에서 신청서를 작성할 물질을 선택해 주세요.'; return; }
   const data = await loadData(pid); if (!m.value) { msg.value = '선택한 물질 정보를 찾을 수 없습니다. 견적 카트에서 다시 선택해 주세요.'; return; }
   st.opt = { doc: !!opt.doc, exp: !!opt.exp, risk: st.band >= 1 && opt.risk !== false };
@@ -71,7 +74,7 @@ onMounted(async () => {
 });
 function check() { tried.value = true; const bad = ['co', 'addr', 'ceo', 'date'].filter(k => !String(st.b[k] || '').trim()).length; const cp = appEl.value.querySelector('.cu-pick'); if (cp) cp.classList.toggle('invalid', !st.cu);
   msg.value = (bad ? '필수 항목 ' + bad + '개가 비어 있습니다. 붉게 표시된 칸을 채워 주세요. ' : '') + (!st.cu ? '소비자용도 유무(O/X)를 선택해 주세요.' : ''); return !bad && !!st.cu; }
-async function save() { read(false); if (!check()) return; busy.value = true; try { const r = await run(() => api.saveApplication({ app_id: appId.value, cart_item_id: cartId.value, product_id: m.value.id, band: st.band, opt: st.opt, cu: st.cu, buyer: st.b }), '저장했습니다.'); appId.value = r.app_id; dirty.value = false; } catch (e) { if (String(e.code).startsWith('QUOTE')) await loadData(m.value.id); } finally { busy.value = false; } }
+async function save() { read(false); if (!check()) return; busy.value = true; try { const r = await run(() => api.saveApplication({ app_id: appId.value, cart_item_id: cartId.value, product_id: m.value.id, band: st.band, opt: st.opt, cu: st.cu, buyer: st.b }), '저장했습니다.'); if (r.from_app_id) { issued.value = []; canceled.value = false; router.replace({ query: { app: r.app_id } }); toast('새 구매건으로 저장했습니다. 취소한 예전 건은 마이페이지에 그대로 남습니다.'); } appId.value = r.app_id; dirty.value = false; } catch (e) { if (String(e.code).startsWith('QUOTE')) await loadData(m.value.id); } finally { busy.value = false; } }
 async function download() {
   busy.value = true;
   try { const r = await run(() => api.issueApplicationDoc({ app_id: appId.value })); const DD = await docsFor(r.snapshot); const mm = r.snapshot.products[0];

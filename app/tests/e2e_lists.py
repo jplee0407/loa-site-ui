@@ -112,7 +112,13 @@ async def main():
         await pg.click('#cart tbody tr >> nth=0 >> a.btn'); await W(pg, 1500); await pg.check('input[name=ag-cu][value=O]'); await pg.click('#save'); await W(pg, 1200)
         d0 = await dash()
         ok('TC-A15-W0 신청서 저장만 하고 PDF를 안 받으면 구매요청 아님', d0[''] == 0, d0)
-        await member_login(pg); await pg.goto(U + 'mypage'); await W(pg, 1200); await pg.click('#buy tbody tr >> nth=0 >> a.btn'); await W(pg, 1200); app_url = pg.url
+        # 카트에서 다시 [작성]: 작성 중인 신청서를 이어서 염(새로 만들지 않음)
+        await member_login(pg); await pg.goto(U + 'cart'); await W(pg, 1200); btn = await pg.inner_text('#cart tbody tr >> nth=0 >> a.btn')
+        await pg.click('#cart tbody tr >> nth=0 >> a.btn'); await W(pg, 1500); cont = pg.url
+        await pg.check('input[name=ag-cu][value=O]'); await pg.click('#save'); await W(pg, 1200)
+        await pg.goto(U + 'mypage'); await W(pg, 1200); nrow = await pg.locator('#buy tbody tr').count()
+        ok('TC-M5-26 카트에서 작성 중인 신청서는 "이어서 작성"으로 같은 건을 엶(구매목록 1건)', '이어서' in btn and 'app=' in cont and nrow == 1, [btn, cont[-12:], nrow])
+        await pg.click('#buy tbody tr >> nth=0 >> a.btn'); await W(pg, 1200); app_url = pg.url
         await pg.goto(app_url.replace('/mypage/', '/application?app=')); await W(pg, 1500)
         async with pg.expect_download(timeout=90000) as d: await pg.click('#pdf')
         await d.value; await W(pg, 800); await pg.click('.modal footer .btn.ghost'); await W(pg, 300)
@@ -131,21 +137,33 @@ async def main():
         ok('TC-A15-W2 업로드 전 취소: 날인본 대기에서만 빠지고 취소 수에 안 들어감', d2['UPLOAD_WAIT'] == 0 and d2['CANCELED'] == 0 and d2[''] == 0, d2)
         await pg.goto(U + 'admin/mails'); await W(pg, 900)
         ok('TC-A9-CW 업로드 전 취소는 취소 메일 없음', '구매신청 취소' not in await pg.inner_text('#g'))
-        # 다시 작성 → PDF → 업로드 → 취소: 이것만 '취소'로 셈
-        await member_login(pg); await pg.goto(app_url.replace('/mypage/', '/application?app=')); await W(pg, 1500)
-        await pg.check('input[name=ag-cu][value=O]'); await pg.click('#save'); await W(pg, 1200)
+        # 다시 작성 → 새 구매건 → PDF → 업로드 → 취소: 이것만 '취소'로 셈
+        await member_login(pg); await pg.goto(app_url); await W(pg, 1200); await pg.click('.btns a:has-text("새 구매건")'); await W(pg, 1500)
+        note = await pg.locator('#canceled-note').count(); old_q = pg.url
+        await pg.check('input[name=ag-cu][value=O]'); await pg.click('#save'); await W(pg, 1500)
+        ok('TC-M7-RN 취소 건 다시 작성: 안내 후 저장하면 새 구매건(주소의 번호가 바뀜)', note == 1 and pg.url != old_q and 'app=' in pg.url, [old_q[-8:], pg.url[-8:]])
+        app_url2 = U + 'mypage/' + pg.url.split('app=')[1]
         async with pg.expect_download(timeout=90000) as d: await pg.click('#pdf')
         await d.value; await W(pg, 800); await pg.click('.modal footer .btn.primary'); await W(pg, 500)
         await pg.set_input_files('#upf', {'name': 'signed.pdf', 'mimeType': 'application/pdf', 'buffer': b'%PDF-1.4 signed'}); await pg.click('.modal footer .btn.primary'); await W(pg, 1500)
         d3 = await dash()
         ok('TC-A15-W3 업로드하면 접수완료(대기 0)', d3['RECEIVED'] == 1 and d3['UPLOAD_WAIT'] == 0, d3)
-        await member_login(pg); await pg.goto(app_url); await W(pg, 1200); await pg.click('#cancel'); await W(pg, 300); await pg.click('.modal [data-ok]'); await W(pg, 1200)
+        await member_login(pg); await pg.goto(app_url2); await W(pg, 1200); await pg.click('#cancel'); await W(pg, 300); await pg.click('.modal [data-ok]'); await W(pg, 1200)
         h = await pg.inner_text('#hist')
         ok('TC-M7-H 업로드 뒤 취소 이력: "구매자 취소 · 취소 메일 발송"만, "업로드 전" 줄 없음', '취소 메일 발송' in h and '업로드 전' not in h, h.split('\n')[:3])
         d4 = await dash()
         ok('TC-A15-W4 업로드 뒤 취소는 취소 1', d4['CANCELED'] == 1 and d4['RECEIVED'] == 0, d4)
         await pg.goto(U + 'admin/mails'); await W(pg, 900)
         ok('TC-A9-C 업로드 뒤 취소는 취소 메일', '구매신청 취소' in await pg.inner_text('#g'))
+        # 업로드 뒤 취소한 건을 다시 작성해도 예전 건은 '취소'로 남음
+        await member_login(pg); await pg.goto(app_url2); await W(pg, 1200); await pg.click('.btns a:has-text("새 구매건")'); await W(pg, 1500)
+        await pg.check('input[name=ag-cu][value=O]'); await pg.click('#save'); await W(pg, 1500)
+        async with pg.expect_download(timeout=90000) as d: await pg.click('#pdf')
+        await d.value; await W(pg, 800); await pg.click('.modal footer .btn.ghost'); await W(pg, 300)
+        await pg.goto(U + 'mypage'); await W(pg, 1200); sts = await pg.eval_on_selector_all('#buy tbody tr td:nth-child(7)', 'e => e.map(x => x.innerText.trim())')
+        d5 = await dash()
+        ok('TC-A15-W5 다시 작성해도 예전 건은 취소로 남고(취소 1), 새 건은 날인본 대기 1', d5['CANCELED'] == 1 and d5['UPLOAD_WAIT'] == 1, d5)
+        ok('TC-M7-RN2 구매목록: 취소 2건(업로드 전·뒤) + 새 건 1건', sorted(sts) == sorted(['취소', '취소', '업로드 대기']), sts)
         ok('화면 오류 없음', not errs, errs[:3])
         await b.close()
     n = sum(1 for _, x in R if x); print(f'결과: {n} / {len(R)} 통과'); sys.exit(0 if n == len(R) else 1)

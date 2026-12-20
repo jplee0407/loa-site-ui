@@ -8,7 +8,10 @@ import { BANDS, short } from '@/domain/format'; // 메일 제목의 물질명은
 const ymd8 = () => now().slice(0, 10).replace(/-/g, '');
 async function product(id) { const p = (await rows('tb_product')).find(x => x.product_id === +id && x.del_yn === 'N'); if (!p) throw new BizError('요청하신 상품을 찾을 수 없습니다.'); return p; }
 // ---- 견적 카트
-export async function listCart() { const s = requireMember(); const P = await rows('tb_product'); return (await rows('tb_cart_item')).filter(c => c.member_id === s.id).map(c => ({ ...c, product: P.find(p => p.product_id === c.product_id) })).filter(c => c.product); }
+// open_app_id: 이 카트 줄로 작성 중인(날인본을 올리기 전) 신청서. 있으면 [참조권 구매신청서 작성]이 새로 만들지 않고 그 신청서를 연다 (FR-26, 12-20)
+export async function listCart() { const s = requireMember(); const P = await rows('tb_product'), A = await rows('tb_application');
+  return (await rows('tb_cart_item')).filter(c => c.member_id === s.id).map(c => { const op = openApp(A, s.id, c.cart_item_id); return { ...c, open_app_id: op ? op.app_id : null, product: P.find(p => p.product_id === c.product_id) }; }).filter(c => c.product); }
+const openApp = (A, member_id, cart_item_id) => A.filter(a => a.member_id === member_id && cart_item_id && a.cart_item_id === cart_item_id && a.status_cd === 'UPLOAD_WAIT').sort((x, y) => y.app_id - x.app_id)[0];
 export async function addCart({ product_id, band, opt = {}, confirm = false }) {
   const s = requireMember(); const p = await product(product_id);
   // 같은 물질이 이미 카트에 있으면(톤수가 달라도) 확인을 받은 뒤에만 담음 (FR-14)
@@ -77,18 +80,23 @@ export async function saveApplication(input) {
   if (!D.bandOk(m, +input.band)) throw new BizError('선택하신 톤수 구간은 판매하지 않습니다.');
   const opt = { doc: !!input.opt.doc, exp: !!input.opt.exp, risk: +input.band >= 1 && input.opt.risk !== false };
   const amt = D.calc(m, +input.band, { ...opt, noStamp: true }).krw; const fc = p.kcia_yn === 'Y' ? 'KCIA' : 'TO21'; const ver = data.forms.find(f => f.form_cd === fc).version_no;
-  let id = input.app_id;
+  let id = input.app_id, from = null;
   await mutate('tb_application', (r, nextId) => {
     let x = id && r.find(a => a.app_id === +id && a.member_id === s.id);
     if (x && x.status_cd === 'RECEIVED') throw new BizError('접수된 신청서는 수정할 수 없습니다. 접수를 취소한 뒤 다시 작성해 주세요.');
-    if (!x) { id = nextId(); x = { app_id: id, member_id: s.id, product_id: p.product_id, cart_item_id: input.cart_item_id || null, reg_dt: now() }; r.push(x); }
+    // 취소한 신청을 다시 작성하면 새 구매건으로 저장하고, 예전 건은 '취소'로 남긴다 (FR-28, 12-20)
+    let cart = input.cart_item_id || null; if (x && x.status_cd === 'CANCELED') { from = x.app_id; cart = x.cart_item_id || cart; x = null; }
+    // 카트에서 작성할 때 그 카트 줄로 작성 중인 신청서가 있으면 새로 만들지 않고 이어서 저장 (FR-26, 12-20)
+    if (!x && !from && cart) x = openApp(r, s.id, cart) || null;
+    if (!x) { id = nextId(); x = { app_id: id, member_id: s.id, product_id: p.product_id, cart_item_id: cart, reg_dt: now() }; r.push(x); } else id = x.app_id;
     Object.assign(x, { quote_no: lq.quote_no, form_cd: fc, form_version_no: ver, band_no: +input.band, opt_json: JSON.stringify(opt), cu_cd: input.cu, buyer_json: JSON.stringify(b), amount_krw: amt, status_cd: 'UPLOAD_WAIT', owner_admin_id: p.owner_admin_id, upd_dt: now(), cancel_dt: null });
   }, 'application save');
-  await audit('CREATE', '신청서 저장 ' + id); return { app_id: id };
+  await audit('CREATE', '신청서 저장 ' + id + (from ? ' (취소 건 ' + from + ' 다시 작성)' : '')); return { app_id: id, from_app_id: from };
 }
 export async function issueApplicationDoc({ app_id }) {
   const s = session(); const a = (await rows('tb_application')).find(x => x.app_id === +app_id);
   if (!a || !s || (s.type === 'MEMBER' && a.member_id !== s.id)) throw new BizError('요청하신 신청서를 찾을 수 없습니다.');
+  if (a.status_cd === 'CANCELED') throw new BizError('취소된 신청입니다. 신청서를 다시 작성해 저장한 뒤 내려받아 주세요.');
   const lq = await latestQuote(a.member_id, a.product_id); requireValidQuote(lq); // PDF를 받을 때도 유효기간 확인
   const data = applyQuote(await loadDocData({ member_id: a.member_id }), lq.snap, a.product_id); const m = data.products.find(x => x.id === a.product_id);
   // 문서번호 A-처음 발급일-그날 순번(3자리)-v버전 (FR-25). 같은 신청 건은 앞부분 유지, 내용이 바뀐 뒤 받을 때만 v+1
@@ -120,6 +128,7 @@ export async function listMyApplications() { const s = requireMember(); const P 
 export async function uploadSigned({ app_id, file }) {
   const s = requireMember(); const a = (await rows('tb_application')).find(x => x.app_id === +app_id && x.member_id === s.id);
   if (!a) throw new BizError('요청하신 신청서를 찾을 수 없습니다.'); if (a.status_cd === 'RECEIVED') throw new BizError('이미 접수된 신청입니다. 다시 업로드하려면 먼저 접수를 취소해 주세요.');
+  if (a.status_cd === 'CANCELED') throw new BizError('취소된 신청입니다. 신청서를 다시 작성해 새로 내려받은 뒤 올려 주세요.');
   const last = (await rows('tb_application_doc')).filter(d => d.app_id === a.app_id).pop(); if (!last) throw new BizError('참조권 구매신청서 PDF를 먼저 내려받아 날인해 주세요.');
   const f = await storeFile(file, 'doc'); let uid;
   await mutate('tb_application_upload', (r, nextId) => { uid = nextId(); r.push({ upload_id: uid, app_id: a.app_id, doc_no: last.doc_no, file_id: f.file_id, cancel_yn: 'N', reg_dt: now(), cancel_dt: null }); }, 'upload');
