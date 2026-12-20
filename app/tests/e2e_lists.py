@@ -140,6 +140,8 @@ async def main():
         d3 = await dash()
         ok('TC-A15-W3 업로드하면 접수완료(대기 0)', d3['RECEIVED'] == 1 and d3['UPLOAD_WAIT'] == 0, d3)
         await member_login(pg); await pg.goto(app_url); await W(pg, 1200); await pg.click('#cancel'); await W(pg, 300); await pg.click('.modal [data-ok]'); await W(pg, 1200)
+        h = await pg.inner_text('#hist')
+        ok('TC-M7-H 업로드 뒤 취소 이력: "구매자 취소 · 취소 메일 발송"만, "업로드 전" 줄 없음', '취소 메일 발송' in h and '업로드 전' not in h, h.split('\n')[:3])
         d4 = await dash()
         ok('TC-A15-W4 업로드 뒤 취소는 취소 1', d4['CANCELED'] == 1 and d4['RECEIVED'] == 0, d4)
         await pg.goto(U + 'admin/mails'); await W(pg, 900)

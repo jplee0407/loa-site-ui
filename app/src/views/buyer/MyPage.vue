@@ -8,7 +8,7 @@
         <template #c0="{ row }"><router-link :to="'/mypage/' + row.app_id">{{ row.doc_no || '(PDF 발급 전)' }}</router-link></template>
         <template #c1="{ row }"><span class="nm1" :title="row.product.name_ko">{{ row.product.name_ko }}</span></template><template #c3="{ row }">{{ BANDS[row.band_no] }}</template><template #c4="{ row }">{{ num(row.amount_krw) }}원</template><template #c5="{ row }">{{ ymd(row.reg_dt) }}</template>
         <template #c6="{ row }"><span class="tag" :class="stCls(row.status_cd)">{{ ST[row.status_cd] }}</span></template>
-        <template #c7="{ row }"><span v-if="row.status_cd === 'CANCELED'" class="muted">-</span><span v-else-if="row.uploaded" class="tag ok">업로드 완료</span><button v-else class="btn sm primary" :data-upl="row.app_id" @click="up = row">날인본 업로드</button></template>
+        <template #c7="{ row }"><span v-if="row.status_cd === 'CANCELED'" class="muted">-</span><span v-else-if="row.uploaded" class="tag ok">업로드 완료</span><span v-else-if="!row.doc_no" class="muted" title="신청서 PDF를 내려받은 뒤 올릴 수 있습니다">PDF 발급 전</span><button v-else class="btn sm primary" :data-upl="row.app_id" @click="up = row">날인본 업로드</button></template>
         <template #c8="{ row }"><router-link class="btn sm ghost" :to="'/mypage/' + row.app_id">자세히</router-link></template></MockGrid></div>
       <div v-show="tab === 'quo'" class="tabpane" id="quo"><MockGrid :cols="qcols" :rows="quotes" pager row-key="quote_id" date-key="issue_dt" empty-text="견적 이력이 없습니다.">
         <template #c0="{ row }">{{ ymd(row.issue_dt) }}</template><template #c1="{ row }"><a href="#" class="qno" title="견적서 보기" @click.prevent="view(row)">{{ row.quote_no }}</a></template><template #c2="{ row }">{{ row.kind_cd === 'COMBINED' ? '통합' : '물질별' }}</template>

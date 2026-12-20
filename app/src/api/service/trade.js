@@ -130,8 +130,9 @@ export async function uploadSigned({ app_id, file }) {
 export async function cancelApplication({ app_id }) {
   const s = requireMember(); const a = (await rows('tb_application')).find(x => x.app_id === +app_id && x.member_id === s.id);
   if (!a || a.status_cd === 'CANCELED') throw new BizError('취소할 수 없는 상태의 신청입니다.');
-  await mutate('tb_application_upload', r => r.filter(u => u.app_id === a.app_id && u.cancel_yn === 'N').forEach(u => { u.cancel_yn = 'Y'; u.cancel_dt = now(); }), 'upload cancel');
-  await mutate('tb_application', r => { const x = r.find(y => y.app_id === a.app_id); x.status_cd = 'CANCELED'; x.cancel_dt = now(); x.upd_dt = now(); }, 'cancel');
+  const t = now(); // 날인본 취소와 신청 취소를 같은 시각으로 (구매자 이력에서 '업로드 전 취소'와 구분하는 데 씀)
+  await mutate('tb_application_upload', r => r.filter(u => u.app_id === a.app_id && u.cancel_yn === 'N').forEach(u => { u.cancel_yn = 'Y'; u.cancel_dt = t; }), 'upload cancel');
+  await mutate('tb_application', r => { const x = r.find(y => y.app_id === a.app_id); x.status_cd = 'CANCELED'; x.cancel_dt = t; x.upd_dt = t; }, 'cancel');
   if (a.cart_item_id) await mutate('tb_cart_item', r => { const c = r.find(y => y.cart_item_id === a.cart_item_id); if (c) c.done_yn = 'N'; }, 'cart undone');
   // 날인본을 올린 뒤 취소하면 담당자에게 알림. 올리기 전(날인본 대기)에 취소하면 아직 접수 전이라 알리지 않음 (FR-28, 12-20)
   if (a.status_cd === 'RECEIVED') await notify(a, 'CANCEL', '구매신청 취소');

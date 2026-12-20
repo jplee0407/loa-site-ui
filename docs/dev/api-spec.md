@@ -71,7 +71,7 @@
 
 | 기능 | 메서드·경로 | 테이블 | 요구사항 | 상태 |
 |---|---|---|---|---|
-| listRequests / getRequest / changeOwner / exportSettlement | /admin/requests | tb_application, tb_application_upload, tb_mail_log | FR-31~37 | ○ |
+| listRequests / getRequest / changeOwner / exportSettlement | /admin/requests | tb_application, tb_application_doc(날인본 대기 = PDF 발행 후), tb_application_upload, tb_mail_log | FR-31~37 | ○ |
 | listQuotesAdmin | GET /admin/quotes | tb_quote | FR-38, FR-39 | ○ |
 | listInquiries | GET /admin/inquiries | tb_inquiry, tb_member | FR-45 | ○ |
 | listMembers / saveMember | /admin/members | tb_member | FR-46, FR-47 | ○ |
