@@ -1,9 +1,13 @@
 <template>
   <section class="page"><div class="wrap">
     <h1>참조권 구매신청서 작성 <small>물질마다 한 장</small></h1>
-    <div class="note">파란 밑줄 칸과 체크 항목만 입력할 수 있고 나머지 문구는 수정할 수 없습니다. 회원 정보로 미리 채웠습니다. <b>*필수</b> 칸이 비어 있으면 PDF가 발급되지 않습니다. 적용 양식: <b id="tpl">{{ m ? D.template(m) + ' · 워터마크 ' + D.watermark(m) : '' }}</b></div>
+    <div class="note app-guide"><ul>
+      <li><span class="ag-k">입력</span><span>파란 밑줄 칸·체크 항목만 입력 (회원 정보로 미리 채움)</span></li>
+      <li><span class="ag-k">필수</span><span><b>*필수</b> 칸이 비면 PDF 발급 불가</span></li>
+      <li><span class="ag-k">적용 양식</span><b id="tpl">{{ m ? D.template(m) + ' · 워터마크 ' + D.watermark(m) : '' }}</b></li></ul></div>
     <div v-if="m && qinfo" id="quote-basis" class="panel" :style="qok ? 'background:#f0f9ff;border-color:#bae6fd' : 'background:#fff7ed;border-color:#fdba74'" style="margin-bottom:12px">
-      <template v-if="qok">금액 기준 견적서: <b id="qb-no">{{ qinfo.quote_no }}</b> · 발급 {{ qinfo.issue_dt.slice(0, 10) }} · 견적유효기간 <b>{{ qinfo.until }}까지</b> <span class="muted" style="font-size:13px">— 유효기간 안에는 견적서 금액으로 신청합니다. 그 뒤 가격이 바뀌어도 이 금액이 유지됩니다.</span></template>
+      <template v-if="qok"><div class="qb-line"><span class="qb-k">금액 기준 견적서</span><b id="qb-no">{{ qinfo.quote_no }}</b><span class="qb-sep">발급 {{ qinfo.issue_dt.slice(0, 10) }}</span><span class="qb-sep">견적유효기간 <b>{{ qinfo.until }}까지</b></span></div>
+        <div class="qb-sub">유효기간 안에는 가격이 바뀌어도 이 견적서 금액으로 신청합니다.</div></template>
       <template v-else><b style="color:#c2410c">{{ qinfo.none ? '이 물질의 견적서를 아직 받지 않았습니다.' : '견적유효기간(' + qinfo.until + '까지)이 지났습니다.' }}</b> 신청서 금액은 견적서 금액을 따르므로, 견적서를 {{ qinfo.none ? '먼저' : '다시' }} 받아야 저장·미리보기·PDF 다운로드를 할 수 있습니다.
         <div class="btns" style="margin-top:8px"><button class="btn primary" id="get-quote" type="button" :disabled="busy" @click="getQuote">현재 금액으로 견적서 받기</button><router-link class="btn ghost" to="/cart">견적 카트로</router-link></div></template></div>
     <div id="app" ref="appEl" @change="read(true)" @input="read(true)">
@@ -77,3 +81,13 @@ async function download() {
   } catch (e) { if (String(e.code).startsWith('QUOTE')) await loadData(m.value.id); } finally { busy.value = false; }
 }
 </script>
+<style scoped>
+.app-guide ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 5px; }
+.app-guide li { display: flex; gap: 10px; align-items: baseline; line-height: 1.5; }
+.ag-k { flex: none; min-width: 72px; padding: 1px 8px; border-radius: 4px; background: rgba(30, 58, 138, .08); color: var(--navy, #1e3a8a); font-size: 12.5px; font-weight: 700; text-align: center; }
+#quote-basis .qb-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 0; font-size: 15px; }
+#quote-basis .qb-k { margin-right: 10px; color: #0369a1; font-weight: 700; }
+#quote-basis .qb-sep::before { content: '·'; margin: 0 10px; color: #94a3b8; }
+#quote-basis .qb-sub { margin-top: 4px; color: var(--muted, #64748b); font-size: 13px; }
+@media (max-width: 600px) { .app-guide li { gap: 8px; font-size: 14px; } .ag-k { min-width: 64px; padding: 1px 4px; font-size: 12px; } #quote-basis .qb-line { font-size: 14px; } #quote-basis .qb-k { flex-basis: 100%; } #quote-basis .qb-sep { flex-basis: 100%; } #quote-basis .qb-sep::before { content: none; } }
+</style>
