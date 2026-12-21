@@ -1,7 +1,8 @@
 # 운영 기능 (2026-12-21 4차): 서비스 중지 안내(FR-80)·실무 담당자 변경 메일(원래·새 담당자)·상품 일괄 등록 양식(작성 가이드 잠금)·메일 칸 순서·상품 엑셀 버튼 (로컬 데이터 모드)
 import asyncio, sys, io, os, tempfile, datetime, openpyxl
 from playwright.async_api import async_playwright
-U = sys.argv[1] if len(sys.argv) > 1 else 'http://localhost:4173/loa-site-ui/app/'
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from conf import target
+U = target()  # 대상 주소: 명령 뒤 주소 > APP_URL > localhost:4173 (conf.py)
 R = []
 def ok(tc, cond, info=''): R.append((tc, bool(cond))); print(('PASS ' if cond else 'FAIL ') + tc, info)
 async def W(pg, ms=800): await pg.wait_for_timeout(ms)

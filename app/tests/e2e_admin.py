@@ -2,7 +2,8 @@
 import asyncio, sys, os
 GH = os.environ.get('GH_LAG')  # 값이 있으면 GitHub 저장소 흉내(읽기 지연 초)로 실행
 from playwright.async_api import async_playwright
-U = sys.argv[1] if len(sys.argv) > 1 else 'http://localhost:4173/loa-site-ui/app/'
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from conf import target
+U = target()  # 대상 주소: 명령 뒤 주소 > APP_URL > localhost:4173 (conf.py)
 R = []
 def ok(tc, cond, info=''): R.append((tc, bool(cond))); print(('PASS ' if cond else 'FAIL ') + tc, info)
 async def W(pg, ms=800): await pg.wait_for_timeout(ms)
@@ -196,5 +197,5 @@ async def main():
         await mp.goto(U); await W(mp); ok('휴대폰: 구매자 화면은 그대로', '/admin' not in mp.url and await mp.locator('.menu-btn').is_visible())
         await m.close()
         await b.close()
-    f = [t for t, c in R if not c]; print(f'\n{len(R) - len(f)}/{len(R)} 통과', f)
+    f = [t for t, c in R if not c]; print(f'\n결과: {len(R) - len(f)} / {len(R)} 통과', f); sys.exit(1 if f else 0)
 asyncio.run(main())

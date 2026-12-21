@@ -1,7 +1,8 @@
 # 검색 노출(SEO·GEO, NFR-01) + 검색 차단(NFR-05) 자동 테스트. 실행: npm run build && npx vite preview --port 4173 → python tests/e2e_seo.py
-import asyncio, sys, json, re, urllib.request
+import asyncio, sys, json, re, urllib.request, os
 from playwright.async_api import async_playwright
-U = sys.argv[1] if len(sys.argv) > 1 else 'http://localhost:4173/loa-site-ui/app/'
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from conf import target
+U = target()  # 대상 주소: 명령 뒤 주소 > APP_URL > localhost:4173 (conf.py)
 R = []
 def ok(name, cond, info=''):
     R.append((name, bool(cond))); print(('PASS ' if cond else 'FAIL ') + name + ('' if cond else f'  {info}'))

@@ -11,5 +11,7 @@ export default defineConfig({
   plugins: [vue(), seoHtml()],
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)), '@seed': fileURLToPath(new URL('../data', import.meta.url)), '@db': fileURLToPath(new URL('../db', import.meta.url)) } },
   server: { fs: { allow: ['..'] } },
+  // 큰 라이브러리(엑셀·PDF)는 필요할 때만 따로 불러오므로 크기 경고 기준을 올림, 빌드 시간 표는 끔
+  build: { chunkSizeWarningLimit: 1000, rolldownOptions: { checks: { pluginTimings: false } } },
   test: { environment: 'jsdom', globals: true }
 });

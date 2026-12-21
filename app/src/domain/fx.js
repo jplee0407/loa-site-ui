@@ -1,20 +1,79 @@
 // 환율 기준일 규칙 (FR-75) — 운영 서버도 같은 규칙. 날짜는 'YYYY-MM-DD', 시각은 now() 형식('YYYY-MM-DDTHH:mm:ss', 한국 시간)
-// 영업일은 월~금 (공휴일은 운영에서 목록으로 반영). 매매기준율은 영업일 11시 무렵 고시.
+// 영업일은 월~금 중 공휴일(holidays 목록)이 아닌 날. 매매기준율은 영업일 11시 무렵 고시. 시험 값: rules/fx.json
 export const FX_STALE_DAYS = 2; // 마지막 고시일이 영업일 기준 이만큼 지나면 '갱신 안 됨'
 const day = s => new Date(s.slice(0, 10) + 'T00:00:00Z');
 const ymd = d => d.toISOString().slice(0, 10);
-const weekday = d => { const w = d.getUTCDay(); return w !== 0 && w !== 6; };
+/** @param {Date} d @param {string[]} hol */
+const bizDay = (d, hol) => { const w = d.getUTCDay(); return w !== 0 && w !== 6 && !hol.includes(ymd(d)); };
 const prev = d => new Date(d.getTime() - 86400000);
-// 지금 시각 기준으로 나와 있어야 할 가장 최근 고시일
-export function expectedNoticeDay(nowIso) {
+
+/** 영업일인지 (월~금, 공휴일 제외)
+ * @param {string} dt 'YYYY-MM-DD…'
+ * @param {string[]} [holidays] 공휴일 'YYYY-MM-DD' 목록
+ * @returns {boolean} */
+export const isBusinessDay = (dt, holidays = []) => bizDay(day(dt), holidays);
+
+/** 지금 시각 기준으로 나와 있어야 할 가장 최근 고시일
+ * @param {string} nowIso @param {string[]} [holidays] @returns {string} */
+export function expectedNoticeDay(nowIso, holidays = []) {
   let d = day(nowIso); const beforeNotice = Number(nowIso.slice(11, 13)) < 11;
-  if (beforeNotice || !weekday(d)) { d = prev(d); while (!weekday(d)) d = prev(d); }
+  if (beforeNotice || !bizDay(d, holidays)) { d = prev(d); while (!bizDay(d, holidays)) d = prev(d); }
   return ymd(d);
 }
-// 고시일이 기대 고시일보다 영업일로 며칠 늦었는지 (0 = 최신)
-export function fxLagDays(noticeDt, nowIso) {
-  const exp = day(expectedNoticeDay(nowIso)); let d = day(noticeDt), n = 0;
-  while (d < exp) { d = new Date(d.getTime() + 86400000); if (weekday(d)) n++; }
+/** 고시일이 기대 고시일보다 영업일로 며칠 늦었는지 (0 = 최신)
+ * @param {string} noticeDt @param {string} nowIso @param {string[]} [holidays] @returns {number} */
+export function fxLagDays(noticeDt, nowIso, holidays = []) {
+  const exp = day(expectedNoticeDay(nowIso, holidays)); let d = day(noticeDt), n = 0;
+  while (d < exp) { d = new Date(d.getTime() + 86400000); if (bizDay(d, holidays)) n++; }
   return n;
 }
-export const fxStale = (noticeDt, nowIso) => fxLagDays(noticeDt, nowIso) >= FX_STALE_DAYS;
+/** @param {string} noticeDt @param {string} nowIso @param {string[]} [holidays] @returns {boolean} */
+export const fxStale = (noticeDt, nowIso, holidays = []) => fxLagDays(noticeDt, nowIso, holidays) >= FX_STALE_DAYS;
+
+// ---- 환율 자동 갱신 작업 (운영 서버 전용, 2026-12-21 규칙 확정 — dev-plan 8-2 #7) ----
+// 서버 예약 작업이 영업일 FX_FETCH_TIMES 에 깨어나 ① shouldFetchFx 로 부를지 정하고 ② 한국수출입은행 API(현재환율 AP01)를 부른 뒤
+// ③ decideFxSave 로 저장할지 정한다. 실패·빈 응답이면 저장하지 않고 다음 시각에 다시 한다. 구매자 화면은 저장된 최신 환율만 쓴다.
+// 인증키는 환경변수(LOA_FX_API_KEY)에만 둔다. API 주소·응답 형식은 운영 연결 때 수출입은행 안내서로 다시 확인한다.
+
+/** 하루 중 갱신을 시도하는 시각 (한국 시간) */
+export const FX_FETCH_TIMES = ['11:10', '11:40', '13:00', '15:00'];
+/** 저장 가능한 환율 범위 (관리자 직접 입력과 같은 범위, 원) */
+export const FX_RANGE = [100, 5000];
+
+/** 지금 API를 불러야 하는지
+ * @param {string} nowIso 지금 시각
+ * @param {string | null} latestApiNoticeDt API로 저장된 마지막 고시일 (없으면 null)
+ * @param {string[]} [holidays]
+ * @returns {{fetch: boolean, reason: 'HOLIDAY'|'TOO_EARLY'|'DONE'|'DUE'}} */
+export function shouldFetchFx(nowIso, latestApiNoticeDt, holidays = []) {
+  const today = nowIso.slice(0, 10);
+  if (!isBusinessDay(today, holidays)) return { fetch: false, reason: 'HOLIDAY' };
+  if (nowIso.slice(11, 16) < FX_FETCH_TIMES[0]) return { fetch: false, reason: 'TOO_EARLY' };
+  if (latestApiNoticeDt && latestApiNoticeDt >= today) return { fetch: false, reason: 'DONE' };
+  return { fetch: true, reason: 'DUE' };
+}
+
+/** API 응답(JSON 배열) → { usd, eur } 또는 { error }
+ * 응답 줄 예: { result: 1, cur_unit: 'USD', deal_bas_r: '1,350.5' }. result 1 = 정상, 2 = 요청 코드 오류, 3 = 인증키 오류, 4 = 하루 요청 수 초과
+ * @param {unknown} body
+ * @returns {{usd: number, eur: number} | {error: 'EMPTY'|'DATA'|'AUTH'|'LIMIT'|'FORMAT'|'RANGE'}} */
+export function parseEximRates(body) {
+  if (!Array.isArray(body)) return { error: 'FORMAT' };
+  if (!body.length) return { error: 'EMPTY' }; // 고시 전·휴일
+  const bad = body.find(r => r && Number(r.result) !== 1);
+  if (bad) return { error: ({ 2: 'DATA', 3: 'AUTH', 4: 'LIMIT' })[Number(bad.result)] || 'FORMAT' };
+  const rate = cur => { const r = body.find(x => x && String(x.cur_unit).trim() === cur); const v = r ? Number(String(r.deal_bas_r).replace(/,/g, '')) : NaN; return Math.round(v * 100) / 100; };
+  const usd = rate('USD'), eur = rate('EUR');
+  if (!Number.isFinite(usd) || !Number.isFinite(eur)) return { error: 'EMPTY' };
+  if ([usd, eur].some(v => v < FX_RANGE[0] || v > FX_RANGE[1])) return { error: 'RANGE' };
+  return { usd, eur };
+}
+
+/** 받은 결과로 저장할 행을 만든다. 저장하지 않을 때는 save: false 와 이유(관리자 화면·로그용)
+ * @param {string} nowIso
+ * @param {{usd: number, eur: number} | {error: string}} parsed parseEximRates 결과
+ * @returns {{save: true, row: {notice_dt: string, usd_rate: number, eur_rate: number, src_cd: 'API', memo: null, reg_dt: string, reg_admin_id: null}} | {save: false, reason: string}} */
+export function decideFxSave(nowIso, parsed) {
+  if ('error' in parsed) return { save: false, reason: parsed.error };
+  return { save: true, row: { notice_dt: nowIso.slice(0, 10), usd_rate: parsed.usd, eur_rate: parsed.eur, src_cd: 'API', memo: null, reg_dt: nowIso.slice(0, 19), reg_admin_id: null } };
+}

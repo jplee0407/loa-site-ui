@@ -18,7 +18,7 @@
   - Apache/Tomcat, **Spring Boot 2.7.9 (Java 8)** — Boot 3/Java 17은 검토 중. 유지보수 개발자가 Spring Boot 경험자라서 백엔드는 Spring Boot로 확정.
   - **(2026-12-20) 백엔드 재검토 중: Spring Boot 3.x 또는 Node.js**, 유지보수 담당자와 논의 후 결정. 유지보수는 AI(바이브 코딩), 배포는 Linux 컨테이너. 어느 쪽이든 이관 작업이 최소가 되도록 준비한다 — 할 일 목록은 `docs/dev-plan.md` 8장(사용자의 남은 기능 수정을 먼저 끝낸 뒤 진행).
   - **PostgreSQL** (DDL: `db/schema.sql`, 31개 테이블)
-  - 프런트엔드: **Vue 3 (Composition API) + JavaScript, Vite 4**. 표는 AG Grid(무료판)로 바꿀 수 있게 둔다. 공개 화면 SSG는 검토 중.
+  - 프런트엔드: **Vue 3 (Composition API) + JavaScript, Vite 8**(12-21 Vite 4에서 올림, Node 22.12 이상). 표는 AG Grid(무료판)로 바꿀 수 있게 둔다. 공개 화면 SSG는 검토 중.
 
 ## 3. 저장소와 주소
 
@@ -67,7 +67,8 @@ tools/sync_req.py        요구사항 MD 동기화 도구
 db/schema.sql            운영 PostgreSQL DDL
 db/crypto-columns.json   암호화 칸 목록 (테스트 앱·운영 공용)
 data/                    초기 데이터(JSON, 테이블당 1파일) + files/ (데이터 저장소와 같은 내용)
-app/                     테스트 앱 (Vue 3 + Vite 4)
+rules/                   업무 규칙 시험 값 표(JSON, 금액·번호·권한·CAS·환율·서비스 중지) — 운영 서버도 같은 표로 시험 (rules/README.md)
+app/                     테스트 앱 (Vue 3 + Vite 8)
   src/api/service/*.js   업무 로직 = 운영 Spring 서비스의 기준 구현(같은 이름·같은 규칙으로 옮긴다)
   src/api/index.js       화면은 반드시 api.<기능>() 으로만 호출 (파일 DB 직접 접근 금지)
   src/api/routes.js      기능 ↔ 운영 REST 경로 대응표
@@ -80,11 +81,14 @@ app/                     테스트 앱 (Vue 3 + Vite 4)
   scripts/seo-files.mjs, prerender.py  robots·sitemap·llms.txt·404.html 생성 / 공개 화면 사전 렌더링
   src/domain/device.js   휴대폰 판단(관리자 화면은 PC 전용) — 운영 서버도 같은 규칙
   src/domain/search.js   검색·CAS 번호 규칙(표준 모양·확인 숫자) — 검색과 관리자 상품 저장이 함께 씀
+  src/domain/numbering.js, permission.js  견적번호·신청서 문서번호 / 권한 판정 규칙 (서비스가 부름, 시험 값 rules/)
+  src/domain/types.js    자료 모양 정의(JSDoc) — 코드 형태 검사·OpenAPI의 바탕
+  src/domain/rules.test.js  rules/*.json 실행기
   src/domain/docs-render.js  견적서·신청서 렌더러 (화면 미리보기·PDF 공용) — 원본, 직접 고친다 (아래 7-3)
   src/styles/style.css, full.css  화면 디자인 원본 (목업에서 옮겨 옴)
   public/img/            로고 이미지
   src/views/buyer, admin 화면
-  tests/                 화면 자동 테스트(Python + Playwright), fakegh.py(GitHub 흉내)
+  tests/                 화면 자동 테스트(Python + Playwright), fakegh.py(GitHub 흉내), conf.py(대상 주소), run_all.py(전체 실행)
 ```
 
 ## 7. 작업 방법
@@ -100,7 +104,8 @@ npm run dev     # http://localhost:5173/loa-site-ui/app/
 ```powershell
 cd app
 npm run build          # 반드시 npm run 으로 실행 (npx vite build 는 목업 CSS 복사를 건너뜀)
-npm test               # 단위 테스트
+npm test               # 단위 테스트 (업무 규칙 시험 값 표 rules/ 포함)
+npm run check:types    # 코드 형태 검사 (src/domain, JSDoc + TypeScript)
 npm run check:schema   # DDL ↔ 데이터 파일 구조 일치
 npx vite preview --port 4173      # 다른 창에서 띄워 둔 채로
 python tests/e2e_phase1.py        # 기본 흐름
@@ -114,8 +119,9 @@ python tests/e2e_lists.py         # 목록 공통 기간 조회·업무메일/�
 python tests/e2e_preprod.py       # 예전 '운영 전 확인' 12건(동시 저장·읽기 전용·물질 22개 견적서 쪽 나눔 등, 약 3분)
 python tests/e2e_ops.py           # 서비스 중지 안내·담당자 변경 메일(원래·새)·상품 일괄 등록 양식(가이드 잠금·칸 검사)·메일 칸 순서
 python scripts/prerender.py       # (선택) 공개 화면 사전 렌더링 확인 — 배포(Actions)에서는 자동
+python tests/run_all.py           # 위 화면 테스트 전부를 차례로 실행하고 표로 결과 (대상 주소: 명령 뒤 주소 > APP_URL > localhost:4173, --only buyer,admin / --skip-slow)
 ```
-마지막 결과는 관리자 61/61(GH_LAG=3 포함), 구매자 63/63, 견적 17/17, 1단계 15/15, 보안 16/16, 검색 노출 16/16, 탭·대시보드 26/26, 목록·구매요청·정산 보고서·상품 엑셀·관리자 내 정보·칸 순서·가격 이력·엑셀 범위 창 59/59, 운영 전 확인 28/28, 운영 기능(서비스 중지·담당자 메일·일괄 등록 양식) 23/23, 단위 51/51, schema 31개 일치 통과(2026-12-21, Windows PC). 결과는 `docs/dev/test-cases.md`에 적는다.
+마지막 결과는 관리자 61/61(GH_LAG=3 포함), 구매자 63/63, 견적 17/17, 1단계 15/15, 보안 16/16, 검색 노출 16/16, 탭·대시보드 26/26, 목록·구매요청·정산 보고서·상품 엑셀·관리자 내 정보·칸 순서·가격 이력·엑셀 범위 창 59/59, 운영 전 확인 28/28, 운영 기능(서비스 중지·담당자 메일·일괄 등록 양식) 23/23, 단위 120/120(규칙 표 포함), 형태 검사 오류 0, schema 31개 일치, 사전 렌더링 17/17 통과(2026-12-21 Vite 8, Windows PC, `run_all.py`). 결과는 `docs/dev/test-cases.md`에 적는다.
 
 ### 7-3. 견적서·신청서 문서를 고칠 때
 1. `app/src/domain/docs-render.js`(로직)와 `app/src/styles/full.css`(모양)를 직접 고친다. (12-19까지는 목업 full.js에서 자동 생성했으나 이제 앱 파일이 원본. gen-docs.py는 삭제)
@@ -145,6 +151,7 @@ python scripts/prerender.py       # (선택) 공개 화면 사전 렌더링 확�
 - **메일 바로 가기 주소**: 서비스 함수에서 `siteLink('/admin/requests/3')`(common.js)를 쓴다. 운영은 `VITE_SITE_URL`(예: https://loahub.net) 기준. 메일 이력 창은 본문 주소를 `escHtml` 뒤 링크로 바꾼다.
 - **상품 일괄 등록 양식(12-21)**: `report.js`의 `downloadImportTemplate`(ExcelJS, 시트 보호). 읽을 때는 A열이 'CAS No.'인 줄을 머리글로 찾고 칸 이름으로 읽으므로 칸을 늘려도 예전 양식이 읽힌다. 칸 검사는 서비스 `previewImport`.
 - 데이터 저장소에 아직 없는 새 테이블은 토큰 모드에서도 앱에 포함된 초기값으로 읽히고, 처음 저장할 때 파일이 생긴다(`githubStore.load` 404 처리).
+- **이관 준비(12-21, dev-plan 8-2)**: 업무 규칙(금액·번호·권한·CAS·환율·서비스 중지)을 바꾸면 `rules/*.json`도 함께 고친다(새 줄은 `out` 없이 쓰고 `RULES_WRITE=1`로 채운 뒤 사람이 확인). `src/domain`에 함수를 더하면 JSDoc으로 입력·결과 모양을 적고 `npm run check:types`를 통과시킨다. 화면 테스트를 새로 만들면 `from conf import target`으로 주소를 받고 `run_all.py`의 SUITES에 넣으며, 마지막 줄은 `결과: n / m 통과` + 실패 시 종료 코드 1. 환율 자동 갱신 규칙은 `domain/fx.js`(`shouldFetchFx`·`parseEximRates`·`decideFxSave`). **결정 대기**: 견적 유효기간 달 끝 날짜(1/31 + 1개월 = 지금 3/3, 권장 2/28) — dev-plan 9장 #8.
 - 목업(`site/`)은 2026-12-19부터 **보관용**이다(화면 맨 위에 안내 띠). 화면 모양·기능의 기준은 테스트 앱이며, 새 요구사항은 테스트 앱에 바로 반영한다.
 
 ## 9. 테스트 계정

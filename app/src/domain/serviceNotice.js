@@ -2,6 +2,9 @@
 // 상태: OFF(사용 안 함) / WAIT(시작 전, 예고 전) / NOTICE(시작 전 예고 기간: 사이트 위쪽 띠) / ACTIVE(중지 중: 구매자·공개 화면 대신 안내) / ENDED(끝남)
 // 시각은 'YYYY-MM-DDTHH:mm' (한국 시간) 글자로 비교한다
 const m16 = v => String(v || '').replace(' ', 'T').slice(0, 16);
+/** 지금 상태 (시험 값: rules/service-notice.json)
+ * @param {import('./types').ServiceNotice | null} n @param {string} nowStr 'YYYY-MM-DDTHH:mm…'
+ * @returns {'OFF'|'WAIT'|'NOTICE'|'ACTIVE'|'ENDED'} */
 export function noticeState(n, nowStr) {
   if (!n || n.use_yn !== 'Y' || !n.start_dt) return 'OFF';
   const t = m16(nowStr), s = m16(n.start_dt), e = m16(n.end_dt);

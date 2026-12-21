@@ -5,7 +5,7 @@ import { loadDocData } from './context';
 import { storeFile } from './files';
 import { docs, priceSig, quoteValidUntil } from '@/domain/docs';
 import { BANDS, short } from '@/domain/format'; // 메일 제목의 물질명은 30자까지(…), 본문은 전체 (12-20)
-const ymd8 = () => now().slice(0, 10).replace(/-/g, '');
+import { nextQuoteNo, nextAppDocNo } from '@/domain/numbering'; // 번호 규칙 (rules/numbering.json)
 async function product(id) { const p = (await rows('tb_product')).find(x => x.product_id === +id && x.del_yn === 'N'); if (!p) throw new BizError('요청하신 상품을 찾을 수 없습니다.'); return p; }
 // ---- 견적 카트
 // open_app_id: 이 카트 줄로 작성 중인(날인본을 올리기 전) 신청서. 있으면 [참조권 구매신청서 작성]이 새로 만들지 않고 그 신청서를 연다 (FR-26, 12-20)
@@ -34,7 +34,7 @@ export async function issueQuote({ items, kind }) {
   // 화면에 보이던 금액과 비교: 관리자가 가격·수수료·α·수입인지를 바꿨으면 발급을 멈추고 알림 (환율 변동은 제외, FR-17)
   const changes = items.map((i, k) => (i.expect && i.expect !== priceSig(calcs[k]) ? { product_id: +i.product_id, name: D_m(snap, +i.product_id).name, cas: D_m(snap, +i.product_id).cas, before: i.shown_krw ?? null, after: calcs[k].krw, alpha: calcs[k].alpha } : null)).filter(Boolean);
   if (changes.length) { const e = new BizError('가격이 변경되었습니다. 변경된 금액을 확인해 주세요.', 'PRICE_CHANGED'); e.changes = changes; throw e; }
-  const seq = (await rows('tb_quote')).filter(q => q.quote_no.startsWith('Q-' + ymd8())).length + 1; const no = 'Q-' + ymd8() + '-' + String(seq).padStart(3, '0'); snap.no = no; let qid;
+  const no = nextQuoteNo((await rows('tb_quote')).map(q => q.quote_no), now()); snap.no = no; let qid;
   await mutate('tb_quote', (r, nextId) => { qid = nextId(); r.push({ quote_id: qid, quote_no: no, member_id: s.id, kind_cd: kind === 'COMBINED' ? 'COMBINED' : 'SINGLE', total_krw: total, alpha_yn: yn(calcs.some(c => c.alpha)), snapshot_json: JSON.stringify(snap), issue_dt: now() }); }, 'quote ' + no);
   await mutate('tb_quote_item', r => { snap.items.forEach((it, i) => r.push({ quote_id: qid, seq: i + 1, product_id: it.mid, band_no: it.band, opt_doc_yn: yn(it.opt.doc), opt_exp_yn: yn(it.opt.exp), amount_krw: calcs[i].krw, lines_json: JSON.stringify(calcs[i].lines) })); }, 'quote items ' + no);
   await audit('CREATE', '견적서 ' + no); return { quote_no: no, snapshot: snap };
@@ -101,8 +101,7 @@ export async function issueApplicationDoc({ app_id }) {
   const data = applyQuote(await loadDocData({ member_id: a.member_id }), lq.snap, a.product_id); const m = data.products.find(x => x.id === a.product_id);
   // 문서번호 A-처음 발급일-그날 순번(3자리)-v버전 (FR-25). 같은 신청 건은 앞부분 유지, 내용이 바뀐 뒤 받을 때만 v+1
   const AD = await rows('tb_application_doc'); const prev = AD.filter(d => d.app_id === a.app_id).sort((x, y) => y.version_no - x.version_no)[0];
-  const base = prev ? prev.doc_no.replace(/-v\d+$/, '') : 'A-' + ymd8() + '-' + String(new Set(AD.filter(d => d.doc_no.startsWith('A-' + ymd8() + '-')).map(d => d.doc_no.replace(/-v\d+$/, ''))).size + 1).padStart(3, '0');
-  const ver = prev ? prev.version_no + 1 : 1, no = base + '-v' + ver;
+  const { doc_no: no, version_no: ver } = nextAppDocNo(AD.map(d => d.doc_no), prev || null, now());
   const st = { band: a.band_no, cu: a.cu_cd, opt: JSON.parse(a.opt_json), b: JSON.parse(a.buyer_json) };
   const snap = { ITEMS: data.ITEMS, products: [m], COMMONAPP: data.COMMONAPP, ALPHA: data.ALPHA, APPFORMS: { [m.kcia ? 'kc' : 'to']: data.APPFORMS[m.kcia ? 'kc' : 'to'] }, FX: data.FX, QSET: data.QSET, ME: data.ME, imageFiles: data.imageFiles, mid: m.id, st, no, quote_no: lq.quote_no, form: { form_cd: a.form_cd, version_no: a.form_version_no } };
   if (a.quote_no !== lq.quote_no) { const amt = docs(data).calc(m, a.band_no, { ...st.opt, noStamp: true }).krw; await mutate('tb_application', r => { const x = r.find(y => y.app_id === a.app_id); if (x) Object.assign(x, { quote_no: lq.quote_no, amount_krw: amt, upd_dt: now() }); }, 'application quote ' + a.app_id); } // 새 견적을 받은 뒤면 기준 견적·금액을 바꿈

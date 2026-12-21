@@ -6,4 +6,4 @@ export function isPhone(ua, uaData) {
   return PHONE_UA.test(ua || '');
 }
 // 지금 브라우저가 휴대폰인지
-export const browserIsPhone = () => typeof navigator !== 'undefined' && isPhone(navigator.userAgent, navigator.userAgentData);
+export const browserIsPhone = () => typeof navigator !== 'undefined' && isPhone(navigator.userAgent, /** @type {any} */ (navigator).userAgentData);

@@ -13,7 +13,7 @@ LOA 참조권 구매사이트의 화면(UI) 목업과 화면 설명을 모아 �
 | --- | --- |
 | [CLAUDE.md](CLAUDE.md) | Claude Code 작업 안내: 대화 방식, 변경 반영 순서, 보안 규칙, 빌드·테스트 방법, 운영 이관 원칙 |
 | [docs/requirements.md](docs/requirements.md) | 요구사항: 기능(FR-01~73), 비기능(NFR-01~11), 관리자 설정 반영표(CFG), 제외 범위, 확인 필요 사항 |
-| [app/](app/) | 테스트 버전 프로그램 (Vue 3 + Vite 4, 파일 DB). 배포 주소 https://jplee0407.github.io/loa-site-ui/app/ |
+| [app/](app/) | 테스트 버전 프로그램 (Vue 3 + Vite 8, 파일 DB). 배포 주소 https://jplee0407.github.io/loa-site-ui/app/ |
 | [docs/dev/](docs/dev/) | 기능 개발 요건, 테스트 케이스, API 명세, 데이터 구조 |
 | [db/schema.sql](db/schema.sql) | 운영 PostgreSQL DDL (파일 DB와 같은 구조) |
 | [docs/dev-plan.md](docs/dev-plan.md) | 파일 DB 테스트 단계 → 운영 개발 계획: 결정 사항, 기술 구성, 재사용 원칙, 단계별 진행 상황 |
@@ -56,6 +56,7 @@ site/                    GitHub Pages로 공개하는 목업
 
 | 날짜 | 바뀐 MD | 내용 |
 |---|---|---|
+| 2026-12-21 | docs/requirements.md 1장 6·FR-75·NFR-10·기술 구성 표, docs/dev-plan.md 8-2 | 운영 이관 준비(기능 수정과 병행): 빌드 도구 Vite 4 → **Vite 8**(지원되는 최신 판 유지), 업무 규칙 시험 값 표(`rules/`)·코드 형태 검사(TypeScript) 추가, 환율 자동 갱신 규칙 확정(오류·빈 응답·범위 밖이면 저장 안 함, 그날 받았으면 다시 안 부름, 공휴일 목록) |
 | 2026-12-21 | docs/dev-plan.md 9-1 | 휴대폰 전용 페이지(별도 도메인/전용 화면 자동 이동) 요청을 검토만 하고 **보류**, 현재 반응형 유지. 방식·범위·신청서 지원·태블릿 4가지는 나중에 결정 |
 | 2026-12-21 | docs/requirements.md FR-36·40·50·80(신규)·CFG-11, docs/screen-list.md SCR-A-04·04-2·07·09·P-08(신규), docs/dev/data-model.md | 관리자 화면 정리(4차): 서비스 중지 안내(공지 관리 탭·안내 화면·예고 띠, 테이블 tb_service_notice), 실무 담당자 변경 메일을 원래·새 담당자 모두에게(원래 → 새, 바로 가기), 상품 일괄 등록 양식에 작성 가이드(잠금)·견적 담당자·견적서 비고·칸 검사, 업무메일 이력 구분 칸을 보낸 일시 다음으로, 상품 목록 엑셀 버튼 모양 |
 | 2026-12-21 | docs/requirements.md FR-37·41·43·50·79, docs/screen-list.md SCR-A-02·04·04-1·04-3·09 | 관리자 화면 정리(3차): 정산 보고서 창 문구 간결화·기간 = 화면 조회 기간(기본) / 직접 입력, 업무메일 이력 칸 순서(보낸 일시·요청자·받는 사람·제목), 상품 목록 엑셀은 범위를 물음(전체 기본 / 기간 선택), 가격 이력 창 [상품 수정]이면 창 닫힘, 상품 등록·수정의 구분 저장 버튼을 각 구분 맨 아래 오른쪽으로 |

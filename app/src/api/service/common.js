@@ -1,5 +1,6 @@
 // 서비스 공통 (테스트 단계 파일 DB 구현 = 운영 Spring Boot 서비스의 기준 구현)
 import { mutate, now } from '../store/db';
+import { accessCheck } from '@/domain/permission';
 import { hashPassword, verifyPassword, needsRehash, randomInt, randomDigits } from '../secure/crypto.js';
 export class BizError extends Error { constructor(msg, code) { super(msg); this.code = code || 'BIZ'; } }
 const SKEY = 'loa.session';
@@ -12,8 +13,10 @@ export function sessionExpired() { const s = readS(); return !!(s && Date.now() 
 export function session() { const s = readS(); if (!s) return null; if (Date.now() - (s.last || 0) > IDLE_MS) { writeS(null); return null; } s.last = Date.now(); writeS(s); return s; }
 export function touchSession() { session(); }
 export function setSession(s) { writeS(s ? { ...s, last: Date.now() } : null); }
-export function requireMember() { const s = session(); if (!s || s.type !== 'MEMBER') throw new BizError('로그인 후 이용해 주세요.', 'AUTH'); return s; }
-export function requireAdmin(lead) { const s = session(); if (!s || s.type !== 'ADMIN') throw new BizError('관리자 로그인 후 이용해 주세요.', 'AUTH'); if (lead && s.role !== 'LEAD') throw new BizError('본부장·팀장 권한이 필요한 기능입니다.', 'FORBIDDEN'); return s; }
+// 권한 판정은 domain/permission.js (시험 값 rules/permission.json)
+function need(n) { const s = session(), d = accessCheck(s, n); if (d) throw new BizError(d.msg, d.code); return s; }
+export function requireMember() { return need('MEMBER'); }
+export function requireAdmin(lead) { return need(lead ? 'LEAD' : 'ADMIN'); }
 // 비밀번호: PBKDF2-HMAC-SHA256 단방향 (docs/dev/security.md). 예전 형식은 로그인 성공 때 새 형식으로 바꾼다(needsRehash)
 export const hashPwd = pwd => hashPassword(pwd);
 export const checkPwd = (pwd, stored) => verifyPassword(pwd, stored);

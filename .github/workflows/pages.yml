@@ -20,7 +20,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24   # Vite 8·Vitest 5 는 Node 22.12 이상 (2026-12-21)
           cache: npm
           cache-dependency-path: app/package-lock.json
       - name: Build test app (Vue 3)
@@ -28,6 +28,7 @@ jobs:
         run: |
           npm ci
           npm run check:schema
+          npm run check:types
           npm test
           npm run build
       # 공개 화면을 완성된 HTML로 미리 만든다 (검색 노출 NFR-01). 실패해도 배포는 계속(앱이 그대로 그림)

@@ -4,7 +4,8 @@
 import asyncio, base64, json, os, sys, datetime
 from playwright.async_api import async_playwright
 sys.path.insert(0, os.path.dirname(__file__)); from fakegh import FakeGH
-U = os.environ.get('APP_URL', 'http://localhost:4173/loa-site-ui/app/'); R = []
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from conf import target
+U = target(); R = []  # 대상 주소: 명령 뒤 주소 > APP_URL > localhost:4173 (conf.py)
 DATA = os.path.join(os.path.dirname(__file__), '..', '..', 'data')
 def ok(tc, cond, info=''): R.append((tc, bool(cond))); print(('PASS ' if cond else 'FAIL ') + tc, info)
 async def W(pg, ms=800): await pg.wait_for_timeout(ms)

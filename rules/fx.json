@@ -1,0 +1,305 @@
+{
+  "title": "환율 기준일·자동 갱신",
+  "ref": "FR-75 · app/src/domain/fx.js",
+  "note": "영업일 = 월~금 중 공휴일 아님. 고시는 영업일 11시 무렵. 마지막 고시일이 영업일로 2일 이상 늦으면 '갱신 안 됨'. 자동 갱신은 영업일 11:10·11:40·13:00·15:00에 시도, 그날 API 값이 이미 있으면 안 부름, 빈 응답·오류·범위(100~5,000원) 밖이면 저장 안 함.",
+  "fixtures": {
+    "holidays": [
+      "2026-12-25",
+      "2027-01-01"
+    ]
+  },
+  "cases": [
+    {
+      "fn": "expectedNoticeDay",
+      "name": "월요일 11시 전 → 직전 금요일",
+      "in": {
+        "now": "2026-12-21T10:59:00"
+      },
+      "out": "2026-12-18"
+    },
+    {
+      "fn": "expectedNoticeDay",
+      "name": "월요일 11시 → 그날",
+      "in": {
+        "now": "2026-12-21T11:00:00"
+      },
+      "out": "2026-12-21"
+    },
+    {
+      "fn": "expectedNoticeDay",
+      "name": "일요일 → 금요일",
+      "in": {
+        "now": "2026-12-20T15:00:00"
+      },
+      "out": "2026-12-18"
+    },
+    {
+      "fn": "expectedNoticeDay",
+      "name": "성탄절(금) 오후 → 목요일",
+      "in": {
+        "now": "2026-12-25T15:00:00",
+        "useHolidays": true
+      },
+      "out": "2026-12-24"
+    },
+    {
+      "fn": "expectedNoticeDay",
+      "name": "성탄절 다음 월요일 오전 → 목요일(금 공휴일·주말 건너뜀)",
+      "in": {
+        "now": "2026-12-28T09:00:00",
+        "useHolidays": true
+      },
+      "out": "2026-12-24"
+    },
+    {
+      "fn": "fxStale",
+      "name": "월요일: 금요일 고시면 최신(1일 늦음 아님)",
+      "in": {
+        "notice": "2026-12-18",
+        "now": "2026-12-21T12:00:00"
+      },
+      "out": false
+    },
+    {
+      "fn": "fxStale",
+      "name": "화요일 정오: 금요일 고시면 2일 늦음 = 갱신 안 됨",
+      "in": {
+        "notice": "2026-12-18",
+        "now": "2026-12-22T12:00:00"
+      },
+      "out": true
+    },
+    {
+      "fn": "fxStale",
+      "name": "공휴일은 늦은 날로 세지 않음",
+      "in": {
+        "notice": "2026-12-24",
+        "now": "2026-12-28T12:00:00",
+        "useHolidays": true
+      },
+      "out": false
+    },
+    {
+      "fn": "shouldFetchFx",
+      "name": "영업일 11:10 → 부름",
+      "in": {
+        "now": "2026-12-21T11:10:00",
+        "latest": "2026-12-18"
+      },
+      "out": {
+        "fetch": true,
+        "reason": "DUE"
+      }
+    },
+    {
+      "fn": "shouldFetchFx",
+      "name": "11:10 전 → 안 부름",
+      "in": {
+        "now": "2026-12-21T11:09:00",
+        "latest": "2026-12-18"
+      },
+      "out": {
+        "fetch": false,
+        "reason": "TOO_EARLY"
+      }
+    },
+    {
+      "fn": "shouldFetchFx",
+      "name": "그날 이미 받음 → 안 부름(다음 시각도)",
+      "in": {
+        "now": "2026-12-21T13:00:00",
+        "latest": "2026-12-21"
+      },
+      "out": {
+        "fetch": false,
+        "reason": "DONE"
+      }
+    },
+    {
+      "fn": "shouldFetchFx",
+      "name": "11:10 실패 뒤 11:40 → 다시 부름",
+      "in": {
+        "now": "2026-12-21T11:40:00",
+        "latest": "2026-12-18"
+      },
+      "out": {
+        "fetch": true,
+        "reason": "DUE"
+      }
+    },
+    {
+      "fn": "shouldFetchFx",
+      "name": "주말 → 안 부름",
+      "in": {
+        "now": "2026-12-19T11:10:00",
+        "latest": "2026-12-18"
+      },
+      "out": {
+        "fetch": false,
+        "reason": "HOLIDAY"
+      }
+    },
+    {
+      "fn": "shouldFetchFx",
+      "name": "공휴일 → 안 부름",
+      "in": {
+        "now": "2026-12-25T11:10:00",
+        "latest": "2026-12-24",
+        "useHolidays": true
+      },
+      "out": {
+        "fetch": false,
+        "reason": "HOLIDAY"
+      }
+    },
+    {
+      "fn": "parseEximRates",
+      "name": "정상 응답(쉼표 있는 숫자)",
+      "in": {
+        "body": [
+          {
+            "result": 1,
+            "cur_unit": "USD",
+            "deal_bas_r": "1,352.3"
+          },
+          {
+            "result": 1,
+            "cur_unit": "EUR",
+            "deal_bas_r": "1,451.75"
+          },
+          {
+            "result": 1,
+            "cur_unit": "JPY(100)",
+            "deal_bas_r": "905.1"
+          }
+        ]
+      },
+      "out": {
+        "usd": 1352.3,
+        "eur": 1451.75
+      }
+    },
+    {
+      "fn": "parseEximRates",
+      "name": "빈 응답(고시 전·휴일)",
+      "in": {
+        "body": []
+      },
+      "out": {
+        "error": "EMPTY"
+      }
+    },
+    {
+      "fn": "parseEximRates",
+      "name": "인증키 오류(result 3)",
+      "in": {
+        "body": [
+          {
+            "result": 3
+          }
+        ]
+      },
+      "out": {
+        "error": "AUTH"
+      }
+    },
+    {
+      "fn": "parseEximRates",
+      "name": "하루 요청 수 초과(result 4)",
+      "in": {
+        "body": [
+          {
+            "result": 4
+          }
+        ]
+      },
+      "out": {
+        "error": "LIMIT"
+      }
+    },
+    {
+      "fn": "parseEximRates",
+      "name": "EUR 빠짐 → 빈 응답으로 봄",
+      "in": {
+        "body": [
+          {
+            "result": 1,
+            "cur_unit": "USD",
+            "deal_bas_r": "1,352.3"
+          }
+        ]
+      },
+      "out": {
+        "error": "EMPTY"
+      }
+    },
+    {
+      "fn": "parseEximRates",
+      "name": "말이 안 되는 값 → 저장 안 함",
+      "in": {
+        "body": [
+          {
+            "result": 1,
+            "cur_unit": "USD",
+            "deal_bas_r": "13.52"
+          },
+          {
+            "result": 1,
+            "cur_unit": "EUR",
+            "deal_bas_r": "1,451.75"
+          }
+        ]
+      },
+      "out": {
+        "error": "RANGE"
+      }
+    },
+    {
+      "fn": "parseEximRates",
+      "name": "배열이 아님(서버 오류 화면 등)",
+      "in": {
+        "body": "<html>error</html>"
+      },
+      "out": {
+        "error": "FORMAT"
+      }
+    },
+    {
+      "fn": "decideFxSave",
+      "name": "정상 값 → API 행 저장",
+      "in": {
+        "now": "2026-12-21T11:10:03",
+        "parsed": {
+          "usd": 1352.3,
+          "eur": 1451.75
+        }
+      },
+      "out": {
+        "save": true,
+        "row": {
+          "notice_dt": "2026-12-21",
+          "usd_rate": 1352.3,
+          "eur_rate": 1451.75,
+          "src_cd": "API",
+          "memo": null,
+          "reg_dt": "2026-12-21T11:10:03",
+          "reg_admin_id": null
+        }
+      }
+    },
+    {
+      "fn": "decideFxSave",
+      "name": "빈 응답 → 저장 안 함",
+      "in": {
+        "now": "2026-12-21T11:10:03",
+        "parsed": {
+          "error": "EMPTY"
+        }
+      },
+      "out": {
+        "save": false,
+        "reason": "EMPTY"
+      }
+    }
+  ]
+}

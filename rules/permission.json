@@ -1,0 +1,146 @@
+{
+  "title": "권한 판정",
+  "ref": "NFR-04, FR-31 · app/src/domain/permission.js",
+  "note": "out 이 null 이면 허용. 거절이면 code(AUTH=로그인 필요, FORBIDDEN=권한 부족, NOT_FOUND=남의 자료라 없는 것처럼)와 안내 문구. 운영 서버의 HTTP 상태: AUTH→401, FORBIDDEN→403, NOT_FOUND→404.",
+  "fixtures": {
+    "sessions": {
+      "guest": null,
+      "member7": {
+        "type": "MEMBER",
+        "id": 7
+      },
+      "lead": {
+        "type": "ADMIN",
+        "id": 1,
+        "role": "LEAD"
+      },
+      "staff": {
+        "type": "ADMIN",
+        "id": 3,
+        "role": "STAFF"
+      }
+    }
+  },
+  "cases": [
+    {
+      "fn": "accessCheck",
+      "name": "회원 화면: 비로그인 거절",
+      "in": {
+        "who": "guest",
+        "need": "MEMBER"
+      },
+      "out": {
+        "code": "AUTH",
+        "msg": "로그인 후 이용해 주세요."
+      }
+    },
+    {
+      "fn": "accessCheck",
+      "name": "회원 화면: 회원 허용",
+      "in": {
+        "who": "member7",
+        "need": "MEMBER"
+      },
+      "out": null
+    },
+    {
+      "fn": "accessCheck",
+      "name": "회원 화면: 관리자는 회원 기능을 쓸 수 없음",
+      "in": {
+        "who": "staff",
+        "need": "MEMBER"
+      },
+      "out": {
+        "code": "AUTH",
+        "msg": "로그인 후 이용해 주세요."
+      }
+    },
+    {
+      "fn": "accessCheck",
+      "name": "관리자 기능: 회원 거절",
+      "in": {
+        "who": "member7",
+        "need": "ADMIN"
+      },
+      "out": {
+        "code": "AUTH",
+        "msg": "관리자 로그인 후 이용해 주세요."
+      }
+    },
+    {
+      "fn": "accessCheck",
+      "name": "관리자 기능: 실무 담당자 허용",
+      "in": {
+        "who": "staff",
+        "need": "ADMIN"
+      },
+      "out": null
+    },
+    {
+      "fn": "accessCheck",
+      "name": "본부장·팀장 기능: 실무 담당자 거절",
+      "in": {
+        "who": "staff",
+        "need": "LEAD"
+      },
+      "out": {
+        "code": "FORBIDDEN",
+        "msg": "본부장·팀장 권한이 필요한 기능입니다."
+      }
+    },
+    {
+      "fn": "accessCheck",
+      "name": "본부장·팀장 기능: 본부장 허용",
+      "in": {
+        "who": "lead",
+        "need": "LEAD"
+      },
+      "out": null
+    },
+    {
+      "fn": "accessCheck",
+      "name": "본부장·팀장 기능: 비로그인은 '로그인 필요'",
+      "in": {
+        "who": "guest",
+        "need": "LEAD"
+      },
+      "out": {
+        "code": "AUTH",
+        "msg": "관리자 로그인 후 이용해 주세요."
+      }
+    },
+    {
+      "fn": "accessCheck",
+      "name": "자료 주인: 본인 회원 허용",
+      "in": {
+        "who": "member7",
+        "need": "OWNER",
+        "owner": 7
+      },
+      "out": null
+    },
+    {
+      "fn": "accessCheck",
+      "name": "자료 주인: 다른 회원은 '없음'",
+      "in": {
+        "who": "member7",
+        "need": "OWNER",
+        "owner": 8
+      },
+      "out": {
+        "code": "NOT_FOUND",
+        "msg": "요청하신 자료를 찾을 수 없습니다."
+      }
+    },
+    {
+      "fn": "accessCheck",
+      "name": "자료 주인: 관리자는 누구 것이든 허용",
+      "in": {
+        "who": "staff",
+        "need": "OWNER",
+        "owner": 8
+      },
+      "out": null
+    }
+  ]
+}

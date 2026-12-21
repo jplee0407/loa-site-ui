@@ -212,7 +212,7 @@ export function createDocs(ctx) {
   // A4 PDF: html2pdf(cdnjs) → 실패하면 인쇄 창(PDF로 저장)
   // 견적서 표가 쪽 경계에 걸리면 행 단위로 나누고 다음 쪽에 머리글을 다시 붙인다
   // 금액 입력: 숫자만, 3자리마다 쉼표
-  document.addEventListener("input", function (e) { var t = e.target; if (!t.matches || !t.matches("input[data-money]")) return; var d = t.value.replace(/[^0-9]/g, "").replace(/^0+(?=\d)/, ""); t.value = d ? d.replace(/\B(?=(\d{3})+(?!\d))/g, ",") : ""; });
+  document.addEventListener("input", function (e) { var t = /** @type {HTMLInputElement} */ (e.target); if (!t.matches || !t.matches("input[data-money]")) return; var d = t.value.replace(/[^0-9]/g, "").replace(/^0+(?=\d)/, ""); t.value = d ? d.replace(/\B(?=(\d{3})+(?!\d))/g, ",") : ""; });
   function itemName(k) { var x = ITEMS.filter(function (i) { return i.k === k; })[0]; return x.n + (x.band != null ? " " + BANDS[x.band] : ""); }
   function paginateQuote(doc) {
     var mm = doc.offsetWidth / 210, pageH = (297 - 28) * mm, guard = 0;

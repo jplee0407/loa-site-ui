@@ -1,0 +1,80 @@
+{
+  "title": "서비스 중지 안내 상태",
+  "ref": "FR-80, CFG-11 · app/src/domain/serviceNotice.js",
+  "note": "OFF(사용 안 함)·WAIT(시작 전)·NOTICE(시작 전 예고 기간: 위쪽 띠)·ACTIVE(중지 중: 안내 화면)·ENDED(끝남). 시각은 'YYYY-MM-DDTHH:mm' 한국 시간. 끝 시각이 비면 직접 끌 때까지 중지.",
+  "fixtures": {
+    "notice": {
+      "use_yn": "Y",
+      "start_dt": "2026-12-24T02:00",
+      "end_dt": "2026-12-24T06:00",
+      "pre_days": 3
+    }
+  },
+  "cases": [
+    {
+      "fn": "noticeState",
+      "name": "사용 안 함",
+      "in": {
+        "now": "2026-12-24T03:00",
+        "notice": {
+          "use_yn": "N"
+        }
+      },
+      "out": "OFF"
+    },
+    {
+      "fn": "noticeState",
+      "name": "예고 전",
+      "in": {
+        "now": "2026-12-20T23:59"
+      },
+      "out": "WAIT"
+    },
+    {
+      "fn": "noticeState",
+      "name": "예고 시작(시작 3일 전 같은 시각)",
+      "in": {
+        "now": "2026-12-21T02:00"
+      },
+      "out": "NOTICE"
+    },
+    {
+      "fn": "noticeState",
+      "name": "중지 시작 시각 = 중지 중",
+      "in": {
+        "now": "2026-12-24T02:00"
+      },
+      "out": "ACTIVE"
+    },
+    {
+      "fn": "noticeState",
+      "name": "끝 시각 = 끝남",
+      "in": {
+        "now": "2026-12-24T06:00"
+      },
+      "out": "ENDED"
+    },
+    {
+      "fn": "noticeState",
+      "name": "끝 시각 없음 = 계속 중지",
+      "in": {
+        "now": "2027-01-10T00:00",
+        "notice": {
+          "end_dt": ""
+        }
+      },
+      "out": "ACTIVE"
+    },
+    {
+      "fn": "noticeState",
+      "name": "예고 0일 = 예고 띠 없음",
+      "in": {
+        "now": "2026-12-24T01:59",
+        "notice": {
+          "pre_days": 0
+        }
+      },
+      "out": "WAIT"
+    }
+  ]
+}

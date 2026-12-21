@@ -6,7 +6,7 @@
 
 | ID | 요건 | 테스트 버전 구현 | 운영 이관 |
 |---|---|---|---|
-| D-00-1 | 화면은 Vue 3(Composition API) + JS, Vite 4, 목록은 AG Grid 무료판 | `app/` | 그대로 |
+| D-00-1 | 화면은 Vue 3(Composition API) + JS, Vite 8(12-21, 지원되는 최신 판 유지·Node 22.12 이상), 목록은 AG Grid 무료판 | `app/` | 그대로 |
 | D-00-1a | 화면 디자인: 목업에서 옮겨 온 CSS(`src/styles/style.css`, `full.css`)와 이미지(`public/img/`)가 원본. 견적서·신청서 렌더러 `src/domain/docs-render.js`도 앱 파일이 원본 (12-19부터 목업에서 가져오지 않음) | `src/styles/`, `public/img/`, `src/domain/docs-render.js` | 그대로 |
 | D-00-2 | 화면은 `api.<기능>()`만 호출 (NFR-11) | `app/src/api/index.js` → 서비스 함수 | `VITE_DATA_MODE=rest`로 REST 호출 |
 | D-00-3 | 업무 규칙은 `app/src/domain/`에 두고 단위 테스트 | 금액 계산 `pricing.js` 등 | Java로 옮길 때 같은 테스트 값으로 검증 |
@@ -23,7 +23,10 @@
 | D-00-10d | 운영 HTTPS (HSTS, 보안 쿠키, 보안 헤더, TLS 1.2+) | - | [security.md](security.md) 9장 |
 | D-00-11 | 감사로그: 로그인·실패·주요 행위 기록 (FR-55) | `tb_audit_log` | 그대로 + IP |
 | D-00-12 | 메일은 기록만 (FR-50) | `tb_mail_log` | 메일 서버 발송 + 기록 |
-| D-00-13 | 테스트 범위 밖: 도로명주소 API, 환율 API, 실제 메일 발송 | 예시 주소, 고정 환율, 메일 기록 | 연동 |
+| D-00-13 | 테스트 범위 밖: 도로명주소 API, 환율 API, 실제 메일 발송 | 예시 주소, 고정 환율, 메일 기록 | 연동. 환율 자동 갱신은 규칙 함수 `domain/fx.js`(`shouldFetchFx`·`parseEximRates`·`decideFxSave`)를 그대로 옮기고 예약 작업·API 호출만 새로 만듦, 인증키는 환경변수 `LOA_FX_API_KEY` |
+| D-00-14 | 업무 규칙 시험 값 표 (12-21) | `rules/*.json` + 실행기 `src/domain/rules.test.js`(`npm test`) | 같은 표를 JUnit 매개변수 테스트/Vitest로 읽어 전부 통과 |
+| D-00-15 | 코드 형태 자동 검사 (12-21) | JSDoc 주석 + `npm run check:types`(`tsconfig.check.json`, 범위 `src/domain`), 자료 모양 `src/domain/types.js`, 배포 전 검사 | Spring: 같은 모양의 DTO / Node: TypeScript type |
+| D-00-16 | 화면 자동 테스트 대상 주소 (12-21) | `tests/conf.py`(명령 뒤 주소 > `APP_URL` > localhost:4173), 전체 실행 `tests/run_all.py` | 같은 테스트를 운영(검증) 서버 주소로 실행. 저장된 표 확인은 테스트 환경 전용 조회 API로 바꿈 |
 
 ## 1. 구매자 화면
 
