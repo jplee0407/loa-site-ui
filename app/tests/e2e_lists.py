@@ -269,7 +269,7 @@ async def main():
             await pg.goto(U + path); await W(pg, 1200); hd, r = await grid(); return r[0][hd.index(col)] if r and r[0][0] else ''
         cas = await first_cell('admin/requests', 'CAS')
         await srch('TC-S-01 구매요청: CAS 번호 검색', 'admin/requests', lambda: pg.fill('#f-cas', cas), 'CAS', lambda v: cas in v, lambda: pg.fill('#f-cas', ''))
-        await srch('TC-S-02 구매요청: 상태(접수완료)', 'admin/requests', lambda: pg.select_option('#f-st', 'RECEIVED'), '상태', lambda v: v == '접수완료', lambda: pg.select_option('#f-st', ''), need=False)
+        await srch('TC-S-02 구매요청: 상태(취소)', 'admin/requests', lambda: pg.select_option('#f-st', 'CANCELED'), '상태', lambda v: v == '취소', lambda: pg.select_option('#f-st', ''))
         mine_res = []  # 실무 담당자 kim·lee 로 각각 로그인해 [내 담당만] 건수 = 담당자 칸이 나인 줄 수
         for uid, nm in (('kim', '김담당'), ('lee', '이담당')):
             await admin_login(pg, uid); await pg.goto(U + 'admin/requests'); await W(pg, 1200); await grid()
@@ -280,8 +280,21 @@ async def main():
         await admin_login(pg, 'lead')
         qcas = await first_cell('admin/quotes', 'CAS')
         await srch('TC-S-04 견적발급 이력: CAS 번호 검색', 'admin/quotes', lambda: pg.fill('#f-cas', qcas), 'CAS', lambda v: qcas in v, lambda: pg.fill('#f-cas', ''), need=bool(qcas))
-        await srch('TC-S-05 견적발급 이력: 내 담당만(풀면 원래대로)', 'admin/quotes', lambda: pg.check('.mine'), '견적번호', lambda v: True, lambda: pg.uncheck('.mine'), need=False)
-        await srch('TC-S-06 문의 이력: 내 담당만(풀면 원래대로)', 'admin/inquiries', lambda: pg.check('.mine'), 'CAS', lambda v: True, lambda: pg.uncheck('.mine'), need=False)
+        # 견적발급·문의 [내 담당만]: 담당자 = 물질(상품)의 담당자. 상품 목록에서 담당자별 CAS를 읽어 기대 건수를 셈. 이담당 물질(67-56-1)로 문의 1건을 더 만듦
+        await pg.goto(U + 'admin/products'); await W(pg, 1200); ph, pr = await grid(); own_cas = {}
+        for r in pr: own_cas.setdefault(r[ph.index('담당자')], set()).add(r[ph.index('CAS No.')])
+        await member_login(pg); await pg.goto(U + 'search?q=67-56-1'); await W(pg); await pg.click('#results tbody tr >> nth=0 >> .btn'); await W(pg, 900); await pg.click('.modal [data-act=ask]'); await W(pg, 1200)
+        res = {'quotes': [], 'inquiries': []}
+        for uid, nm in (('kim', '김담당'), ('lee', '이담당')):
+            await admin_login(pg, uid)
+            for path in res:
+                await pg.goto(U + 'admin/' + path); await W(pg, 1200); hd, r0 = await grid(); ci = hd.index('CAS')
+                exp = sum(1 for r in r0 if r[0] and set(r[ci].split()) & own_cas.get(nm, set()))
+                await pg.check('.mine'); await W(pg, 400); _, r1 = await grid(); n1 = len([r for r in r1 if r[0]]); await pg.uncheck('.mine'); await W(pg, 400); _, r2 = await grid()
+                res[path].append((uid, len(r0), n1, exp, len(r2)))
+        for tc, path in (('TC-S-05 견적발급 이력', 'quotes'), ('TC-S-06 문의 이력', 'inquiries')):
+            v = res[path]; ok(tc + ': 내 담당만 = 내 담당 물질의 줄 수(김담당·이담당 각각, 적어도 한 명은 1건 이상), 풀면 원래대로', all(n1 == e and a == b for _, a, n1, e, b in v) and any(n1 > 0 for _, _, n1, _, _ in v), v)
+        await admin_login(pg, 'lead')
         await pg.goto(U + 'admin/mails'); await W(pg, 1000); mk = await pg.eval_on_selector('#f-k', 'e => [...e.options].filter(o => o.value).map(o => [o.value, o.text])[0] || ["", ""]')
         await srch('TC-S-07 업무메일 이력: 구분(' + mk[1] + ')', 'admin/mails', lambda: pg.select_option('#f-k', mk[0]), '구분', lambda v: v == mk[1], lambda: pg.select_option('#f-k', ''), need=bool(mk[0]))
         await srch('TC-S-08 상품 목록: 판매 구분(판매)', 'admin/products', lambda: pg.select_option('#f-k', 'Y'), '판매 구분', lambda v: v == '판매', lambda: pg.select_option('#f-k', ''))

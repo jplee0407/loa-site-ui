@@ -376,3 +376,10 @@ CREATE TABLE tb_audit_log (
 CREATE INDEX ix_member_email_bidx ON tb_member(email_bidx);
 CREATE INDEX ix_admin_email_bidx ON tb_admin(email_bidx);
 CREATE INDEX ix_auth_code_email_bidx ON tb_auth_code(target_email_bidx);
+-- 날짜 조회 색인 (2026-12-22, dev-plan 8-2 #8): 대시보드 건수(db/queries/dashboard.sql)·목록 기간 조회가 자료가 많아져도 빠르도록
+CREATE INDEX ix_upload_reg_dt   ON tb_application_upload(reg_dt);
+CREATE INDEX ix_quote_issue_dt  ON tb_quote(issue_dt);
+CREATE INDEX ix_inquiry_reg_dt  ON tb_inquiry(reg_dt);
+CREATE INDEX ix_application_owner ON tb_application(owner_admin_id);
+CREATE INDEX ix_audit_reg_dt    ON tb_audit_log(reg_dt);
+CREATE INDEX ix_mail_reg_dt     ON tb_mail_log(reg_dt);
