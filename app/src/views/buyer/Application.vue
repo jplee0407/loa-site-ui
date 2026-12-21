@@ -29,8 +29,11 @@
   </div></section>
   <Modal v-if="preview" :title="'미리보기 – ' + D.template(m) + ' · 워터마크 ' + D.watermark(m) + ' (A4)'" wide a4 @close="preview = false"><div v-html="previewHtml"></div>
     <template #foot><button class="btn ghost" @click="preview = false">닫기</button><button class="btn primary" @click="preview = false; download()">PDF 다운로드</button></template></Modal>
-  <Modal v-if="dlDone" title="PDF를 내려받았습니다" @close="dlDone = null"><p>문서번호 <b>{{ dlDone }}</b>로 A4 참조권 구매신청서 PDF를 만들었습니다. 양식: <b>{{ D.template(m) }}</b>, 워터마크: <b>{{ D.watermark(m) }}</b></p><p>출력해 날인한 뒤 <b>[날인본 업로드]</b>로 올리거나, 나중에 <b>마이페이지 구매목록</b>에서 올릴 수 있습니다. 다시 내려받으면 새 문서번호가 붙습니다.</p>
-    <template #foot><button class="btn ghost" @click="dlDone = null">나중에 올리기</button><button class="btn primary" @click="upOpen = dlDone; dlDone = null">날인본 업로드</button></template></Modal>
+  <Modal v-if="dlDone" title="신청서가 준비되었습니다" @close="dlDone = null"><p>참조권 구매신청서(문서번호 <b>{{ dlDone }}</b>)를 내려받았습니다. <span class="muted">양식: {{ D.template(m) }}, 워터마크: {{ D.watermark(m) }}</span></p>
+    <div class="next-todo" id="next-todo"><b>다음 할 일</b><ol><li>사내 품의(결재)를 받습니다.</li><li>신청서를 출력해 날인(도장)합니다.</li><li>날인본을 스캔해 <b>LOAHUB 로그인 → [마이페이지] → 구매 이력</b>에서 이 건(문서번호 {{ dlDone }})의 <b>[날인본 업로드]</b>로 올립니다.</li></ol>
+      <small>올릴 때까지 화면 위쪽 [마이페이지] 옆에 '업로드 대기'로 표시됩니다. 같은 신청서를 다시 내려받으면 새 문서번호가 붙으니, 품의·날인한 문서번호 그대로 올려 주세요.</small>
+      <p class="upnow">날인본이 이미 준비되었다면 <a href="#" data-act="upnow" @click.prevent="upOpen = dlDone; dlDone = null">지금 올리기</a></p></div>
+    <template #foot><button class="btn ghost" @click="dlDone = null">확인</button><router-link class="btn primary" to="/mypage">마이페이지 구매 이력</router-link></template></Modal>
   <UploadModal v-if="upOpen" :app-id="appId" :doc-no="upOpen" :name="m.name" :band="BANDS[st.band]" @close="upOpen = null" @done="upOpen = null; upDone = true" />
   <UploadDone v-if="upDone" :amount="amt" @close="upDone = false" />
   <QuoteModal v-if="newQuote" :snapshot="newQuote" title="견적서 (신청서 금액 기준)" @close="newQuote = null" />
@@ -82,7 +85,7 @@ async function download() {
   try { const r = await run(() => api.issueApplicationDoc({ app_id: appId.value })); const DD = await docsFor(r.snapshot); const mm = r.snapshot.products[0];
     const box = document.createElement('div'); box.className = 'pdf-stage'; box.innerHTML = DD.fullApp(mm, r.snapshot.st, r.doc_no); document.body.appendChild(box);
     await savePdf(box.firstChild, docFileName('참조권 구매신청서', { co: docCompany(r.snapshot), cas: mm.cas }, r.doc_no), true); setTimeout(() => box.remove(), 3000);
-    if (!issued.value.some(x => x.doc_no === r.doc_no)) issued.value.unshift({ doc_no: r.doc_no, issue_dt: new Date().toISOString() }); dlDone.value = r.doc_no; // 내용이 같으면 같은 번호라 목록에 다시 넣지 않음
+    if (!issued.value.some(x => x.doc_no === r.doc_no)) issued.value.unshift({ doc_no: r.doc_no, issue_dt: new Date().toISOString() }); dlDone.value = r.doc_no; window.dispatchEvent(new Event('apps-changed')); // 내용이 같으면 같은 번호 · 머리글 업로드 대기 다시 셈라 목록에 다시 넣지 않음
   } catch (e) { if (String(e.code).startsWith('QUOTE')) await loadData(m.value.id); } finally { busy.value = false; }
 }
 </script>
@@ -95,4 +98,7 @@ async function download() {
 #quote-basis .qb-sep::before { content: '·'; margin: 0 10px; color: #94a3b8; }
 #quote-basis .qb-sub { margin-top: 4px; color: var(--muted, #64748b); font-size: 13px; }
 @media (max-width: 600px) { .app-guide li { gap: 8px; font-size: 14px; } .ag-k { min-width: 64px; padding: 1px 4px; font-size: 12px; } #quote-basis .qb-line { font-size: 14px; } #quote-basis .qb-k { flex-basis: 100%; } #quote-basis .qb-sep { flex-basis: 100%; } #quote-basis .qb-sep::before { content: none; } }
+.next-todo { background: var(--tint); border-radius: 8px; padding: 12px 14px; margin-top: 10px; font-size: 14px; }
+.next-todo ol { margin: 6px 0 6px; padding-left: 20px; } .next-todo li { margin: 3px 0; }
+.next-todo small { display: block; color: #64748b; } .next-todo .upnow { margin: 8px 0 0; font-size: 13px; color: #64748b; }
 </style>

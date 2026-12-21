@@ -36,7 +36,7 @@ async def main():
         await pg.click('#cart tbody tr >> nth=0 >> a.btn'); await W(pg, 1500)
         await pg.check('input[name=ag-cu][value=O]'); await pg.click('#save'); await W(pg, 1200)
         async with pg.expect_download(timeout=90000) as d: await pg.click('#pdf')
-        await d.value; await W(pg, 800); await pg.click('.modal footer .btn.primary'); await W(pg, 500)
+        await d.value; await W(pg, 800); await pg.click('[data-act=upnow]'); await W(pg, 500)
         await pg.set_input_files('#upf', {'name': 'signed.pdf', 'mimeType': 'application/pdf', 'buffer': b'%PDF-1.4 signed'}); await pg.click('.modal footer .btn.primary'); await W(pg, 1500)
         ok('준비: 구매신청 접수', '업로드 완료' in await pg.inner_text('body'))
 

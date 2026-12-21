@@ -120,7 +120,12 @@ async def main():
         await pg.fill('[data-k=ceo]', '홍대표'); await pg.click('#save'); await W(pg, 1200)
         async with pg.expect_download(timeout=90000) as d: await pg.click('#pdf')
         fn3 = (await d.value).suggested_filename; ok('신청서: 고친 뒤 받으면 v2 (앞부분 같음)', fn3 == fn.replace('-v1.pdf', '-v2.pdf'), fn3); await W(pg, 800)
-        await pg.click('.modal footer .btn.primary'); await W(pg, 500)
+        nt = await pg.inner_text('#next-todo')
+        if os.environ.get('SHOT_DIR'): await pg.screenshot(path=os.path.join(os.environ['SHOT_DIR'], 'shot_pdf_done.png'))
+        ok('TC-M6-30 PDF 내려받은 뒤: 바로 올리기 대신 다음 할 일(사내 품의 → 날인 → 마이페이지 구매 이력에서 [날인본 업로드])과 올릴 위치 안내 (FR-27)', all(t in nt for t in ('사내 품의', '날인', '마이페이지', '구매 이력', '[날인본 업로드]', '지금 올리기')) and await pg.locator('.modal footer a.btn.primary:has-text("마이페이지")').count() == 1, nt.replace('\n', ' ')[:200])
+        await W(pg, 600); ub = await pg.inner_text('#up-badge') if await pg.locator('#up-badge').count() else ''
+        ok('TC-M6-31 머리글 [마이페이지] 옆 업로드 대기 표시 (FR-27)', ub.startswith('업로드 대기'), ub)
+        await pg.click('[data-act=upnow]'); await W(pg, 500)
         await pg.set_input_files('#upf', {'name': 'signed.pdf', 'mimeType': 'application/pdf', 'buffer': b'%PDF-1.4 signed'}); await pg.click('.modal footer .btn.primary'); await W(pg, 1500)
         ok('TC-M7-01 날인본 업로드', '업로드 완료' in await pg.inner_text('body'))
         md = await pg.inner_text('.modal'); await pg.screenshot(path=os.path.join(os.environ.get('SHOT_DIR', os.path.dirname(os.path.abspath(__file__))), 'shot_upload_done.png')) if os.environ.get('SHOT_DIR') else None

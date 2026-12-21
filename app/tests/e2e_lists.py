@@ -176,7 +176,7 @@ async def main():
         ok('TC-M7-RN 취소 건 다시 작성: 안내 후 저장하면 새 구매건(주소의 번호가 바뀜)', note == 1 and pg.url != old_q and 'app=' in pg.url, [old_q[-8:], pg.url[-8:]])
         app_url2 = U + 'mypage/' + pg.url.split('app=')[1]
         async with pg.expect_download(timeout=90000) as d: await pg.click('#pdf')
-        await d.value; await W(pg, 800); await pg.click('.modal footer .btn.primary'); await W(pg, 500)
+        await d.value; await W(pg, 800); await pg.click('[data-act=upnow]'); await W(pg, 500)
         await pg.set_input_files('#upf', {'name': 'signed.pdf', 'mimeType': 'application/pdf', 'buffer': b'%PDF-1.4 signed'}); await pg.click('.modal footer .btn.primary'); await W(pg, 1500)
         d3 = await dash()
         ok('TC-A15-W3 업로드하면 접수완료(대기 0)', d3['RECEIVED'] == 1 and d3['UPLOAD_WAIT'] == 0, d3)

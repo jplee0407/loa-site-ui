@@ -11,5 +11,5 @@ import { errMsg } from '@/composables/ui';
 import { ref } from 'vue'; import Modal from './Modal.vue'; import { api } from '@/api'; import { readFile } from '@/composables/file';
 const props = defineProps({ appId: Number, docNo: String, name: String, band: String }); const emit = defineEmits(['close', 'done']);
 const file = ref(null), err = ref(''), busy = ref(false);
-async function up() { if (!file.value) { err.value = '날인한 스캔본 파일을 선택해 주세요.'; return; } busy.value = true; try { await api.uploadSigned({ app_id: props.appId, file: await readFile(file.value) }); emit('done'); } catch (e) { err.value = errMsg(e); } finally { busy.value = false; } }
+async function up() { if (!file.value) { err.value = '날인한 스캔본 파일을 선택해 주세요.'; return; } busy.value = true; try { await api.uploadSigned({ app_id: props.appId, file: await readFile(file.value) }); window.dispatchEvent(new Event('apps-changed')); emit('done'); } catch (e) { err.value = errMsg(e); } finally { busy.value = false; } }
 </script>
