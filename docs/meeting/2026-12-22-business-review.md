@@ -101,6 +101,6 @@
 
 ## 시연 뒤 할 일 (Claude)
 
-1. 위 **결정** 칸 내용을 요구사항 MD(`docs/requirements.md` 등)에 먼저 반영 → README "Word 미반영 변경 목록"에 기록
+1. 위 **결정** 칸 내용을 요구사항 MD(`docs/requirements.md` 등)에 먼저 반영 → README "요구사항 변경 이력"에 기록
 2. 테스트 앱 반영 → 영향 범위 테스트
 3. A-1 기간이 확정되면 `app/src/content/guide.js`의 `AFTER_STEPS`·`AFTER_TOTAL`만 고치면 세 화면에 함께 반영
