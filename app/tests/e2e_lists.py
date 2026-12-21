@@ -76,6 +76,24 @@ async def main():
             if path == 'cart' and await pg.locator('#cart table').count() == 0: continue  # 견적 카트가 비면 표 대신 안내만
             if await pg.locator(sel + ' .drange').count() < 1: miss.append(path)
         ok('TC-COM-05 회원 화면 목록(견적 카트·마이페이지·공지사항)도 같은 기간 조회', not miss, miss)
+        # TC-M5-02 견적 카트 머리글 정렬·페이지 크기 (카트 23줄을 브라우저 저장소에 직접 넣어 시험, 끝나면 지움)
+        await pg.evaluate("""() => { const rows = []; for (let i = 0; i < 23; i++) { const d = new Date(Date.now() - i * 3600e3), z = x => ('0' + x).slice(-2);
+            rows.push({ cart_item_id: 9000 + i, member_id: 1, product_id: (i % 8) + 1, band_no: 1, opt_doc_yn: 'N', opt_exp_yn: 'N', done_yn: 'N', reg_dt: `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())}` }); }
+            localStorage.setItem('loadb:tb_cart_item', JSON.stringify({ table: 'tb_cart_item', next_id: 9100, rows })); }""")
+        await pg.goto(U + 'cart'); await W(pg, 1200)
+        async def pinfo(): return (await pg.locator('#cart tbody tr').count(), (await pg.inner_text('#cart .prange')).strip(), (await pg.inner_text('#cart .ptotal')).strip())
+        p20 = await pinfo(); await pg.select_option('#cart .psize', '10'); await W(pg, 300); p10 = await pinfo()
+        await pg.click('#cart .pnav button[aria-label=마지막]'); await W(pg, 300); plast = await pinfo()
+        await pg.select_option('#cart .psize', '50'); await W(pg, 300); p50 = await pinfo()
+        ok('TC-M5-02a 견적 카트 페이지 크기: 기본 20줄(2쪽) → 10줄(3쪽, 마지막 쪽 3줄) → 50줄(1쪽)', p20 == (20, '1 ~ 20 / 23', '2') and p10 == (10, '1 ~ 10 / 23', '3') and plast == (3, '21 ~ 23 / 23', '3') and p50 == (23, '1 ~ 23 / 23', '1'), [p20, p10, plast, p50])
+        async def col(i): return [x.strip() for x in await pg.eval_on_selector_all(f'#cart tbody tr td:nth-child({i + 1})', 'e => e.map(x => x.innerText)')]
+        await pg.click('#cart thead th[data-sort="2"]'); await W(pg, 300); up = await col(2); cls1 = await pg.get_attribute('#cart thead th[data-sort="2"]', 'class') or ''
+        await pg.click('#cart thead th[data-sort="2"]'); await W(pg, 300); down = await col(2); cls2 = await pg.get_attribute('#cart thead th[data-sort="2"]', 'class') or ''
+        ok('TC-M5-02b 머리글(CAS) 누르면 오름차순, 한 번 더 누르면 내림차순', len(up) == 23 and up == sorted(up) and down == sorted(up, reverse=True) and 'asc' in cls1 and 'desc' in cls2, [up[:3], down[:3]])
+        await pg.click('#cart thead th[data-sort="1"]'); await W(pg, 300); t1 = await col(1)
+        await pg.click('#cart thead th[data-sort="1"]'); await W(pg, 300); t2 = await col(1)
+        ok('TC-M5-02c 머리글(담은 일시) 정렬: 오래된 순 ↔ 최근 순', t1 == sorted(t1) and t2 == sorted(t1, reverse=True) and t1 != t2, [t1[0], t2[0]])
+        await pg.evaluate("localStorage.removeItem('loadb:tb_cart_item')")
 
         # 2. 구매요청 상태 3가지
         await admin_login(pg, 'lead'); await pg.goto(U + 'admin/requests'); await W(pg, 900)
