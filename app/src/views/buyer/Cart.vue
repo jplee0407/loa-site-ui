@@ -1,6 +1,10 @@
 <template>
   <section class="page"><div class="wrap"><h1>견적 카트</h1>
-    <div class="note">물질을 골라 <b>통합 견적서</b>(여러 물질 한 장)를 받거나, 줄마다 있는 <b>[개별 견적서]</b>로 그 물질의 견적서만 받을 수 있습니다. 견적금액은 원화(부가세 별도)입니다. 참조권 구매신청서는 물질마다 한 장씩 작성합니다. 같은 물질을 여러 번 신청할 수 있습니다. 날인본을 올린 품목은 <b>신청 완료</b>로 표시되며, 필요하지 않으면 삭제해 주세요.</div>
+    <ul class="note note-list" id="cart-note">
+      <li>여러 물질을 골라 <b>[통합 견적서]</b>로 한 장에, 또는 줄마다 <b>[개별 견적서]</b>로 받을 수 있습니다.</li>
+      <li>참조권 구매신청서는 물질별로 작성하며, 같은 물질도 다시 신청할 수 있습니다.</li>
+      <li>견적금액은 원화·부가세 별도입니다. 신청을 마친 품목은 <b>신청 완료</b>로 표시됩니다.</li>
+    </ul>
     <div id="cart"><div v-if="loaded && !items.length" class="empty">견적 카트가 비어 있습니다. <router-link to="/search">물질 검색</router-link></div>
       <MockGrid v-else-if="loaded" :cols="cols" :rows="items" pager find-ph="물질명·CAS 번호로 찾기" row-key="cart_item_id" :freeze="3" :date-key="[{ key: 'reg_dt', label: '담은 날짜' }]">
         

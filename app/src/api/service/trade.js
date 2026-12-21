@@ -153,7 +153,26 @@ async function notify(a, kind, what) {
 // ---- 비판매물질 문의 (FR-19, FR-20)
 export async function inquire({ product_id, band }) {
   const s = requireMember(); const p = await product(product_id); const m = (await rows('tb_member')).find(x => x.member_id === s.id); const seller = (await rows('tb_seller'))[0];
-  await mutate('tb_inquiry', (r, nextId) => { r.push({ inquiry_id: nextId(), member_id: s.id, product_id: p.product_id, band_no: +band, reg_dt: now() }); }, 'inquiry');
-  await mail('INQUIRY', seller.email, `[LOAHUB] 비판매물질 문의 – ${m.company_nm} / ${short(p.name_ko)} (${p.cas_no})`, `${m.company_nm} ${m.member_nm}(${m.email}, ${m.phone_no}) · ${p.name_ko}(${p.cas_no}) · ${BANDS[band]}`);
+  const mailId = await mail('INQUIRY', seller.email, `[LOAHUB] 비판매물질 문의 – ${m.company_nm} / ${short(p.name_ko)} (${p.cas_no})`, `${m.company_nm} ${m.member_nm}(${m.email}, ${m.phone_no}) · ${p.name_ko}(${p.cas_no}) · ${BANDS[band]}`);
+  await mutate('tb_inquiry', (r, nextId) => { r.push({ inquiry_id: nextId(), member_id: s.id, product_id: p.product_id, band_no: +band, reg_dt: now(), mail_id: mailId }); }, 'inquiry');
   await audit('CREATE', '문의 ' + p.cas_no); return { ok: true };
+}
+// ---- 회원 문의 목록 (FR-81, 2026-12-21): 본인 문의만. 제목 = 그때 보낸 메일 제목
+// 예전 문의(mail_id 없음)는 같은 회원·같은 CAS 의 문의 메일 중 시각이 가장 가까운 것(1분 이내)으로 찾는다
+async function inquiryMail(i, P, ML) {
+  if (i.mail_id) return ML.find(m => m.mail_id === i.mail_id) || null;
+  const p = P.find(x => x.product_id === i.product_id) || {}, t = Date.parse(i.reg_dt);
+  const c = ML.filter(m => m.mail_kind_cd === 'INQUIRY' && m.req_id === i.member_id && String(m.subject).includes('(' + p.cas_no + ')')).map(m => ({ m, d: Math.abs(Date.parse(m.reg_dt) - t) })).filter(x => x.d <= 60000).sort((a, b) => a.d - b.d)[0];
+  return c ? c.m : null;
+}
+export async function listMyInquiries() {
+  const s = requireMember(); const [I, P, ML] = await Promise.all(['tb_inquiry', 'tb_product', 'tb_mail_log'].map(rows));
+  const mine = I.filter(i => i.member_id === s.id).sort((a, b) => b.inquiry_id - a.inquiry_id);
+  return Promise.all(mine.map(async i => { const p = P.find(x => x.product_id === i.product_id) || {}, m = await inquiryMail(i, P, ML); return { inquiry_id: i.inquiry_id, reg_dt: i.reg_dt, cas_no: p.cas_no || '', name_ko: p.name_ko || '', band_no: i.band_no, subject: m ? m.subject : '비판매물질 문의 – ' + (p.name_ko || '') }; }));
+}
+export async function getMyInquiryMail({ inquiry_id }) {
+  const s = requireMember(); const [I, P, ML] = await Promise.all(['tb_inquiry', 'tb_product', 'tb_mail_log'].map(rows));
+  const i = I.find(x => x.inquiry_id === +inquiry_id && x.member_id === s.id); if (!i) throw new BizError('요청하신 문의를 찾을 수 없습니다.');
+  const m = await inquiryMail(i, P, ML); if (!m) throw new BizError('이 문의의 메일 기록을 찾을 수 없습니다.');
+  return { reg_dt: m.reg_dt, subject: m.subject, body: m.body };
 }

@@ -37,6 +37,7 @@ const routes = [
     { path: 'application', meta: { id: 'SCR-M-06', title: '참조권 구매신청서 작성', member: true }, component: () => import('@/views/buyer/Application.vue') },
     { path: 'mypage', meta: { id: 'SCR-M-07', title: '마이페이지 – 구매목록', member: true }, component: () => import('@/views/buyer/MyPage.vue') },
     { path: 'mypage/:id', meta: { id: 'SCR-M-07-1', title: '구매건 자세히 보기', member: true }, component: () => import('@/views/buyer/MyPurchase.vue') },
+    { path: 'myinquiries', meta: { id: 'SCR-M-09', title: '마이페이지 – 문의 목록', member: true }, component: () => import('@/views/buyer/MyInquiries.vue') },
     { path: 'myinfo', meta: { id: 'SCR-M-08', title: '내 정보', member: true }, component: () => import('@/views/buyer/MyInfo.vue') },
     { path: 'connect', name: 'connect', meta: { id: 'TEST', title: '데이터 연결' }, component: () => import('@/views/DataConnect.vue') },
     { path: 'todo/:id', name: 'todo', meta: { title: '준비 중' }, component: Todo },

@@ -344,7 +344,8 @@ CREATE TABLE tb_inquiry (
   member_id     bigint       NOT NULL REFERENCES tb_member(member_id),
   product_id    bigint       NOT NULL REFERENCES tb_product(product_id),
   band_no       integer      NOT NULL,
-  reg_dt        timestamp    NOT NULL
+  reg_dt        timestamp    NOT NULL,
+  mail_id       bigint                           -- 이때 보낸 문의 메일 (tb_mail_log, 회원 문의 목록에서 내용 보기, FR-81, 2026-12-21). 예전 문의는 비어 있을 수 있음
 );
 
 -- 알림 메일 (테스트 단계: 발송 대신 기록만, 수신메일 조회 화면에서 확인)

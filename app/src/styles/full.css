@@ -25,6 +25,10 @@
 .panel h2 { font-size: 17px; margin: 0 0 14px; }
 .note { background: var(--tint); border-radius: 8px; padding: 12px 14px; font-size: 14px; color: var(--ink); margin: 12px 0; }
 .note.warn { background: #fff7ed; color: #9a3412; }
+/* 안내 상자 안 짧은 목록 (12-21, 견적 카트 등) */
+.note.note-list { list-style: none; padding: 10px 14px; line-height: 1.7; }
+.note.note-list li { position: relative; padding-left: 14px; }
+.note.note-list li::before { content: ''; position: absolute; left: 2px; top: .72em; width: 5px; height: 5px; border-radius: 50%; background: var(--navy); }
 .empty { padding: 48px 0; text-align: center; color: var(--muted); }
 
 /* 탭 */

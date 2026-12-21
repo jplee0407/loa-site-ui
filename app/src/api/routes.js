@@ -39,6 +39,8 @@ export const ROUTES = {
   issueQuote: ['POST', '/quotes'],
   getQuote: ['GET', '/quotes/{quote_no}'],
   listMyQuotes: ['GET', '/me/quotes'],
+  listMyInquiries: ['GET', '/me/inquiries'],
+  getMyInquiryMail: ['GET', '/me/inquiries/{inquiry_id}/mail'],
   saveApplication: ['POST', '/applications'],
   issueApplicationDoc: ['POST', '/applications/{app_id}/docs'],
   getApplicationDoc: ['GET', '/application-docs/{doc_no}'],

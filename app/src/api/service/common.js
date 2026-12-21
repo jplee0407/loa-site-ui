@@ -45,6 +45,7 @@ export function siteLink(path) {
 export async function mail(kind, to, subject, body, secret) {
   const logBody = secret ? String(body).split(String(secret)).join('******') : body;
   const s = SYSTEM_MAIL.includes(kind) ? null : session(); const req_type_cd = s ? s.type : 'SYSTEM', req_id = s ? s.id : null;
-  return mutate('tb_mail_log', (rows, nextId) => { rows.push({ mail_id: nextId(), mail_kind_cd: kind, req_type_cd, req_id, to_addr: to, subject, body: logBody, reg_dt: now() }); }, `mail ${kind}`);
+  let id; await mutate('tb_mail_log', (rows, nextId) => { id = nextId(); rows.push({ mail_id: id, mail_kind_cd: kind, req_type_cd, req_id, to_addr: to, subject, body: logBody, reg_dt: now() }); }, `mail ${kind}`);
+  return id; // 기록 번호 (문의처럼 메일과 연결해 둘 때, 12-21)
 }
 export const yn = b => (b ? 'Y' : 'N');

@@ -70,6 +70,7 @@
 | listRequests / getApplication / changeOwner / settlementRows | /admin/requests (changeOwner = 새 담당자·원래 담당자 모두에게 메일, 본문에 원래 → 새·바로 가기 주소(12-21); settlementRows = 정산 보고서 자료: 날인본으로 올라온 신청서 저장본 그대로, 보고서 형식 엑셀은 화면에서 만듦) | tb_application, tb_application_doc(날인본 대기 = PDF 발행 후), tb_application_upload, tb_mail_log | FR-31~37 | ● |
 | listQuotesAdmin | GET /admin/quotes | tb_quote | FR-38, FR-39 | ● |
 | listInquiries | GET /admin/inquiries | tb_inquiry, tb_member | FR-45 | ● |
+| listMyInquiries / getMyInquiryMail | GET /me/inquiries, GET /me/inquiries/{inquiry_id}/mail | tb_inquiry, tb_mail_log (회원 본인 문의만) | FR-81 | ● |
 | listMembers / saveMember | /admin/members | tb_member | FR-46, FR-47 | ● |
 | listMails | GET /admin/mails?group=BIZ\|SYS | tb_mail_log. 12-21: group = BIZ(업무메일 이력, SCR-A-09) / SYS(시스템 메일, SCR-A-09-1), 없으면 전체 | FR-50 | ● |
 | listAudit | GET /admin/audit (엑셀은 화면에 걸러진 목록으로 만듦) | tb_audit_log | FR-55 | ● |
