@@ -34,6 +34,8 @@ main 브랜치에 push하면 GitHub Actions(`.github/workflows/pages.yml`)가 sc
 
 ## 4. 변경 반영 순서 (꼭 지킬 것)
 
+**(2026-12-22) 작업 방식**: ① 새 기능·변경은 만들기 전에 **합격 기준**(이렇게 되면 완성, 3~6줄)을 사용자에게 보여 주고 확인받는다(오타·문구 같은 작은 수정은 제외). ② 사용자가 결정한 것은 `docs/decisions.md`에 한 줄 적는다. ③ 1차 오픈 범위가 정해진 뒤에는 새 요청이 1차인지 2차인지 먼저 묻는다.
+
 요구사항이 바뀌거나 새로 생기면:
 
 1. **MD를 먼저 고친다**: `docs/requirements.md`, `docs/screen-list.md`, `docs/screens/SCR-xx.md`, `docs/dev/*.md` 중 해당하는 것.
