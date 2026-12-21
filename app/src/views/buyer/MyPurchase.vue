@@ -5,15 +5,16 @@
         <div class="btns"><button v-if="a.status_cd !== 'CANCELED'" class="btn danger" id="cancel" type="button" @click="cancelAsk = true">구매신청 취소</button><router-link v-if="a.status_cd !== 'RECEIVED'" class="btn ghost" :to="'/application?app=' + a.app_id">{{ a.status_cd === 'CANCELED' ? '새 구매건으로 다시 작성' : '신청서 보기·다시 내려받기' }}</router-link></div></div>
       <div><div v-if="a.status_cd !== 'CANCELED' && !curUp" class="panel" id="upload-area"><h2>날인본 업로드</h2><p class="muted" style="font-size:14px">신청서를 출력·날인한 뒤 스캔본(PDF·JPG)을 올려 주세요. 이후 절차는 담당자가 안내해 드립니다.</p>
           <form id="upform" class="inline" @submit.prevent="upload"><input class="field" type="file" name="file" accept=".pdf,.jpg,.png" @change="file = $event.target.files[0]"><button class="btn primary" :disabled="busy">업로드</button></form><p id="upmsg" class="err">{{ upmsg }}</p></div>
+        <div v-if="a.status_cd === 'RECEIVED'" class="panel" id="after-panel"><AfterSteps :amount="a.amount_krw" /></div>
         <div class="panel"><h2>이력</h2><ul class="timeline" id="hist"><li v-for="(h, i) in hist" :key="i">{{ h }}</li></ul></div></div></div>
     <p class="btn-row"><router-link class="btn" to="/mypage">구매목록</router-link></p></div></section>
-  <UploadDone v-if="done" @close="done = false" />
+  <UploadDone v-if="done" :amount="a ? a.amount_krw : null" @close="done = false" />
   <Modal v-if="cancelAsk" title="구매신청을 취소할까요?" @close="cancelAsk = false"><p v-if="curUp">담당자에게 취소 메일이 가며, 다시 작성하면 새 구매건이 됩니다.</p><p v-else>접수 전이라 담당자에게는 알리지 않으며, 다시 작성하면 새 구매건이 됩니다.</p>
     <template #foot><button class="btn ghost" @click="cancelAsk = false">아니요</button><button class="btn danger" data-ok @click="cancel">취소하기</button></template></Modal>
 </template>
 <script setup>
 import { ref, computed, onMounted } from 'vue'; import { useRoute } from 'vue-router';
-import Modal from '@/components/Modal.vue'; import UploadDone from '@/components/UploadDone.vue';
+import Modal from '@/components/Modal.vue'; import UploadDone from '@/components/UploadDone.vue'; import AfterSteps from '@/components/AfterSteps.vue';
 import { api, fileUrl } from '@/api'; import { run, toast, errMsg } from '@/composables/ui'; import { readFile } from '@/composables/file'; import { BANDS, num, ymdhm, BUY_ST_NM as ST, buyStCls as stCls } from '@/domain/format';
 const route = useRoute(); const a = ref(null), file = ref(null), upmsg = ref(''), busy = ref(false), done = ref(false), cancelAsk = ref(false);
 const lastDoc = computed(() => (a.value ? a.value.docs[a.value.docs.length - 1] : null));

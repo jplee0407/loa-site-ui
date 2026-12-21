@@ -32,11 +32,12 @@
   <Modal v-if="dlDone" title="PDF를 내려받았습니다" @close="dlDone = null"><p>문서번호 <b>{{ dlDone }}</b>로 A4 참조권 구매신청서 PDF를 만들었습니다. 양식: <b>{{ D.template(m) }}</b>, 워터마크: <b>{{ D.watermark(m) }}</b></p><p>출력해 날인한 뒤 <b>[날인본 업로드]</b>로 올리거나, 나중에 <b>마이페이지 구매목록</b>에서 올릴 수 있습니다. 다시 내려받으면 새 문서번호가 붙습니다.</p>
     <template #foot><button class="btn ghost" @click="dlDone = null">나중에 올리기</button><button class="btn primary" @click="upOpen = dlDone; dlDone = null">날인본 업로드</button></template></Modal>
   <UploadModal v-if="upOpen" :app-id="appId" :doc-no="upOpen" :name="m.name" :band="BANDS[st.band]" @close="upOpen = null" @done="upOpen = null; upDone = true" />
-  <UploadDone v-if="upDone" @close="upDone = false" />
+  <UploadDone v-if="upDone" :amount="amt" @close="upDone = false" />
   <QuoteModal v-if="newQuote" :snapshot="newQuote" title="견적서 (신청서 금액 기준)" @close="newQuote = null" />
 </template>
 <script setup>
 import { ref, reactive, computed, onMounted, nextTick } from 'vue'; import { useRoute, useRouter } from 'vue-router';
+const amt = ref(null);
 import Modal from '@/components/Modal.vue'; import UploadModal from '@/components/UploadModal.vue'; import UploadDone from '@/components/UploadDone.vue'; import QuoteModal from '@/components/QuoteModal.vue';
 import { api } from '@/api'; import { run, toast } from '@/composables/ui'; import { docs, savePdf } from '@/domain/docs'; import { docsFor } from '@/composables/docs'; import { BANDS, num, ymdhm, docFileName, docCompany } from '@/domain/format';
 const route = useRoute();
@@ -57,6 +58,7 @@ function read(markDirty) {
   st.opt = { doc: !!(el.querySelector('input[name=ag-doc]') || {}).checked, exp: !!(el.querySelector('input[name=ag-exp]') || {}).checked, risk: st.band >= 1 && !!(risk && risk.checked) };
   const cu = el.querySelector('input[name=ag-cu]:checked'); st.cu = cu ? cu.value : '';
   const c = D.value.calc(m.value, st.band, { ...st.opt, noStamp: true });
+  amt.value = c.krw; // 업로드 완료 창의 비용(참고, FR-82)
   sum.value = (c.eur ? '약 ' : '') + num(c.krw) + '원' + (c.alpha ? ' + α' : '') + (c.eur ? '<br><small class="muted">고시 환율 기준 원화 환산 금액(참고용)</small>' : '');
   if (markDirty) dirty.value = true;
 }

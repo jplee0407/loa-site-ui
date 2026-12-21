@@ -123,8 +123,15 @@ async def main():
         await pg.click('.modal footer .btn.primary'); await W(pg, 500)
         await pg.set_input_files('#upf', {'name': 'signed.pdf', 'mimeType': 'application/pdf', 'buffer': b'%PDF-1.4 signed'}); await pg.click('.modal footer .btn.primary'); await W(pg, 1500)
         ok('TC-M7-01 날인본 업로드', '업로드 완료' in await pg.inner_text('body'))
+        md = await pg.inner_text('.modal'); await pg.screenshot(path=os.path.join(os.environ.get('SHOT_DIR', os.path.dirname(os.path.abspath(__file__))), 'shot_upload_done.png')) if os.environ.get('SHOT_DIR') else None
+        ok('TC-M7-20 업로드 완료 창: 이후 절차(확인 전화 → 세금계산서 → 입금 → 승인처리)·예상 기간·비용(부가세·합계) (FR-82)', all(t in md for t in ('담당자 확인 전화', '세금계산서 발행', '대금 입금', '승인처리', '예상 기간', '부가세', '합계')) and md.index('담당자 확인 전화') < md.index('세금계산서 발행'), md[-300:].replace('\n', ' '))
         await pg.goto(U + 'cart'); await W(pg, 1200); ok('카트 신청 완료 표시', '신청 완료' in await pg.inner_text('#cart'))
         await pg.goto(U + 'mypage'); await W(pg, 1200); ok('마이페이지 구매 이력', '접수완료' in await pg.inner_text('#buy'))
+        await pg.click('#buy tbody a.btn:has-text("자세히") >> nth=0'); await W(pg, 1200)
+        ap = await pg.inner_text('#after-panel') if await pg.locator('#after-panel').count() else ''
+        if os.environ.get('SHOT_DIR'): await pg.screenshot(path=os.path.join(os.environ['SHOT_DIR'], 'shot_purchase_detail.png'), full_page=True)
+        ok('TC-M7-21 접수완료 건 자세히 보기에 이후 절차·비용(참고) (FR-82)', '담당자 확인 전화' in ap and '합계' in ap, ap[-200:].replace('\n', ' '))
+        await pg.goto(U + 'mypage'); await W(pg, 1200)
         bh = [h.rstrip('▲▼↕ ').strip() for h in await pg.eval_on_selector_all('#buy thead th', 'e => e.map(x => x.textContent)')]
         ok('TC-M7-13 문서번호는 글자(링크 아님), 상세는 [자세히]', await pg.locator('#buy tbody td:nth-child(8) a').count() == 0 and await pg.locator('#buy tbody a.btn:has-text("자세히")').count() > 0)
         ok('TC-M7-12 구매 이력 엑셀 다운로드 버튼 없음', await pg.locator('#buy button:has-text("엑셀")').count() == 0)

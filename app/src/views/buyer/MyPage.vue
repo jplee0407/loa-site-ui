@@ -16,12 +16,13 @@
         <template #c2="{ row }"><span class="nm1" :title="row.count > 1 ? row.items : row.name">{{ row.name }}</span></template><template #c4="{ row }">{{ num(row.total_krw) }}원{{ row.alpha_yn === 'Y' ? ' + α' : '' }}</template>
         <template #c5="{ row }"><a href="#" class="qno" title="견적서 보기" @click.prevent="view(row)">{{ row.quote_no }}</a></template><template #c6="{ row }">{{ row.kind_cd === 'COMBINED' ? '통합' : '개별' }}</template></MockGrid></div></div>
   </div></section>
-  <UploadModal v-if="up" :app-id="up.app_id" :doc-no="up.doc_no" :name="up.product.name_ko" :band="BANDS[up.band_no]" @close="up = null" @done="up = null; done = true; load()" />
-  <UploadDone v-if="done" @close="done = false" />
+  <UploadModal v-if="up" :app-id="up.app_id" :doc-no="up.doc_no" :name="up.product.name_ko" :band="BANDS[up.band_no]" @close="up = null" @done="doneAmt = up.amount_krw; up = null; done = true; load()" />
+  <UploadDone v-if="done" :amount="doneAmt" @close="done = false" />
   <QuoteModal v-if="quote" :snapshot="quote" @close="quote = null" />
 </template>
 <script setup>
 import { ref, computed, onMounted } from 'vue';
+const doneAmt = ref(null); // 업로드 완료 창의 비용(참고, FR-82)
 import MockGrid from '@/components/MockGrid.vue'; import UploadModal from '@/components/UploadModal.vue'; import UploadDone from '@/components/UploadDone.vue'; import QuoteModal from '@/components/QuoteModal.vue';
 import { api } from '@/api'; import { run } from '@/composables/ui'; import { BANDS, num, ymd, BUY_ST_NM as ST, buyStCls as stCls } from '@/domain/format';
 // 칸 순서(12-21): 신청일·CAS·물질명·등록 톤수·견적금액·상태·날인본·문서번호·자세히 / 견적 이력: 발행일·CAS·물질명·등록 톤수·견적금액·견적번호·구분
