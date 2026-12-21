@@ -255,6 +255,44 @@ async def main():
         ok('TC-A6-S 회원 목록 회사명·회원명 검색', n1 >= 1 and n2 == 0 and r3 and all('홍길' in x for x in r3), [n1, n2, len(r3)])
         await pg.goto(U + 'admin/quote-setting'); await W(pg, 1000); await pg.fill('#q-st-LARGE', '1234567'); v = await pg.input_value('#q-st-LARGE'); await pg.fill('#q-st-LARGE', '200000')
         ok('TC-A12-01 전자수입인지 3자리 쉼표·공통 비고 안내', v == '1,234,567' and await pg.input_value('#q-st-LARGE') == '200,000' and '모든 견적서의 비고에 포함됩니다' in await pg.inner_text('#q-notes-help'), v)
+        # 5-S. 관리자 목록 위 검색 조건(칸 필터 말고 위쪽 도구 줄): 조건을 넣으면 화면의 모든 줄이 조건에 맞고, 풀면 원래 건수로 돌아옴 (12-22)
+        await admin_login(pg, 'lead')
+        async def grid():
+            if await pg.locator('#g .psize').count(): await pg.select_option('#g .psize', '1000'); await W(pg, 300)
+            hd = await pg.eval_on_selector_all('#g .ag-header-row-column .ag-header-cell', HEADS_JS)
+            return hd, [r.split('\t') for r in await pg.eval_on_selector_all('#g .ag-row', ROWS_JS)]
+        async def srch(tc, path, act, col, pred, undo, need=True):
+            await pg.goto(U + path); await W(pg, 1200); hd, r0 = await grid(); await act(); await W(pg, 400); _, r1 = await grid()
+            i = hd.index(col); bad = [r[i] for r in r1 if not pred(r[i])][:3]; await undo(); await W(pg, 400); _, r2 = await grid()
+            ok(tc, not bad and len(r1) <= len(r0) and len(r2) == len(r0) and (len(r1) > 0 or not need), {'전체': len(r0), '걸러짐': len(r1), '푼 뒤': len(r2), '안 맞는 줄': bad})
+        async def first_cell(path, col):
+            await pg.goto(U + path); await W(pg, 1200); hd, r = await grid(); return r[0][hd.index(col)] if r and r[0][0] else ''
+        cas = await first_cell('admin/requests', 'CAS')
+        await srch('TC-S-01 구매요청: CAS 번호 검색', 'admin/requests', lambda: pg.fill('#f-cas', cas), 'CAS', lambda v: cas in v, lambda: pg.fill('#f-cas', ''))
+        await srch('TC-S-02 구매요청: 상태(접수완료)', 'admin/requests', lambda: pg.select_option('#f-st', 'RECEIVED'), '상태', lambda v: v == '접수완료', lambda: pg.select_option('#f-st', ''), need=False)
+        mine_res = []  # 실무 담당자 kim·lee 로 각각 로그인해 [내 담당만] 건수 = 담당자 칸이 나인 줄 수
+        for uid, nm in (('kim', '김담당'), ('lee', '이담당')):
+            await admin_login(pg, uid); await pg.goto(U + 'admin/requests'); await W(pg, 1200); await grid()
+            own = await pg.eval_on_selector_all('#g .ag-row .owner-sel', 'e => e.map(s => s.options[s.selectedIndex] ? s.options[s.selectedIndex].text : "")')
+            await pg.check('.mine'); await W(pg, 400); n_mine = await pg.locator('#g .ag-row').count(); await pg.uncheck('.mine'); await W(pg, 400); n_all = await pg.locator('#g .ag-row').count()
+            mine_res.append((uid, n_all, n_mine, sum(1 for t in own if nm in t), len(own)))
+        ok('TC-S-03 구매요청: 내 담당만 = 실무 담당자 칸이 나인 줄 수(김담당·이담당 각각, 적어도 한 명은 1건 이상)', all(a == o and m == e for _, a, m, e, o in mine_res) and any(m > 0 for _, _, m, _, _ in mine_res), mine_res)
+        await admin_login(pg, 'lead')
+        qcas = await first_cell('admin/quotes', 'CAS')
+        await srch('TC-S-04 견적발급 이력: CAS 번호 검색', 'admin/quotes', lambda: pg.fill('#f-cas', qcas), 'CAS', lambda v: qcas in v, lambda: pg.fill('#f-cas', ''), need=bool(qcas))
+        await srch('TC-S-05 견적발급 이력: 내 담당만(풀면 원래대로)', 'admin/quotes', lambda: pg.check('.mine'), '견적번호', lambda v: True, lambda: pg.uncheck('.mine'), need=False)
+        await srch('TC-S-06 문의 이력: 내 담당만(풀면 원래대로)', 'admin/inquiries', lambda: pg.check('.mine'), 'CAS', lambda v: True, lambda: pg.uncheck('.mine'), need=False)
+        await pg.goto(U + 'admin/mails'); await W(pg, 1000); mk = await pg.eval_on_selector('#f-k', 'e => [...e.options].filter(o => o.value).map(o => [o.value, o.text])[0] || ["", ""]')
+        await srch('TC-S-07 업무메일 이력: 구분(' + mk[1] + ')', 'admin/mails', lambda: pg.select_option('#f-k', mk[0]), '구분', lambda v: v == mk[1], lambda: pg.select_option('#f-k', ''), need=bool(mk[0]))
+        await srch('TC-S-08 상품 목록: 판매 구분(판매)', 'admin/products', lambda: pg.select_option('#f-k', 'Y'), '판매 구분', lambda v: v == '판매', lambda: pg.select_option('#f-k', ''))
+        await srch('TC-S-09 상품 목록: 화산협 구분(화산협)', 'admin/products', lambda: pg.select_option('#f-c', 'Y'), '구분', lambda v: v == '화산협', lambda: pg.select_option('#f-c', ''))
+        await srch('TC-S-10 상품 목록: 상태(판매중지)', 'admin/products', lambda: pg.select_option('#f-s', 'STOPPED'), '상태', lambda v: '판매중지' in v, lambda: pg.select_option('#f-s', ''))
+        await srch('TC-S-11 상품 목록: 신청서 문구(공통)', 'admin/products', lambda: pg.select_option('#f-a', 'c'), '신청서 문구', lambda v: v == '공통', lambda: pg.select_option('#f-a', ''), need=False)
+        await srch('TC-S-12 회원 목록: 상태(정상)', 'admin/members', lambda: pg.select_option('#f-s', 'ACTIVE'), '상태', lambda v: v == '정상', lambda: pg.select_option('#f-s', ''))
+        await srch('TC-S-13 감사로그: 구분(로그인)', 'admin/audit', lambda: pg.select_option('#f-a', 'LOGIN'), '구분', lambda v: v == '로그인', lambda: pg.select_option('#f-a', ''))
+        await srch('TC-S-14 감사로그: 사용자 구분(관리자)', 'admin/audit', lambda: pg.select_option('#f-t', 'ADMIN'), '사용자 구분', lambda v: v == '관리자', lambda: pg.select_option('#f-t', ''))
+        await srch('TC-S-15 상품 목록: 표 안에서 찾기(니켈)', 'admin/products', lambda: pg.fill('#g .gq', '니켈'), '물질명', lambda v: '니켈' in v, lambda: pg.fill('#g .gq', ''))
+
         # 6. 관리자 내 정보
         await admin_login(pg, 'kim'); await pg.click('#a-me'); await W(pg, 1000)
         acct = await pg.inner_text('#me-acct')
