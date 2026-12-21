@@ -149,6 +149,16 @@ async def main():
         ok('TC-M7-11 견적 이력 구분은 개별/통합', {r[6] for r in rs} <= {'개별', '통합'} and '개별' in {r[6] for r in rs}, [r[6] for r in rs])
         await pg.click('#quo tbody tr >> nth=0 >> a.qno'); await W(pg, 1500); ok('견적번호를 누르면 견적서', await pg.query_selector('.modal .qdoc') is not None)
         await pg.locator('.modal:has(.qdoc) footer .btn.ghost').click(); await W(pg, 300)
+        # 견적 유효기간·만료 표시 (FR-29, 12-22): 지금 견적은 'YYYY-MM-DD까지', 발급일을 옛날로 바꾼 견적은 '만료' + 열면 안내 띠
+        vd = await pg.eval_on_selector_all('#quo tbody tr', 'e => e.map(r => r.cells[7] ? r.cells[7].textContent.trim() : "")')
+        ok('TC-M7-22 견적 이력 유효기간 칸: YYYY-MM-DD까지', bool(vd) and all(v.endswith('까지') for v in vd), vd)
+        await pg.evaluate("""() => { const k = 'loadb:tb_quote'; const t = JSON.parse(localStorage.getItem(k)); const q = t.rows.reduce((a, b) => (a.quote_id < b.quote_id ? a : b)); q.issue_dt = '2026-01-05T10:00:00'; localStorage.setItem(k, JSON.stringify(t)); }""")
+        await pg.reload(); await W(pg, 1200); await pg.click('.seg button >> nth=1'); await W(pg, 300)
+        vd = await pg.eval_on_selector_all('#quo tbody tr', 'e => e.map(r => r.cells[7].textContent.trim())')
+        await pg.click('#quo tbody tr:has(.tag.no) >> a.qno'); await W(pg, 1500); bn = await pg.inner_text('#q-expired') if await pg.locator('#q-expired').count() else ''
+        if os.environ.get('SHOT_DIR'): await pg.screenshot(path=os.path.join(os.environ['SHOT_DIR'], 'shot_quote_expired.png'))
+        ok('TC-M7-23 유효기간이 지난 견적은 만료 표시, 열면 다시 발급 안내', '만료' in vd and '유효기간' in bn and '다시 발급' in bn, [vd, bn[:60]])
+        await pg.locator('.modal:has(.qdoc) footer .btn.ghost').click(); await W(pg, 300)
         await pg.click('.seg button >> nth=0'); await W(pg, 300); await pg.click('#buy tbody tr >> nth=0 >> a'); await W(pg, 1200); await pg.click('#cancel'); await W(pg, 300); await pg.click('.modal [data-ok]'); await W(pg, 1500)
         ok('TC-M7-02 구매신청 취소', '취소' in await pg.inner_text('#pinfo'))
         await pg.goto(U + 'myinfo'); await W(pg, 900); await pg.fill('#mi-phone', '010-9999-8888'); await pg.fill('#mi-url', 'www.test.co.kr'); await pg.click('form.save .btn.primary'); await W(pg, 800)

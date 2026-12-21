@@ -13,12 +13,12 @@
       <div v-show="tab === 'quo'" class="tabpane" id="quo"><MockGrid :cols="qcols" :rows="quotes" pager row-key="quote_id" date-key="issue_dt" empty-text="견적 이력이 없습니다.">
         <template #c0="{ row }">{{ ymd(row.issue_dt) }}</template>
         <template #c1="{ row }"><span style="white-space:nowrap" :title="row.count > 1 ? row.items : ''">{{ row.cas_no }}<b v-if="row.count > 1" class="more" :aria-label="'외 ' + (row.count - 1) + '개 물질'">…</b></span></template>
-        <template #c2="{ row }"><span class="nm1" :title="row.count > 1 ? row.items : row.name">{{ row.name }}</span></template><template #c4="{ row }">{{ num(row.total_krw) }}원{{ row.alpha_yn === 'Y' ? ' + α' : '' }}</template>
+        <template #c2="{ row }"><span class="nm1" :title="row.count > 1 ? row.items : row.name">{{ row.name }}</span></template><template #c4="{ row }">{{ num(row.total_krw) }}원{{ row.alpha_yn === 'Y' ? ' + α' : '' }}</template><template #c7="{ row }"><span v-if="row.expired" class="tag no" :title="row.valid_until + '까지였습니다'">만료</span><span v-else>{{ row.valid_until }}까지</span></template>
         <template #c5="{ row }"><a href="#" class="qno" title="견적서 보기" @click.prevent="view(row)">{{ row.quote_no }}</a></template><template #c6="{ row }">{{ row.kind_cd === 'COMBINED' ? '통합' : '개별' }}</template></MockGrid></div></div>
   </div></section>
   <UploadModal v-if="up" :app-id="up.app_id" :doc-no="up.doc_no" :name="up.product.name_ko" :band="BANDS[up.band_no]" @close="up = null" @done="doneAmt = up.amount_krw; up = null; done = true; load()" />
   <UploadDone v-if="done" :amount="doneAmt" @close="done = false" />
-  <QuoteModal v-if="quote" :snapshot="quote" @close="quote = null" />
+  <QuoteModal v-if="quote" :snapshot="quote" :expired="qExpired" @close="quote = null" />
 </template>
 <script setup>
 import { ref, computed, onMounted } from 'vue';
@@ -27,11 +27,12 @@ import MockGrid from '@/components/MockGrid.vue'; import UploadModal from '@/com
 import { api } from '@/api'; import { run } from '@/composables/ui'; import { BANDS, num, ymd, BUY_ST_NM as ST, buyStCls as stCls } from '@/domain/format';
 // 칸 순서(12-21): 신청일·CAS·물질명·등록 톤수·견적금액·상태·날인본·문서번호·자세히 / 견적 이력: 발행일·CAS·물질명·등록 톤수·견적금액·견적번호·구분
 const bcols = [{ key: 'reg_dt', label: '신청일' }, { label: 'CAS', v: r => r.product.cas_no }, { label: '물질명', v: r => r.product.name_ko }, { key: 'band_no', label: '등록 톤수' }, { key: 'amount_krw', label: '견적금액', cls: 'right' }, { key: 'status_cd', label: '상태' }, { label: '날인본', v: r => (r.uploaded ? 1 : 0) }, { key: 'doc_no', label: '문서번호' }, { label: '', nosort: true }];
-const qcols = [{ key: 'issue_dt', label: '발행일' }, { key: 'cas_no', label: 'CAS' }, { key: 'name', label: '물질명' }, { key: 'band', label: '등록 톤수' }, { key: 'total_krw', label: '견적금액', cls: 'right' }, { key: 'quote_no', label: '견적번호' }, { key: 'kind_cd', label: '구분' }];
+const qcols = [{ key: 'issue_dt', label: '발행일' }, { key: 'cas_no', label: 'CAS' }, { key: 'name', label: '물질명' }, { key: 'band', label: '등록 톤수' }, { key: 'total_krw', label: '견적금액', cls: 'right' }, { key: 'quote_no', label: '견적번호' }, { key: 'kind_cd', label: '구분' }, { key: 'valid_until', label: '유효기간', v: r => (r.expired ? '만료 ' : '') + r.valid_until }];
 const tab = ref('buy'), apps = ref([]), quotes = ref([]), up = ref(null), done = ref(false), quote = ref(null);
 const wait = computed(() => apps.value.filter(a => a.status_cd === 'UPLOAD_WAIT' && !a.uploaded && a.doc_no));
 async function load() { apps.value = await api.listMyApplications(); quotes.value = await api.listMyQuotes(); }
-async function view(r) { const q = await run(() => api.getQuote({ quote_no: r.quote_no })); quote.value = q.snapshot; }
+const qExpired = ref(''); // 연 견적서가 만료면 그 마지막 날 (안내 띠)
+async function view(r) { const q = await run(() => api.getQuote({ quote_no: r.quote_no })); qExpired.value = r.expired ? r.valid_until : ''; quote.value = q.snapshot; }
 onMounted(load);
 </script>
 <style scoped>.qno{color:var(--navy);font-weight:600;text-decoration:underline;cursor:pointer} .more{margin-left:3px;color:var(--navy);cursor:help}</style>

@@ -41,7 +41,9 @@ export async function issueQuote({ items, kind }) {
 }
 function D_m(snap, id) { return snap.products.find(p => p.id === id); }
 export async function getQuote({ quote_no }) { const s = session(); const q = (await rows('tb_quote')).find(x => x.quote_no === quote_no); if (!q || !s || (s.type === 'MEMBER' && q.member_id !== s.id)) throw new BizError('요청하신 견적서를 찾을 수 없습니다.'); return { ...q, snapshot: JSON.parse(q.snapshot_json) }; }
-export async function listMyQuotes() { const s = requireMember(); const P = await rows('tb_product'), QI = await rows('tb_quote_item'); return (await rows('tb_quote')).filter(q => q.member_id === s.id).sort((a, b) => b.quote_id - a.quote_id).map(q => ({ quote_id: q.quote_id, quote_no: q.quote_no, issue_dt: q.issue_dt, kind_cd: q.kind_cd, total_krw: q.total_krw, alpha_yn: q.alpha_yn, ...firstItem(QI.filter(i => i.quote_id === q.quote_id).sort((a, b) => a.seq - b.seq), P) })); }
+export async function listMyQuotes() { const s = requireMember(); const P = await rows('tb_product'), QI = await rows('tb_quote_item'); return (await rows('tb_quote')).filter(q => q.member_id === s.id).sort((a, b) => b.quote_id - a.quote_id).map(q => ({ quote_id: q.quote_id, quote_no: q.quote_no, issue_dt: q.issue_dt, kind_cd: q.kind_cd, total_krw: q.total_krw, alpha_yn: q.alpha_yn, ...validInfo(q), ...firstItem(QI.filter(i => i.quote_id === q.quote_id).sort((a, b) => a.seq - b.seq), P) })); }
+// 견적 유효기간 (FR-29, 12-22): 발급 당시 설정(스냅숏)으로 마지막 날, 오늘이 지났으면 expired — 신청서 금액 기준 견적(latestQuote)과 같은 규칙
+function validInfo(q) { let v = ''; try { const sn = JSON.parse(q.snapshot_json || '{}'); v = sn.QSET && sn.QSET.valid; } catch (e) { v = ''; } const until = quoteValidUntil(q.issue_dt, v); return { valid_until: until, expired: now().slice(0, 10) > until }; }
 // 견적 이력 목록용: 첫 물질(통합 견적이면 맨 처음 물질)의 CAS·물질명·톤수, 물질 수, 전체 목록(마우스를 올리면 보임)
 function firstItem(its, P) {
   const nm = i => P.find(p => p.product_id === i.product_id) || {}, f = its[0];
