@@ -24,11 +24,11 @@
 
 | | 테스트 (GitHub Pages) | 운영 |
 |---|---|---|
-| 설정 | `VITE_SITE_URL` 없음 | `VITE_SITE_URL=https://<운영 도메인>`, `VITE_BASE=/` |
+| 설정 | `VITE_SITE_URL` 없음 | `VITE_SITE_URL=https://loahub.net`, `VITE_BASE=/` |
 | 검색 | 모든 화면 noindex, robots.txt 전체 차단 (테스트 사이트가 검색에 잡히면 운영 사이트와 경쟁·혼동) | 공개 화면만 index |
 | sitemap | 만들지 않음 | 만듦 |
 
-운영 도메인은 아직 미정(2026-12-19). 정해지면 빌드 환경변수만 넣으면 된다.
+운영 도메인은 **loahub.net**(2026-12-21 결정·구매 완료). 운영 빌드에 `VITE_SITE_URL=https://loahub.net`만 넣으면 된다. 테스트 사이트(GitHub Pages) 빌드에는 넣지 않는다(검색엔진이 아직 열리지 않은 운영 주소를 대표 주소로 잡지 않도록).
 
 ## 3. 운영 이관 (Spring Boot / Node.js)
 
