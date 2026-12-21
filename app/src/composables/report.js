@@ -1,6 +1,6 @@
 // 보고서 형식 엑셀 (2026-12-20): 제목 띠·작성 정보·요약·표(머리글 고정·자동 필터·인쇄 설정)를 갖춘 xlsx를 만든다 (ExcelJS, 글꼴·테두리·숫자 서식)
 // 운영 이관: 같은 모양을 서버(Apache POI / exceljs)로 옮겨도 되고, 화면에서 그대로 만들어도 된다(자료는 서비스가 준다)
-import { safeCell } from './xlsx';
+import { safeCell } from './xlsx'; import { ymd } from '@/domain/format';
 const NAVY = 'FF1E3A8A', TINT = 'FFEFF4FF', LINE = 'FFCBD5E1', SUB = 'FFF1F5F9', MUTED = 'FF64748B', FONT = '맑은 고딕';
 const thin = { style: 'thin', color: { argb: LINE } }, box = { top: thin, left: thin, bottom: thin, right: thin };
 const fill = argb => ({ type: 'pattern', pattern: 'solid', fgColor: { argb } });
@@ -80,7 +80,6 @@ export async function downloadProductReport(d) {
   const wb = await book(); const items = d.items.slice().sort((a, b) => a.sort_ord - b.sort_ord);
   const sold = (p, it) => p.sale_yn === 'Y' && !(it.band_no != null && it.band_no > p.max_band); // 판매하지 않는 톤수 구간은 '-'
   const price = (p, it) => (sold(p, it) && p.prices && p.prices[it.item_cd] && p.prices[it.item_cd].amt != null ? p.prices[it.item_cd] : null);
-  const ymd = v => (v ? String(v).slice(0, 10) : '');
   const base = [{ label: 'No', width: 5, align: 'center', v: (p, i) => i + 1 }, { label: '담당자', width: 9, align: 'center', v: p => p.owner_nm }, { label: '견적 담당자', width: 10, align: 'center', v: p => p.quote_nm }, { label: 'CAS No.', width: 13, align: 'center', v: p => p.cas_no }, { label: '물질명', width: 22, wrap: true, v: p => p.name_ko },
     { label: '영문명', width: 22, wrap: true, v: p => p.name_en }, { label: 'KE 번호', width: 12, align: 'center', v: p => p.ke_no }, { label: '판매 구분', width: 8, align: 'center', v: p => (p.sale_yn === 'Y' ? '판매' : '비판매') }, { label: '화산협 구분', width: 9, align: 'center', v: p => (p.sale_yn === 'Y' ? (p.kcia_yn === 'Y' ? '화산협' : '비화산협') : '-') },
     { label: '최대 톤수', width: 11, align: 'center', v: p => BAND_NM[p.max_band] || '' }, { label: '상태', width: 8, align: 'center', v: p => (p.status_cd === 'ON_SALE' ? '판매중' : '판매중지') }, { label: '신청서 문구', width: 14, wrap: true, v: p => (p.sale_yn !== 'Y' ? '-' : p.app_diff.length ? '개별 (' + p.app_diff.join('·') + ')' : '공통') },

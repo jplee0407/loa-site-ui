@@ -18,13 +18,13 @@
       <div class="actions"><button class="btn primary" id="fx-save" :disabled="busy">저장</button><small class="muted" style="margin-left:8px">저장하면 다음에 보는 금액·발급하는 견적서부터 바로 적용되고, 입력한 사람이 이력에 남습니다.</small></div></form>
   </div>
   <div class="panel" style="margin-top:12px"><h2>입력·갱신 이력</h2>
-    <div id="fx-hist"><MockGrid :cols="cols" :rows="hist" pager row-key="fx_id" empty-text="이력이 없습니다." :date-key="[{ key: 'reg_dt' }, { key: 'notice_dt' }]">
+    <div id="fx-hist"><AgList :cols="cols" :rows="hist" pager row-key="fx_id" empty-text="이력이 없습니다." :date-key="[{ key: 'reg_dt' }, { key: 'notice_dt' }]">
       <template #c0="{ row }">{{ ymdhm(row.reg_dt) }}</template><template #c2="{ row }">{{ num(row.usd_rate) }}</template><template #c3="{ row }">{{ num(row.eur_rate) }}</template>
-      <template #c5="{ row }">{{ row.reg_admin_nm || (row.src_cd === 'API' ? '(자동)' : '-') }}</template></MockGrid></div></div>
+      <template #c5="{ row }">{{ row.reg_admin_nm || (row.src_cd === 'API' ? '(자동)' : '-') }}</template></AgList></div></div>
 </template>
 <script setup>
 import { ref, reactive, onMounted } from 'vue';
-import MockGrid from '@/components/MockGrid.vue'; import TestNote from '@/components/TestNote.vue';
+import AgList from '@/components/AgList.vue'; import TestNote from '@/components/TestNote.vue';
 import { api } from '@/api'; import { run } from '@/composables/ui'; import { num, ymdhm } from '@/domain/format';
 const cols = [{ key: 'reg_dt', label: '입력 일시' }, { key: 'notice_dt', label: '고시일' }, { key: 'usd_rate', label: 'USD(원)', cls: 'right' }, { key: 'eur_rate', label: 'EUR(원)', cls: 'right' }, { key: 'src_nm', label: '출처' }, { key: 'reg_admin_nm', label: '입력자' }, { key: 'memo', label: '메모', cls: 'wrap' }];
 const cur = ref(null), hist = ref([]), busy = ref(false), today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);

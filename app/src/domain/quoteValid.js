@@ -14,7 +14,7 @@ export function validMonths(text) { const m = String(text || '').match(/(\d+)\s*
 /** 개월 수 → 저장 글자 @param {number} n @returns {string} */
 export const validPeriodText = n => n + '개월';
 
-const z = x => ('0' + x).slice(-2);
+import { pad2 as z } from './format';
 
 /** 견적유효기간 마지막 날 'YYYY-MM-DD'
  * @param {string} issueDt 발급일(시각) 'YYYY-MM-DD…'

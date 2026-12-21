@@ -1,7 +1,7 @@
 # 관리자 대시보드(FR-76)·탭·새로고침(FR-77) 자동 테스트 (로컬 데이터 모드)
 import asyncio, sys, os
 from playwright.async_api import async_playwright
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from conf import target
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from conf import target, ROW_JS, ROWS_JS, HEADS_JS
 U = target()  # 대상 주소: 명령 뒤 주소 > APP_URL > localhost:4173 (conf.py)
 R = []
 def ok(tc, cond, info=''): R.append((tc, bool(cond))); print(('PASS ' if cond else 'FAIL ') + tc, info)
@@ -51,16 +51,16 @@ async def main():
         await pg.hover('#dc-quote .dc-chart', position={'x': 300, 'y': 30}); await W(pg, 200)
         tip = await pg.locator('#dc-quote .dc-tip').inner_text() if await pg.locator('#dc-quote .dc-tip').count() else ''
         ok('TC-A-15-04 그래프에 마우스: 주 기간·건수', '~' in tip and '건' in tip, tip)
-        rows = await pg.eval_on_selector_all('#dash-mine tbody tr', 'els => els.map(e => e.innerText)')
+        rows = await pg.eval_on_selector_all('#dash-mine .ag-row', ROWS_JS)
         ok('TC-A-15-05 내 담당 구매요청(김담당)', len(rows) == 1 and 'A-' in rows[0] and '접수완료' in rows[0], rows)
         await pg.click('#dash-mine [data-st=CANCELED]'); await W(pg, 200)
         ok('TC-A-15-06 상태 칩으로 거르기', '담당 중인 구매요청이 없습니다' in await pg.inner_text('#dash-mine'))
-        await pg.click('#dash-mine [data-st=""]'); await W(pg, 200); await pg.click('#dash-mine tbody tr >> nth=0 >> a'); await W(pg, 1200)
+        await pg.click('#dash-mine [data-st=""]'); await W(pg, 200); await pg.click('#dash-mine .ag-row >> nth=0 >> a'); await W(pg, 1200)
         ok('TC-A-15-07 줄을 누르면 구매요청 상세(새 탭, 탭 이름에 문서번호)', '/admin/requests/' in pg.url and await pg.locator('#owner').count() == 1 and 'A-' in await pg.inner_text('#atabs .a-tab.on'), await pg.inner_text('#atabs .a-tab.on'))
         await pg.click('#atabs .a-tab-go >> text=대시보드'); await W(pg, 600); await pg.click('#dc-inquiry'); await W(pg, 900)
         ok('TC-A-15-08 카드를 누르면 해당 메뉴', '/admin/inquiries' in pg.url)
-        await admin_login(pg, 'lee'); rows = await pg.eval_on_selector_all('#dash-mine tbody tr', 'els => els.map(e => e.innerText)')
-        ok('TC-A-15-09 다른 담당자(이담당)에게는 안 보임 · 위 숫자는 같음', '담당 중인 구매요청이 없습니다' in rows[0] and await pg.inner_text('#dc-buy .dc-month') == nums['buy'], rows)
+        await admin_login(pg, 'lee'); rows = await pg.eval_on_selector_all('#dash-mine .ag-row', ROWS_JS)
+        ok('TC-A-15-09 다른 담당자(이담당)에게는 안 보임 · 위 숫자는 같음', not rows and '담당 중인 구매요청이 없습니다' in await pg.inner_text('#dash-mine') and await pg.inner_text('#dc-buy .dc-month') == nums['buy'], rows)
         ok('TC-A-00-01 다른 관리자로 로그인하면 빈 탭에서 시작', await pg.evaluate(TABS) == ['dashboard'], await pg.evaluate(TABS))
 
         # ── 탭 (FR-77)
@@ -73,7 +73,7 @@ async def main():
         await pg.click('#arefresh'); await W(pg, 900)
         ok('TC-A-00-04 [새로고침]: 지금 화면만 새로 읽음', await pg.input_value('#f-k') == '' and await pg.input_value('.gq') == '')
         await pg.select_option('#f-k', 'N'); await W(pg, 200)
-        await pg.click('#g tbody tr >> nth=0 >> a'); await W(pg, 1200)  # 화면 안 링크 → 상품 수정
+        await pg.click('#g .ag-row >> nth=0 >> a'); await W(pg, 1200)  # 화면 안 링크 → 상품 수정
         await pg.click('.btns a.btn >> text=목록') if await pg.locator('.btns a.btn >> text=목록').count() else await pg.goto(U + 'admin/products')
         await W(pg, 900)
         # 상품 목록 탭이 이미 있는데 화면 안 링크로 오면 새로 읽음(저장 직후 최신 내용) — 목록 링크가 없으면 주소 이동으로 확인

@@ -4,7 +4,7 @@
 import asyncio, base64, json, os, sys, datetime
 from playwright.async_api import async_playwright
 sys.path.insert(0, os.path.dirname(__file__)); from fakegh import FakeGH
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from conf import target
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from conf import target, ROW_JS, ROWS_JS, HEADS_JS
 U = target(); R = []
 def until(n):  # 오늘 + n개월, 달 끝은 그달 마지막 날 (domain/quoteValid.js 와 같은 규칙)
     import calendar; t = datetime.date.today(); y, m = t.year + (t.month - 1 + n) // 12, (t.month - 1 + n) % 12 + 1
@@ -73,7 +73,7 @@ async def local_part(b):
     # 판매중지 → 판매 재개 (상품 2 톨루엔), 삭제 (상품 8 염화수소)
     await pg.goto(U + 'admin/products/2'); await W(pg, 1200); await pg.click('#p-toggle'); await W(pg, 1200); s1 = await pg.inner_text('#p-st')
     await pg.click('#p-toggle'); await W(pg, 1200); s2 = await pg.inner_text('#p-st')
-    await pg.goto(U + 'admin/products'); await W(pg, 1000); r2 = await pg.inner_text('#g tbody tr:has-text("108-88-3")')
+    await pg.goto(U + 'admin/products'); await W(pg, 1000); r2 = await pg.eval_on_selector('#g .ag-row:has-text("108-88-3")', ROW_JS)
     ok('TC-A4-03 판매중지 → 판매 재개: 상태·목록 판매중', '판매중지' in s1 and '판매중' in s2 and '판매중지' not in s2 and '판매중' in r2 and '판매중지' not in r2, [s1, s2])
     await pg.goto(U + 'admin/products/8'); await W(pg, 1200); await pg.click('#p-del'); await W(pg, 300); await pg.click('.modal [data-ok]'); await W(pg, 1500)
     await pg.goto(U + 'admin/products'); await W(pg, 1000)
@@ -93,7 +93,7 @@ async def local_part(b):
     ok('TC-A4-06 미리보기에서 PDF 내려받기', (await dl.value).suggested_filename.endswith('.pdf'), (await dl.value).suggested_filename)
     await close_modals(pg)
     await pg.click('[data-sec="참조권 구매신청서"]'); await W(pg, 1500)
-    await pg.goto(U + 'admin/products'); await W(pg, 1000); r6 = await pg.inner_text('#g tbody tr:has-text("1330-20-7")')
+    await pg.goto(U + 'admin/products'); await W(pg, 1000); r6 = await pg.eval_on_selector('#g .ag-row:has-text("1330-20-7")', ROW_JS)
     ok('TC-A4-05 저장하면 상품 목록 신청서 문구 "개별"', '개별' in r6, r6.replace('\t', ' | ')[-60:])
 
     # ── 구매자: 견적서에 유효기간·담당자 반영, 판매 재개·삭제 반영
@@ -107,8 +107,8 @@ async def local_part(b):
 
     # ── TC-M5-04 발급 문서 저장본: 견적 발급 → 판매자 대표 전화 변경 → 관리자 견적 이력에서 다시 열면 옛 전화
     await admin_login(pg, 'lead'); await pg.goto(U + 'admin/quotes'); await W(pg, 1000)
-    qno = (await pg.inner_text('#g tbody tr >> nth=0 >> .qno')).strip()
-    await pg.click('#g tbody tr >> nth=0 >> .qno'); await W(pg, 1800); before = await pg.inner_text('.modal .qdoc'); await close_modals(pg)
+    qno = (await pg.inner_text('#g .ag-row >> nth=0 >> .qno')).strip()
+    await pg.click('#g .ag-row >> nth=0 >> .qno'); await W(pg, 1800); before = await pg.inner_text('.modal .qdoc'); await close_modals(pg)
     await admin_seller_tel(pg, '02-7777-1234')
     await pg.goto(U + 'admin/quotes'); await W(pg, 1000); await pg.click(f'#g [data-qno="{qno}"]'); await W(pg, 1800); again = await pg.inner_text('.modal .qdoc'); await close_modals(pg)
     ok('TC-M5-04 판매자 전화 바꾼 뒤 옛 견적서 다시 열기: 발급 당시 값 그대로', again == before and '02-7777-1234' not in again, qno)

@@ -23,8 +23,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue';
 import MockGrid from '@/components/MockGrid.vue'; import UploadModal from '@/components/UploadModal.vue'; import UploadDone from '@/components/UploadDone.vue'; import QuoteModal from '@/components/QuoteModal.vue';
-import { api } from '@/api'; import { run } from '@/composables/ui'; import { BANDS, num, ymd } from '@/domain/format';
-const ST = { UPLOAD_WAIT: '업로드 대기', RECEIVED: '접수완료', CANCELED: '취소' }; const stCls = s => (s === 'CANCELED' ? 'no' : s === 'RECEIVED' ? 'ok' : 'blue');
+import { api } from '@/api'; import { run } from '@/composables/ui'; import { BANDS, num, ymd, BUY_ST_NM as ST, buyStCls as stCls } from '@/domain/format';
 // 칸 순서(12-21): 신청일·CAS·물질명·등록 톤수·견적금액·상태·날인본·문서번호·자세히 / 견적 이력: 발행일·CAS·물질명·등록 톤수·견적금액·견적번호·구분
 const bcols = [{ key: 'reg_dt', label: '신청일' }, { label: 'CAS', v: r => r.product.cas_no }, { label: '물질명', v: r => r.product.name_ko }, { key: 'band_no', label: '등록 톤수' }, { key: 'amount_krw', label: '견적금액', cls: 'right' }, { key: 'status_cd', label: '상태' }, { label: '날인본', v: r => (r.uploaded ? 1 : 0) }, { key: 'doc_no', label: '문서번호' }, { label: '', nosort: true }];
 const qcols = [{ key: 'issue_dt', label: '발행일' }, { key: 'cas_no', label: 'CAS' }, { key: 'name', label: '물질명' }, { key: 'band', label: '등록 톤수' }, { key: 'total_krw', label: '견적금액', cls: 'right' }, { key: 'quote_no', label: '견적번호' }, { key: 'kind_cd', label: '구분' }];

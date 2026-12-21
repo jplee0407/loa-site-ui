@@ -14,8 +14,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'; import { useRoute } from 'vue-router';
 import Modal from '@/components/Modal.vue'; import UploadDone from '@/components/UploadDone.vue';
-import { api, fileUrl } from '@/api'; import { run, toast, errMsg } from '@/composables/ui'; import { readFile } from '@/composables/file'; import { BANDS, num, ymdhm } from '@/domain/format';
-const ST = { UPLOAD_WAIT: '업로드 대기', RECEIVED: '접수완료', CANCELED: '취소' }; const stCls = s => (s === 'CANCELED' ? 'no' : s === 'RECEIVED' ? 'ok' : 'blue');
+import { api, fileUrl } from '@/api'; import { run, toast, errMsg } from '@/composables/ui'; import { readFile } from '@/composables/file'; import { BANDS, num, ymdhm, BUY_ST_NM as ST, buyStCls as stCls } from '@/domain/format';
 const route = useRoute(); const a = ref(null), file = ref(null), upmsg = ref(''), busy = ref(false), done = ref(false), cancelAsk = ref(false);
 const lastDoc = computed(() => (a.value ? a.value.docs[a.value.docs.length - 1] : null));
 const curUp = computed(() => (a.value ? a.value.uploads.filter(u => u.cancel_yn === 'N').pop() : null));

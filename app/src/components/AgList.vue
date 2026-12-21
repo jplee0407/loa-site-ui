@@ -1,10 +1,12 @@
-<!-- AG Grid 무료판 목록 (2026-12-21 시범: 감사로그). 쓰는 법은 MockGrid와 비슷하게 맞춤
-     - 위 도구 줄(기간 조회·조건 칸·표 안에서 찾기)은 MockGrid와 같은 모양
-     - 표 = AG Grid: 머리글 정렬(Shift+클릭 여러 칸), 칸별 필터(머리글 ☰), 칸 너비 조절·순서 끌기, 페이지 크기
-     - cols = AG Grid columnDefs 그대로 (valueGetter 로 화면에 보일 글자를 주면 정렬·필터·찾기가 같은 글자를 씀)
-     - 화면에 걸러진 줄 = visibleRows() (엑셀 내려받기용, 칸 필터·정렬까지 반영) -->
+<!-- AG Grid 무료판 목록 (관리자 화면, 2026-12-21). 쓰는 법은 MockGrid 와 같다 — 화면에서는 MockGrid → AgList 로 이름만 바꾸면 된다
+     - props·칸 정의(cols: key·label·v·cls·nosort·nm)·칸 슬롯(#c0, #c1 …)·#tools·#tools-end·ref 로 읽는 visible·range 모두 MockGrid 와 같음
+     - 위 도구 줄(기간 조회·표 안에서 찾기)과 아래 쪽 이동 막대(.psize·.prange·.pnav)도 MockGrid 와 같은 모양
+     - AG Grid 가 더하는 것: 칸별 필터(머리글 ☰), 칸 너비 조절·순서 끌기, Shift+머리글로 여러 칸 정렬, 틀 고정(freeze → 왼쪽 고정)
+     - 칸 id 는 'c' + 순서(c0, c1 …) → 화면 테스트는 [col-id=c3] 으로 칸을 찾는다
+     - 칸 필터·정렬은 v/key 값으로 한다. 슬롯으로 코드를 글자로 바꿔 보여 주는 칸은 v 로 글자를 주면 필터·정렬·찾기가 그 글자로 된다
+     - 칸 안 글자는 AG Grid 가 글자로만 넣는다(HTML 해석 안 함). 슬롯 안은 Vue 가 그린다 -->
 <template>
-  <div class="ag-list">
+  <div class="ag-list" ref="root">
     <div v-if="!noFind || dks.length || $slots.tools || $slots['tools-end']" class="grid-tools">
       <span v-if="dks.length" class="drange" role="group" aria-label="기간 조회"><select v-if="dks.length > 1" class="field dk" v-model="dk" aria-label="기간 기준"><option v-for="x in dks" :key="x.key" :value="x.key">{{ x.label }}</option></select><span v-else class="dlbl">{{ dks[0].label }}</span>
         <input class="field d1" type="date" v-model="d1" aria-label="시작일" :max="d2 || null"><span>~</span><input class="field d2" type="date" v-model="d2" aria-label="종료일" :min="d1 || null">
@@ -12,43 +14,94 @@
       <slot name="tools" /><span class="spacer"></span>
       <button v-if="filtered" type="button" class="btn sm ghost ag-clear" @click="clearFilters">칸 필터 지우기</button>
       <input v-if="!noFind" class="field gq" type="search" v-model="q" :placeholder="findPh || '표 안에서 찾기'" :aria-label="findPh || '표 안에서 찾기'"><slot name="tools-end" /></div>
-    <AgGridVue class="ag-box" :theme="theme" :locale-text="AG_GRID_LOCALE_KR" :column-defs="cols" :row-data="list" :default-col-def="defaultCol" :get-row-id="rowKey ? p => String(p.data[rowKey]) : undefined"
-      :quick-filter-text="q" :pagination="true" :pagination-page-size="20" :pagination-page-size-selector="[10, 20, 50, 100, 1000]" dom-layout="autoHeight"
-      :enable-cell-text-selection="true" :ensure-dom-order="true" :overlay-no-rows-template="'<span class=&quot;muted&quot;>' + (emptyText || '조건에 맞는 자료가 없습니다.') + '</span>'"
-      @grid-ready="onReady" @filter-changed="onFilter" />
+    <AgGridVue class="ag-box" :theme="theme" :locale-text="AG_GRID_LOCALE_KR" :column-defs="colDefs" :row-data="list" :default-col-def="defaultCol" :get-row-id="rowKey ? p => String(p.data[rowKey]) : undefined"
+      :pagination="pager" :pagination-page-size="size" :suppress-pagination-panel="true" :dom-layout="freeze ? 'normal' : 'autoHeight'" :style="freeze ? { height: fzH + 'px' } : null" :enable-cell-text-selection="true" :ensure-dom-order="true" :suppress-column-virtualisation="true" :suppress-drag-leave-hides-columns="true" :floating-filters-height="36"
+      :overlay-no-rows-template="'<span class=&quot;muted&quot;>' + escHtml(emptyText || '조건에 맞는 자료가 없습니다.') + '</span>'"
+      @grid-ready="onReady" @filter-changed="onFilter" @sort-changed="sync" @pagination-changed="sync" @row-data-updated="onData" @first-data-rendered="fit" @grid-size-changed="onSize" />
+    <div v-if="pager" class="pager-bar"><label>페이지 크기 <select class="psize" v-model.number="size"><option>10</option><option>20</option><option>50</option><option>100</option><option>1000</option></select></label>
+      <span class="prange">{{ total ? (from + 1) + ' ~ ' + Math.min(from + size, total) + ' / ' + total : '0 / 0' }}</span>
+      <span class="pnav"><button type="button" :disabled="page <= 1" @click="go(1)" aria-label="처음">|&lsaquo;</button><button type="button" :disabled="page <= 1" @click="go(page - 1)" aria-label="이전">&lsaquo;</button><span>페이지 <input class="pno" type="number" min="1" :value="page" @change="go(+$event.target.value)" aria-label="페이지 번호"> / <b class="ptotal">{{ pages }}</b></span><button type="button" :disabled="page >= pages" @click="go(page + 1)" aria-label="다음">&rsaquo;</button><button type="button" :disabled="page >= pages" @click="go(pages)" aria-label="마지막">&rsaquo;|</button></span></div>
   </div>
 </template>
 <script setup>
-import { ref, computed, watch, shallowRef } from 'vue';
+import { useWindowEvent } from '@/composables/adminTabs';
+import { useDateRange } from '@/composables/dateRange';
+import { ref, computed, watch, shallowRef, useSlots, defineComponent, nextTick, h } from 'vue';
 import { AgGridVue } from 'ag-grid-vue3';
-import { ModuleRegistry, ClientSideRowModelModule, ClientSideRowModelApiModule, PaginationModule, TextFilterModule, QuickFilterModule, LocaleModule, RowAutoHeightModule, CellStyleModule, ValidationModule, themeQuartz } from 'ag-grid-community';
+import { ModuleRegistry, ClientSideRowModelModule, ClientSideRowModelApiModule, PaginationModule, TextFilterModule, LocaleModule, RowAutoHeightModule, CellStyleModule, ColumnAutoSizeModule, RenderApiModule, ColumnApiModule, ValidationModule, themeQuartz } from 'ag-grid-community';
 import { AG_GRID_LOCALE_KR } from '@ag-grid-community/locale';
+import { escHtml } from '@/domain/format';
 // 쓰는 기능만 등록해 화면 파일을 줄임. 새 기능(예: 숫자·날짜 칸 필터 NumberFilterModule·DateFilterModule)을 쓰면 여기에 더함 — 빠지면 개발 모드(npm run dev)에서 경고가 나옴
-ModuleRegistry.registerModules([ClientSideRowModelModule, ClientSideRowModelApiModule, PaginationModule, TextFilterModule, QuickFilterModule, LocaleModule, RowAutoHeightModule, CellStyleModule, ...(import.meta.env.DEV ? [ValidationModule] : [])]);
+ModuleRegistry.registerModules([ClientSideRowModelModule, ClientSideRowModelApiModule, PaginationModule, TextFilterModule, LocaleModule, RowAutoHeightModule, CellStyleModule, ColumnAutoSizeModule, RenderApiModule, ColumnApiModule, ...(import.meta.env.DEV ? [ValidationModule] : [])]);
 // 사이트 색·글꼴에 맞춤 (style.css·full.css 의 변수)
-const theme = themeQuartz.withParams({ accentColor: 'var(--navy)', borderColor: 'var(--line)', foregroundColor: 'var(--ink)', headerTextColor: 'var(--ink)', headerFontWeight: 700, headerBackgroundColor: 'var(--tint)', fontFamily: 'inherit', fontSize: 14, rowHoverColor: '#f8fafc', wrapperBorderRadius: 10, headerHeight: 42, rowHeight: 40 });
-const props = defineProps({ cols: Array, rows: Array, noFind: Boolean, findPh: String, rowKey: String, emptyText: String, filter: Function, dateKey: [String, Array], dateKeepEmpty: Boolean });
-const defaultCol = { sortable: true, resizable: true, filter: true, floatingFilter: false, minWidth: 90, unSortIcon: true, sortingOrder: ['asc', 'desc'] }; // 정렬은 오름 ↔ 내림만(MockGrid 와 같게, '정렬 없음' 단계 없음)
-// 기간 조회: MockGrid 와 같은 규칙 (dateKey = 'reg_dt' 또는 [{ key, label }], 빠른 버튼 1개월·3개월·전체)
-const dks = computed(() => { const d = props.dateKey; if (!d) return []; return (Array.isArray(d) ? d : [{ key: d }]).map(x => ({ key: x.key, label: x.label || ((props.cols.find(c => c.field === x.key || c.colId === x.key) || {}).headerName) || '기간' })); });
-const dk = ref(''), d1 = ref(''), d2 = ref(''), quick = ref('전체'), q = ref('');
-watch(dks, v => { if (v.length && !v.some(x => x.key === dk.value)) dk.value = v[0].key; }, { immediate: true });
-const z = x => ('0' + x).slice(-2), day = t => t.getFullYear() + '-' + z(t.getMonth() + 1) + '-' + z(t.getDate());
-const QUICK = [['1개월', 'm1'], ['3개월', 'm3'], ['전체', null]];
-let qv = { d1: '', d2: '' };
-function setQuick(b) { quick.value = b[0]; if (b[1] === null) { d1.value = ''; d2.value = ''; } else { const t = new Date(), f = new Date(t); f.setMonth(t.getMonth() - +b[1].slice(1)); d1.value = day(f); d2.value = day(t); } qv = { d1: d1.value, d2: d2.value }; }
-watch([d1, d2], ([a, b]) => { if (a !== qv.d1 || b !== qv.d2) quick.value = !a && !b ? '전체' : ''; });
-const inDate = r => { if (!dks.value.length || (!d1.value && !d2.value)) return true; const v = String(r[dk.value] || '').slice(0, 10); if (!v) return props.dateKeepEmpty; return (!d1.value || v >= d1.value) && (!d2.value || v <= d2.value); };
-// 기간·화면 조건 칸은 표에 넣기 전에 거르고, 칸 필터·정렬·찾기는 AG Grid 가 함
-const list = computed(() => (props.rows || []).filter(r => (!props.filter || props.filter(r)) && inDate(r)));
-const api = shallowRef(null), filtered = ref(false);
-function onReady(e) { api.value = e.api; }
-function onFilter() { filtered.value = !!api.value && api.value.isColumnFilterPresent(); }
+const theme = themeQuartz.withParams({ accentColor: 'var(--navy)', borderColor: 'var(--line)', foregroundColor: 'var(--ink)', headerTextColor: 'var(--ink)', headerFontWeight: 700, headerBackgroundColor: 'var(--tint)', fontFamily: 'inherit', fontSize: 14, rowHoverColor: '#f8fafc', wrapperBorderRadius: 10, headerHeight: 42, rowHeight: 42, cellHorizontalPadding: 12 });
+const props = defineProps({ cols: Array, rows: Array, pager: Boolean, noFind: Boolean, findPh: String, rowKey: String, emptyText: String, filter: Function, dateKey: [String, Array], dateKeepEmpty: Boolean, freeze: { type: Number, default: 0 } });
+const slots = useSlots(), root = ref(null);
+const val = (r, c) => (typeof c.v === 'function' ? c.v(r) : r[c.key]);
+// 칸 슬롯을 AG Grid 칸 안에 그리는 부품 (router-link 등 앱 기능 그대로 씀)
+// 슬롯 내용은 span 하나로 감쌈: AG Grid 는 칸 부품의 첫 요소만 붙이므로, 감싸지 않으면 버튼이 둘 이상일 때 첫 버튼만 보임
+const SlotCell = defineComponent({ props: ['params'], setup(p) { return () => { const s = slots['c' + p.params.ci]; return h('span', { class: 'slot-cell' }, s ? s({ row: (p.params.node && p.params.node.data) || p.params.data }) : []); }; } });
+const nmCell = p => { const s = document.createElement('span'); s.className = 'nm1'; s.title = p.value ?? ''; s.textContent = p.value ?? ''; return s; }; // 긴 이름: 한 줄 + 마우스를 올리면 전체
+// 정렬은 오름 ↔ 내림만(MockGrid 와 같게), 정렬 표시는 정렬한 칸에만. 칸 필터는 머리글 아래 입력 줄(floating filter: 글자를 치면 바로 거름) — 머리글 아이콘을 줄여 칸 너비를 아낌
+const defaultCol = { resizable: true, minWidth: 60, sortingOrder: ['asc', 'desc'], suppressHeaderMenuButton: true, suppressHeaderFilterButton: true, suppressFloatingFilterButton: true };
+const colDefs = computed(() => props.cols.map((c, i) => {
+  const wrap = /\bwrap\b/.test(c.cls || ''), right = /\bright\b/.test(c.cls || ''), blank = !c.label && c.nosort;
+  return { colId: 'c' + i, headerName: c.label || '', valueGetter: p => val(p.data, c), sortable: !c.nosort, filter: c.nosort ? false : 'agTextColumnFilter', floatingFilter: !c.nosort, filterParams: { debounceMs: 250 },
+    cellRenderer: slots['c' + i] ? SlotCell : (c.nm ? nmCell : undefined), cellRendererParams: { ci: i },
+    cellClass: [c.cls, right ? 'ag-right-aligned-cell' : ''].filter(Boolean), headerClass: right ? 'ag-right-aligned-header' : undefined,
+    pinned: i < props.freeze ? 'left' : undefined, wrapText: wrap || undefined, autoHeight: wrap || undefined, flex: wrap ? 1 : undefined, minWidth: wrap ? 260 : blank ? 50 : 60, suppressMovable: blank };
+}));
+// 기간 조회: 공용 규칙 (composables/dateRange.js)
+const { dks, dk, d1, d2, quick, QUICK, setQuick, inDate, range } = useDateRange(props);
+const q = ref(''); // 표 안에서 찾기
+// 기간·화면 조건·표 안에서 찾기는 표에 넣기 전에 거르고(MockGrid 와 같은 규칙), 칸 필터·정렬·쪽 나누기는 AG Grid 가 함
+const list = computed(() => { let l = (props.rows || []).filter(r => (!props.filter || props.filter(r)) && inDate(r)); const s = q.value.trim().toLowerCase(); if (s) l = l.filter(r => props.cols.some(c => String(val(r, c) ?? '').toLowerCase().includes(s))); return l; });
+const api = shallowRef(null), filtered = ref(false), page = ref(1), pages = ref(1), total = ref(0), size = ref(20);
+const from = computed(() => (page.value - 1) * size.value);
+// 틀 고정 목록(freeze, 상품 목록): 예전처럼 표 안에서 세로로 넘기고 머리글 줄은 고정 — 높이 = 줄 수에 맞추되 화면 높이 - 250px 까지 (최소 240px)
+const winH = ref(window.innerHeight); useWindowEvent('resize', () => { winH.value = window.innerHeight; });
+const fzH = computed(() => { const n = Math.max(1, props.pager ? Math.min(size.value, total.value - from.value) : total.value); return Math.max(240, Math.min(42 + 36 + n * 42 + 20, winH.value - 250)); });
+function sync() { const a = api.value; if (!a) return; total.value = a.getDisplayedRowCount(); pages.value = props.pager ? Math.max(1, a.paginationGetTotalPages()) : 1; page.value = props.pager ? a.paginationGetCurrentPage() + 1 : 1; }
+function go(n) { const a = api.value; if (!a || !n) return; a.paginationGoToPage(Math.min(Math.max(n, 1), pages.value) - 1); sync(); }
+watch(size, v => { if (api.value) { api.value.setGridOption('paginationPageSize', v); nextTick(() => go(1)); } });
+watch([q, d1, d2, dk], () => nextTick(() => go(1)));
+// 행 안의 값이 바뀌면(같은 줄을 고쳐 저장 등) 글자 칸을 다시 그림 — 슬롯 칸은 Vue 가 알아서 다시 그림
+watch(() => props.rows, () => api.value && api.value.refreshCells({ force: true }), { deep: true });
+function onReady(e) { api.value = e.api; sync(); setTimeout(fit, 0); }
+function onFilter() { filtered.value = !!api.value && api.value.isColumnFilterPresent(); nextTick(() => go(1)); }
 function clearFilters() { api.value && api.value.setFilterModel(null); }
+// 칸 너비: 내용에 맞추고(머리글 포함), 표가 남으면 넓혀 채움. 숨은 탭(너비 0)에서는 보일 때 다시 함
+let sized = false, fitting = false;
+async function fit() { const a = api.value, el = root.value && root.value.querySelector('.ag-root'); if (!a || sized || fitting || !el || !el.clientWidth) return; fitting = true;
+  try { if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch (e) { /* 글꼴 확인 못 해도 계속 */ } // 웹 글꼴이 다 온 뒤에 재야 글자보다 좁아지지 않음
+  await new Promise(r => setTimeout(r, 60)); fitting = false; if (!el.clientWidth || !api.value) return; // 칸 안 버튼(Vue)이 그려진 뒤
+  const keys = colDefs.value.filter(c => !c.flex).map(c => c.colId); a.autoSizeColumns(keys, false); sized = list.value.length > 0; // 자료가 없으면 칸 제목에 맞추고, 자료가 오면 다시 맞춤
+  await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); if (!api.value) return; // AG Grid 가 너비를 화면에 적용한 뒤
+  // 보정: 화면에 그려진 칸 내용이 칸보다 넓으면(버튼 묶음 등 AG Grid 측정이 놓치는 것) 그만큼 넓힘
+  const fix = []; for (const k of keys) { let need = 0; root.value.querySelectorAll('.ag-cell[col-id="' + k + '"]').forEach(td => { const inner = [...td.querySelectorAll(':scope > *, :scope .btns')].reduce((m, e) => Math.max(m, e.scrollWidth), 0); need = Math.max(need, td.scrollWidth, inner + 26); }); const col = a.getColumn(k); if (col && need > col.getActualWidth()) fix.push({ key: k, newWidth: Math.ceil(need) }); }
+  if (fix.length) a.setColumnWidths(fix);
+  // 표가 남으면 남는 너비를 글자 칸에 비율대로 나눔(버튼만 있는 칸은 그대로) — sizeColumnsToFit 은 칸을 똑같이 만들어 쓰지 않음
+  const cs = a.getColumns().filter(c => c.isVisible()), w = cs.reduce((s, c) => s + c.getActualWidth(), 0), room = el.clientWidth - 2 - w;
+  if (room > 0 && !colDefs.value.some(c => c.flex)) { const grow = cs.filter(c => c.getColDef().headerName), gw = grow.reduce((s, c) => s + c.getActualWidth(), 0) || 1; a.setColumnWidths(grow.map(c => ({ key: c.getColId(), newWidth: Math.floor(c.getActualWidth() * (1 + room / gw)) }))); } }
+// 새 자료가 오면(저장 뒤 다시 읽기 등) 칸 안 버튼(슬롯)도 새 줄 값으로 다시 그림 — 안 그러면 [수정]이 옛 값을 엶
+function onData() { sync(); if (api.value) api.value.refreshCells({ force: true }); if (!sized) setTimeout(fit, 0); }
+function onSize(e) { if (!sized && e.clientWidth > 0) fit(); }
 function visibleRows() { const out = []; if (api.value) api.value.forEachNodeAfterFilterAndSort(n => n.data && out.push(n.data)); else out.push(...list.value); return out; }
-defineExpose({ visibleRows, range: computed(() => ({ key: dk.value, from: d1.value, to: d2.value })) });
+// visible: 화면에 걸러진 줄 전체(칸 필터·정렬까지), range: 지금 기간 조회 값 — MockGrid 와 같은 이름
+defineExpose({ get visible() { return visibleRows(); }, visibleRows, range });
 </script>
+<!-- 칸 안 버튼 줄은 한 줄로: 칸 너비를 재는 AG Grid 측정 상자는 이 부품 밖에 있어 전역 규칙으로 둠 -->
+<style>
+.ag-cell .btns { flex-wrap: nowrap; } .ag-cell .btn { white-space: nowrap; } .ag-cell .slot-cell { white-space: nowrap; min-width: 0; }
+.ag-cell-wrap-text .slot-cell { white-space: normal; }
+</style>
 <style scoped>
 .ag-box { width: 100%; }
-.ag-box :deep(.tag) { line-height: 1.6; }
+.ag-box :deep(.ag-cell) { display: flex; align-items: center; line-height: 1.4; }
+.ag-box :deep(.ag-cell-wrap-text) { line-height: 1.5; padding-top: 9px; padding-bottom: 9px; }
+.ag-box :deep(.ag-right-aligned-cell) { justify-content: flex-end; }
+.ag-box :deep(.nm1) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ag-box :deep(.ag-floating-filter-input input) { font-size: 13px; }
+.ag-box :deep(.ag-layout-auto-height .ag-center-cols-viewport), .ag-box :deep(.ag-layout-auto-height .ag-center-cols-container) { min-height: 44px; } /* 줄이 적을 때 아래 빈 공간 줄임(자료 없음 안내는 보임) */
+.ag-box :deep(.ag-floating-filter-input input::placeholder) { color: #b6bcc6; }
 </style>

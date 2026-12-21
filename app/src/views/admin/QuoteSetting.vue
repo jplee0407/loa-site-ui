@@ -9,10 +9,10 @@
     <div class="btns end"><button class="btn" type="button" disabled title="단계 ③에서 연결">물질별 견적서 미리보기</button><button class="btn" type="button" disabled title="단계 ③에서 연결">통합 견적서 미리보기</button><button class="btn primary" :disabled="busy">저장</button></div></form>
 </template>
 <script setup>
-import { ref, computed, onMounted } from 'vue'; import { api } from '@/api'; import { run } from '@/composables/ui'; import { SIZE_NM, num } from '@/domain/format'; import { validMonths, validPeriodText, quoteValidUntil, VALID_MONTHS_DEFAULT } from '@/domain/quoteValid';
+import { ref, computed, onMounted } from 'vue'; import { api } from '@/api'; import { run } from '@/composables/ui'; import { SIZE_NM, num, localYmd } from '@/domain/format'; import { validMonths, validPeriodText, quoteValidUntil, VALID_MONTHS_DEFAULT } from '@/domain/quoteValid';
 const sellerRows = [['corp_nm', '법인명'], ['biz_no', '사업자등록번호'], ['ceo_nm', '대표자'], ['addr', '주소'], ['tel_no', '대표 전화'], ['fax_no', '팩스']];
 const s = ref(null), fees = ref([]), seller = ref(null), busy = ref(false), months = ref(VALID_MONTHS_DEFAULT);
-const today = () => { const d = new Date(), z = x => ('0' + x).slice(-2); return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()); };
+const today = () => localYmd(new Date());
 const validEx = computed(() => quoteValidUntil(today(), validPeriodText(months.value >= 1 ? months.value : VALID_MONTHS_DEFAULT)));
 async function load() { seller.value = await api.getSeller(); s.value = { ...(await api.getQuoteSetting()) }; months.value = validMonths(s.value.valid_period) || VALID_MONTHS_DEFAULT; const o = ['SMALL', 'MEDIUM', 'LARGE']; fees.value = (await api.getStampFees()).map(x => ({ ...x })).sort((a, b) => o.indexOf(a.company_size_cd) - o.indexOf(b.company_size_cd)); }
 // 전자수입인지 금액: 숫자만, 3자리 쉼표 (12-21). 저장 값은 숫자

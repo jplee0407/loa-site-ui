@@ -65,7 +65,7 @@
   </div>
   <div class="btns end fe-save"><span v-if="dirty" class="muted" style="font-size:13px">저장하지 않은 변경이 있습니다</span><button class="btn" type="button" id="f-prev" @click="openBig">A4 미리보기·PDF 확인</button><button class="btn primary" id="f-save" type="button" @click="save">저장 (새 버전)</button></div>
 
-  <div class="panel"><h2>구매자 입력 항목 <small class="muted">구매자가 신청서 화면에서 채울 칸과 자동으로 채울 값 (안내용 · 이 화면에서 고치지 않습니다)</small></h2><div id="f-fields"><MockGrid :cols="fcols" :rows="FIELDS" no-find><template #c2="{ row }">{{ row.req ? '필수' : '선택' }}</template></MockGrid></div></div>
+  <div class="panel"><h2>구매자 입력 항목 <small class="muted">구매자가 신청서 화면에서 채울 칸과 자동으로 채울 값 (안내용 · 이 화면에서 고치지 않습니다)</small></h2><div id="f-fields"><AgList :cols="fcols" :rows="FIELDS" no-find><template #c2="{ row }">{{ row.req ? '필수' : '선택' }}</template></AgList></div></div>
   <div class="panel"><h2>버전 이력 <small class="muted">이미 발급한 신청서는 발급 당시 버전을 유지</small></h2><ul class="timeline" id="f-hist"><li v-for="v in F.versions" :key="v.version_no">v{{ v.version_no }} · {{ ymd(v.reg_dt) }} · {{ v.reg_admin_nm }}</li></ul></div>
   </template>
   <Modal v-if="big" :title="'미리보기 – ' + F.form_nm + ' (A4)'" wide a4 @close="big = ''"><div v-html="big"></div>
@@ -74,11 +74,11 @@
 <script setup>
 // 참조권 구매신청서 양식 관리 (SCR-A-08, FR-49). 본문은 문단 단위 편집 + 실시간 A4 미리보기. 원본 docx는 보관만(자동으로 읽지 않음)
 import { ref, reactive, computed, watch, nextTick, onMounted, onUnmounted, onActivated } from 'vue'; import { useDirty, useWindowEvent } from '@/composables/adminTabs';
-import MockGrid from '@/components/MockGrid.vue'; import Modal from '@/components/Modal.vue';
+import AgList from '@/components/AgList.vue'; import Modal from '@/components/Modal.vue';
 import { api, fileUrl } from '@/api'; import { short } from '@/domain/format'; import { run, toast } from '@/composables/ui'; import { readFile } from '@/composables/file'; import { docsFor } from '@/composables/docs'; import { savePdf } from '@/domain/docs'; import { ymd } from '@/domain/format';
 const SECS = [['head', '머리말·약관'], ['b1', '[별지 1]'], ['b3', '[별지 3]']]; const PH = ['{{업체명}}', '{{주소}}', '{{물질}}', '{{계약일}}'];
 const FIELDS = [{ n: '업체명', ph: '{{업체명}}', req: true, auto: '회원정보(업체명)' }, { n: '주소', ph: '{{주소}}', req: true, auto: '회원정보(사업장 주소)' }, { n: '대표이사', ph: '구매자 정보 표', req: true, auto: '회원정보(대표자명)' }, { n: '선임번호(해당 시)', ph: '구매자 정보 표', req: false, auto: '-' }, { n: '계약일', ph: '{{계약일}}', req: true, auto: '오늘 날짜' }, { n: '물질명·CAS No.', ph: '{{물질}}', req: true, auto: '상품 정보' }, { n: '구매 동의사항 O/-', ph: '구매 동의사항 표', req: true, auto: '고른 톤수·선택 항목' }, { n: '소비자용도 유무(O/X)', ph: '구매 동의사항 표', req: true, auto: '구매자가 선택' }, { n: '[별지 2] 가격표', ph: '별지 2', req: true, auto: '상품 가격' }, { n: '물질별 문구', ph: '별지 2 비고', req: false, auto: '상품 등록의 신청서 물질별 문구 (없으면 [별지 2] 공통 문구)' }];
-const fcols = [{ key: 'n', label: '입력 항목' }, { key: 'ph', label: '본문 위치' }, { label: '필수', v: r => r.req }, { key: 'auto', label: '미리 채우는 값' }];
+const fcols = [{ key: 'n', label: '입력 항목' }, { key: 'ph', label: '본문 위치' }, { label: '필수', v: r => (r.req ? '필수' : '선택') }, { key: 'auto', label: '미리 채우는 값' }];
 // 왼쪽 편집에서 신청서 순서대로 보여 주는 '자동 생성' 안내 (머리말·약관 다음 / 별지 1 다음)
 const AUTO = {
   head: { n: 0, t: '< 구매 동의사항 > 표 · 소비자용도 유무(O/X) · 구매자 정보 표', src: [['구매항목·톤수구간', '개별 상품등록 ① 최대 톤수 · ② 가격 (표에서 뺄 항목은 ④)'], ['구매동의 O/- · 소비자용도 O/X', '구매자가 신청서 작성 화면에서 선택'], ['업체명·선임번호·주소·대표이사', '회원 정보 (구매자가 신청서 작성 화면에서 확인·수정)']] },

@@ -1,7 +1,7 @@
 # 목록 공통 기간 조회·수신메일·관리자 계정·구매요청 상태·로그인 안내 (2026-12-20 보완) 자동 테스트 (로컬 데이터 모드)
 import asyncio, sys, io, openpyxl, os
 from playwright.async_api import async_playwright
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from conf import target
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from conf import target, ROW_JS, ROWS_JS, HEADS_JS
 U = target()  # 대상 주소: 명령 뒤 주소 > APP_URL > localhost:4173 (conf.py)
 R = []
 def ok(tc, cond, info=''): R.append((tc, bool(cond))); print(('PASS ' if cond else 'FAIL ') + tc, info)
@@ -38,31 +38,31 @@ async def main():
 
         # 4. 메일 이력 (12-21): 업무메일 이력(구매·견적 맨 아래) / 시스템 메일(보안, 감사로그 아래)로 나눔
         await pg.goto(U + 'admin/mails'); await W(pg, 1200)
-        rows = await pg.eval_on_selector_all('#g tbody tr', 'e => e.map(x => x.innerText)')
+        rows = await pg.eval_on_selector_all('#g .ag-row', ROWS_JS)
         ok('TC-A9-01 업무메일 이력: 업무 메일만(인증코드 없음)', rows and all('인증코드' not in r for r in rows) and any('문의' in r for r in rows) and await pg.inner_text('h1') == '업무메일 이력', rows[:2])
         ok('TC-A9-02 요청자 = 메일을 일으킨 구매자', any('홍길동' in r and '문의' in r for r in rows), rows[:1])
-        await pg.goto(U + 'admin/sys-mails'); await W(pg, 1200); srows = await pg.eval_on_selector_all('#g tbody tr', 'e => e.map(x => x.innerText)')
+        await pg.goto(U + 'admin/sys-mails'); await W(pg, 1200); srows = await pg.eval_on_selector_all('#g .ag-row', ROWS_JS)
         ok('TC-A9-03 시스템 메일 화면: 인증코드, 요청자 LOAHUB 시스템, 업무 메일 없음', srows and all('LOAHUB 시스템' in r for r in srows) and any('인증코드' in r for r in srows) and not any('문의' in r.split('\t')[1] for r in srows), srows[:1])
         menus = await pg.evaluate("[...document.querySelectorAll('#anav .a-grp')].map(g => [g.querySelector('.a-lbl').innerText.trim(), [...g.querySelectorAll('.a-sub a')].map(a => a.innerText.trim())])")
         mm = dict(menus); ok('TC-A9-04 메뉴: 구매·견적 맨 아래 업무메일 이력, 보안 감사로그 아래 시스템 메일, 회원·운영에서 수신메일 조회 없음', mm['구매·견적'][-1] == '업무메일 이력' and mm['보안'] == ['감사로그', '시스템 메일'] and '수신메일 조회' not in sum(mm.values(), []), menus)
         await pg.goto(U + 'admin/mails'); await W(pg, 1000)
         # 3. 긴 물질명: 목록은 한 줄(…), 메일 제목 물질명 30자 + CAS, 보기 창은 줄바꿈(가로 넘침 없음)
-        subj = await pg.inner_text('#g tbody tr:has-text("문의") >> nth=0 >> .mail-subj')
-        cell = await pg.eval_on_selector('#g tbody tr:has-text("문의") >> nth=0 >> .mail-subj', 'e => [e.scrollWidth > e.clientWidth, getComputedStyle(e).textOverflow, e.getBoundingClientRect().height]')
+        subj = await pg.inner_text('#g .ag-row:has-text("문의") >> nth=0 >> .mail-subj')
+        cell = await pg.eval_on_selector('#g .ag-row:has-text("문의") >> nth=0 >> .mail-subj', 'e => [e.scrollWidth > e.clientWidth, getComputedStyle(e).textOverflow, e.getBoundingClientRect().height]')
         ok('TC-A9-05 메일 제목 물질명 30자(…)·CAS 붙임', '…' in subj and '(71-43-2)' in subj and LONG not in subj, subj[:80])
         ok('TC-A9-06 목록의 긴 제목은 한 줄로 줄임', cell[1] == 'ellipsis' and cell[2] < 30, cell)
         ok('TC-A-gridw 목록이 화면 밖으로 넘치지 않음', await pg.evaluate("document.documentElement.scrollWidth <= window.innerWidth"))
-        await pg.click('#g tbody tr:has-text("문의") >> nth=0 >> .mail-subj'); await W(pg, 400)
+        await pg.click('#g .ag-row:has-text("문의") >> nth=0 >> .mail-subj'); await W(pg, 400)
         ov = await pg.evaluate("(() => { const m = document.querySelector('.modal'); return [m.scrollWidth <= m.clientWidth + 1, m.innerText.includes('" + LONG + "')]; })()")
         ok('TC-A9-07 메일 보기 창: 전체 물질명을 줄바꿈해 모두 보여 줌(가로 넘침 없음)', ov[0] and ov[1], ov)
         await pg.click('.modal footer .btn'); await W(pg, 300)
         # 5. 공통 기간 조회
         qb = await pg.eval_on_selector_all('#g .dq button', 'e => e.map(x => x.innerText.trim())')
-        await pg.click('#g .dq button >> text=1개월'); await W(pg, 300); n1 = await pg.locator('#g tbody tr .mail-subj').count()
+        await pg.click('#g .dq button >> text=1개월'); await W(pg, 300); n1 = await pg.locator('#g .ag-row .mail-subj').count()
         await pg.fill('#g .d1', '2099-01-01'); await W(pg, 300)
         ok('TC-COM-01 기간 조회: 빠른 버튼은 1개월·3개월·전체, [1개월]은 최근 메일, 미래 시작일이면 없음', qb == ['1개월', '3개월', '전체'] and n1 >= 1 and '조건에 맞는 자료가 없습니다' in await pg.inner_text('#g'), [qb, n1])
         await pg.click('#g .dq button >> text=전체'); await W(pg, 300)
-        ok('TC-COM-02 [전체]로 기간 해제', await pg.input_value('#g .d1') == '' and await pg.locator('#g tbody tr .mail-subj').count() >= 1)
+        ok('TC-COM-02 [전체]로 기간 해제', await pg.input_value('#g .d1') == '' and await pg.locator('#g .ag-row .mail-subj').count() >= 1)
         miss = []
         for path, sel in [('admin/dashboard', '#dash-mine'), ('admin/requests', '#g'), ('admin/quotes', '#g'), ('admin/inquiries', '#g'), ('admin/members', '#g'), ('admin/notices', '#g'), ('admin/products', '#g'), ('admin/fx', '#fx-hist'), ('admin/seller', '#s-hist'), ('admin/admins', '#g'), ('admin/audit', '#g')]:
             await pg.goto(U + path); await W(pg, 900)
@@ -101,14 +101,14 @@ async def main():
 
         # 1·6. 관리자 계정: 목록에 최초 등록일·최근 갱신일, 수정 창에서 잠금 / 잠금 해제
         await pg.goto(U + 'admin/admins'); await W(pg, 900)
-        heads = await pg.eval_on_selector_all('#g thead th', 'e => e.map(x => x.innerText.trim())')
+        heads = await pg.eval_on_selector_all('#g .ag-header-row-column .ag-header-cell', HEADS_JS)
         ok('TC-A10-01 목록에 최초 등록일·최근 갱신일', '최초 등록일' in heads and '최근 갱신일' in heads, heads)
         await pg.click('[data-ed=lee]'); await W(pg, 400); await pg.select_option('#ad-st', 'LOCKED'); await pg.click('#ad-save'); await W(pg, 1200)
-        row = await pg.inner_text('#g tbody tr:has([data-ed=lee])')
+        row = await pg.eval_on_selector('#g .ag-row:has([data-ed=lee])', ROW_JS)
         cells = row.split('\t'); ok('TC-A10-02 수정 창에서 잠금 → 목록 잠금·최근 갱신일 표시', '잠금' in cells[7] and cells[9].startswith('20'), row.replace('\t', ' | '))
         await pg.click('[data-ed=lee]'); await W(pg, 400)
         note = await pg.inner_text('.ad-st-note'); await pg.select_option('#ad-st', 'ACTIVE'); await W(pg, 100); note2 = await pg.inner_text('.ad-st-note')
-        await pg.click('#ad-save'); await W(pg, 1200); row = await pg.inner_text('#g tbody tr:has([data-ed=lee])')
+        await pg.click('#ad-save'); await W(pg, 1200); row = await pg.eval_on_selector('#g .ag-row:has([data-ed=lee])', ROW_JS)
         ok('TC-A10-03 수정 창에서 잠금 해제(안내 문구) → 사용', '잠긴 계정' in note and '잠금이 풀리' in note2 and '사용' in row and '잠금' not in row, [note, note2])
         await pg.click('[data-ed=lead]'); await W(pg, 400); await pg.select_option('#ad-st', 'LOCKED'); await pg.click('#ad-save'); await W(pg, 1200)
         ok('TC-A10-04 본인 계정은 잠글 수 없음', '본인 계정은 잠글 수 없습니다' in await pg.inner_text('body')); await pg.click('.modal footer .btn.ghost'); await W(pg, 300)
@@ -116,10 +116,12 @@ async def main():
         ok('TC-A10-05 잠금·해제는 감사로그에 남음', '잠금 해제' in await pg.inner_text('#g') and '· 잠금' in await pg.inner_text('#g'))
         # 1. 상품 목록 틀 고정: 물질명·CAS No. 칸과 머리글 줄
         await pg.set_viewport_size({'width': 1100, 'height': 800}); await pg.goto(U + 'admin/products'); await W(pg, 1200)
-        fz = await pg.evaluate("""(() => { const w = document.querySelector('#g .grid-wrap'); const th = [...w.querySelectorAll('thead th')];
-          const p0 = th.map(t => t.getBoundingClientRect().left); w.scrollLeft = 400; w.scrollTop = 120;
-          const p1 = th.map(t => t.getBoundingClientRect().left); const top = th[0].getBoundingClientRect().top - w.getBoundingClientRect().top;
-          return { cols: th.slice(0, 3).map(t => t.innerText.trim()), fixed: [0, 1, 2].every(i => Math.abs(p0[i] - p1[i]) < 1), moved: p0[3] - p1[3] > 100, headTop: Math.round(top), scrolled: w.scrollLeft > 0 }; })()""")
+        fz = await pg.evaluate("""(() => { const g = document.querySelector('#g .ag-root'); const hv = g.querySelector('.ag-body-horizontal-scroll-viewport'), bv = g.querySelector('.ag-grid-viewport') || g.querySelector('.ag-body-vertical-scroll-viewport');
+          const H = id => g.querySelector('.ag-header-row-column .ag-header-cell[col-id=' + id + ']'); const pin = ['c0', 'c1', 'c2'].map(H); const cen = [H('c3')];
+          const L = e => e.getBoundingClientRect().left; const p0 = pin.map(L), c0 = L(cen[0]), h0 = g.querySelector('.ag-header').getBoundingClientRect().top;
+          hv.scrollLeft = 400; hv.dispatchEvent(new Event('scroll')); bv.scrollTop = 120; bv.dispatchEvent(new Event('scroll'));
+          return new Promise(res => setTimeout(() => res({ cols: pin.map(t => t.innerText.trim()), fixed: pin.every((t, i) => Math.abs(L(t) - p0[i]) < 1), moved: c0 - L(cen[0]) > 100,
+            headTop: Math.round(Math.abs(g.querySelector('.ag-header').getBoundingClientRect().top - h0)), scrolled: bv.scrollTop > 0 }), 300)); })()""")
         ok('TC-A4-FZ 상품 목록 틀 고정: 담당자·CAS No.·물질명 칸 고정, 나머지 칸만 가로로 움직임, 머리글 줄 고정', fz['fixed'] and fz['moved'] and fz['headTop'] <= 1 and fz['cols'] == ['담당자', 'CAS No.', '물질명'], fz)
         await pg.set_viewport_size({'width': 1400, 'height': 900})
 
@@ -150,14 +152,14 @@ async def main():
         d1 = await dash()
         ok('TC-A15-W1 PDF를 내려받으면 대시보드 날인본 대기 1', d1['UPLOAD_WAIT'] == 1 and d1['CANCELED'] == 0, d1)
         await pg.goto(U + 'admin/requests'); await W(pg, 900); await pg.select_option('#f-st', 'UPLOAD_WAIT'); await W(pg, 300)
-        r = await pg.inner_text('#g tbody tr >> nth=0')
+        r = await pg.eval_on_selector('#g .ag-row >> nth=0', ROW_JS)
         ok('TC-A2-W 구매요청 관리에도 날인본 대기(업로드일 -)', '날인본 대기' in r and r.startswith('-\t'), r.replace('\t', ' | '))
-        hd = await pg.eval_on_selector_all('#g thead th', 'e => e.map(x => x.innerText.trim())'); await pg.click('#g .dq button >> text=1개월'); await W(pg, 300)
-        wait_in = await pg.locator('#g tbody tr:has-text("날인본 대기")').count()
+        hd = await pg.eval_on_selector_all('#g .ag-header-row-column .ag-header-cell', HEADS_JS); await pg.click('#g .dq button >> text=1개월'); await W(pg, 300)
+        wait_in = await pg.locator('#g .ag-row:has-text("날인본 대기")').count()
         top = await pg.evaluate("(() => { const b = document.querySelector('#xls'); return !!b && b.innerText.trim() === '정산 보고서' && !!b.closest('#g .grid-tools') && b.previousElementSibling.classList.contains('gq'); })()")
         ok('TC-A2-D 구매요청: 기간은 업로드일만(기준 선택 없음), 신청서 발행일 칸 없음, 대기 건은 기간과 관계없이 보임, [정산 보고서]는 표 안에서 찾기 오른쪽', await pg.locator('#g .drange .dk').count() == 0 and '신청서 발행일' not in hd and wait_in >= 1 and top, [hd, wait_in, top])
         await pg.click('#g .dq button >> text=전체'); await W(pg, 300)
-        await pg.click('#g tbody tr >> nth=0 >> a'); await W(pg, 1200)
+        await pg.click('#g .ag-row >> nth=0 >> a'); await W(pg, 1200)
         ok('TC-A2-1W 날인본 대기 상세: 신청서는 보이고 날인본은 "아직 올리지 않았습니다"', 'A-' in await pg.inner_text('#doc') and await pg.locator('#no-up').count() == 1)
         await member_login(pg); await pg.goto(app_url); await W(pg, 1200)
         ok('TC-M7-CW 날인본 올리기 전에도 [구매신청 취소] 보임', await pg.locator('#cancel').count() == 1)
@@ -179,7 +181,7 @@ async def main():
         d3 = await dash()
         ok('TC-A15-W3 업로드하면 접수완료(대기 0)', d3['RECEIVED'] == 1 and d3['UPLOAD_WAIT'] == 0, d3)
         # 0. 정산 보고서 엑셀: 금액 = 접수된 신청서 금액, 보고서 형식
-        await pg.goto(U + 'admin/requests'); await W(pg, 1000); amt = (await pg.inner_text('#g tbody tr:has-text("접수완료") >> nth=0')).split('\t')[5]
+        await pg.goto(U + 'admin/requests'); await W(pg, 1000); amt = (await pg.eval_on_selector('#g .ag-row:has-text("접수완료") >> nth=0', ROW_JS)).split('\t')[5]
         await pg.click('#xls'); await W(pg, 300); note = await pg.inner_text('#xls-note')
         async with pg.expect_download(timeout=60000) as d: await pg.click('#xls-go')
         dl = await d.value; wb = openpyxl.load_workbook(io.BytesIO(open(await dl.path(), 'rb').read()))
@@ -222,7 +224,7 @@ async def main():
         fd = next(r for r in body if r[ci['최대 톤수']] != '1,000톤 이상')
         ok('TC-A4-XL4 최대 톤수보다 큰 구간 가격은 "-"', fd[ci['시험자료 참조권\n1,000톤 이상']] == '-', fd[3])
         # 12-21 2차 화면 정리: 칸 순서·안내 한 줄·가격 이력 표·회원 검색·수입인지 쉼표·공통 비고 안내
-        H = lambda: pg.eval_on_selector_all('#g thead th', 'e => e.map(x => x.innerText.trim())')
+        H = lambda: pg.eval_on_selector_all('#g .ag-header-row-column .ag-header-cell', HEADS_JS)
         await pg.goto(U + 'admin/requests'); await W(pg, 1000); h2 = await H(); gl = await pg.eval_on_selector('#req-guide', 'e => e.getBoundingClientRect().height < 26')
         ok('TC-A2-C 구매요청 칸 순서·안내 한 줄', h2 == ['업로드일', '구매업체', 'CAS', '물질명', '톤수', '금액', '상태', '실무 담당자', '문서번호'] and gl, h2)
         await pg.goto(U + 'admin/quotes'); await W(pg, 1000); h3 = await H()
@@ -241,15 +243,15 @@ async def main():
         await pg.goto(U + 'admin/products/2'); await W(pg, 1200)
         sf = await pg.evaluate("[...document.querySelectorAll('section.panel.cat')].map(sc => { const b = sc.querySelector('.sec-save'), f = b && b.closest('.sec-foot'); const last = [...sc.querySelectorAll('input,select,textarea,button:not(.sec-save)')].filter(x => x.offsetParent).pop(); return !!f && !b.closest('h2') && b.getBoundingClientRect().right > sc.getBoundingClientRect().right - 40 && b.getBoundingClientRect().top >= last.getBoundingClientRect().bottom; })")
         ok('TC-A4-1-SV 구분 저장 버튼: 4개 구분 모두 맨 아래 오른쪽(제목 줄 아님)', len(sf) == 4 and all(sf), sf)
-        await pg.goto(U + 'admin/mails'); await W(pg, 1000); hm = await pg.eval_on_selector_all('#g thead th', 'e => e.map(x => x.innerText.trim())')
+        await pg.goto(U + 'admin/mails'); await W(pg, 1000); hm = await pg.eval_on_selector_all('#g .ag-header-row-column .ag-header-cell', HEADS_JS)
         ok('TC-A9-08 업무메일 이력 칸 순서: 보낸 일시·구분·요청자·받는 사람·제목', hm[:5] == ['보낸 일시', '구분', '요청자', '받는 사람', '제목'], hm)
         await pg.goto(U + 'admin/requests'); await W(pg, 1000); await pg.click('#g .dq button >> text=1개월'); await W(pg, 300); d1 = await pg.input_value('#g .d1')
         await pg.click('#xls'); await W(pg, 400); scr = await pg.inner_text('#xls-screen'); dis = await pg.is_disabled('#xls-d1'); await pg.check('input[name=xm][value=custom]'); await W(pg, 200); en = not await pg.is_disabled('#xls-d1')
         await pg.fill('#xls-d1', '2026-12-20'); await pg.fill('#xls-d2', '2026-12-01'); await pg.click('#xls-go'); await W(pg, 500); bad = '시작일이 종료일보다 늦습니다' in await pg.inner_text('body')
         ok('TC-A2-XL3 정산 보고서 창: 기본 = 화면 조회 기간(1개월), 직접 입력 선택 시 날짜 입력, 앞뒤가 바뀐 기간은 안내', d1 and scr.startswith(d1) and dis and en and bad, [scr, d1])
         await pg.click('.modal footer .btn.ghost'); await W(pg, 300); await pg.click('#g .dq button >> text=전체'); await W(pg, 300)
-        await pg.goto(U + 'admin/members'); await W(pg, 1000); await pg.fill('#f-co', '예시'); await W(pg, 300); n1 = await pg.locator('#g tbody tr:has([data-ed])').count()
-        await pg.fill('#f-co', '없는회사'); await W(pg, 300); n2 = await pg.locator('#g tbody tr:has([data-ed])').count(); await pg.fill('#f-co', ''); await pg.fill('#f-nm', '홍길'); await W(pg, 300); r3 = await pg.eval_on_selector_all('#g tbody tr:has([data-ed])', 'e => e.map(x => x.innerText)')
+        await pg.goto(U + 'admin/members'); await W(pg, 1000); await pg.fill('#f-co', '예시'); await W(pg, 300); n1 = await pg.locator('#g .ag-row:has([data-ed])').count()
+        await pg.fill('#f-co', '없는회사'); await W(pg, 300); n2 = await pg.locator('#g .ag-row:has([data-ed])').count(); await pg.fill('#f-co', ''); await pg.fill('#f-nm', '홍길'); await W(pg, 300); r3 = await pg.eval_on_selector_all('#g .ag-row:has([data-ed])', 'e => e.map(x => x.innerText)')
         ok('TC-A6-S 회원 목록 회사명·회원명 검색', n1 >= 1 and n2 == 0 and r3 and all('홍길' in x for x in r3), [n1, n2, len(r3)])
         await pg.goto(U + 'admin/quote-setting'); await W(pg, 1000); await pg.fill('#q-st-LARGE', '1234567'); v = await pg.input_value('#q-st-LARGE'); await pg.fill('#q-st-LARGE', '200000')
         ok('TC-A12-01 전자수입인지 3자리 쉼표·공통 비고 안내', v == '1,234,567' and await pg.input_value('#q-st-LARGE') == '200,000' and '모든 견적서의 비고에 포함됩니다' in await pg.inner_text('#q-notes-help'), v)

@@ -1,7 +1,7 @@
 # 운영 기능 (2026-12-21 4차): 서비스 중지 안내(FR-80)·실무 담당자 변경 메일(원래·새 담당자)·상품 일괄 등록 양식(작성 가이드 잠금)·메일 칸 순서·상품 엑셀 버튼 (로컬 데이터 모드)
 import asyncio, sys, io, os, tempfile, datetime, openpyxl
 from playwright.async_api import async_playwright
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from conf import target
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from conf import target, ROW_JS, ROWS_JS, HEADS_JS
 U = target()  # 대상 주소: 명령 뒤 주소 > APP_URL > localhost:4173 (conf.py)
 R = []
 def ok(tc, cond, info=''): R.append((tc, bool(cond))); print(('PASS ' if cond else 'FAIL ') + tc, info)
@@ -68,14 +68,14 @@ async def main():
         cur = await pg.eval_on_selector('#owner', 'e => e.value'); await pg.select_option('#owner', '4'); await pg.click('#owner-save'); await W(pg, 1200)
         await pg.select_option('#owner', '3'); await pg.click('#owner-save'); await W(pg, 1200)
         await pg.goto(U + 'admin/mails'); await W(pg, 1200)
-        rows = await pg.eval_on_selector_all('#g tbody tr', 'e => e.map(x => x.innerText)')
+        rows = await pg.eval_on_selector_all('#g .ag-row', ROWS_JS)
         chg = [r for r in rows if '실무 담당자 변경' in r]; giv = [r for r in rows if '실무 담당자 지정' in r]
         ok('TC-A2-OW1 담당자 변경 메일: 새 담당자(지정)·원래 담당자(변경) 모두', len(giv) >= 2 and len(chg) >= 1 and any('lee@' in r or '이담당' in r or 'lee' in r for r in chg), [len(giv), len(chg), cur])
-        await pg.click('#g tbody tr:has-text("실무 담당자 변경") >> nth=0 >> .mail-subj'); await W(pg, 600)
+        await pg.click('#g .ag-row:has-text("실무 담당자 변경") >> nth=0 >> .mail-subj'); await W(pg, 600)
         body = await pg.inner_text('.modal .mv-body'); href = await pg.eval_on_selector('.modal .mv-body a', 'e => e.getAttribute("href")') if await pg.locator('.modal .mv-body a').count() else ''
         ok('TC-A2-OW2 본문: 원래 → 새 담당자, 구매업체·물질, 바로 가기 링크', '이담당 → 김담당' in body and '구매업체' in body and href.endswith('/admin/requests/1') and href.startswith('http'), [body[:160], href])
         await pg.click('.modal footer .btn.primary'); await W(pg, 300)
-        hm = await pg.eval_on_selector_all('#g thead th', 'e => e.map(x => x.innerText.trim())')
+        hm = await pg.eval_on_selector_all('#g .ag-header-row-column .ag-header-cell', HEADS_JS)
         ok('TC-A9-08 업무메일 이력 칸 순서: 보낸 일시·구분·요청자·받는 사람·제목', hm[:5] == ['보낸 일시', '구분', '요청자', '받는 사람', '제목'], hm)
 
         # ── 3. 상품 일괄 등록 양식: 작성 가이드·머리글·예시 줄 잠금, 입력 칸만 열림, 상품 등록 항목 모두
@@ -100,7 +100,7 @@ async def main():
         ok('TC-A4-2-T4 올리기 확인: 신규 줄·오류 줄(톤수 범위) 표시, 오류 있으면 등록 잠김', '신규' in res and '오류' in res and '최대 톤수는 0~3' in res and await pg.is_disabled('#xcommit'), res[:200])
         ws.cell(r2, 1).value = None; [ws.cell(r2, cc).__setattr__('value', None) for cc in range(1, ws.max_column + 1)]; wb.save(fn)
         await pg.click('section.step:visible button:has-text("다시 올리기")'); await W(pg, 300); await pg.set_input_files('#xfile', fn); await pg.click('#xcheck'); await W(pg, 1500); await pg.click('#xcommit'); await W(pg, 2500)
-        await pg.goto(U + 'admin/products'); await W(pg, 1200); listed = '자동시험에탄올' in await pg.inner_text('#g'); href = await pg.eval_on_selector('#g tbody tr:has-text("자동시험에탄올") a[href*="/admin/products/"]', 'e => e.getAttribute("href")'); await pg.goto(U + href.split('/app/')[-1].lstrip('/')); await W(pg, 1500)
+        await pg.goto(U + 'admin/products'); await W(pg, 1200); listed = '자동시험에탄올' in await pg.inner_text('#g'); href = await pg.eval_on_selector('#g .ag-row:has-text("자동시험에탄올") a[href*="/admin/products/"]', 'e => e.getAttribute("href")'); await pg.goto(U + href.split('/app/')[-1].lstrip('/')); await W(pg, 1500)
         qn = await pg.evaluate("[...document.querySelectorAll('textarea')].map(t => t.value).join('|')"); qa = await pg.evaluate("[...document.querySelectorAll('#c-quote select')].map(s => s.options[s.selectedIndex].text).join('|')")
         ok('TC-A4-2-T5 등록 결과: 목록에 신규 상품, 견적 담당자·견적서 비고까지 반영', listed and '자동 견적 비고' in qn and '최팀장' in qa, [qa])
 

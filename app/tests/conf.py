@@ -16,3 +16,10 @@ DEFAULT_URL = 'http://localhost:4173/loa-site-ui/app/'
 def target():
     u = next((a for a in sys.argv[1:] if a.startswith('http')), None) or os.environ.get('APP_URL') or DEFAULT_URL
     return u if u.endswith('/') else u + '/'
+
+
+# 관리자 목록(AG Grid, 2026-12-21) 읽기: 줄 = '.ag-row', 칸 = '.ag-cell'(칸 id c0, c1 …), 머리글 = '.ag-header-row-column .ag-header-cell'
+# 줄 글자는 예전 표(<tr>)의 innerText 처럼 칸을 탭으로 이어서 돌려줌 → row.split('\t')[n] 이 n번째 칸
+ROW_JS = "x => [...x.querySelectorAll('.ag-cell')].map(c => c.innerText.trim()).join('\\t')"
+ROWS_JS = "e => e.map(" + ROW_JS + ")"
+HEADS_JS = "e => e.map(x => x.innerText.trim())"

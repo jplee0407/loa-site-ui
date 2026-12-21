@@ -11,7 +11,6 @@ function writeS(s) { try { if (s) sessionStorage.setItem(SKEY, JSON.stringify(s)
 export function sessionExpired() { const s = readS(); return !!(s && Date.now() - (s.last || 0) > IDLE_MS); }
 // 서비스를 부를 때마다 만료를 확인하고, 살아 있으면 마지막 사용 시각을 늦춘다
 export function session() { const s = readS(); if (!s) return null; if (Date.now() - (s.last || 0) > IDLE_MS) { writeS(null); return null; } s.last = Date.now(); writeS(s); return s; }
-export function touchSession() { session(); }
 export function setSession(s) { writeS(s ? { ...s, last: Date.now() } : null); }
 // 권한 판정은 domain/permission.js (시험 값 rules/permission.json)
 function need(n) { const s = session(), d = accessCheck(s, n); if (d) throw new BizError(d.msg, d.code); return s; }

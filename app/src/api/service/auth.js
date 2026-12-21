@@ -1,5 +1,5 @@
 // 로그인 (FR-12, FR-58, FR-60, FR-61, NFR-12). 비밀번호 PBKDF2(단방향), 5번 틀리면 잠금, 메일은 tb_mail_log 기록 + 화면 안내
-import { rows, mutate, now } from '../store/db';
+import { rows, mutate, now } from '../store/db'; import { localDt } from '@/domain/format';
 import { BizError, session, setSession, sessionExpired, checkPwd, needsRehash, hashPwd, authCode, audit, mail } from './common';
 const MAX_FAIL = 5;
 const LOGIN_FAIL_MSG = '아이디 또는 비밀번호가 일치하지 않습니다.';
@@ -29,8 +29,8 @@ export async function adminLogin({ login_id, password }) {
   if (!(await checkPwd(password, a.pwd_hash))) { await failAdmin(a); throw new BizError(LOGIN_FAIL_MSG); }
   if (needsRehash(a.pwd_hash)) { const re = await hashPwd(password); await mutate('tb_admin', r => { r.find(y => y.admin_id === a.admin_id).pwd_hash = re; }, 'admin pwd rehash'); }
   const code = authCode();
-  const exp = new Date(Date.now() + 5 * 60000); const z = x => ('0' + x).slice(-2);
-  await mutate('tb_auth_code', (r, nextId) => { r.push({ code_id: nextId(), purpose_cd: 'ADMIN_LOGIN', target_email: a.email, auth_code: code, expire_dt: `${exp.getFullYear()}-${z(exp.getMonth() + 1)}-${z(exp.getDate())}T${z(exp.getHours())}:${z(exp.getMinutes())}:${z(exp.getSeconds())}`, used_yn: 'N', reg_dt: now() }); }, 'auth code');
+  const exp = new Date(Date.now() + 5 * 60000);
+  await mutate('tb_auth_code', (r, nextId) => { r.push({ code_id: nextId(), purpose_cd: 'ADMIN_LOGIN', target_email: a.email, auth_code: code, expire_dt: localDt(exp), used_yn: 'N', reg_dt: now() }); }, 'auth code');
   await mail('AUTH_CODE', a.email, '[LOAHUB] 관리자 로그인 인증코드', '관리자 로그인 인증코드를 안내해 드립니다.\n\n인증코드: ' + code + '\n\n인증코드는 5분간 유효합니다. 본인이 요청하지 않았다면 본부장·팀장에게 알려 주세요.', code);
   return { need_code: true, email: a.email, test_code: code }; // test_code: 테스트 단계에만 화면 안내 (운영 API 응답에는 없음)
 }

@@ -1,7 +1,6 @@
 // 관리자 대시보드 건수 규칙 (FR-76, docs/screens/SCR-A-15.md) — 운영 서버도 같은 규칙으로 센다
 // 이번 달 = 1일 ~ 오늘, 지난달 = 1일 ~ 말일, 주 = 월요일 ~ 일요일, 최근 12주(맨 끝이 이번 주)
-const z = x => ('0' + x).slice(-2);
-const ymd = d => `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`;
+import { localYmd as ymd, pad2 as z } from './format';
 export const WEEKS = 12;
 // today: 'YYYY-MM-DD' (서버 시각 기준). 반환: 주마다 { from, to } (YYYY-MM-DD)
 export function weekRanges(today, n = WEEKS) {

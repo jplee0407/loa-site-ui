@@ -6,7 +6,7 @@ import { syncCompany, pwOk } from './member';
 const noSecret = ({ pwd_hash, email_bidx, ...rest }) => rest; // 화면으로 비밀번호 해시·검색용 지문을 보내지 않는다
 import { loadDocData } from './context';
 import { docs } from '@/domain/docs';
-import { BANDS, short } from '@/domain/format'; // 메일 제목의 물질명은 30자까지(…), 본문은 전체 (12-20)
+import { BANDS, short, REQ_ST_NM as ST } from '@/domain/format'; // 메일 제목의 물질명은 30자까지(…), 본문은 전체 (12-20)
 import { parseCas, normCas, CAS_ERR } from '@/domain/search';
 import { countSeries } from '@/domain/dashboard';
 const byId = (list, k, v) => list.find(x => x[k] === v);
@@ -42,7 +42,7 @@ export async function changeOwner({ app_id, admin_id }) {
 // 정산 보고서 (FR-37, 2026-12-20): 금액·환율은 모두 '날인본으로 올라온 신청서'(업로드할 때의 문서번호 저장본) 그대로 — 내려받는 시점의 환율로 다시 계산하지 않는다
 export async function settlementRows({ from, to, include_cancel }) {
   const s0 = requireAdmin(); const list = (await listRequests()).filter(r => r.upload_dt && (!from || r.upload_dt.slice(0, 10) >= from) && (!to || r.upload_dt.slice(0, 10) <= to) && (include_cancel || r.status_cd !== 'CANCELED'));
-  const D = await rows('tb_application_doc'); const ST = { UPLOAD_WAIT: '날인본 대기', RECEIVED: '접수완료', CANCELED: '취소' };
+  const D = await rows('tb_application_doc');
   const apps = list.map(r => { const d = D.find(x => x.doc_no === r.doc_no); const s = JSON.parse(d.snapshot_json); const m = s.products[0]; const c = docs(s).calc(m, s.st.band, { ...s.st.opt, noStamp: true });
     const fx = s.FX || {}; const used = [...new Set(c.lines.filter(l => l.cur && l.cur !== 'KRW' && l.v != null).map(l => l.cur))];
     return { doc_no: r.doc_no, company: r.company, product_nm: r.product_nm, cas_no: r.cas_no, band: BANDS[r.band_no], upload_dt: r.upload_dt.slice(0, 10), status: ST[r.status_cd], owner_nm: r.owner_nm,

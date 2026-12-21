@@ -25,17 +25,17 @@
     <div class="dash-chips" role="group" aria-label="상태로 거르기">
       <button v-for="c in chips" :key="c.v" type="button" class="chip" :class="{ on: st === c.v }" :data-st="c.v" :aria-pressed="st === c.v" @click="st = c.v">{{ c.t }} <b>{{ c.n }}</b></button>
     </div>
-    <MockGrid :cols="cols" :rows="d.mine" pager no-find row-key="app_id" date-key="upload_dt" date-keep-empty :filter="r => !st || r.status_cd === st" empty-text="담당 중인 구매요청이 없습니다.">
+    <AgList :cols="cols" :rows="d.mine" pager no-find row-key="app_id" date-key="upload_dt" date-keep-empty :filter="r => !st || r.status_cd === st" empty-text="담당 중인 구매요청이 없습니다.">
       <template #c0="{ row }"><router-link :to="'/admin/requests/' + row.app_id">{{ row.doc_no }}</router-link></template>
       <template #c4="{ row }">{{ BANDS[row.band_no] }}</template><template #c5="{ row }">{{ num(row.amount_krw) }}원</template><template #c6="{ row }">{{ row.upload_dt ? ymd(row.upload_dt) : '-' }}</template>
       <template #c7="{ row }"><span class="tag" :class="ST[row.status_cd].cls">{{ ST[row.status_cd].t }}</span></template>
-    </MockGrid>
+    </AgList>
   </section>
 </template>
 <script setup>
 // 대시보드 (FR-76, docs/screens/SCR-A-15.md). 숫자는 모두 서비스(getDashboard)가 계산하고 화면은 보여 주기만 한다
 import { ref, computed, onMounted } from 'vue';
-import MockGrid from '@/components/MockGrid.vue';
+import AgList from '@/components/AgList.vue';
 import { api } from '@/api'; import { run } from '@/composables/ui'; import { BANDS, num, ymd } from '@/domain/format';
 const d = ref(null), st = ref(''), hv = ref(null);
 import { REQ_ST as ST } from '@/composables/admin';
@@ -45,7 +45,7 @@ const cards = computed(() => (d.value ? [
   { key: 'inquiry', label: '문의이력', menu: '문의 이력', to: '/admin/inquiries', s: d.value.inquiry }
 ] : []));
 const chips = computed(() => { const m = d.value ? d.value.mine : []; const n = v => m.filter(r => r.status_cd === v).length; return [{ v: '', t: '전체', n: m.length }, { v: 'RECEIVED', t: '접수완료', n: n('RECEIVED') }, { v: 'UPLOAD_WAIT', t: '날인본 대기', n: n('UPLOAD_WAIT') }, { v: 'CANCELED', t: '취소', n: n('CANCELED') }]; });
-const cols = [{ key: 'doc_no', label: '문서번호' }, { key: 'company', label: '구매업체' }, { key: 'product_nm', label: '물질', nm: true }, { key: 'cas_no', label: 'CAS' }, { key: 'band_no', label: '톤수' }, { key: 'amount_krw', label: '금액', cls: 'right' }, { key: 'upload_dt', label: '업로드일' }, { key: 'status_cd', label: '상태' }];
+const cols = [{ key: 'doc_no', label: '문서번호' }, { key: 'company', label: '구매업체' }, { key: 'product_nm', label: '물질', nm: true }, { key: 'cas_no', label: 'CAS' }, { key: 'band_no', label: '톤수', v: r => BANDS[r.band_no] }, { key: 'amount_krw', label: '금액', cls: 'right' }, { key: 'upload_dt', label: '업로드일' }, { key: 'status_cd', label: '상태', v: r => (ST[r.status_cd] || {}).t }];
 const diffTxt = s => { const x = s.month - s.prev; return x > 0 ? '▲ ' + num(x) : x < 0 ? '▼ ' + num(-x) : '– 같음'; };
 const diffCls = s => (s.month > s.prev ? 'up' : s.month < s.prev ? 'down' : '');
 const md = x => x.slice(5);

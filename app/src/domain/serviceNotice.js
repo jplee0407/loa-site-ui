@@ -1,6 +1,7 @@
 // 서비스 중지 안내 (CFG-11, FR-80, 2026-12-21) — 지금 상태 계산·기본 문구. 화면·서비스·운영 서버가 같은 규칙을 쓴다
 // 상태: OFF(사용 안 함) / WAIT(시작 전, 예고 전) / NOTICE(시작 전 예고 기간: 사이트 위쪽 띠) / ACTIVE(중지 중: 구매자·공개 화면 대신 안내) / ENDED(끝남)
 // 시각은 'YYYY-MM-DDTHH:mm' (한국 시간) 글자로 비교한다
+import { localDt } from './format';
 const m16 = v => String(v || '').replace(' ', 'T').slice(0, 16);
 /** 지금 상태 (시험 값: rules/service-notice.json)
  * @param {import('./types').ServiceNotice | null} n @param {string} nowStr 'YYYY-MM-DDTHH:mm…'
@@ -8,7 +9,7 @@ const m16 = v => String(v || '').replace(' ', 'T').slice(0, 16);
 export function noticeState(n, nowStr) {
   if (!n || n.use_yn !== 'Y' || !n.start_dt) return 'OFF';
   const t = m16(nowStr), s = m16(n.start_dt), e = m16(n.end_dt);
-  if (t < s) { const d = new Date(s + ':00'); d.setDate(d.getDate() - (+n.pre_days || 0)); const z = x => ('0' + x).slice(-2), p = `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}`; return +n.pre_days > 0 && t >= p ? 'NOTICE' : 'WAIT'; }
+  if (t < s) { const d = new Date(s + ':00'); d.setDate(d.getDate() - (+n.pre_days || 0)); const p = localDt(d).slice(0, 16); return +n.pre_days > 0 && t >= p ? 'NOTICE' : 'WAIT'; }
   if (!e || t < e) return 'ACTIVE';
   return 'ENDED';
 }

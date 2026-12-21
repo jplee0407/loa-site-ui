@@ -1,4 +1,4 @@
-<!-- 목업 grid()와 같은 표: 머리글 정렬, 표 안에서 찾기, 페이지 크기 (FR-32, FR-72). 관리자 대형 목록은 AG Grid -->
+<!-- 목업 grid()와 같은 표: 머리글 정렬, 표 안에서 찾기, 페이지 크기 (FR-32, FR-72). 구매자 목록용 — 관리자 목록은 AgList(AG Grid, 12-21) -->
 <template>
   <div>
     <div v-if="!noFind || dks.length || $slots.tools || $slots['tools-end']" class="grid-tools"><!-- tools-end: '표 안에서 찾기' 오른쪽 버튼 (12-21) -->
@@ -19,6 +19,7 @@
   </div>
 </template>
 <script setup>
+import { useDateRange } from '@/composables/dateRange';
 import { ref, computed, watch, nextTick, onMounted, onUpdated, onUnmounted } from 'vue';
 const props = defineProps({ cols: Array, rows: Array, pager: Boolean, noFind: Boolean, findPh: String, rowKey: String, emptyText: String, filter: Function, dateKey: [String, Array], dateKeepEmpty: Boolean, freeze: { type: Number, default: 0 } });
 // 틀 고정 (엑셀처럼, 2026-12-20): 왼쪽 freeze개 칸과 머리글 줄을 고정. 칸 너비를 재서 고정 위치(left)를 정함
@@ -27,16 +28,8 @@ const fzCls = i => (i < props.freeze ? 'fzc' + (i === props.freeze - 1 ? ' fz-la
 const fzVars = computed(() => Object.fromEntries(fzLeft.value.map((x, i) => ['--fz' + i, x + 'px'])));
 function measure() { if (!props.freeze || !tbl.value) return; const th = [...tbl.value.querySelectorAll('thead th')].slice(0, props.freeze); let x = 0; const out = th.map(t => { const v = x; x += t.getBoundingClientRect().width; return v; }); if (out.join() !== fzLeft.value.join()) fzLeft.value = out; }
 let ro = null; onMounted(() => { if (props.freeze && window.ResizeObserver && tbl.value) { ro = new ResizeObserver(measure); ro.observe(tbl.value); } nextTick(measure); }); onUpdated(() => nextTick(measure)); onUnmounted(() => ro && ro.disconnect());
-// 기간 조회: dateKey = 'reg_dt' 또는 [{ key, label }] (첫 번째가 기본). 라벨이 없으면 같은 이름의 칸 제목을 씀
-const dks = computed(() => { const d = props.dateKey; if (!d) return []; return (Array.isArray(d) ? d : [{ key: d }]).map(x => ({ key: x.key, label: x.label || ((props.cols.find(c => c.key === x.key) || {}).label) || '기간' })); });
-const dk = ref(''), d1 = ref(''), d2 = ref(''), quick = ref('전체');
-watch(dks, v => { if (v.length && !v.some(x => x.key === dk.value)) dk.value = v[0].key; }, { immediate: true });
-const z = x => ('0' + x).slice(-2), day = t => t.getFullYear() + '-' + z(t.getMonth() + 1) + '-' + z(t.getDate());
-const QUICK = [['1개월', 'm1'], ['3개월', 'm3'], ['전체', null]]; // 12-20: 오늘·1주 뺌
-let qv = { d1: '', d2: '' }; // 빠른 선택 버튼이 넣은 값 (손으로 날짜를 바꾸면 버튼 표시를 끔)
-function setQuick(b) { quick.value = b[0]; if (b[1] === null) { d1.value = ''; d2.value = ''; } else { const t = new Date(), f = new Date(t); if (typeof b[1] === 'number') f.setDate(t.getDate() - b[1]); else f.setMonth(t.getMonth() - +b[1].slice(1)); d1.value = day(f); d2.value = day(t); } qv = { d1: d1.value, d2: d2.value }; }
-watch([d1, d2], ([a, b]) => { if (a !== qv.d1 || b !== qv.d2) quick.value = !a && !b ? '전체' : ''; });
-const inDate = r => { if (!dks.value.length || (!d1.value && !d2.value)) return true; const v = String(r[dk.value] || '').slice(0, 10); if (!v) return props.dateKeepEmpty; return (!d1.value || v >= d1.value) && (!d2.value || v <= d2.value); };
+// 기간 조회: 공용 규칙 (composables/dateRange.js)
+const { dks, dk, d1, d2, quick, QUICK, setQuick, inDate, range } = useDateRange(props);
 const q = ref(''), key = ref(null), dir = ref(1), page = ref(1), size = ref(20);
 const val = (r, c) => (typeof c.v === 'function' ? c.v(r) : r[c.key]);
 function sort(i) { dir.value = key.value === i ? -dir.value : 1; key.value = i; }
@@ -45,6 +38,6 @@ const list = computed(() => { let l = props.rows.filter(r => (!props.filter || p
 const total = computed(() => list.value.length), pages = computed(() => (props.pager ? Math.max(1, Math.ceil(total.value / size.value)) : 1));
 watch(pages, p => { if (page.value > p) page.value = p; }); watch([q, d1, d2, dk], () => { page.value = 1; });
 const from = computed(() => (props.pager ? (Math.min(Math.max(page.value, 1), pages.value) - 1) * size.value : 0));
-defineExpose({ visible: list, range: computed(() => ({ key: dk.value, from: d1.value, to: d2.value })) }); // range: 지금 화면의 기간 조회 값 (엑셀 창이 '화면 조회 기간'으로 씀, 12-21) // 화면에 걸러진 줄 전체(엑셀 내려받기 등이 같은 조건을 쓰도록)
+defineExpose({ visible: list, range }); // visible: 화면에 걸러진 줄 전체(엑셀 내려받기 등이 같은 조건을 쓰도록), range: 지금 기간 조회 값
 const paged = computed(() => (props.pager ? list.value.slice(from.value, from.value + size.value) : list.value));
 </script>

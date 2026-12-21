@@ -49,7 +49,7 @@ async def main():
         code = (await pg.inner_text('.tcode')).strip() if await pg.query_selector('.tcode') else ''
         code = re.sub(r'\D', '', code); await pg.fill('#acodev', code); await pg.click('#acode .btn.primary'); await W(pg, 1500)
         await pg.goto(U + 'admin/sys-mails'); await W(pg, 1500); t = await pg.inner_text('#g')  # 임시 비밀번호는 시스템 메일 화면 (12-21)
-        await pg.click('#g tbody tr:has-text("임시 비밀번호") >> nth=0 >> button.link'); await W(pg, 500); body = await pg.inner_text('.modal')
+        await pg.click('#g .ag-row:has-text("임시 비밀번호") >> nth=0 >> button.link'); await W(pg, 500); body = await pg.inner_text('.modal')
         ok('TC-S-14 메일 기록: 받는 주소는 원래 값, 임시 비밀번호는 ****** 로 가림', 'hong@example.com' in t and '******' in body and temp not in body, body[:80])
         adm = (await raw(pg, 'tb_admin'))['rows']; lead = [a for a in adm if a['login_id'] == 'lead'][0]
         ok('TC-S-15 관리자 이메일·전화 암호화, 비밀번호 PBKDF2', lead['email'].startswith('enc:v1:') and lead['pwd_hash'].startswith('pbkdf2_sha256$'))

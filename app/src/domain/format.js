@@ -1,4 +1,16 @@
+// 날짜 글자 (이 컴퓨터 시각 기준, 운영은 서버 시각 = 한국 시간). 여러 곳에 따로 있던 같은 코드를 모음 (12-21)
+/** @param {number} x @returns {string} 두 자리 (5 → '05') */
+export const pad2 = x => ('0' + x).slice(-2);
+/** @param {Date} d @returns {string} 'YYYY-MM-DD' */
+export const localYmd = d => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+/** @param {Date} d @returns {string} 'YYYY-MM-DDTHH:mm:ss' (DB 에 넣는 일시 모양) */
+export const localDt = d => `${localYmd(d)}T${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
 export const BANDS = ['1~10톤', '10~100톤', '100~1,000톤', '1,000톤 이상'];
+// 구매요청 상태 이름 (FR-33): 관리자 화면·엑셀은 '날인본 대기', 구매자 화면은 '업로드 대기'(구매자에게 익숙한 말)
+export const REQ_ST_NM = { UPLOAD_WAIT: '날인본 대기', RECEIVED: '접수완료', CANCELED: '취소' };
+export const BUY_ST_NM = { ...REQ_ST_NM, UPLOAD_WAIT: '업로드 대기' };
+/** 구매자 화면 상태 표시 색 @param {string} s 상태 코드 */
+export const buyStCls = s => (s === 'CANCELED' ? 'no' : s === 'RECEIVED' ? 'ok' : 'blue');
 export const SIZE_NM = { SMALL: '중소기업(소기업)', MEDIUM: '중소기업(중기업)', LARGE: '대기업(중견기업)' };
 export function num(n) { return n == null || n === '' ? '-' : Number(n).toLocaleString('ko-KR'); }
 export function money(v, cur) { if (v == null) return '-'; return cur === 'EUR' ? '€' + num(v) : cur === 'USD' ? '$' + num(v) : num(v) + '원'; }

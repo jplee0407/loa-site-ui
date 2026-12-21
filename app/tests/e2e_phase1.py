@@ -35,7 +35,7 @@ async def main():
         await pg.click('.a-head a'); await pg.wait_for_timeout(500)
         await admin_login(pg, 'lead'); await pg.goto(U + 'admin/seller'); await pg.wait_for_timeout(800)
         await pg.fill('#s-tel', '02-6005-1201'); await pg.click('#sform .btn.primary'); await pg.wait_for_timeout(1000)
-        ok('TC-A-07', '대표 전화' in await pg.inner_text('#s-hist tbody'))
+        ok('TC-A-07', '대표 전화' in await pg.inner_text('#s-hist'))
         await pg.goto(U + 'admin/quote-setting'); await pg.wait_for_timeout(800)
         await pg.fill('#q-st-MEDIUM', '120000'); await pg.click('#qform .btn.primary'); await pg.wait_for_timeout(1000)
         await pg.goto(U + ''); await pg.wait_for_timeout(900); ok('TC-P-09', 'Tel. 02-6005-1201' in await pg.inner_text('#site-foot'))

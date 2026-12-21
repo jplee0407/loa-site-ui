@@ -12,8 +12,7 @@
 </template>
 <script setup>
 import { ref, computed, onMounted } from 'vue'; import { useRoute } from 'vue-router'; import { useTabTitle } from '@/composables/adminTabs'; import Modal from '@/components/Modal.vue';
-import { api, fileUrl } from '@/api'; import { run, toast } from '@/composables/ui'; import { useAdmin } from '@/composables/admin'; import { docsFor } from '@/composables/docs'; import { savePdf } from '@/domain/docs'; import { BANDS, num, ymdhm, docFileName, docCompany } from '@/domain/format';
-const ST = { UPLOAD_WAIT: '날인본 대기', RECEIVED: '접수완료', CANCELED: '취소' };
+import { api, fileUrl } from '@/api'; import { run, toast } from '@/composables/ui'; import { useAdmin } from '@/composables/admin'; import { docsFor } from '@/composables/docs'; import { savePdf } from '@/domain/docs'; import { BANDS, num, ymdhm, docFileName, docCompany, REQ_ST_NM as ST } from '@/domain/format';
 const { lead } = useAdmin(); const route = useRoute(); const setTab = useTabTitle(); /* 탭 이름 뒤에 문서번호 (FR-77) */ const a = ref(null), admins = ref([]), owner = ref(null), docHtml = ref('');
 const lastUp = computed(() => (a.value ? a.value.uploads[a.value.uploads.length - 1] : null));
 // 보여 줄 신청서: 날인본 대기면 최근 발행본, 그 밖에는 날인본을 올릴 때의 문서 (12-20)

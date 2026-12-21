@@ -6,10 +6,10 @@
     <div class="panel"><h2>로고·직인</h2><div class="imgset"><div><div class="imgbox"><img id="s-logo" :src="fileUrl(f.logo_file)" alt="로고"></div><label class="btn sm ghost" :class="{ disabled: !lead }">로고 바꾸기<input type="file" accept="image/png,image/jpeg" hidden id="s-logo-up" :disabled="!lead" @change="img('logo', $event)"></label><small class="muted">견적서 하단 · PNG(배경 투명) 권장</small></div>
       <div><div class="imgbox"><img id="s-seal" :src="fileUrl(f.seal_file)" alt="직인"></div><label class="btn sm ghost" :class="{ disabled: !lead }">직인 바꾸기<input type="file" accept="image/png" hidden id="s-seal-up" :disabled="!lead" @change="img('seal', $event)"></label><small class="muted">견적서 대표자 옆 · PNG(배경 투명)</small></div></div></div></div>
     <div class="actions"><button class="btn primary" :disabled="!lead || busy">저장</button><p v-if="!lead" class="muted" style="font-size:13px;margin:6px 0 0">판매자 정보 수정은 본부장·팀장 권한이 필요한 기능입니다.</p></div></form>
-  <div class="panel" style="margin-top:12px"><h2>변경 이력</h2><div id="s-hist"><MockGrid :cols="hcols" :rows="hist" pager no-find row-key="hist_id" date-key="reg_dt" empty-text="변경 이력이 없습니다."><template #c0="{ row }">{{ ymdhm(row.reg_dt) }}</template></MockGrid></div></div>
+  <div class="panel" style="margin-top:12px"><h2>변경 이력</h2><div id="s-hist"><AgList :cols="hcols" :rows="hist" pager no-find row-key="hist_id" date-key="reg_dt" empty-text="변경 이력이 없습니다."><template #c0="{ row }">{{ ymdhm(row.reg_dt) }}</template></AgList></div></div>
 </template>
 <script setup>
-import { ref, onMounted } from 'vue'; import MockGrid from '@/components/MockGrid.vue';
+import { ref, onMounted } from 'vue'; import AgList from '@/components/AgList.vue';
 const hcols = [{ key: 'reg_dt', label: '일시' }, { key: 'reg_admin_nm', label: '수정자' }, { key: 'chg_items', label: '바뀐 항목', cls: 'wrap' }];
 import { api, fileUrl } from '@/api'; import { run, toast } from '@/composables/ui'; import { ymdhm } from '@/domain/format'; import { readFile } from '@/composables/file';
 const f = ref(null), hist = ref([]), lead = ref(false), busy = ref(false);

@@ -2,7 +2,7 @@
 import asyncio, sys, os
 GH = os.environ.get('GH_LAG')  # 값이 있으면 GitHub 저장소 흉내(읽기 지연 초)로 실행
 from playwright.async_api import async_playwright
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from conf import target
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from conf import target, ROW_JS, ROWS_JS, HEADS_JS
 U = target()  # 대상 주소: 명령 뒤 주소 > APP_URL > localhost:4173 (conf.py)
 R = []
 def ok(tc, cond, info=''): R.append((tc, bool(cond))); print(('PASS ' if cond else 'FAIL ') + tc, info)
@@ -42,13 +42,13 @@ async def main():
 
         # ── 실무 담당자(STAFF) 권한
         await admin_login(pg, 'kim'); ok('TC-A-01 실무 담당자 로그인(2단계 인증) → 대시보드', '/admin/dashboard' in pg.url, pg.url)
-        await pg.goto(U + 'admin/requests'); await W(pg, 600); n = len(await pg.query_selector_all('#g tbody tr .owner-sel'))
+        await pg.goto(U + 'admin/requests'); await W(pg, 600); n = len(await pg.query_selector_all('#g .ag-row .owner-sel'))
         ok('TC-A-02 구매요청 목록 표시', n >= 1, n)
-        ok('TC-A-02 STAFF 담당자 변경 불가', n >= 1 and await pg.is_disabled('#g tbody tr .owner-sel >> nth=0'))
+        ok('TC-A-02 STAFF 담당자 변경 불가', n >= 1 and await pg.is_disabled('#g .ag-row .owner-sel >> nth=0'))
         # 환율 관리 (FR-75): 맨 위 표시, 실무 담당자도 입력, 이력에 입력자
         ok('TC-A-14 맨 위 환율 표시', '환율 ' in await pg.inner_text('#fx-chip') and 'USD' in await pg.inner_text('#fx-chip'), await pg.inner_text('#fx-chip'))
         await pg.click('#fx-chip'); await W(pg); await pg.fill('#fx-in-usd', '1388.5'); await pg.fill('#fx-memo', '자동 시험'); await pg.click('#fx-save'); await W(pg, 1500)
-        h0 = await pg.inner_text('#fx-hist tbody tr >> nth=0')
+        h0 = await pg.eval_on_selector('#fx-hist .ag-row >> nth=0', ROW_JS)
         ok('TC-A-14 STAFF 환율 입력 · 이력에 입력자', '1,388.5' in await pg.inner_text('#fx-chip') and '김담당' in h0 and '자동 시험' in h0, h0.replace('\t', ' | '))
         await pg.fill('#fx-in-usd', '1350'); await pg.fill('#fx-memo', ''); await pg.click('#fx-save'); await W(pg, 1500)  # 원래 값으로 (뒤 시험의 금액 유지)
         await pg.goto(U + 'admin/seller'); await W(pg); ok('TC-A-13 STAFF 판매자 정보 저장 불가', await pg.is_disabled('#sform .btn.primary'))
@@ -58,8 +58,8 @@ async def main():
 
         # ── 본부장/팀장(LEAD) 권한
         await admin_login(pg, 'lead')
-        await pg.goto(U + 'admin/requests'); await W(pg); ok('TC-A-02 LEAD 담당자 변경 가능', not await pg.is_disabled('#g tbody tr .owner-sel >> nth=0'))
-        await pg.click('#g tbody tr >> nth=0 >> a'); await W(pg, 1200); ok('TC-A-02-1 구매요청 상세', 'A-' in await pg.inner_text('main') and '/admin/requests/' in pg.url, pg.url)
+        await pg.goto(U + 'admin/requests'); await W(pg); ok('TC-A-02 LEAD 담당자 변경 가능', not await pg.is_disabled('#g .ag-row .owner-sel >> nth=0'))
+        await pg.click('#g .ag-row >> nth=0 >> a'); await W(pg, 1200); ok('TC-A-02-1 구매요청 상세', 'A-' in await pg.inner_text('main') and '/admin/requests/' in pg.url, pg.url)
         opts = await pg.eval_on_selector_all('#owner option', 'o=>o.map(x=>x.value)'); cur = await pg.eval_on_selector('#owner', 'e=>e.value')
         nxt = [v for v in opts if v and v != cur][0]; await pg.select_option('#owner', nxt); await pg.click('#owner-save'); await W(pg, 1200)
         await pg.goto(U + 'admin/mails'); await W(pg); ok('TC-A-09 담당자 지정 메일 기록', '담당자' in await pg.inner_text('#g'))
@@ -91,7 +91,7 @@ async def main():
         await pg.fill('#ad-id', 'choi'); await pg.fill('#ad-name', '최실무'); await pg.fill('#ad-email', 'choi@test.co.kr')
         if await pg.query_selector('#ad-pw'): await pg.fill('#ad-pw', 'test1234!')
         await pg.click('#ad-save'); await W(pg, 1200); ok('TC-A-10 계정 추가', 'choi' in await pg.inner_text('#g'))
-        await pg.click('[data-unlock="park"]'); await W(pg, 1200); ok('TC-A-10 잠김 해제', '잠김' not in (await pg.inner_text('#g tbody tr:has-text("park")')))
+        await pg.click('[data-unlock="park"]'); await W(pg, 1200); ok('TC-A-10 잠김 해제', '잠김' not in (await pg.eval_on_selector('#g .ag-row:has-text("park")', ROW_JS)))
 
         # 양식: 새 버전 저장
         await pg.goto(U + 'admin/forms'); await W(pg, 1000); v1 = await pg.inner_text('#f-ver'); await pg.click('#f-save'); await W(pg, 1500); v2 = await pg.inner_text('#f-ver')

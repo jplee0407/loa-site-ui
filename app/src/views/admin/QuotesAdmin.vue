@@ -1,14 +1,14 @@
 <template>
   <h1>견적발급 이력</h1>
-  <div id="g"><MockGrid :cols="cols" :rows="list" pager :filter="flt" row-key="quote_no" date-key="issue_dt">
+  <div id="g"><AgList :cols="cols" :rows="list" pager :filter="flt" row-key="quote_no" date-key="issue_dt">
     <template #tools><input class="field" id="f-cas" v-model="cas" placeholder="CAS 번호"><label class="check" style="align-items:center"><input type="checkbox" class="mine" v-model="mine"> 내 담당만</label></template>
     <template #c0="{ row }">{{ ymd(row.issue_dt) }}</template><template #c3="{ row }"><span class="nm1" :title="row.cas">{{ row.cas.split(' ').join(', ') }}</span></template>
     <template #c6="{ row }">{{ num(row.total_krw) }}원{{ row.alpha_yn === 'Y' ? ' + α' : '' }}</template>
-    <template #c7="{ row }"><a href="#" class="qno" :data-qno="row.quote_no" @click.prevent="re(row)">{{ row.quote_no }}</a></template></MockGrid></div>
+    <template #c7="{ row }"><a href="#" class="qno" :data-qno="row.quote_no" @click.prevent="re(row)">{{ row.quote_no }}</a></template></AgList></div>
   <QuoteModal v-if="snap" :snapshot="snap" title="견적서 보기" @close="snap = null" />
 </template>
 <script setup>
-import { ref, onMounted } from 'vue'; import MockGrid from '@/components/MockGrid.vue'; import QuoteModal from '@/components/QuoteModal.vue';
+import { ref, onMounted } from 'vue'; import AgList from '@/components/AgList.vue'; import QuoteModal from '@/components/QuoteModal.vue';
 import { api } from '@/api'; import { run } from '@/composables/ui'; import { useAdmin } from '@/composables/admin'; import { num, ymd } from '@/domain/format';
 const { me } = useAdmin();
 // 칸 순서 (12-21): 발행일, 업체명, 담당자, CAS, 물질명, 톤수, 금액 + 견적번호(누르면 견적서 다시 보기)

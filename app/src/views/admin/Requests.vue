@@ -1,7 +1,7 @@
 <template>
   <h1>구매요청 관리</h1>
   <p class="muted req-guide" id="req-guide">상태: PDF 받음 = 날인본 대기 → 날인본 올림 = 접수완료 → 올린 뒤 취소 = 취소 · 기간은 업로드일 기준(대기 건은 늘 보임) · 담당자를 바꾸면 새 담당자에게 메일</p>
-  <div id="g"><MockGrid ref="grid" :cols="cols" :rows="list" pager :filter="flt" row-key="app_id" date-key="upload_dt" date-keep-empty>
+  <div id="g"><AgList ref="grid" :cols="cols" :rows="list" pager :filter="flt" row-key="app_id" date-key="upload_dt" date-keep-empty>
     <template #tools><input class="field" id="f-cas" v-model="cas" placeholder="CAS 번호" style="max-width:120px"><select class="field" id="f-st" v-model="st"><option value="">상태 전체</option><option value="RECEIVED">접수완료</option><option value="UPLOAD_WAIT">날인본 대기</option><option value="CANCELED">취소</option></select><label class="check" style="align-items:center"><input type="checkbox" class="mine" v-model="mine"> 내 담당만</label></template>
     <template #tools-end><button class="btn sm primary" id="xls" type="button" title="업로드일 기간을 정해 정산 보고서 엑셀을 내려받습니다" @click="openXls">정산 보고서</button></template>
     <template #c0="{ row }">{{ row.upload_dt ? ymd(row.upload_dt) : '-' }}</template><template #c3="{ row }"><span class="nm1" :title="row.product_nm">{{ row.product_nm }}</span></template>
@@ -9,7 +9,7 @@
     <template #c6="{ row }"><span class="tag" :class="REQ_ST[row.status_cd].cls">{{ REQ_ST[row.status_cd].t }}</span></template>
     <template #c7="{ row }"><select class="field owner-sel" :value="row.owner_admin_id" :disabled="!lead" :title="lead ? '' : '본부장/팀장만 바꿀 수 있습니다'" aria-label="실무 담당자" style="min-width:110px;padding:6px 8px" @change="change(row, $event.target.value)"><option v-for="a in admins" :key="a.admin_id" :value="a.admin_id">{{ a.admin_nm }}</option></select></template>
     <template #c8="{ row }"><router-link :to="'/admin/requests/' + row.app_id">{{ row.doc_no }}</router-link></template>
-  </MockGrid><p v-if="!lead" class="muted" style="font-size:13px;margin:6px 0 0">실무 담당자 변경은 본부장·팀장 권한이 필요한 기능입니다.</p></div>
+  </AgList><p v-if="!lead" class="muted" style="font-size:13px;margin:6px 0 0">실무 담당자 변경은 본부장·팀장 권한이 필요한 기능입니다.</p></div>
   <Modal v-if="xls" title="정산 보고서" @close="xls = false"><div class="xl">
     <p class="xl-lead">날인본이 접수된 구매요청을 보고서 형식 엑셀로 내려받습니다.</p>
     <div class="xl-box" role="radiogroup" aria-label="업로드일 기간">
@@ -21,11 +21,11 @@
     <template #foot><button class="btn ghost" @click="xls = false">닫기</button><button class="btn primary" id="xls-go" @click="download">내려받기</button></template></Modal>
 </template>
 <script setup>
-import { ref, computed, onMounted } from 'vue'; import MockGrid from '@/components/MockGrid.vue'; import Modal from '@/components/Modal.vue';
+import { ref, computed, onMounted } from 'vue'; import AgList from '@/components/AgList.vue'; import Modal from '@/components/Modal.vue';
 import { api } from '@/api'; import { run, toast } from '@/composables/ui'; import { useAdmin, REQ_ST } from '@/composables/admin'; import { downloadSettlement } from '@/composables/report'; import { BANDS, num, ymd } from '@/domain/format';
 const { me, lead } = useAdmin();
 // 칸 순서 (12-21): 업로드일, 구매업체, CAS, 물질명, 톤수, 금액, 상태, 실무 담당자, 문서번호
-const cols = [{ key: 'upload_dt', label: '업로드일' }, { key: 'company', label: '구매업체' }, { key: 'cas_no', label: 'CAS' }, { key: 'product_nm', label: '물질명' }, { key: 'band_no', label: '톤수' }, { key: 'amount_krw', label: '금액', cls: 'right' }, { key: 'status_cd', label: '상태' }, { key: 'owner_nm', label: '실무 담당자' }, { key: 'doc_no', label: '문서번호' }];
+const cols = [{ key: 'upload_dt', label: '업로드일' }, { key: 'company', label: '구매업체' }, { key: 'cas_no', label: 'CAS' }, { key: 'product_nm', label: '물질명' }, { key: 'band_no', label: '톤수', v: r => BANDS[r.band_no] }, { key: 'amount_krw', label: '금액', cls: 'right' }, { key: 'status_cd', label: '상태', v: r => (REQ_ST[r.status_cd] || {}).t }, { key: 'owner_nm', label: '실무 담당자' }, { key: 'doc_no', label: '문서번호' }];
 const list = ref([]), admins = ref([]), cas = ref(''), st = ref(''), mine = ref(false), xls = ref(false), x1 = ref(''), x2 = ref(''), xc = ref(false), xm = ref('screen'), grid = ref(null);
 // 정산 보고서 기간 (12-21): 화면 조회 기간(기본) 또는 직접 입력
 const scr = computed(() => (grid.value && grid.value.range) || { from: '', to: '' });

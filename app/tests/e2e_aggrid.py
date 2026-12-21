@@ -1,5 +1,6 @@
-# AG Grid 무료판 시범 화면(감사로그, 2026-12-21) 자동 테스트 (로컬 데이터 모드)
-# 감사로그 1,500건을 브라우저 저장소에 넣고: 페이지 크기·머리글 정렬·칸 필터·엑셀(걸러진 줄)·찾기·기간 조회·AG Grid 모양 파일이 다른 화면에 안 실리는지
+# 관리자 목록 AG Grid(components/AgList.vue, 2026-12-21) 자동 테스트 (로컬 데이터 모드)
+# 감사로그 1,500건을 브라우저 저장소에 넣고: 페이지 크기·머리글 정렬·칸 필터(머리글 아래 입력 줄)·엑셀(걸러진 줄)·찾기·기간 조회
+# + 관리자 목록 전체가 AG Grid, 구매자 화면에는 AG Grid 모양이 안 실림, 칸 안 버튼이 잘리지 않음
 import asyncio, sys, io, os, time, openpyxl
 from playwright.async_api import async_playwright
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from conf import target
@@ -29,44 +30,51 @@ async def main():
             t.next_id = Math.max(t.next_id, 52000); localStorage.setItem(k, JSON.stringify(t)); }""")
         t0 = time.time(); await pg.goto(U + 'admin/audit'); await pg.wait_for_selector(ROWS); ms = int((time.time() - t0) * 1000); await W(pg, 500)
         total = await pg.evaluate("JSON.parse(localStorage.getItem('loadb:tb_audit_log')).rows.length")
-        pt = (await pg.inner_text('#g .ag-paging-panel')).replace('\n', ' ')
-        ok('TC-AG-01 1,500건 넘는 감사로그: 한 쪽 20줄, 아래에 전체 건수·쪽 이동(한국어)', await pg.locator(ROWS).count() == 20 and f'{total:,}' in pt and '페이지 크기' in pt, [ms, pt])
+        async def prange(): return (await pg.inner_text('#g .prange')).strip()
+        pt = await prange()
+        ok('TC-AG-01 1,500건 넘는 감사로그: 한 쪽 20줄, 아래 쪽 이동 막대(구매자 화면과 같은 모양)', await pg.locator(ROWS).count() == 20 and pt == f'1 ~ 20 / {total}' and await pg.locator('#g .psize').count() == 1, [ms, pt])
         n_ag = await pg.evaluate("[...document.styleSheets].reduce((n, s) => { try { return n + [...s.cssRules].filter(r => (r.cssText || '').includes('.ag-')).length } catch (e) { return n } }, 0)")
         ok('TC-AG-02 감사로그를 열면 AG Grid 모양이 실림(사이트 색)', n_ag > 0, n_ag)
-        # 페이지 크기 100
-        await pg.click('#g .ag-paging-page-size .ag-picker-field-wrapper'); await W(pg, 300); await pg.click('.ag-select-list .ag-list-item:has-text("100")'); await W(pg, 600)
-        ok('TC-AG-03 페이지 크기 100 → 한 쪽 100줄', await pg.locator(ROWS).count() == 100 and '1~100' in (await pg.inner_text('#g .ag-paging-panel')).replace(' ', ''), await pg.locator(ROWS).count())
-        # 머리글 정렬: 처음 = 일시 최근 순, 누르면 오래된 순
-        async def first_dt(): return (await pg.inner_text('#g .ag-row[row-index="0"] [col-id=reg_dt]')).strip()
-        d_new = await first_dt(); await pg.click('#g .ag-header-cell[col-id=reg_dt] .ag-header-cell-label'); await W(pg, 500); d_a = await first_dt(); await pg.click('#g .ag-header-cell[col-id=reg_dt] .ag-header-cell-label'); await W(pg, 500); d_b = await first_dt()
-        ok('TC-AG-04 머리글(일시) 누르면 오래된 순 ↔ 최근 순(처음 = 최근 순)', d_new > d_a and d_b == d_new, [d_new, d_a, d_b])
-        # 칸 필터: 구분 = '로그인 실패'
-        await pg.click('#g .ag-header-cell[col-id=action] .ag-header-cell-filter-button'); await W(pg, 400)
-        await pg.fill('.ag-filter-body input', '로그인 실패'); await W(pg, 900); await pg.keyboard.press('Escape'); await W(pg, 300)
-        acts = await pg.eval_on_selector_all('#g .ag-row[row-index] [col-id=action]', 'e => e.map(x => x.innerText.trim())')
-        pt = (await pg.inner_text('#g .ag-paging-panel')).replace('\n', ' ')
-        ok('TC-AG-05 칸 필터(구분에 "로그인 실패") → 그 줄만, [칸 필터 지우기] 나타남', acts and all(a == '로그인 실패' for a in acts) and await pg.locator('#g .ag-clear').count() == 1, [len(acts), pt])
+        await pg.select_option('#g .psize', '100'); await W(pg, 600)
+        ok('TC-AG-03 페이지 크기 100 → 한 쪽 100줄', await pg.locator(ROWS).count() == 100 and (await prange()).startswith('1 ~ 100 /'), await prange())
+        # 머리글 정렬: 누르면 오래된 순, 한 번 더 누르면 최근 순
+        async def first_dt(): return (await pg.inner_text('#g .ag-row[row-index="0"] [col-id=c0]')).strip()
+        d_new = await first_dt(); await pg.click('#g .ag-header-cell[col-id=c0] .ag-header-cell-label'); await W(pg, 500); d_a = await first_dt(); await pg.click('#g .ag-header-cell[col-id=c0] .ag-header-cell-label'); await W(pg, 500); d_b = await first_dt()
+        ok('TC-AG-04 머리글(일시) 누르면 오래된 순 ↔ 최근 순', d_a < d_new and d_b >= d_new, [d_new, d_a, d_b])
+        # 칸 필터: 머리글 아래 입력 줄의 '구분' 칸(4번째)에 '로그인 실패'
+        flt = pg.locator('#g .ag-floating-filter-input input')
+        await flt.nth(3).fill('로그인 실패'); await W(pg, 900)
+        acts = await pg.eval_on_selector_all('#g .ag-row[row-index] [col-id=c3]', 'e => e.map(x => x.innerText.trim())')
+        pt = await prange()
+        ok('TC-AG-05 칸 필터(구분 칸에 "로그인 실패") → 그 줄만, 쪽 막대 건수도 줄고 [칸 필터 지우기] 나타남', acts and all(a == '로그인 실패' for a in acts) and pt.endswith(f'/ {len(acts)}') and await pg.locator('#g .ag-clear').count() == 1, [len(acts), pt])
         nf = len(acts)
         async with pg.expect_download() as dl: await pg.click('#g button:has-text("엑셀 다운로드")')
         d = await dl.value; wb = openpyxl.load_workbook(io.BytesIO(open(await d.path(), 'rb').read())); ws = wb.active; data = [r for r in ws.iter_rows(min_row=2, values_only=True) if any(r)]
         ok('TC-AG-06 엑셀 = 칸 필터로 걸러진 줄 그대로', len(data) == nf and all(r[3] == '로그인 실패' for r in data), [len(data), nf])
-        await pg.click('#g .ag-clear'); await W(pg, 500)
-        ok('TC-AG-07 [칸 필터 지우기] → 전체로 돌아감', await pg.locator('#g .ag-clear').count() == 0 and f'{total:,}' in await pg.inner_text('#g .ag-paging-panel'))
+        await pg.click('#g .ag-clear'); await W(pg, 600)
+        ok('TC-AG-07 [칸 필터 지우기] → 전체로 돌아감(입력 줄도 비워짐)', await pg.locator('#g .ag-clear').count() == 0 and (await prange()).endswith(f'/ {total}') and await flt.nth(3).input_value() == '', await prange())
         # 찾기·기간 조회
         await pg.fill('#g .gq', '자동시험-777'); await W(pg, 600); n1 = await pg.locator(ROWS).count(); await pg.fill('#g .gq', ''); await W(pg, 400)
         ok('TC-AG-08 표 안에서 찾기 → 1줄', n1 == 1, n1)
-        await pg.click('#g .dq button >> text=1개월'); await W(pg, 600); pt = (await pg.inner_text('#g .ag-paging-panel')).replace('\n', ' ')
-        await pg.click('#g .dq button >> text=전체'); await W(pg, 600); pt2 = (await pg.inner_text('#g .ag-paging-panel')).replace('\n', ' ')
-        ok('TC-AG-09 기간 [1개월] → 400일 전 기록 500건 빠짐, [전체] → 다시 전부', f'{total - 500:,}' in pt and f'{total:,}' in pt2, [pt, pt2])
-        await pg.select_option('#f-r', 'FAIL'); await W(pg, 600); rs = await pg.eval_on_selector_all('#g .ag-row[row-index] [col-id=result]', 'e => e.map(x => x.innerText.trim())'); await pg.select_option('#f-r', ''); await W(pg, 300)
+        await pg.click('#g .dq button >> text=1개월'); await W(pg, 600); pt = await prange()
+        await pg.click('#g .dq button >> text=전체'); await W(pg, 600); pt2 = await prange()
+        ok('TC-AG-09 기간 [1개월] → 400일 전 기록 500건 빠짐, [전체] → 다시 전부', pt.endswith(f'/ {total - 500}') and pt2.endswith(f'/ {total}'), [pt, pt2])
+        await pg.select_option('#f-r', 'FAIL'); await W(pg, 600); rs = await pg.eval_on_selector_all('#g .ag-row[row-index] [col-id=c6]', 'e => e.map(x => x.innerText.trim())'); await pg.select_option('#f-r', ''); await W(pg, 300)
         ok('TC-AG-10 위 조건 칸(결과 = 실패)도 함께 동작', rs and all(x == '실패' for x in rs), len(rs))
-        # 비교 전환(테스트 버전 전용): 기존 방식 ↔ AG Grid, 고른 방식 기억
-        await pg.click('#grid-cmp [data-mode=old]'); await W(pg, 800)
-        old_ok = await pg.locator('#g table.grid').count() == 1 and await pg.locator('#g .ag-root').count() == 0 and f'/ {total}' in await pg.inner_text('#g .prange')
-        await pg.select_option('#f-r', 'FAIL'); await W(pg, 400); n_old = int((await pg.inner_text('#g .prange')).split('/')[1]); await pg.select_option('#f-r', ''); await W(pg, 300)
-        await pg.reload(); await W(pg, 1500); kept = await pg.locator('#g table.grid').count() == 1
-        await pg.click('#grid-cmp [data-mode=ag]'); await W(pg, 800)
-        ok('TC-AG-11 [기존 방식] ↔ [AG Grid] 전환: 같은 기록·같은 조건 결과, 고른 방식은 새로 열어도 유지', old_ok and n_old == len(rs) and kept and await pg.locator('#g .ag-root').count() == 1, [old_ok, n_old, len(rs), kept])
+        # 관리자 목록 전체가 AG Grid (예전 표 없음)
+        miss = []
+        for path, sel in [('admin/dashboard', '#dash-mine'), ('admin/requests', '#g'), ('admin/quotes', '#g'), ('admin/inquiries', '#g'), ('admin/products', '#g'), ('admin/members', '#g'), ('admin/mails', '#g'), ('admin/sys-mails', '#g'), ('admin/notices', '#g'), ('admin/forms', '#f-fields'), ('admin/fx', '#fx-hist'), ('admin/seller', '#s-hist'), ('admin/admins', '#g'), ('admin/audit', '#g')]:
+            await pg.goto(U + path); await W(pg, 1000)
+            if await pg.locator(sel + ' .ag-root').count() != 1 or await pg.locator(sel + ' table.grid').count(): miss.append(path)
+        ok('TC-AG-11 관리자 목록 14개 화면 모두 AG Grid', not miss, miss)
+        # 칸 안 버튼이 잘리지 않음: 관리자 계정(잠긴 park 줄은 버튼 3개), 회원 목록 사업자등록증(보기·내려받기)
+        await pg.goto(U + 'admin/admins'); await W(pg, 1500)
+        cut = await pg.eval_on_selector_all('#g .ag-cell', 'e => e.filter(c => c.scrollWidth > c.clientWidth + 1).map(c => c.getAttribute("col-id") + ":" + c.innerText.trim())')
+        nb = await pg.locator('#g .ag-row:has-text("park") button').count()
+        ok('TC-AG-12 관리자 계정: 칸 글자·버튼이 칸 밖으로 넘치지 않음, 잠긴 줄 버튼 3개(수정·잠금 해제·삭제)', not cut and nb == 3, [cut, nb])
+        await pg.goto(U + 'admin/members'); await W(pg, 1500)
+        bt = await pg.eval_on_selector_all('#g .ag-row >> nth=0 >> [col-id=c7] button', 'e => e.map(x => x.innerText.trim())') if await pg.locator('#g .ag-row').count() else []
+        ok('TC-AG-13 회원 목록: 한 칸에 버튼이 둘이면 둘 다 보임(보기·내려받기)', bt == ['보기', '내려받기'], bt)
         ok('화면 오류 없음', not errs, errs[:3])
         await b.close()
     n = sum(1 for _, x in R if x); print(f'결과: {n} / {len(R)} 통과'); sys.exit(0 if n == len(R) else 1)

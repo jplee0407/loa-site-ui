@@ -14,7 +14,6 @@ function save() { try { sessionStorage.setItem(SS, JSON.stringify({ tabs: st.tab
 if (typeof window !== 'undefined') window.addEventListener('popstate', () => { restoreNext = true; }); // 브라우저 뒤로·앞으로 = 상태 복원
 
 export const tabs = computed(() => st.tabs);
-export const curPath = computed(() => st.cur);
 // KeepAlive include 에 쓰는 이름: 탭 경로 + 세대. 목록에서 빠지면 KeepAlive가 그 화면을 버린다
 export const nameOf = t => 'tab:' + t.path + '#' + t.gen;
 export const cacheNames = computed(() => st.tabs.map(nameOf));
