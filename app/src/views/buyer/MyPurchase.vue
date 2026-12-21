@@ -3,12 +3,12 @@
     <div v-if="a" class="two"><div class="panel"><h2>구매 정보</h2><div id="pinfo"><dl class="kv"><dt>구매건 ID</dt><dd>{{ a.app_id }}</dd><dt>문서번호</dt><dd>{{ lastDoc ? lastDoc.doc_no : '(PDF 발급 전)' }}</dd><dt>물질</dt><dd><span class="nm1" style="--nmw:70%" :title="a.product.name_ko">{{ a.product.name_ko }}</span> ({{ a.product.cas_no }})</dd><dt>등록 톤수</dt><dd>{{ BANDS[a.band_no] }}</dd><dt>금액</dt><dd>{{ num(a.amount_krw) }}원</dd><dt>상태</dt><dd><span class="tag" :class="stCls(a.status_cd)">{{ ST[a.status_cd] }}</span></dd>
         <dt>올린 날인본</dt><dd id="fname"><a v-if="curUp" :href="fileUrl(curUp.file)" :download="curUp.file.file_nm" target="_blank" id="fdown" title="내려받기">⬇ {{ curUp.file.file_nm }}</a><span v-else class="muted">아직 올리지 않음</span></dd></dl></div>
         <div class="btns"><button v-if="a.status_cd !== 'CANCELED'" class="btn danger" id="cancel" type="button" @click="cancelAsk = true">구매신청 취소</button><router-link v-if="a.status_cd !== 'RECEIVED'" class="btn ghost" :to="'/application?app=' + a.app_id">{{ a.status_cd === 'CANCELED' ? '새 구매건으로 다시 작성' : '신청서 보기·다시 내려받기' }}</router-link></div></div>
-      <div><div v-if="a.status_cd !== 'CANCELED' && !curUp" class="panel" id="upload-area"><h2>날인본 업로드</h2><p class="muted" style="font-size:14px">참조권 구매신청서를 출력해 날인한 뒤 스캔본(PDF·JPG)을 업로드해 주세요. 업로드하면 담당자에게 알림이 전달되며, 이후 절차는 담당자가 안내해 드립니다.</p>
+      <div><div v-if="a.status_cd !== 'CANCELED' && !curUp" class="panel" id="upload-area"><h2>날인본 업로드</h2><p class="muted" style="font-size:14px">신청서를 출력·날인한 뒤 스캔본(PDF·JPG)을 올려 주세요. 이후 절차는 담당자가 안내해 드립니다.</p>
           <form id="upform" class="inline" @submit.prevent="upload"><input class="field" type="file" name="file" accept=".pdf,.jpg,.png" @change="file = $event.target.files[0]"><button class="btn primary" :disabled="busy">업로드</button></form><p id="upmsg" class="err">{{ upmsg }}</p></div>
         <div class="panel"><h2>이력</h2><ul class="timeline" id="hist"><li v-for="(h, i) in hist" :key="i">{{ h }}</li></ul></div></div></div>
     <p class="btn-row"><router-link class="btn" to="/mypage">구매목록</router-link></p></div></section>
   <UploadDone v-if="done" @close="done = false" />
-  <Modal v-if="cancelAsk" title="구매신청을 취소할까요?" @close="cancelAsk = false"><p v-if="curUp">취소하면 담당자에게 취소 메일이 가고, 이 건은 '취소'로 남습니다. 신청서를 다시 작성하면 새 구매건으로 접수됩니다.</p><p v-else>아직 날인본을 올리지 않은 신청입니다. 취소하면 이 건은 '취소'로 남고, 접수 전이라 담당자에게는 알리지 않습니다. 신청서를 다시 작성하면 새 구매건으로 저장됩니다.</p>
+  <Modal v-if="cancelAsk" title="구매신청을 취소할까요?" @close="cancelAsk = false"><p v-if="curUp">담당자에게 취소 메일이 가며, 다시 작성하면 새 구매건이 됩니다.</p><p v-else>접수 전이라 담당자에게는 알리지 않으며, 다시 작성하면 새 구매건이 됩니다.</p>
     <template #foot><button class="btn ghost" @click="cancelAsk = false">아니요</button><button class="btn danger" data-ok @click="cancel">취소하기</button></template></Modal>
 </template>
 <script setup>

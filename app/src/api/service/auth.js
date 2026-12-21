@@ -8,12 +8,12 @@ export async function memberLogin({ login_id, password }) {
   login_id = String(login_id || '').trim();
   const m = (await rows('tb_member')).find(r => r.login_id === login_id && (r.status_cd === 'ACTIVE' || r.status_cd === 'LOCKED'));
   if (!m) { await audit('LOGIN_FAIL', 'member:' + login_id, 'FAIL', { type: 'MEMBER', login_id }); throw new BizError(LOGIN_FAIL_MSG); }
-  if (m.status_cd === 'LOCKED') throw new BizError('비밀번호를 5회 잘못 입력하여 계정이 잠겼습니다. [아이디·비밀번호 찾기]에서 임시 비밀번호를 발급받으면 잠금이 해제됩니다.', 'LOCKED');
+  if (m.status_cd === 'LOCKED') throw new BizError('비밀번호를 5회 잘못 입력해 계정이 잠겼습니다. [아이디·비밀번호 찾기]에서 임시 비밀번호를 받으면 풀립니다.', 'LOCKED');
   if (!(await checkPwd(password, m.pwd_hash))) {
     let locked = false, cnt = 0;
     await mutate('tb_member', r => { const x = r.find(y => y.member_id === m.member_id); x.fail_cnt = (x.fail_cnt || 0) + 1; cnt = x.fail_cnt; if (x.fail_cnt >= MAX_FAIL) { x.status_cd = 'LOCKED'; locked = true; } }, 'member login fail');
     await audit('LOGIN_FAIL', 'member:' + login_id, 'FAIL', { type: 'MEMBER', login_id });
-    if (locked) { await mail('ACCOUNT_LOCK', m.email, '[LOAHUB] 계정 잠금 안내', '비밀번호를 5회 잘못 입력하여 회원님의 계정이 잠겼습니다.\n\nLOAHUB [아이디·비밀번호 찾기]에서 임시 비밀번호를 발급받으면 잠금이 해제됩니다. 본인이 시도하지 않았다면 비밀번호를 변경해 주세요.\n\n본 메일은 발신 전용입니다. 문의: kreach@to21.co.kr\nLOAHUB · ㈜티오이십일'); throw new BizError('비밀번호를 5회 잘못 입력하여 계정이 잠겼습니다. [아이디·비밀번호 찾기]에서 임시 비밀번호를 발급받으면 잠금이 해제됩니다.', 'LOCKED'); }
+    if (locked) { await mail('ACCOUNT_LOCK', m.email, '[LOAHUB] 계정 잠금 안내', '비밀번호를 5회 잘못 입력하여 회원님의 계정이 잠겼습니다.\n\nLOAHUB [아이디·비밀번호 찾기]에서 임시 비밀번호를 발급받으면 잠금이 해제됩니다. 본인이 시도하지 않았다면 비밀번호를 변경해 주세요.'); throw new BizError('비밀번호를 5회 잘못 입력해 계정이 잠겼습니다. [아이디·비밀번호 찾기]에서 임시 비밀번호를 받으면 풀립니다.', 'LOCKED'); }
     throw new BizError(LOGIN_FAIL_MSG + ` 5회 잘못 입력하면 계정이 잠깁니다. (${cnt}/${MAX_FAIL}회)`);
   }
   const s = { type: 'MEMBER', id: m.member_id, login_id: m.login_id, name: m.member_nm, company: m.company_nm };
@@ -38,7 +38,7 @@ async function failAdmin(a) {
   let locked = false;
   await mutate('tb_admin', r => { const x = r.find(y => y.admin_id === a.admin_id); x.fail_cnt = (x.fail_cnt || 0) + 1; if (x.fail_cnt >= MAX_FAIL) { x.status_cd = 'LOCKED'; x.upd_dt = now(); locked = true; } }, 'admin login fail');
   await audit('LOGIN_FAIL', 'admin:' + a.login_id, 'FAIL', { type: 'ADMIN', login_id: a.login_id });
-  if (locked) { await mail('ACCOUNT_LOCK', a.email, '[LOAHUB] 관리자 계정 잠금 안내', '비밀번호 또는 인증코드를 5회 잘못 입력하여 관리자 계정이 잠겼습니다.\n\n본부장·팀장에게 잠금 해제를 요청해 주세요.'); throw new BizError('비밀번호를 5회 잘못 입력하여 계정이 잠겼습니다. 본부장·팀장에게 잠금 해제를 요청해 주세요.', 'LOCKED'); }
+  if (locked) { await mail('ACCOUNT_LOCK', a.email, '[LOAHUB] 관리자 계정 잠금 안내', '비밀번호 또는 인증코드를 5회 잘못 입력하여 관리자 계정이 잠겼습니다.\n\n본부장·팀장에게 잠금 해제를 요청해 주세요. 본인이 시도하지 않았다면 함께 알려 주세요.'); throw new BizError('비밀번호를 5회 잘못 입력해 계정이 잠겼습니다. 본부장·팀장에게 해제를 요청해 주세요.', 'LOCKED'); }
 }
 export async function verifyAdminCode({ login_id, code }) {
   const a = (await rows('tb_admin')).find(r => r.login_id === login_id); if (!a) throw new BizError('인증코드가 일치하지 않거나 유효시간이 지났습니다.');

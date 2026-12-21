@@ -84,7 +84,7 @@ async def main():
         ir = await pg.eval_on_selector_all('#inq tbody tr', 'e => e.map(r => [...r.cells].map(c => c.innerText.trim()))')
         ok('TC-M9-02 문의 목록: 마이페이지 탭(구매목록·문의 목록·내 정보), 칸 순서 문의일·CAS·물질명·톤수·제목', ih[:5] == ['문의일', 'CAS', '물질명', '톤수', '제목'] and [t.strip() for t in await pg.eval_on_selector_all('.tabs a', 'e => e.map(x => x.textContent)')][:3] == ['구매목록', '문의 목록', '내 정보'] and any(r[1] == '71-43-2' for r in ir), (ih, ir[:1]))
         await pg.click('#inq tbody tr >> nth=0 >> [data-inq]'); await W(pg, 900); mv = await pg.inner_text('#inq-mail') if await pg.locator('#inq-mail').count() else ''
-        ok('TC-M9-03 제목을 누르면 보낸 문의 메일(보낸 일시·제목·본문)', '보낸 일시' in mv and '비판매물질 문의' in mv and '71-43-2' in mv, mv[:160]); await pg.click('.modal footer .btn.primary'); await W(pg, 300)
+        ok('TC-M9-03 제목을 누르면 보낸 문의 메일(보낸 일시·제목·본문)', '보낸 일시' in mv and '판매문의' in mv and '비판매' not in mv and '발신 전용' in mv and '71-43-2' in mv, mv[:160]); await pg.click('.modal footer .btn.primary'); await W(pg, 300)
         await pg.goto(U + 'cart'); await W(pg, 1200); await pg.uncheck('#chk-all'); n0 = len(await pg.query_selector_all('#cart tbody .chk:checked')); await pg.check('#chk-all'); n2 = len(await pg.query_selector_all('#cart tbody .chk:checked')); ok('TC-M5-18 견적 카트 전체 선택·해제', n0 == 0 and n2 == 2, (n0, n2)); rows = len(await pg.query_selector_all('#cart tbody tr')); ok('TC-M5 카트 2건·카운트', rows == 2 and '2' in await pg.inner_text('.cart-count'), rows)
         await pg.click('[data-quote=all]'); await W(pg, 2000); ok('TC-M5-03 통합 견적서', await pg.query_selector('.modal .qdoc.q2') is not None)
         qtxt = await pg.inner_text('.modal .qdoc'); ok('견적서 판매자·담당자', '119-81-34254' in qtxt and '최팀장' in qtxt)
@@ -126,6 +126,7 @@ async def main():
         await pg.goto(U + 'cart'); await W(pg, 1200); ok('카트 신청 완료 표시', '신청 완료' in await pg.inner_text('#cart'))
         await pg.goto(U + 'mypage'); await W(pg, 1200); ok('마이페이지 구매 이력', '접수완료' in await pg.inner_text('#buy'))
         bh = [h.rstrip('▲▼↕ ').strip() for h in await pg.eval_on_selector_all('#buy thead th', 'e => e.map(x => x.textContent)')]
+        ok('TC-M7-13 문서번호는 글자(링크 아님), 상세는 [자세히]', await pg.locator('#buy tbody td:nth-child(8) a').count() == 0 and await pg.locator('#buy tbody a.btn:has-text("자세히")').count() > 0)
         ok('TC-M7-12 구매 이력 엑셀 다운로드 버튼 없음', await pg.locator('#buy button:has-text("엑셀")').count() == 0)
         ok('TC-M7-10 구매 이력 칸 순서(신청일·CAS·물질명·등록 톤수·견적금액·상태·날인본·문서번호·자세히)', bh[:8] == ['신청일', 'CAS', '물질명', '등록 톤수', '견적금액', '상태', '날인본', '문서번호'], bh)
         await pg.click('.seg button >> nth=1'); await W(pg, 300); q = len(await pg.query_selector_all('#quo tbody tr')); ok('견적 이력 2건', q == 2, q)

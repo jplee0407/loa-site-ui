@@ -58,7 +58,7 @@ async def local_part(b):
     await pg.fill('#email', 'expire9@test.co.kr'); await pg.click('#code-send'); await W(pg, 900); code = (await pg.inner_text('#ecode-test .tcode')).strip()
     await patch(pg, 'tb_auth_code', "t.rows.filter(r => r.auth_code === %r).forEach(r => { r.expire_dt = '2026-01-01T00:00:00'; })" % code)
     await pg.fill('#ecode', code); await pg.click('#code-ok'); await W(pg, 700); msg = await pg.inner_text('#ecode-msg')
-    ok('TC-M2-03 인증코드 5분 경과: 유효시간 지남 + [다시 받기] 안내, 인증 안 됨', '유효시간이 지났습니다' in msg and '다시 받기' in msg, msg)
+    ok('TC-M2-03 인증코드 5분 경과: 유효시간 지남 + [다시 받기] 안내, 인증 안 됨', '유효시간' in msg and '지났습니다' in msg and '다시 받기' in msg, msg)
     ok('TC-M2-03 [다시 받기] 버튼 안내(1분 뒤 다시 받을 수 있음)', '다시 받기' in await pg.inner_text('#code-send'), await pg.inner_text('#code-send'))
 
     # ── 관리자(LEAD): 견적유효기간·견적 담당자·판매 재개·삭제·신청서 개별 문구

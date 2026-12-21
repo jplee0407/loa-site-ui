@@ -1,5 +1,5 @@
 <template>
-  <h1>문의 이력</h1><p class="muted" style="margin:-8px 0 14px;font-size:14px">비판매물질 문의(조회만). 회신은 사이트 밖에서 담당자가 직접 합니다.</p>
+  <h1>문의 이력</h1><p class="muted" style="margin:-8px 0 14px;font-size:14px">구매자의 판매문의(판매하지 않는 물질, 조회만). 회신은 사이트 밖에서 담당자가 직접 합니다.</p>
   <div id="g"><MockGrid :cols="cols" :rows="list" pager :filter="flt" row-key="inquiry_id" date-key="reg_dt">
     <template #tools><label class="check" style="align-items:center"><input type="checkbox" class="mine" v-model="mine"> 내 담당만</label></template>
     <template #c3="{ row }"><button class="link" :data-user="row.member_id" @click="user(row)">{{ row.buyer }}</button></template><template #c4="{ row }">{{ BANDS[row.band_no] }}</template><template #c5="{ row }">{{ ymdhm(row.reg_dt) }}</template></MockGrid></div>

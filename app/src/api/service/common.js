@@ -1,5 +1,5 @@
 // 서비스 공통 (테스트 단계 파일 DB 구현 = 운영 Spring Boot 서비스의 기준 구현)
-import { mutate, now } from '../store/db';
+import { rows, mutate, now } from '../store/db';
 import { accessCheck } from '@/domain/permission';
 import { hashPassword, verifyPassword, needsRehash, randomInt, randomDigits } from '../secure/crypto.js';
 export class BizError extends Error { constructor(msg, code) { super(msg); this.code = code || 'BIZ'; } }
@@ -42,7 +42,12 @@ export function siteLink(path) {
   const origin = String(env.VITE_SITE_URL || '').replace(/\/+$/, '') || (typeof location !== 'undefined' ? location.origin : '');
   return origin + base + path;
 }
+// 발신 정보 (NFR-13, 2026-12-21): 글자만(text/plain UTF-8, 이미지·HTML 없음). 운영: 발신 = 환경변수 LOA_MAIL_FROM, 회신(Reply-To) = 판매자 대표 메일.
+// 스팸 방지는 운영 도메인 SPF·DKIM·DMARC 설정 (docs/dev/dev-requirements.md D-00-12)
+export const MAIL_FROM = 'LOAHUB <noreply@loahub.net>';
+export const mailFooter = contact => '\n\n──\nLOAHUB 참조권 구매사이트 · ㈜티오이십일\n본 메일은 발신 전용입니다.' + (contact ? ' 문의: ' + contact : '');
 export async function mail(kind, to, subject, body, secret) {
+  const seller = (await rows('tb_seller'))[0] || {}; body = String(body) + mailFooter(seller.email); // 모든 메일 공통 꼬리말
   const logBody = secret ? String(body).split(String(secret)).join('******') : body;
   const s = SYSTEM_MAIL.includes(kind) ? null : session(); const req_type_cd = s ? s.type : 'SYSTEM', req_id = s ? s.id : null;
   let id; await mutate('tb_mail_log', (rows, nextId) => { id = nextId(); rows.push({ mail_id: id, mail_kind_cd: kind, req_type_cd, req_id, to_addr: to, subject, body: logBody, reg_dt: now() }); }, `mail ${kind}`);

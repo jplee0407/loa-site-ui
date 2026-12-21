@@ -1,6 +1,6 @@
 // 견적 카트·견적서·참조권 구매신청서·날인본·문의 (FR-14~29, FR-59, FR-70, FR-71)
 import { rows, mutate, now } from '../store/db';
-import { BizError, session, requireMember, requireAdmin, audit, mail, yn } from './common';
+import { BizError, session, requireMember, requireAdmin, audit, mail, siteLink, yn } from './common';
 import { loadDocData } from './context';
 import { storeFile } from './files';
 import { docs, priceSig, quoteValidUntil } from '@/domain/docs';
@@ -133,7 +133,7 @@ export async function uploadSigned({ app_id, file }) {
   await mutate('tb_application_upload', (r, nextId) => { uid = nextId(); r.push({ upload_id: uid, app_id: a.app_id, doc_no: last.doc_no, file_id: f.file_id, cancel_yn: 'N', reg_dt: now(), cancel_dt: null }); }, 'upload');
   await mutate('tb_application', r => { const x = r.find(y => y.app_id === a.app_id); x.status_cd = 'RECEIVED'; x.upd_dt = now(); x.cancel_dt = null; }, 'received');
   if (a.cart_item_id) await mutate('tb_cart_item', r => { const c = r.find(y => y.cart_item_id === a.cart_item_id); if (c) c.done_yn = 'Y'; }, 'cart done');
-  await notify(a, 'UPLOAD', '날인본 업로드'); await audit('UPLOAD', '날인본 ' + last.doc_no); return { upload_id: uid, doc_no: last.doc_no };
+  await notify(a, 'UPLOAD'); await audit('UPLOAD', '날인본 ' + last.doc_no); return { upload_id: uid, doc_no: last.doc_no };
 }
 export async function cancelApplication({ app_id }) {
   const s = requireMember(); const a = (await rows('tb_application')).find(x => x.app_id === +app_id && x.member_id === s.id);
@@ -143,17 +143,27 @@ export async function cancelApplication({ app_id }) {
   await mutate('tb_application', r => { const x = r.find(y => y.app_id === a.app_id); x.status_cd = 'CANCELED'; x.cancel_dt = t; x.upd_dt = t; }, 'cancel');
   if (a.cart_item_id) await mutate('tb_cart_item', r => { const c = r.find(y => y.cart_item_id === a.cart_item_id); if (c) c.done_yn = 'N'; }, 'cart undone');
   // 날인본을 올린 뒤 취소하면 담당자에게 알림. 올리기 전(날인본 대기)에 취소하면 아직 접수 전이라 알리지 않음 (FR-28, 12-20)
-  if (a.status_cd === 'RECEIVED') await notify(a, 'CANCEL', '구매신청 취소');
+  if (a.status_cd === 'RECEIVED') await notify(a, 'CANCEL');
   await audit('UPDATE', '신청 취소 ' + a.app_id + (a.status_cd === 'RECEIVED' ? '' : ' (날인본 업로드 전)')); return { ok: true };
 }
-async function notify(a, kind, what) {
+// 업무 메일 (NFR-13, 2026-12-21): 한 줄 요약 → 항목(이름 : 값) → 바로 가기 → 공통 꼬리말(mail())
+const when = () => now().slice(0, 16).replace('T', ' ');
+const who = m => [m.member_nm, m.phone_no, m.email].filter(Boolean).join(' · ');
+async function notify(a, kind) {
   const seller = (await rows('tb_seller'))[0], ad = (await rows('tb_admin')).find(x => x.admin_id === a.owner_admin_id), p = (await rows('tb_product')).find(x => x.product_id === a.product_id), m = (await rows('tb_member')).find(x => x.member_id === a.member_id);
-  await mail(kind, [seller.email, ad && ad.email].filter(Boolean).join(', '), `[LOAHUB] ${what} – ${m.company_nm} / ${short(p.name_ko)} (${p.cas_no})`, `${m.company_nm} ${m.member_nm}님이 ${p.name_ko}(${p.cas_no}) ${BANDS[a.band_no]} ${what}을(를) 했습니다.`);
+  const docNo = ((await rows('tb_application_doc')).filter(d => d.app_id === a.app_id).pop() || {}).doc_no || '';
+  const up = kind === 'UPLOAD', what = up ? '날인본 접수' : '구매신청 취소';
+  const body = [up ? `${m.company_nm}에서 참조권 구매신청서 날인본을 올렸습니다.` : `${m.company_nm}에서 날인본을 올린 구매신청을 취소했습니다.`, '',
+    '구매업체 : ' + m.company_nm, '담당자 : ' + who(m), '물질 : ' + p.name_ko + ' (CAS ' + p.cas_no + ')', '톤수 : ' + BANDS[a.band_no], docNo ? '문서번호 : ' + docNo : null, (up ? '접수 일시 : ' : '취소 일시 : ') + when(), '',
+    '구매요청 바로 가기 (관리자 로그인 필요)', siteLink('/admin/requests/' + a.app_id)].filter(x => x != null).join('\n');
+  await mail(kind, [seller.email, ad && ad.email].filter(Boolean).join(', '), `[LOAHUB] ${what} – ${m.company_nm} / ${short(p.name_ko)} (${p.cas_no})`, body);
 }
-// ---- 비판매물질 문의 (FR-19, FR-20)
+// ---- 판매문의 (판매하지 않는 물질, FR-19, FR-20). 화면·메일에는 '판매문의'로만 쓴다 (12-21)
 export async function inquire({ product_id, band }) {
   const s = requireMember(); const p = await product(product_id); const m = (await rows('tb_member')).find(x => x.member_id === s.id); const seller = (await rows('tb_seller'))[0];
-  const mailId = await mail('INQUIRY', seller.email, `[LOAHUB] 비판매물질 문의 – ${m.company_nm} / ${short(p.name_ko)} (${p.cas_no})`, `${m.company_nm} ${m.member_nm}(${m.email}, ${m.phone_no}) · ${p.name_ko}(${p.cas_no}) · ${BANDS[band]}`);
+  const mailId = await mail('INQUIRY', seller.email, `[LOAHUB] 판매문의 – ${m.company_nm} / ${short(p.name_ko)} (${p.cas_no})`, [`${m.company_nm}에서 아래 물질의 참조권 구매를 문의했습니다. 확인 후 연락해 주세요.`, '',
+    '구매업체 : ' + m.company_nm, '담당자 : ' + who(m), '물질 : ' + p.name_ko + ' (CAS ' + p.cas_no + ')', '톤수 : ' + BANDS[band], '문의 일시 : ' + when(), '',
+    '문의 이력 바로 가기 (관리자 로그인 필요)', siteLink('/admin/inquiries')].join('\n'));
   await mutate('tb_inquiry', (r, nextId) => { r.push({ inquiry_id: nextId(), member_id: s.id, product_id: p.product_id, band_no: +band, reg_dt: now(), mail_id: mailId }); }, 'inquiry');
   await audit('CREATE', '문의 ' + p.cas_no); return { ok: true };
 }
@@ -168,7 +178,7 @@ async function inquiryMail(i, P, ML) {
 export async function listMyInquiries() {
   const s = requireMember(); const [I, P, ML] = await Promise.all(['tb_inquiry', 'tb_product', 'tb_mail_log'].map(rows));
   const mine = I.filter(i => i.member_id === s.id).sort((a, b) => b.inquiry_id - a.inquiry_id);
-  return Promise.all(mine.map(async i => { const p = P.find(x => x.product_id === i.product_id) || {}, m = await inquiryMail(i, P, ML); return { inquiry_id: i.inquiry_id, reg_dt: i.reg_dt, cas_no: p.cas_no || '', name_ko: p.name_ko || '', band_no: i.band_no, subject: m ? m.subject : '비판매물질 문의 – ' + (p.name_ko || '') }; }));
+  return Promise.all(mine.map(async i => { const p = P.find(x => x.product_id === i.product_id) || {}, m = await inquiryMail(i, P, ML); return { inquiry_id: i.inquiry_id, reg_dt: i.reg_dt, cas_no: p.cas_no || '', name_ko: p.name_ko || '', band_no: i.band_no, subject: m ? m.subject : '판매문의' + (p.name_ko || '') }; }));
 }
 export async function getMyInquiryMail({ inquiry_id }) {
   const s = requireMember(); const [I, P, ML] = await Promise.all(['tb_inquiry', 'tb_product', 'tb_mail_log'].map(rows));

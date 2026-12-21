@@ -22,7 +22,7 @@
 | D-00-10c | 파일 올리기 검사·파일 보기 권한 | `service/files.js` (용도별 종류, 10MB, 매직 넘버) | 같은 규칙 + 파일은 권한 확인하는 내려받기 API로만 제공 |
 | D-00-10d | 운영 HTTPS (HSTS, 보안 쿠키, 보안 헤더, TLS 1.2+) | - | [security.md](security.md) 9장 |
 | D-00-11 | 감사로그: 로그인·실패·주요 행위 기록 (FR-55) | `tb_audit_log` | 그대로 + IP |
-| D-00-12 | 메일은 기록만 (FR-50) | `tb_mail_log` | 메일 서버 발송 + 기록 |
+| D-00-12 | 메일은 기록만 (FR-50) | `tb_mail_log`, 본문 꼬리말·발신 정보는 `service/common.js` `mail()`·`MAIL_FROM` (12-21) | 메일 서버 발송 + 기록. 발신 `LOAHUB <noreply@loahub.net>`(환경변수 `LOA_MAIL_FROM`), Reply-To = 판매자 대표 메일, text/plain UTF-8. **loahub.net DNS에 SPF·DKIM·DMARC 설정**(스팸 방지, 서버 담당자) |
 | D-00-13 | 테스트 범위 밖: 도로명주소 API, 환율 API, 실제 메일 발송 | 예시 주소, 고정 환율, 메일 기록 | 연동. 환율 자동 갱신은 규칙 함수 `domain/fx.js`(`shouldFetchFx`·`parseEximRates`·`decideFxSave`)를 그대로 옮기고 예약 작업·API 호출만 새로 만듦, 인증키는 환경변수 `LOA_FX_API_KEY` |
 | D-00-14 | 업무 규칙 시험 값 표 (12-21) | `rules/*.json` + 실행기 `src/domain/rules.test.js`(`npm test`) | 같은 표를 JUnit 매개변수 테스트/Vitest로 읽어 전부 통과 |
 | D-00-15 | 코드 형태 자동 검사 (12-21) | JSDoc 주석 + `npm run check:types`(`tsconfig.check.json`, 범위 `src/domain`), 자료 모양 `src/domain/types.js`, 배포 전 검사 | Spring: 같은 모양의 DTO / Node: TypeScript type |

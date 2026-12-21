@@ -19,7 +19,7 @@
   </Modal>
 </template>
 <script setup>
-// SCR-M-09 문의 목록 (FR-81, 2026-12-21): 비판매물질 문의 → 제목을 누르면 그때 보낸 메일
+// SCR-M-09 문의 목록 (FR-81, 2026-12-21): 판매문의 → 제목을 누르면 그때 보낸 메일
 import { ref, onMounted } from 'vue';
 import MockGrid from '@/components/MockGrid.vue'; import Modal from '@/components/Modal.vue';
 import { api } from '@/api'; import { toast, errMsg } from '@/composables/ui'; import { BANDS, ymd, ymdhm } from '@/domain/format';

@@ -11,7 +11,7 @@
         <small class="muted ad-st-note">{{ orig.status_cd === 'LOCKED' ? (f.status_cd === 'ACTIVE' ? ' 저장하면 잠금이 풀리고 실패 횟수가 0이 됩니다.' : ' 비밀번호·인증코드 5회 실패 등으로 잠긴 계정입니다. \'사용\'으로 바꾸면 잠금 해제.') : (f.status_cd === 'LOCKED' ? ' 저장하면 이 계정은 로그인할 수 없습니다.' : '') }}</small></div>
         <label>등록·갱신</label><span class="muted" style="font-size:13px;align-self:center">최초 등록 {{ ymdhm(f.reg_dt) }} · 최근 갱신 {{ f.upd_dt ? ymdhm(f.upd_dt) : '-' }} · 최근 로그인 {{ f.last_login_dt ? ymdhm(f.last_login_dt) : '-' }}</span></template></div>
     <template #foot><button class="btn ghost" @click="f = null">취소</button><button class="btn primary" id="ad-save" @click="save">{{ f.admin_id ? '저장' : '추가' }}</button></template></Modal>
-  <Modal v-if="delRow" title="관리자 계정 삭제" @close="delRow = null"><p><b>{{ delRow.admin_nm }}</b> 계정을 삭제할까요? 삭제하면 로그인할 수 없고, 이 계정이 담당한 물질·구매요청의 담당자는 다시 지정해야 합니다. 활동 기록은 감사로그에 남습니다.</p>
+  <Modal v-if="delRow" title="관리자 계정 삭제" @close="delRow = null"><p><b>{{ delRow.admin_nm }}</b> 계정을 삭제할까요? 로그인할 수 없게 되며, 담당 물질·구매요청은 다른 담당자를 지정해야 합니다.</p>
     <template #foot><button class="btn ghost" @click="delRow = null">취소</button><button class="btn danger" data-ok @click="del">삭제</button></template></Modal>
 </template>
 <script setup>

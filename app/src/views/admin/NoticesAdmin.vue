@@ -14,7 +14,7 @@
       <label>공개 대상</label><select id="n-target" v-model="f.target_cd"><option value="ALL">전체</option><option value="MEMBER">회원</option></select>
       <label>첨부파일</label><div><input class="field" type="file" multiple id="nfiles" @change="addFiles"><ul class="att" id="nlist" v-if="files.length || newFiles.length"><li v-for="x in files" :key="x.file_id">📎 {{ x.file_nm }} <button class="link" type="button" @click="files = files.filter(y => y !== x)">삭제</button></li><li v-for="(x, i) in newFiles" :key="'n' + i">📎 {{ x.name }} <button class="link" type="button" @click="newFiles.splice(i, 1)">삭제</button></li></ul><span class="muted" style="font-size:12px">팝업과 공지사항 게시판에서 내려받을 수 있습니다.</span></div>
       <label>팝업</label><div><label class="check"><input type="checkbox" id="npop" v-model="pop" @change="if (pop) { f.popup_start_dt = T; f.popup_end_dt = P3; }"> 팝업으로 띄우기</label><div v-if="pop" class="inline" id="nper" style="margin-top:8px"><span style="font-size:13px">팝업 기간</span><input class="field" type="date" id="nps" v-model="f.popup_start_dt"> ~ <input class="field" type="date" id="npe" v-model="f.popup_end_dt"></div></div></div>
-    <p class="muted" style="font-size:12px">공지는 기간 없이 게시판에 계속 남습니다. 팝업은 정한 기간에만 뜨며 기본은 오늘부터 3일입니다. 팝업은 같은 크기로 최대 8개까지 뜨고, 넘으면 오래된 공지부터 빠집니다.</p>
+    <p class="muted" style="font-size:12px">공지는 게시판에 계속 남고, 팝업은 정한 기간(기본 3일, 최대 8개)에만 뜹니다.</p>
     <template #foot><button v-if="f.notice_id" class="btn danger" @click="del">삭제</button><button class="btn ghost" @click="f = null">취소</button><button class="btn primary" id="n-save" :disabled="busy" @click="save">{{ f.notice_id ? '저장' : '등록' }}</button></template></Modal>
 </template>
 <script setup>

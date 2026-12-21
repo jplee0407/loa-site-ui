@@ -31,7 +31,7 @@ const loc = v => (v ? String(v).replace(' ', 'T').slice(0, 16) : '');
 function fill(d) { saved.value = d; emit('state', d.state); f.value = { use_yn: d.use_yn || 'N', kind_cd: d.kind_cd || 'REGULAR', title: d.title || '', body: d.body || '', contact: d.contact || '', start_dt: loc(d.start_dt), end_dt: loc(d.end_dt), pre_days: d.pre_days ?? 3 }; }
 function preset() { const p = PRESETS[f.value.kind_cd]; if (!p) return; if ((f.value.title || f.value.body) && (f.value.title !== p.title || f.value.body !== p.body) && !confirm('지금 입력된 제목과 안내 문구를 기본 문구로 바꿀까요?')) return; f.value.title = p.title; f.value.body = p.body; }
 async function save() {
-  if (f.value.use_yn === 'Y' && f.value.start_dt && f.value.start_dt <= new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16) && !confirm('시작 시각이 이미 지났습니다. 저장하면 바로 구매자·공개 화면이 안내 화면으로 바뀝니다. 계속할까요?')) return;
+  if (f.value.use_yn === 'Y' && f.value.start_dt && f.value.start_dt <= new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16) && !confirm('시작 시각이 지났습니다. 저장하면 바로 안내 화면으로 바뀝니다. 계속할까요?')) return;
   busy.value = true; try { const d = await run(() => api.saveServiceNotice({ ...f.value }), '저장했습니다.'); if (d) { fill(d); dropServiceNotice(); } } finally { busy.value = false; }
 }
 onMounted(async () => { fill(await api.getServiceNotice()); try { seller.value = await api.getSeller(); } catch (e) { /* */ } });

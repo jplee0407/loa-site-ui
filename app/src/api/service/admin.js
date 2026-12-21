@@ -106,7 +106,7 @@ export async function listAdmins() { requireAdmin(); return (await rows('tb_admi
 export async function saveAdmin(input) {
   const s = requireAdmin(true); if (!input.admin_nm || !input.email || !input.login_id) throw new BizError('아이디·이름·이메일을 입력해 주세요.');
   const all = await rows('tb_admin'); if (all.some(a => a.login_id === input.login_id && a.admin_id !== +input.admin_id)) throw new BizError('이미 사용 중인 아이디입니다.');
-  if (input.password && !pwOk(input.password, input.login_id)) throw new BizError('비밀번호 규칙(영문·숫자·특수문자 모두, 8~20자, 공백 없음, 아이디 포함 금지)에 맞게 입력해 주세요.');
+  if (input.password && !pwOk(input.password, input.login_id)) throw new BizError('비밀번호는 영문·숫자·특수문자를 넣어 8~20자로 입력해 주세요. (공백·아이디 사용 불가)');
   const pwd = input.password ? await hashPwd(input.password) : null; let id = +input.admin_id || null, stChg = null;
   await mutate('tb_admin', (r, nextId) => { let x = id && r.find(a => a.admin_id === id); if (!x) { if (!pwd) throw new BizError('새 계정의 초기 비밀번호를 입력해 주세요.'); id = nextId(); x = { admin_id: id, fail_cnt: 0, last_login_dt: null, reg_dt: now(), upd_dt: null, status_cd: 'ACTIVE' }; r.push(x); }
     else if (input.status_cd && input.status_cd !== x.status_cd) { // 수정 창의 상태: 잠금 / 사용(잠금 해제) (FR-51, 12-20)
@@ -119,7 +119,7 @@ export async function saveAdmin(input) {
 }
 export async function deleteAdmin({ admin_id }) { const s = requireAdmin(true); if (+admin_id === s.id) throw new BizError('본인 계정은 삭제할 수 없습니다.'); let nm; await mutate('tb_admin', r => { const i = r.findIndex(a => a.admin_id === +admin_id); nm = r[i].admin_nm; r.splice(i, 1); }, 'admin delete'); await audit('DELETE', '관리자 계정 ' + nm); return { ok: true }; }
 export async function unlockAdmin({ admin_id }) { requireAdmin(true); let nm; await mutate('tb_admin', r => { const x = r.find(a => a.admin_id === +admin_id); x.status_cd = 'ACTIVE'; x.fail_cnt = 0; x.upd_dt = now(); nm = x.admin_nm; }, 'admin unlock'); await audit('UPDATE', '관리자 계정 잠금 해제 ' + nm); return { ok: true }; }
-export async function findAdminId({ admin_nm, email }) { const eb = await bidx('tb_admin', 'email', email); const a = (await rows('tb_admin')).find(x => x.email_bidx === eb && x.admin_nm === String(admin_nm || '').trim()); if (a) await mail('FIND_ID', email, '[LOAHUB] 관리자 아이디 안내', '요청하신 관리자 아이디를 안내해 드립니다.\n\n아이디: ' + a.login_id); return { sent: true, test_login_id: a ? a.login_id : null }; }
+export async function findAdminId({ admin_nm, email }) { const eb = await bidx('tb_admin', 'email', email); const a = (await rows('tb_admin')).find(x => x.email_bidx === eb && x.admin_nm === String(admin_nm || '').trim()); if (a) await mail('FIND_ID', email, '[LOAHUB] 관리자 아이디 안내', '요청하신 관리자 아이디를 안내해 드립니다.\n\n아이디 : ' + a.login_id + '\n\n본인이 요청하지 않았다면 본부장·팀장에게 알려 주세요.'); return { sent: true, test_login_id: a ? a.login_id : null }; }
 export async function resetAdminPassword({ login_id, email }) { const eb = await bidx('tb_admin', 'email', email); const a = (await rows('tb_admin')).find(x => x.login_id === String(login_id || '').trim() && x.email_bidx === eb); let t = null; if (a) { t = tempPassword(); const h = await hashPwd(t); await mutate('tb_admin', r => { const x = r.find(y => y.admin_id === a.admin_id); x.pwd_hash = h; x.upd_dt = now(); }, 'admin reset pwd'); await mail('RESET_PWD', email, '[LOAHUB] 관리자 임시 비밀번호 안내', '요청하신 임시 비밀번호를 안내해 드립니다.\n\n임시 비밀번호: ' + t + '\n\n로그인 후 비밀번호를 변경해 주세요.', t); } return { sent: true, test_temp: t }; }
 // ---- 판매자 이미지 (CFG-01)
 export async function uploadSellerImage({ kind, file }) { requireAdmin(true); const f = await storeFile(file, 'image'); await mutate('tb_seller', r => { r[0][kind === 'seal' ? 'seal_file_id' : 'logo_file_id'] = f.file_id; r[0].upd_dt = now(); }, 'seller image'); await mutate('tb_seller_hist', (r, nextId) => { r.push({ hist_id: nextId(), seller_id: 1, chg_items: kind === 'seal' ? '직인' : '로고', before_json: null, after_json: JSON.stringify({ file_id: f.file_id }), reg_dt: now(), reg_admin_id: session().id }); }, 'seller hist'); await audit('UPLOAD', '판매자 ' + (kind === 'seal' ? '직인' : '로고')); return f; }
@@ -276,7 +276,7 @@ export async function updateMyAdmin(input) {
   if (!v('admin_nm') || !v('email')) throw new BizError('이름과 이메일을 입력해 주세요.');
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v('email'))) throw new BizError('이메일 주소를 정확히 입력해 주세요.');
   const mailChg = v('email').toLowerCase() !== String(a.email).toLowerCase();
-  if (mailChg && !(await checkPwd(input.current || '', a.pwd_hash))) throw new BizError('이메일을 바꾸려면 현재 비밀번호를 정확히 입력해 주세요. 로그인 인증코드가 새 이메일로 가기 때문입니다.');
+  if (mailChg && !(await checkPwd(input.current || '', a.pwd_hash))) throw new BizError('이메일을 바꾸려면 현재 비밀번호를 입력해 주세요.');
   if (mailChg) { const eb = await bidx('tb_admin', 'email', v('email')); if ((await rows('tb_admin')).some(x => x.admin_id !== s.id && x.email_bidx === eb)) throw new BizError('다른 관리자가 쓰는 이메일입니다.'); }
   await mutate('tb_admin', r => { const x = r.find(y => y.admin_id === s.id); Object.assign(x, { admin_nm: v('admin_nm'), position_nm: v('position_nm'), dept_nm: v('dept_nm'), tel_no: v('tel_no'), email: v('email'), upd_dt: now() }); }, 'my admin ' + s.id);
   setSession({ ...s, name: v('admin_nm') }); await audit('UPDATE', '관리자 내 정보' + (mailChg ? ' · 이메일 변경' : '')); return { ok: true };
@@ -284,6 +284,6 @@ export async function updateMyAdmin(input) {
 export async function changeAdminPassword({ current, password }) {
   const s = requireAdmin(); const a = (await rows('tb_admin')).find(x => x.admin_id === s.id);
   if (!(await checkPwd(current || '', a.pwd_hash))) throw new BizError('현재 비밀번호가 일치하지 않습니다.');
-  if (!pwOk(password, a.login_id)) throw new BizError('비밀번호 규칙(영문·숫자·특수문자 모두, 8~20자, 공백 없음, 아이디 포함 금지)에 맞게 입력해 주세요.');
+  if (!pwOk(password, a.login_id)) throw new BizError('비밀번호는 영문·숫자·특수문자를 넣어 8~20자로 입력해 주세요. (공백·아이디 사용 불가)');
   const h = await hashPwd(password); await mutate('tb_admin', r => { const x = r.find(y => y.admin_id === s.id); x.pwd_hash = h; x.upd_dt = now(); }, 'my admin pwd'); await audit('UPDATE', '관리자 비밀번호 변경'); return { ok: true };
 }

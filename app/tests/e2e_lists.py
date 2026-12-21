@@ -144,7 +144,7 @@ async def main():
         await member_login(pg); await pg.goto(app_url); await W(pg, 1200)
         ok('TC-M7-CW 날인본 올리기 전에도 [구매신청 취소] 보임', await pg.locator('#cancel').count() == 1)
         await pg.click('#cancel'); await W(pg, 300); msg = await pg.inner_text('.modal'); await pg.click('.modal [data-ok]'); await W(pg, 1200)
-        ok('TC-M7-CW2 업로드 전 취소: 담당자에게 알리지 않는다는 안내, 상태 취소', '알리지 않습니다' in msg and '취소' in await pg.inner_text('#pinfo'))
+        ok('TC-M7-CW2 업로드 전 취소: 담당자에게 알리지 않는다는 안내, 상태 취소', '알리지 않으며' in msg and '취소' in await pg.inner_text('#pinfo'))
         d2 = await dash()
         ok('TC-A15-W2 업로드 전 취소: 날인본 대기에서만 빠지고 취소 수에 안 들어감', d2['UPLOAD_WAIT'] == 0 and d2['CANCELED'] == 0 and d2[''] == 0, d2)
         await pg.goto(U + 'admin/mails'); await W(pg, 900)

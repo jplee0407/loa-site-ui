@@ -20,7 +20,7 @@ async function issueCode(purpose, email) {
   if (sentToday >= 5) throw new BizError('하루 인증코드 발송 횟수(5회)를 모두 사용했습니다. 내일 다시 시도해 주세요.');
   const code = authCode();
   await mutate('tb_auth_code', (r, nextId) => { r.push({ code_id: nextId(), purpose_cd: purpose, target_email: email, auth_code: code, expire_dt: exp(CODE_MIN), used_yn: 'N', reg_dt: now() }); }, 'auth code ' + purpose);
-  await mail('AUTH_CODE', email, '[LOAHUB] 이메일 인증코드 안내', 'LOAHUB 회원가입 이메일 인증코드를 안내해 드립니다.\n\n인증코드: ' + code + '\n\n인증코드는 5분간 유효합니다. 본인이 요청하지 않았다면 이 메일을 무시해 주세요.\n\n본 메일은 발신 전용입니다. 문의: kreach@to21.co.kr\nLOAHUB · ㈜티오이십일', code);
+  await mail('AUTH_CODE', email, '[LOAHUB] 이메일 인증코드 안내', 'LOAHUB 회원가입 이메일 인증코드를 안내해 드립니다.\n\n인증코드: ' + code + '\n\n인증코드는 5분간 유효합니다. 본인이 요청하지 않았다면 이 메일을 무시해 주세요.', code);
   return { sent: true, count: sentToday + 1, test_code: code };
 }
 export async function sendSignupCode({ email }) { if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email || '')) throw new BizError('이메일 주소를 정확히 입력해 주세요.'); return issueCode('SIGNUP', email); }
@@ -28,7 +28,7 @@ export async function verifyCode({ purpose = 'SIGNUP', email, code }) {
   const eb = await bidx('tb_auth_code', 'target_email', email);
   const c = (await rows('tb_auth_code')).filter(x => x.purpose_cd === purpose && x.target_email_bidx === eb && x.used_yn === 'N').pop();
   if (!c) throw new BizError('먼저 [인증코드 받기]를 눌러 인증코드를 받아 주세요.');
-  if (c.expire_dt < now()) throw new BizError('인증코드 유효시간이 지났습니다. [다시 받기]를 눌러 새 인증코드를 받아 주세요.');
+  if (c.expire_dt < now()) throw new BizError('인증코드 유효시간(5분)이 지났습니다. [다시 받기]로 새 코드를 받아 주세요.');
   if (c.auth_code !== String(code).trim()) throw new BizError('인증코드가 일치하지 않습니다. 다시 확인해 주세요.');
   return { ok: true, code_id: c.code_id };
 }
@@ -76,7 +76,7 @@ export const WITHDRAWN_NM = '탈퇴회원';
 export async function findId({ member_nm, email }) {
   const eb = await bidx('tb_member', 'email', email);
   const m = (await rows('tb_member')).find(x => x.email_bidx === eb && x.member_nm === String(member_nm || '').trim() && LIVE(x.status_cd));
-  if (m) await mail('FIND_ID', email, '[LOAHUB] 아이디 안내', '요청하신 LOAHUB 아이디를 안내해 드립니다.\n\n아이디: ' + m.login_id + '\n\n본 메일은 발신 전용입니다. 문의: kreach@to21.co.kr\nLOAHUB · ㈜티오이십일');
+  if (m) await mail('FIND_ID', email, '[LOAHUB] 아이디 안내', '요청하신 LOAHUB 아이디를 안내해 드립니다.\n\n아이디: ' + m.login_id + '');
   return { sent: true, test_login_id: m ? m.login_id : null }; // 있든 없든 같은 안내 (계정 존재 노출 방지)
 }
 export async function resetPassword({ login_id, email }) {
@@ -86,7 +86,7 @@ export async function resetPassword({ login_id, email }) {
   if (m) { // 임시 비밀번호를 받으면 잠금도 풀린다 (5번 틀려 잠긴 계정)
     temp = tempPassword(); const h = await hashPwd(temp);
     await mutate('tb_member', r => { const x = r.find(y => y.member_id === m.member_id); x.pwd_hash = h; x.fail_cnt = 0; if (x.status_cd === 'LOCKED') x.status_cd = 'ACTIVE'; }, 'reset pwd');
-    await mail('RESET_PWD', email, '[LOAHUB] 임시 비밀번호 안내', '요청하신 임시 비밀번호를 안내해 드립니다.\n\n임시 비밀번호: ' + temp + '\n\n보안을 위해 로그인 후 [내 정보]에서 비밀번호를 변경해 주세요. 계정이 잠겨 있었다면 잠금도 함께 해제되었습니다.\n\n본 메일은 발신 전용입니다. 문의: kreach@to21.co.kr\nLOAHUB · ㈜티오이십일', temp);
+    await mail('RESET_PWD', email, '[LOAHUB] 임시 비밀번호 안내', '요청하신 임시 비밀번호를 안내해 드립니다.\n\n임시 비밀번호: ' + temp + '\n\n보안을 위해 로그인 후 [내 정보]에서 비밀번호를 변경해 주세요. 계정이 잠겨 있었다면 잠금도 함께 해제되었습니다.', temp);
     await audit('UPDATE', '임시 비밀번호 발급' + (m.status_cd === 'LOCKED' ? ' · 잠금 해제' : ''), 'OK', { type: 'MEMBER', login_id: m.login_id }); }
   return { sent: true, test_temp: temp };
 }
