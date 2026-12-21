@@ -62,6 +62,7 @@ python tests/run_all.py --only buyer,admin   # 화면 테스트는 영향 범위
 | `docs/dev/data-model.md`, `security.md`, `seo.md`, `api-spec.md` | 데이터·보안·검색·API | 그 분야를 고칠 때 | 그 분야가 바뀔 때 |
 | `docs/dev-plan.md` | 이관 계획 | 백엔드 작업 때 | 계획이 바뀔 때 |
 | `rules/*.json` | 업무 규칙 시험 값 | 규칙 함수를 고칠 때 | 규칙이 바뀔 때 함께 |
+| `docs/review/` | 독립 코드 검토 결과 | 고칠 것을 고를 때 | 검토를 할 때마다 새 파일 |
 | `docs/meeting/` | 현업에 물을 것·회의 | 회의 전후 | 회의 준비할 때(원본 회의록은 고치지 않음) |
 - 새 MD는 위 표 어디에도 맞지 않을 때만 만들고, 만들면 이 표에 한 줄 더한다.
 
