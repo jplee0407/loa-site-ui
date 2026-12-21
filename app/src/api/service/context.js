@@ -6,17 +6,67 @@ const fxOrNull = () => loadFx().catch(() => ({ USD: null, EUR: null, date: '' })
 import { mockItems, mockProduct, mockCommon, mockQset, mockMe } from '@/domain/docs';
 // 가격·회원 정보가 들어 있어 로그인한 회원·관리자만. 다른 회원(member_id)의 정보는 관리자만 지정할 수 있다
 export async function loadDocData({ member_id } = {}) {
-  const ss = session(); if (!ss) throw new BizError('로그인 후 이용해 주세요.', 'AUTH');
+  const ss = session();
+  if (!ss) throw new BizError('로그인 후 이용해 주세요.', 'AUTH');
   if (member_id && ss.type !== 'ADMIN') member_id = null;
-  const [items, products, prices, appTexts, admins, common, alpha, seller, setting, fees, files, forms, formVers, members] = await Promise.all(['tb_price_item', 'tb_product', 'tb_product_price', 'tb_product_app_text', 'tb_admin', 'tb_app_common_text', 'tb_app_alpha', 'tb_seller', 'tb_quote_setting', 'tb_stamp_fee', 'tb_file', 'tb_app_form', 'tb_app_form_version', 'tb_member'].map(rows));
-  const s = session(); const mid = member_id || (s && s.type === 'MEMBER' ? s.id : null);
+  const [
+    items,
+    products,
+    prices,
+    appTexts,
+    admins,
+    common,
+    alpha,
+    seller,
+    setting,
+    fees,
+    files,
+    forms,
+    formVers,
+    members
+  ] = await Promise.all(
+    [
+      'tb_price_item',
+      'tb_product',
+      'tb_product_price',
+      'tb_product_app_text',
+      'tb_admin',
+      'tb_app_common_text',
+      'tb_app_alpha',
+      'tb_seller',
+      'tb_quote_setting',
+      'tb_stamp_fee',
+      'tb_file',
+      'tb_app_form',
+      'tb_app_form_version',
+      'tb_member'
+    ].map(rows)
+  );
+  const s = session();
+  const mid = member_id || (s && s.type === 'MEMBER' ? s.id : null);
   const { COMMONAPP, ALPHA } = mockCommon(common, alpha);
   const fileOf = id => files.find(f => f.file_id === id) || null;
-  const body = fc => { const f = forms.find(x => x.form_cd === fc); const v = formVers.find(x => x.form_cd === fc && x.version_no === f.cur_version_no); return v ? JSON.parse(v.body_json) : { head: [], b1: [], b3: [] }; };
+  const body = fc => {
+    const f = forms.find(x => x.form_cd === fc);
+    const v = formVers.find(x => x.form_cd === fc && x.version_no === f.cur_version_no);
+    return v ? JSON.parse(v.body_json) : { head: [], b1: [], b3: [] };
+  };
   return {
-    ITEMS: mockItems(items), products: products.filter(p => p.del_yn === 'N').map(p => mockProduct(p, { prices, appTexts, admins })),
-    COMMONAPP, ALPHA, QSET: mockQset(seller[0], setting[0], fees), ME: mockMe(members.find(m => m.member_id === mid)), FX: { ...(await fxOrNull()), src: '한국수출입은행 매매기준율' },
-    APPFORMS: { kc: body('KCIA'), to: body('TO21') }, forms: forms.map(f => ({ form_cd: f.form_cd, version_no: f.cur_version_no })),
-    imageFiles: { seal: fileOf(seller[0].seal_file_id), qlogo: fileOf(seller[0].logo_file_id), qmark: fileOf(7), kcia: fileOf((forms.find(f => f.form_cd === 'KCIA') || {}).watermark_file_id), to21: fileOf((forms.find(f => f.form_cd === 'TO21') || {}).watermark_file_id) }
+    ITEMS: mockItems(items),
+    products: products.filter(p => p.del_yn === 'N').map(p => mockProduct(p, { prices, appTexts, admins })),
+    COMMONAPP,
+    ALPHA,
+    QSET: mockQset(seller[0], setting[0], fees),
+    ME: mockMe(members.find(m => m.member_id === mid)),
+    FX: { ...(await fxOrNull()), src: '한국수출입은행 매매기준율' },
+    APPFORMS: { kc: body('KCIA'), to: body('TO21') },
+    forms: forms.map(f => ({ form_cd: f.form_cd, version_no: f.cur_version_no })),
+    imageFiles: {
+      seal: fileOf(seller[0].seal_file_id),
+      qlogo: fileOf(seller[0].logo_file_id),
+      qmark: fileOf(7),
+      kcia: fileOf((forms.find(f => f.form_cd === 'KCIA') || {}).watermark_file_id),
+      to21: fileOf((forms.find(f => f.form_cd === 'TO21') || {}).watermark_file_id)
+    }
   };
 }

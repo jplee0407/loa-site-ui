@@ -1,44 +1,234 @@
 <template>
-  <div class="page-head ph-row"><h1>상품 목록</h1><div class="ph-btns"><button class="btn btn-xl" id="p-xls" type="button" title="상품 목록과 항목별 가격을 보고서 형식 엑셀로 내려받습니다" @click="openXl"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-4.5-4.5M12 15l4.5-4.5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>엑셀 다운로드</button><router-link class="btn primary" to="/admin/product-new">+ 상품 등록</router-link></div></div>
-  <div id="g"><AgList ref="grid" :cols="cols" :rows="list" pager :filter="flt" row-key="product_id" :freeze="3" :date-key="[{ key: 'upd_dt', label: '최종 수정일' }, { key: 'reg_dt', label: '최초 등록일' }]">
-    <template #tools><select class="field" id="f-k" v-model="k"><option value="">판매 구분 전체</option><option value="Y">판매</option><option value="N">비판매</option></select><select class="field" id="f-c" v-model="c"><option value="">화산협 구분 전체</option><option value="Y">화산협</option><option value="N">비화산협</option></select><select class="field" id="f-s" v-model="s"><option value="">상태 전체</option><option value="ON_SALE">판매중</option><option value="STOPPED">판매중지</option></select><select class="field" id="f-a" v-model="a"><option value="">신청서 문구 전체</option><option value="c">공통</option><option value="p">개별</option></select></template>
-    <template #c4="{ row }">{{ row.sale_yn === 'Y' ? '판매' : '비판매' }}</template>
-    <template #c5="{ row }"><span v-if="row.sale_yn === 'Y'" class="tag" :class="row.kcia_yn === 'Y' ? 'blue' : ''">{{ row.kcia_yn === 'Y' ? '화산협' : '비화산협' }}</span><span v-else class="muted">-</span></template>
-    <template #c6="{ row }">{{ BANDS[row.max_band] }}</template><template #c7="{ row }">{{ row.sale_yn === 'Y' ? row.currencies.map(x => CUR[x]).join('+') : '-' }}</template>
-    <template #c8="{ row }">{{ ymd(row.upd_dt) }}</template>
-    <template #c9="{ row }"><button v-if="row.sale_yn === 'Y'" class="btn sm ghost" :data-hist="row.product_id" @click="hist = row">이력 보기</button><span v-else class="muted">-</span></template>
-    <template #c10="{ row }"><span class="tag" :class="row.status_cd === 'ON_SALE' ? 'ok' : 'no'">{{ row.status_cd === 'ON_SALE' ? '판매중' : '판매중지' }}</span></template>
-    <template #c11="{ row }"><span v-if="row.sale_yn !== 'Y'" class="muted">-</span><template v-else-if="row.app_diff.length"><router-link class="tag warn" :to="'/admin/products/' + row.product_id" title="공통 양식과 다른 칸">개별</router-link> <small>{{ row.app_diff.join('·') }}</small></template><span v-else class="tag">공통</span></template>
-    <template #c12="{ row }"><router-link class="btn sm" :to="'/admin/products/' + row.product_id">수정</router-link></template></AgList></div>
+  <div class="page-head ph-row">
+    <h1>상품 목록</h1>
+    <div class="ph-btns">
+      <button
+        class="btn btn-xl"
+        id="p-xls"
+        type="button"
+        title="상품 목록과 항목별 가격을 보고서 형식 엑셀로 내려받습니다"
+        @click="openXl"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          width="17"
+          height="17"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M12 3v12m0 0-4.5-4.5M12 15l4.5-4.5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" /></svg
+        >엑셀 다운로드</button
+      ><router-link class="btn primary" to="/admin/product-new">+ 상품 등록</router-link>
+    </div>
+  </div>
+  <div id="g">
+    <AgList
+      ref="grid"
+      :cols="cols"
+      :rows="list"
+      pager
+      :filter="flt"
+      row-key="product_id"
+      :freeze="3"
+      :date-key="[
+        { key: 'upd_dt', label: '최종 수정일' },
+        { key: 'reg_dt', label: '최초 등록일' }
+      ]"
+    >
+      <template #tools
+        ><select class="field" id="f-k" v-model="k">
+          <option value="">판매 구분 전체</option>
+          <option value="Y">판매</option>
+          <option value="N">비판매</option></select
+        ><select class="field" id="f-c" v-model="c">
+          <option value="">화산협 구분 전체</option>
+          <option value="Y">화산협</option>
+          <option value="N">비화산협</option></select
+        ><select class="field" id="f-s" v-model="s">
+          <option value="">상태 전체</option>
+          <option value="ON_SALE">판매중</option>
+          <option value="STOPPED">판매중지</option></select
+        ><select class="field" id="f-a" v-model="a">
+          <option value="">신청서 문구 전체</option>
+          <option value="c">공통</option>
+          <option value="p">개별</option>
+        </select></template
+      >
+      <template #c4="{ row }">{{ row.sale_yn === 'Y' ? '판매' : '비판매' }}</template>
+      <template #c5="{ row }"
+        ><span v-if="row.sale_yn === 'Y'" class="tag" :class="row.kcia_yn === 'Y' ? 'blue' : ''">{{
+          row.kcia_yn === 'Y' ? '화산협' : '비화산협'
+        }}</span
+        ><span v-else class="muted">-</span></template
+      >
+      <template #c6="{ row }">{{ BANDS[row.max_band] }}</template><template #c7="{ row }">{{
+        row.sale_yn === 'Y' ? row.currencies.map(x => CUR[x]).join('+') : '-'
+      }}</template>
+      <template #c8="{ row }">{{ ymd(row.upd_dt) }}</template>
+      <template #c9="{ row }"
+        ><button v-if="row.sale_yn === 'Y'" class="btn sm ghost" :data-hist="row.product_id" @click="hist = row">
+          이력 보기</button
+        ><span v-else class="muted">-</span></template
+      >
+      <template #c10="{ row }"
+        ><span class="tag" :class="row.status_cd === 'ON_SALE' ? 'ok' : 'no'">{{
+          row.status_cd === 'ON_SALE' ? '판매중' : '판매중지'
+        }}</span></template
+      >
+      <template #c11="{ row }"
+        ><span v-if="row.sale_yn !== 'Y'" class="muted">-</span
+        ><template v-else-if="row.app_diff.length"
+          ><router-link class="tag warn" :to="'/admin/products/' + row.product_id" title="공통 양식과 다른 칸"
+            >개별</router-link
+          >
+          <small>{{ row.app_diff.join('·') }}</small></template
+        ><span v-else class="tag">공통</span></template
+      >
+      <template #c12="{ row }"
+        ><router-link class="btn sm" :to="'/admin/products/' + row.product_id">수정</router-link></template
+      ></AgList
+    >
+  </div>
   <PriceHistModal v-if="hist" :p="hist" @close="hist = null" />
-  <Modal v-if="xl" title="상품 목록 엑셀" @close="xl = false"><div class="xl">
-    <p class="xl-lead">상품마다 [별지 2] 항목별 가격과 견적 담당자를 넣은 보고서 형식 엑셀을 내려받습니다.</p>
-    <div class="xl-box" role="radiogroup" aria-label="내려받을 범위">
-      <label class="xl-opt"><input type="radio" name="pm" value="all" v-model="pm"><span>전체</span><b>{{ list.length }}개</b></label>
-      <label class="xl-opt"><input type="radio" name="pm" value="range" v-model="pm"><span>기간 선택</span><b v-if="pm === 'range'" id="px-cnt">{{ xlRows.length }}개</b></label>
-      <div class="inline xl-dates" :class="{ off: pm !== 'range' }"><select class="field" id="px-k" v-model="pk" :disabled="pm !== 'range'" aria-label="기준 날짜"><option value="upd_dt">최종 수정일</option><option value="reg_dt">최초 등록일</option></select><input class="field" type="date" id="px-d1" v-model="p1" :disabled="pm !== 'range'" aria-label="시작일"><span>~</span><input class="field" type="date" id="px-d2" v-model="p2" :disabled="pm !== 'range'" aria-label="종료일"></div></div>
-    <p class="muted xl-note">가격이 들어 있으므로 사내에서만 사용해 주세요 · 부가세 별도</p></div>
-    <template #foot><button class="btn ghost" @click="xl = false">닫기</button><button class="btn primary" id="px-go" @click="excel">내려받기</button></template></Modal>
+  <Modal v-if="xl" title="상품 목록 엑셀" @close="xl = false"
+    ><div class="xl">
+      <p class="xl-lead">상품마다 [별지 2] 항목별 가격과 견적 담당자를 넣은 보고서 형식 엑셀을 내려받습니다.</p>
+      <div class="xl-box" role="radiogroup" aria-label="내려받을 범위">
+        <label class="xl-opt"
+          ><input type="radio" name="pm" value="all" v-model="pm" /><span>전체</span><b>{{ list.length }}개</b></label
+        >
+        <label class="xl-opt"
+          ><input type="radio" name="pm" value="range" v-model="pm" /><span>기간 선택</span
+          ><b v-if="pm === 'range'" id="px-cnt">{{ xlRows.length }}개</b></label
+        >
+        <div class="inline xl-dates" :class="{ off: pm !== 'range' }">
+          <select class="field" id="px-k" v-model="pk" :disabled="pm !== 'range'" aria-label="기준 날짜">
+            <option value="upd_dt">최종 수정일</option>
+            <option value="reg_dt">최초 등록일</option></select
+          ><input
+            class="field"
+            type="date"
+            id="px-d1"
+            v-model="p1"
+            :disabled="pm !== 'range'"
+            aria-label="시작일"
+          /><span>~</span
+          ><input class="field" type="date" id="px-d2" v-model="p2" :disabled="pm !== 'range'" aria-label="종료일" />
+        </div>
+      </div>
+      <p class="muted xl-note">가격이 들어 있으므로 사내에서만 사용해 주세요 · 부가세 별도</p>
+    </div>
+    <template #foot
+      ><button class="btn ghost" @click="xl = false">닫기</button
+      ><button class="btn primary" id="px-go" @click="excel">내려받기</button></template
+    ></Modal
+  >
 </template>
 <script setup>
-import { ref, computed, onMounted } from 'vue'; import AgList from '@/components/AgList.vue'; import Modal from '@/components/Modal.vue'; import PriceHistModal from '@/components/PriceHistModal.vue';
-import { api } from '@/api'; import { BANDS, ymd } from '@/domain/format'; import { run, toast } from '@/composables/ui'; import { useAdmin } from '@/composables/admin'; import { downloadProductReport } from '@/composables/report';
+import { ref, computed, onMounted } from 'vue';
+import AgList from '@/components/AgList.vue';
+import Modal from '@/components/Modal.vue';
+import PriceHistModal from '@/components/PriceHistModal.vue';
+import { api } from '@/api';
+import { BANDS, ymd } from '@/domain/format';
+import { run, toast } from '@/composables/ui';
+import { useAdmin } from '@/composables/admin';
+import { downloadProductReport } from '@/composables/report';
 const CUR = { KRW: '원', EUR: '유로', USD: '달러' };
 // 칸 순서 (12-21): 담당자, CAS, 물질명, KE 번호, 판매 구분, 구분, 최대 톤수, 통화, 최종 수정일, 가격 이력, 상태, 신청서 문구, [수정]. 최초 등록일은 화면에 안 보임(기간 조회 기준·엑셀에만)
-const cols = [{ key: 'owner_nm', label: '담당자' }, { key: 'cas_no', label: 'CAS No.' }, { key: 'name_ko', label: '물질명', nm: true }, { key: 'ke_no', label: 'KE 번호' }, { key: 'sale_yn', label: '판매 구분', v: r => (r.sale_yn === 'Y' ? '판매' : '비판매') }, { key: 'kcia_yn', label: '구분', v: r => (r.sale_yn !== 'Y' ? '-' : r.kcia_yn === 'Y' ? '화산협' : '비화산협') }, { key: 'max_band', label: '최대 톤수', v: r => BANDS[r.max_band] }, { label: '통화', v: r => (r.sale_yn === 'Y' ? r.currencies.map(x => CUR[x]).join('+') : '-') }, { key: 'upd_dt', label: '최종 수정일' }, { label: '가격 이력', nosort: true }, { key: 'status_cd', label: '상태', v: r => (r.status_cd === 'ON_SALE' ? '판매중' : '판매중지') }, { label: '신청서 문구', v: r => (r.sale_yn !== 'Y' ? '-' : r.app_diff.length ? '개별 ' + r.app_diff.join('·') : '공통') }, { label: '', nosort: true }];
-const grid = ref(null), { me } = useAdmin(); const list = ref([]), k = ref(''), c = ref(''), s = ref(''), a = ref(''), hist = ref(null);
-const flt = r => (!k.value || r.sale_yn === k.value) && (!c.value || (r.sale_yn === 'Y' && r.kcia_yn === c.value)) && (!s.value || r.status_cd === s.value) && (!a.value || (r.sale_yn === 'Y' && (a.value === 'p') === (r.app_diff.length > 0)));
-onMounted(async () => { list.value = await api.listProductsAdmin(); });
+const cols = [
+  { key: 'owner_nm', label: '담당자' },
+  { key: 'cas_no', label: 'CAS No.' },
+  { key: 'name_ko', label: '물질명', nm: true },
+  { key: 'ke_no', label: 'KE 번호' },
+  { key: 'sale_yn', label: '판매 구분', v: r => (r.sale_yn === 'Y' ? '판매' : '비판매') },
+  { key: 'kcia_yn', label: '구분', v: r => (r.sale_yn !== 'Y' ? '-' : r.kcia_yn === 'Y' ? '화산협' : '비화산협') },
+  { key: 'max_band', label: '최대 톤수', v: r => BANDS[r.max_band] },
+  { label: '통화', v: r => (r.sale_yn === 'Y' ? r.currencies.map(x => CUR[x]).join('+') : '-') },
+  { key: 'upd_dt', label: '최종 수정일' },
+  { label: '가격 이력', nosort: true },
+  { key: 'status_cd', label: '상태', v: r => (r.status_cd === 'ON_SALE' ? '판매중' : '판매중지') },
+  {
+    label: '신청서 문구',
+    v: r => (r.sale_yn !== 'Y' ? '-' : r.app_diff.length ? '개별 ' + r.app_diff.join('·') : '공통')
+  },
+  { label: '', nosort: true }
+];
+const grid = ref(null),
+  { me } = useAdmin();
+const list = ref([]),
+  k = ref(''),
+  c = ref(''),
+  s = ref(''),
+  a = ref(''),
+  hist = ref(null);
+const flt = r =>
+  (!k.value || r.sale_yn === k.value) &&
+  (!c.value || (r.sale_yn === 'Y' && r.kcia_yn === c.value)) &&
+  (!s.value || r.status_cd === s.value) &&
+  (!a.value || (r.sale_yn === 'Y' && (a.value === 'p') === r.app_diff.length > 0));
+onMounted(async () => {
+  list.value = await api.listProductsAdmin();
+});
 // 상품 목록 엑셀 (보고서 형식, FR-79, 12-21): 내려받을 범위를 물음 — 전체(기본) / 기간 선택(최종 수정일·최초 등록일). 화면의 검색·필터와는 따로
-const xl = ref(false), pm = ref('all'), pk = ref('upd_dt'), p1 = ref(''), p2 = ref('');
-const xlRows = computed(() => (pm.value === 'all' ? list.value : list.value.filter(r => { const v = String(r[pk.value] || '').slice(0, 10); return v && (!p1.value || v >= p1.value) && (!p2.value || v <= p2.value); })));
-function openXl() { pm.value = 'all'; p1.value = ''; p2.value = ''; xl.value = true; }
+const xl = ref(false),
+  pm = ref('all'),
+  pk = ref('upd_dt'),
+  p1 = ref(''),
+  p2 = ref('');
+const xlRows = computed(() =>
+  pm.value === 'all'
+    ? list.value
+    : list.value.filter(r => {
+        const v = String(r[pk.value] || '').slice(0, 10);
+        return v && (!p1.value || v >= p1.value) && (!p2.value || v <= p2.value);
+      })
+);
+function openXl() {
+  pm.value = 'all';
+  p1.value = '';
+  p2.value = '';
+  xl.value = true;
+}
 async function excel() {
-  if (pm.value === 'range' && !p1.value && !p2.value) { toast('기간을 입력해 주세요. 전체를 받으려면 [전체]를 고르세요.'); return; }
-  if (p1.value && p2.value && p1.value > p2.value) { toast('시작일이 종료일보다 늦습니다. 기간을 확인해 주세요.'); return; }
-  const rows = xlRows.value; if (!rows.length) { toast('조건에 맞는 상품이 없습니다. 기간을 바꿔 주세요.'); return; }
-  const cond = pm.value === 'all' ? '전체' : (pk.value === 'upd_dt' ? '최종 수정일' : '최초 등록일') + ' ' + (p1.value || '처음') + ' ~ ' + (p2.value || '오늘');
-  const d = new Date(), z = x => ('0' + x).slice(-2), when = `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`;
-  await run(async () => downloadProductReport({ rows, items: await api.getPriceItems({}), cond, made: ((me.value && me.value.name) || '') + ' · ' + when }), '상품 목록 엑셀을 내려받았습니다.'); xl.value = false;
+  if (pm.value === 'range' && !p1.value && !p2.value) {
+    toast('기간을 입력해 주세요. 전체를 받으려면 [전체]를 고르세요.');
+    return;
+  }
+  if (p1.value && p2.value && p1.value > p2.value) {
+    toast('시작일이 종료일보다 늦습니다. 기간을 확인해 주세요.');
+    return;
+  }
+  const rows = xlRows.value;
+  if (!rows.length) {
+    toast('조건에 맞는 상품이 없습니다. 기간을 바꿔 주세요.');
+    return;
+  }
+  const cond =
+    pm.value === 'all'
+      ? '전체'
+      : (pk.value === 'upd_dt' ? '최종 수정일' : '최초 등록일') +
+        ' ' +
+        (p1.value || '처음') +
+        ' ~ ' +
+        (p2.value || '오늘');
+  const d = new Date(),
+    z = x => ('0' + x).slice(-2),
+    when = `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`;
+  await run(
+    async () =>
+      downloadProductReport({
+        rows,
+        items: await api.getPriceItems({}),
+        cond,
+        made: ((me.value && me.value.name) || '') + ' · ' + when
+      }),
+    '상품 목록 엑셀을 내려받았습니다.'
+  );
+  xl.value = false;
 }
 </script>

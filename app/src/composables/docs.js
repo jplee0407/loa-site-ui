@@ -2,8 +2,24 @@
 import { fileUrl } from '@/api';
 import { docs, toDataUrl, wmTile } from '@/domain/docs';
 export async function docsFor(data) {
-  const W = {}; const f = data.imageFiles || {};
-  await Promise.all(Object.keys(f).map(async k => { try { W[k] = f[k] ? await toDataUrl(fileUrl(f[k])) : ''; } catch (e) { W[k] = ''; } }));
-  for (const k of ['kcia', 'to21']) if (W[k]) { try { W[k] = await wmTile(W[k]); } catch (e) { /* 그대로 */ } }
+  const W = {};
+  const f = data.imageFiles || {};
+  await Promise.all(
+    Object.keys(f).map(async k => {
+      try {
+        W[k] = f[k] ? await toDataUrl(fileUrl(f[k])) : '';
+      } catch (e) {
+        W[k] = '';
+      }
+    })
+  );
+  for (const k of ['kcia', 'to21'])
+    if (W[k]) {
+      try {
+        W[k] = await wmTile(W[k]);
+      } catch (e) {
+        /* 그대로 */
+      }
+    }
   return docs({ ...data, WMIMG: W, APPFORMS: data.APPFORMS || {} });
 }

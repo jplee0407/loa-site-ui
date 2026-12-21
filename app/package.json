@@ -13,7 +13,9 @@
     "preview": "vite preview",
     "test": "vitest run",
     "check:schema": "node scripts/check-schema.mjs",
-    "check:types": "tsc -p tsconfig.check.json"
+    "check:types": "tsc -p tsconfig.check.json",
+    "format": "prettier --write \"src/**/*.{js,vue,css}\" \"scripts/**/*.mjs\"",
+    "check:format": "prettier --check \"src/**/*.{js,vue,css}\" \"scripts/**/*.mjs\""
   },
   "dependencies": {
     "@ag-grid-community/locale": "37.0.0",
@@ -29,6 +31,7 @@
     "@vitejs/plugin-vue": "^6.1.2",
     "@vue/test-utils": "^2.6.0",
     "jsdom": "^31.3.0",
+    "prettier": "3.10.3",
     "typescript": "^7.1.2",
     "vite": "^8.4.4",
     "vitest": "^5.1.2"

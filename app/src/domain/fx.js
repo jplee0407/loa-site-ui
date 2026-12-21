@@ -4,7 +4,10 @@ export const FX_STALE_DAYS = 2; // 마지막 고시일이 영업일 기준 이�
 const day = s => new Date(s.slice(0, 10) + 'T00:00:00Z');
 const ymd = d => d.toISOString().slice(0, 10);
 /** @param {Date} d @param {string[]} hol */
-const bizDay = (d, hol) => { const w = d.getUTCDay(); return w !== 0 && w !== 6 && !hol.includes(ymd(d)); };
+const bizDay = (d, hol) => {
+  const w = d.getUTCDay();
+  return w !== 0 && w !== 6 && !hol.includes(ymd(d));
+};
 const prev = d => new Date(d.getTime() - 86400000);
 
 /** 영업일인지 (월~금, 공휴일 제외)
@@ -16,15 +19,24 @@ export const isBusinessDay = (dt, holidays = []) => bizDay(day(dt), holidays);
 /** 지금 시각 기준으로 나와 있어야 할 가장 최근 고시일
  * @param {string} nowIso @param {string[]} [holidays] @returns {string} */
 export function expectedNoticeDay(nowIso, holidays = []) {
-  let d = day(nowIso); const beforeNotice = Number(nowIso.slice(11, 13)) < 11;
-  if (beforeNotice || !bizDay(d, holidays)) { d = prev(d); while (!bizDay(d, holidays)) d = prev(d); }
+  let d = day(nowIso);
+  const beforeNotice = Number(nowIso.slice(11, 13)) < 11;
+  if (beforeNotice || !bizDay(d, holidays)) {
+    d = prev(d);
+    while (!bizDay(d, holidays)) d = prev(d);
+  }
   return ymd(d);
 }
 /** 고시일이 기대 고시일보다 영업일로 며칠 늦었는지 (0 = 최신)
  * @param {string} noticeDt @param {string} nowIso @param {string[]} [holidays] @returns {number} */
 export function fxLagDays(noticeDt, nowIso, holidays = []) {
-  const exp = day(expectedNoticeDay(nowIso, holidays)); let d = day(noticeDt), n = 0;
-  while (d < exp) { d = new Date(d.getTime() + 86400000); if (bizDay(d, holidays)) n++; }
+  const exp = day(expectedNoticeDay(nowIso, holidays));
+  let d = day(noticeDt),
+    n = 0;
+  while (d < exp) {
+    d = new Date(d.getTime() + 86400000);
+    if (bizDay(d, holidays)) n++;
+  }
   return n;
 }
 /** @param {string} noticeDt @param {string} nowIso @param {string[]} [holidays] @returns {boolean} */
@@ -61,9 +73,14 @@ export function parseEximRates(body) {
   if (!Array.isArray(body)) return { error: 'FORMAT' };
   if (!body.length) return { error: 'EMPTY' }; // 고시 전·휴일
   const bad = body.find(r => r && Number(r.result) !== 1);
-  if (bad) return { error: ({ 2: 'DATA', 3: 'AUTH', 4: 'LIMIT' })[Number(bad.result)] || 'FORMAT' };
-  const rate = cur => { const r = body.find(x => x && String(x.cur_unit).trim() === cur); const v = r ? Number(String(r.deal_bas_r).replace(/,/g, '')) : NaN; return Math.round(v * 100) / 100; };
-  const usd = rate('USD'), eur = rate('EUR');
+  if (bad) return { error: { 2: 'DATA', 3: 'AUTH', 4: 'LIMIT' }[Number(bad.result)] || 'FORMAT' };
+  const rate = cur => {
+    const r = body.find(x => x && String(x.cur_unit).trim() === cur);
+    const v = r ? Number(String(r.deal_bas_r).replace(/,/g, '')) : NaN;
+    return Math.round(v * 100) / 100;
+  };
+  const usd = rate('USD'),
+    eur = rate('EUR');
   if (!Number.isFinite(usd) || !Number.isFinite(eur)) return { error: 'EMPTY' };
   if ([usd, eur].some(v => v < FX_RANGE[0] || v > FX_RANGE[1])) return { error: 'RANGE' };
   return { usd, eur };
@@ -75,5 +92,16 @@ export function parseEximRates(body) {
  * @returns {{save: true, row: {notice_dt: string, usd_rate: number, eur_rate: number, src_cd: 'API', memo: null, reg_dt: string, reg_admin_id: null}} | {save: false, reason: string}} */
 export function decideFxSave(nowIso, parsed) {
   if ('error' in parsed) return { save: false, reason: parsed.error };
-  return { save: true, row: { notice_dt: nowIso.slice(0, 10), usd_rate: parsed.usd, eur_rate: parsed.eur, src_cd: 'API', memo: null, reg_dt: nowIso.slice(0, 19), reg_admin_id: null } };
+  return {
+    save: true,
+    row: {
+      notice_dt: nowIso.slice(0, 10),
+      usd_rate: parsed.usd,
+      eur_rate: parsed.eur,
+      src_cd: 'API',
+      memo: null,
+      reg_dt: nowIso.slice(0, 19),
+      reg_admin_id: null
+    }
+  };
 }

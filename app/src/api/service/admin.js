@@ -1,154 +1,628 @@
 // 관리자 업무 (FR-31~55). 권한: requireAdmin(true) = 본부장/팀장만
 import { rows, mutate, now, bidx } from '../store/db';
-import { BizError, session, setSession, requireAdmin, audit, mail, siteLink, hashPwd, checkPwd, tempPassword, yn, SYSTEM_MAIL } from './common';
+import {
+  BizError,
+  session,
+  setSession,
+  requireAdmin,
+  audit,
+  mail,
+  siteLink,
+  hashPwd,
+  checkPwd,
+  tempPassword,
+  yn,
+  SYSTEM_MAIL
+} from './common';
 import { storeFile } from './files';
 import { syncCompany, pwOk } from './member';
 const noSecret = ({ pwd_hash, email_bidx, ...rest }) => rest; // 화면으로 비밀번호 해시·검색용 지문을 보내지 않는다
 import { loadDocData } from './context';
 import { docs } from '@/domain/docs';
-import { BANDS, short, REQ_ST_NM as ST } from '@/domain/format'; import { bizNoCheck, BIZNO_MSG } from '@/domain/bizno'; // 메일 제목의 물질명은 30자까지(…), 본문은 전체 (12-20)
+import { BANDS, short, REQ_ST_NM as ST } from '@/domain/format';
+import { bizNoCheck, BIZNO_MSG } from '@/domain/bizno'; // 메일 제목의 물질명은 30자까지(…), 본문은 전체 (12-20)
 import { parseCas, normCas, CAS_ERR } from '@/domain/search';
 import { countSeries } from '@/domain/dashboard';
 const byId = (list, k, v) => list.find(x => x[k] === v);
 // ---- 구매요청 (FR-31~37)
 export async function listRequests() {
-  requireAdmin(); const [A, U, D, P, M, AD] = await Promise.all(['tb_application', 'tb_application_upload', 'tb_application_doc', 'tb_product', 'tb_member', 'tb_admin'].map(rows));
+  requireAdmin();
+  const [A, U, D, P, M, AD] = await Promise.all(
+    ['tb_application', 'tb_application_upload', 'tb_application_doc', 'tb_product', 'tb_member', 'tb_admin'].map(rows)
+  );
   // 구매요청 = 구매자가 신청서 PDF를 내려받은 건(날인본 대기)부터. 날인본을 올리기 전에 구매자가 취소한 건은 빼고, 올린 뒤 취소한 건만 '취소'로 남긴다 (FR-33, 12-20)
-  return A.map(a => { const ups = U.filter(u => u.app_id === a.app_id), ds = D.filter(d => d.app_id === a.app_id); return { a, up: ups[ups.length - 1], dc: ds[ds.length - 1] }; })
+  return A.map(a => {
+    const ups = U.filter(u => u.app_id === a.app_id),
+      ds = D.filter(d => d.app_id === a.app_id);
+    return { a, up: ups[ups.length - 1], dc: ds[ds.length - 1] };
+  })
     .filter(({ a, up, dc }) => (up || dc) && !(a.status_cd === 'CANCELED' && !up))
-    .map(({ a, up, dc }) => { const b = JSON.parse(a.buyer_json); const p = byId(P, 'product_id', a.product_id); const m = byId(M, 'member_id', a.member_id);
-    return { app_id: a.app_id, doc_no: a.status_cd === 'UPLOAD_WAIT' || !up ? dc.doc_no : up.doc_no, company: b.co, buyer: m ? m.member_nm : '', product_nm: p.name_ko, cas_no: p.cas_no, band_no: a.band_no, amount_krw: a.amount_krw, issue_dt: dc ? dc.issue_dt : null, upload_dt: up && a.status_cd !== 'UPLOAD_WAIT' ? up.reg_dt : null, status_cd: a.status_cd, owner_admin_id: a.owner_admin_id, owner_nm: (byId(AD, 'admin_id', a.owner_admin_id) || {}).admin_nm || '' }; })
+    .map(({ a, up, dc }) => {
+      const b = JSON.parse(a.buyer_json);
+      const p = byId(P, 'product_id', a.product_id);
+      const m = byId(M, 'member_id', a.member_id);
+      return {
+        app_id: a.app_id,
+        doc_no: a.status_cd === 'UPLOAD_WAIT' || !up ? dc.doc_no : up.doc_no,
+        company: b.co,
+        buyer: m ? m.member_nm : '',
+        product_nm: p.name_ko,
+        cas_no: p.cas_no,
+        band_no: a.band_no,
+        amount_krw: a.amount_krw,
+        issue_dt: dc ? dc.issue_dt : null,
+        upload_dt: up && a.status_cd !== 'UPLOAD_WAIT' ? up.reg_dt : null,
+        status_cd: a.status_cd,
+        owner_admin_id: a.owner_admin_id,
+        owner_nm: (byId(AD, 'admin_id', a.owner_admin_id) || {}).admin_nm || ''
+      };
+    })
     .sort((x, y) => ((x.upload_dt || x.issue_dt) < (y.upload_dt || y.issue_dt) ? 1 : -1));
 }
 // 실무 담당자 변경 (FR-37, 2026-12-21): 새 담당자와 원래 담당자 모두에게 메일. 본문에 누가 누구로 바뀌었는지와 구매요청 바로 가기 주소
 export async function changeOwner({ app_id, admin_id }) {
-  const s = requireAdmin(true); const AD = await rows('tb_admin'); const ad = AD.find(x => x.admin_id === +admin_id); if (!ad) throw new BizError('선택한 담당자를 찾을 수 없습니다.');
-  let old, a; await mutate('tb_application', r => { a = r.find(x => x.app_id === +app_id); old = a.owner_admin_id; a.owner_admin_id = ad.admin_id; a.upd_dt = now(); }, 'owner change');
-  const p = (await rows('tb_product')).find(x => x.product_id === a.product_id), prev = AD.find(x => x.admin_id === old), oldNm = prev ? prev.admin_nm : '', me = AD.find(x => x.admin_id === s.id);
+  const s = requireAdmin(true);
+  const AD = await rows('tb_admin');
+  const ad = AD.find(x => x.admin_id === +admin_id);
+  if (!ad) throw new BizError('선택한 담당자를 찾을 수 없습니다.');
+  let old, a;
+  await mutate(
+    'tb_application',
+    r => {
+      a = r.find(x => x.app_id === +app_id);
+      old = a.owner_admin_id;
+      a.owner_admin_id = ad.admin_id;
+      a.upd_dt = now();
+    },
+    'owner change'
+  );
+  const p = (await rows('tb_product')).find(x => x.product_id === a.product_id),
+    prev = AD.find(x => x.admin_id === old),
+    oldNm = prev ? prev.admin_nm : '',
+    me = AD.find(x => x.admin_id === s.id);
   if (old !== ad.admin_id) {
     const docNo = ((await rows('tb_application_doc')).filter(d => d.app_id === a.app_id).pop() || {}).doc_no || '';
-    const link = siteLink('/admin/requests/' + a.app_id), co = JSON.parse(a.buyer_json).co, when = now().slice(0, 16).replace('T', ' ');
-    const body = (head) => [head, '',
-      '구매업체 : ' + co, '물질 : ' + p.name_ko + ' (CAS ' + p.cas_no + ')', '톤수 : ' + BANDS[a.band_no], docNo ? '문서번호 : ' + docNo : null, '',
-      '실무 담당자 : ' + (oldNm || '지정 안 됨') + ' → ' + ad.admin_nm, '변경한 사람 : ' + ((me && me.admin_nm) || '') + ' · ' + when, '',
-      '구매요청 바로 가기 (관리자 로그인 필요)', link].filter(x => x != null).join('\n');
+    const link = siteLink('/admin/requests/' + a.app_id),
+      co = JSON.parse(a.buyer_json).co,
+      when = now().slice(0, 16).replace('T', ' ');
+    const body = head =>
+      [
+        head,
+        '',
+        '구매업체 : ' + co,
+        '물질 : ' + p.name_ko + ' (CAS ' + p.cas_no + ')',
+        '톤수 : ' + BANDS[a.band_no],
+        docNo ? '문서번호 : ' + docNo : null,
+        '',
+        '실무 담당자 : ' + (oldNm || '지정 안 됨') + ' → ' + ad.admin_nm,
+        '변경한 사람 : ' + ((me && me.admin_nm) || '') + ' · ' + when,
+        '',
+        '구매요청 바로 가기 (관리자 로그인 필요)',
+        link
+      ]
+        .filter(x => x != null)
+        .join('\n');
     const tail = short(p.name_ko) + ' (' + p.cas_no + ')';
-    await mail('OWNER_CHANGE', ad.email, '[LOAHUB] 실무 담당자 지정 – ' + tail, body(co + ' 구매요청의 실무 담당자로 지정되었습니다.'));
-    if (prev && prev.email && prev.admin_id !== ad.admin_id) await mail('OWNER_CHANGE', prev.email, '[LOAHUB] 실무 담당자 변경 – ' + tail, body(co + ' 구매요청의 실무 담당자가 ' + ad.admin_nm + '(으)로 바뀌었습니다. 이 건은 이제 ' + ad.admin_nm + ' 님이 처리합니다.'));
+    await mail(
+      'OWNER_CHANGE',
+      ad.email,
+      '[LOAHUB] 실무 담당자 지정 – ' + tail,
+      body(co + ' 구매요청의 실무 담당자로 지정되었습니다.')
+    );
+    if (prev && prev.email && prev.admin_id !== ad.admin_id)
+      await mail(
+        'OWNER_CHANGE',
+        prev.email,
+        '[LOAHUB] 실무 담당자 변경 – ' + tail,
+        body(
+          co +
+            ' 구매요청의 실무 담당자가 ' +
+            ad.admin_nm +
+            '(으)로 바뀌었습니다. 이 건은 이제 ' +
+            ad.admin_nm +
+            ' 님이 처리합니다.'
+        )
+      );
   }
-  await audit('UPDATE', '구매요청 ' + app_id + ' 실무 담당자 ' + (oldNm || '없음') + ' → ' + ad.admin_nm); return { ok: true, old_nm: oldNm, new_nm: ad.admin_nm };
+  await audit('UPDATE', '구매요청 ' + app_id + ' 실무 담당자 ' + (oldNm || '없음') + ' → ' + ad.admin_nm);
+  return { ok: true, old_nm: oldNm, new_nm: ad.admin_nm };
 }
 // 정산 엑셀: 항목별 원래 통화·원화 (FR-37)
 // 정산 보고서 (FR-37, 2026-12-20): 금액·환율은 모두 '날인본으로 올라온 신청서'(업로드할 때의 문서번호 저장본) 그대로 — 내려받는 시점의 환율로 다시 계산하지 않는다
 export async function settlementRows({ from, to, include_cancel }) {
-  const s0 = requireAdmin(); const list = (await listRequests()).filter(r => r.upload_dt && (!from || r.upload_dt.slice(0, 10) >= from) && (!to || r.upload_dt.slice(0, 10) <= to) && (include_cancel || r.status_cd !== 'CANCELED'));
+  const s0 = requireAdmin();
+  const list = (await listRequests()).filter(
+    r =>
+      r.upload_dt &&
+      (!from || r.upload_dt.slice(0, 10) >= from) &&
+      (!to || r.upload_dt.slice(0, 10) <= to) &&
+      (include_cancel || r.status_cd !== 'CANCELED')
+  );
   const D = await rows('tb_application_doc');
-  const apps = list.map(r => { const d = D.find(x => x.doc_no === r.doc_no); const s = JSON.parse(d.snapshot_json); const m = s.products[0]; const c = docs(s).calc(m, s.st.band, { ...s.st.opt, noStamp: true });
-    const fx = s.FX || {}; const used = [...new Set(c.lines.filter(l => l.cur && l.cur !== 'KRW' && l.v != null).map(l => l.cur))];
-    return { doc_no: r.doc_no, company: r.company, product_nm: r.product_nm, cas_no: r.cas_no, band: BANDS[r.band_no], upload_dt: r.upload_dt.slice(0, 10), status: ST[r.status_cd], owner_nm: r.owner_nm,
-      fx: used.map(cu => cu + ' ' + (fx[cu] || '-')).join(', '), fx_date: used.length ? (fx.date || '') : '',
-      lines: c.lines.map(l => ({ name: l.n, value: l.v == null ? null : l.v, cur: l.cur, krw: l.alpha ? null : l.krw, alpha: !!l.alpha })), total_krw: c.krw, alpha: !!c.alpha }; });
+  const apps = list.map(r => {
+    const d = D.find(x => x.doc_no === r.doc_no);
+    const s = JSON.parse(d.snapshot_json);
+    const m = s.products[0];
+    const c = docs(s).calc(m, s.st.band, { ...s.st.opt, noStamp: true });
+    const fx = s.FX || {};
+    const used = [...new Set(c.lines.filter(l => l.cur && l.cur !== 'KRW' && l.v != null).map(l => l.cur))];
+    return {
+      doc_no: r.doc_no,
+      company: r.company,
+      product_nm: r.product_nm,
+      cas_no: r.cas_no,
+      band: BANDS[r.band_no],
+      upload_dt: r.upload_dt.slice(0, 10),
+      status: ST[r.status_cd],
+      owner_nm: r.owner_nm,
+      fx: used.map(cu => cu + ' ' + (fx[cu] || '-')).join(', '),
+      fx_date: used.length ? fx.date || '' : '',
+      lines: c.lines.map(l => ({
+        name: l.n,
+        value: l.v == null ? null : l.v,
+        cur: l.cur,
+        krw: l.alpha ? null : l.krw,
+        alpha: !!l.alpha
+      })),
+      total_krw: c.krw,
+      alpha: !!c.alpha
+    };
+  });
   await audit('DOWNLOAD', '정산용 엑셀 (' + (from || '') + ' ~ ' + (to || '') + ')');
-  return { from: from || '', to: to || '', include_cancel: !!include_cancel, made_by: s0.name, made_dt: now().slice(0, 16).replace('T', ' '), apps };
+  return {
+    from: from || '',
+    to: to || '',
+    include_cancel: !!include_cancel,
+    made_by: s0.name,
+    made_dt: now().slice(0, 16).replace('T', ' '),
+    apps
+  };
 }
 // ---- 대시보드 (FR-76, SCR-A-15): 위 = 사이트 전체 구매·견적·문의 건수(이번 달·지난달·12주), 아래 = 내 담당 구매요청
 export async function getDashboard() {
-  const s = requireAdmin(); const today = now().slice(0, 10);
+  const s = requireAdmin();
+  const today = now().slice(0, 10);
   const [U, Q, I] = await Promise.all(['tb_application_upload', 'tb_quote', 'tb_inquiry'].map(rows));
   const mine = (await listRequests()).filter(r => r.owner_admin_id === s.id);
   return {
     today,
-    buy: countSeries(U.filter(u => u.cancel_yn !== 'Y').map(u => u.reg_dt), today), // 날인본 업로드(취소된 업로드 제외)
-    quote: countSeries(Q.map(q => q.issue_dt), today),
-    inquiry: countSeries(I.map(i => i.reg_dt), today),
+    buy: countSeries(
+      U.filter(u => u.cancel_yn !== 'Y').map(u => u.reg_dt),
+      today
+    ), // 날인본 업로드(취소된 업로드 제외)
+    quote: countSeries(
+      Q.map(q => q.issue_dt),
+      today
+    ),
+    inquiry: countSeries(
+      I.map(i => i.reg_dt),
+      today
+    ),
     mine
   };
 }
 // ---- 견적발급 이력 (FR-38, FR-39)
 export async function listQuotesAdmin() {
-  requireAdmin(); const [Q, QI, P, M] = await Promise.all(['tb_quote', 'tb_quote_item', 'tb_product', 'tb_member'].map(rows));
-  return Q.map(q => { const m = byId(M, 'member_id', q.member_id) || {}; const it = QI.filter(i => i.quote_id === q.quote_id); const ps = it.map(i => byId(P, 'product_id', i.product_id));
-    return { quote_no: q.quote_no, company: m.company_nm, buyer: m.member_nm, products: ps.map(p => p.name_ko).join(', '), cas: ps.map(p => p.cas_no).join(' '), bands: it.map(i => BANDS[i.band_no]).join(', '), total_krw: q.total_krw, alpha_yn: q.alpha_yn, issue_dt: q.issue_dt, owner_ids: ps.map(p => p.owner_admin_id), kind_cd: q.kind_cd }; }).sort((a, b) => (a.issue_dt < b.issue_dt ? 1 : -1));
+  requireAdmin();
+  const [Q, QI, P, M] = await Promise.all(['tb_quote', 'tb_quote_item', 'tb_product', 'tb_member'].map(rows));
+  return Q.map(q => {
+    const m = byId(M, 'member_id', q.member_id) || {};
+    const it = QI.filter(i => i.quote_id === q.quote_id);
+    const ps = it.map(i => byId(P, 'product_id', i.product_id));
+    return {
+      quote_no: q.quote_no,
+      company: m.company_nm,
+      buyer: m.member_nm,
+      products: ps.map(p => p.name_ko).join(', '),
+      cas: ps.map(p => p.cas_no).join(' '),
+      bands: it.map(i => BANDS[i.band_no]).join(', '),
+      total_krw: q.total_krw,
+      alpha_yn: q.alpha_yn,
+      issue_dt: q.issue_dt,
+      owner_ids: ps.map(p => p.owner_admin_id),
+      kind_cd: q.kind_cd
+    };
+  }).sort((a, b) => (a.issue_dt < b.issue_dt ? 1 : -1));
 }
 // ---- 문의 이력 (FR-45)
-export async function listInquiries() { requireAdmin(); const [I, P, M] = await Promise.all(['tb_inquiry', 'tb_product', 'tb_member'].map(rows)); return I.map(i => { const p = byId(P, 'product_id', i.product_id), m = byId(M, 'member_id', i.member_id) || {}; return { ...i, product_nm: p.name_ko, cas_no: p.cas_no, owner_admin_id: p.owner_admin_id, company: m.company_nm, buyer: m.member_nm }; }).sort((a, b) => b.inquiry_id - a.inquiry_id); }
-export async function getMemberDetail({ member_id }) { requireAdmin(); const m = (await rows('tb_member')).find(x => x.member_id === +member_id); if (!m) throw new BizError('회원 정보를 찾을 수 없습니다.'); const rest = noSecret(m); return { ...rest, inquiry_cnt: (await rows('tb_inquiry')).filter(i => i.member_id === m.member_id).length, buy_cnt: (await rows('tb_application')).filter(a => a.member_id === m.member_id && a.status_cd === 'RECEIVED').length }; }
+export async function listInquiries() {
+  requireAdmin();
+  const [I, P, M] = await Promise.all(['tb_inquiry', 'tb_product', 'tb_member'].map(rows));
+  return I.map(i => {
+    const p = byId(P, 'product_id', i.product_id),
+      m = byId(M, 'member_id', i.member_id) || {};
+    return {
+      ...i,
+      product_nm: p.name_ko,
+      cas_no: p.cas_no,
+      owner_admin_id: p.owner_admin_id,
+      company: m.company_nm,
+      buyer: m.member_nm
+    };
+  }).sort((a, b) => b.inquiry_id - a.inquiry_id);
+}
+export async function getMemberDetail({ member_id }) {
+  requireAdmin();
+  const m = (await rows('tb_member')).find(x => x.member_id === +member_id);
+  if (!m) throw new BizError('회원 정보를 찾을 수 없습니다.');
+  const rest = noSecret(m);
+  return {
+    ...rest,
+    inquiry_cnt: (await rows('tb_inquiry')).filter(i => i.member_id === m.member_id).length,
+    buy_cnt: (await rows('tb_application')).filter(a => a.member_id === m.member_id && a.status_cd === 'RECEIVED')
+      .length
+  };
+}
 // ---- 회원 (FR-46)
-export async function listMembers() { requireAdmin(); const F = await rows('tb_file'); return (await rows('tb_member')).map(noSecret).map(m => ({ ...m, biz_file: m.biz_file_id ? F.find(f => f.file_id === m.biz_file_id) || null : null })); }
+export async function listMembers() {
+  requireAdmin();
+  const F = await rows('tb_file');
+  return (await rows('tb_member'))
+    .map(noSecret)
+    .map(m => ({ ...m, biz_file: m.biz_file_id ? F.find(f => f.file_id === m.biz_file_id) || null : null }));
+}
 // 회원 정보 수정 (FR-46): 회사가 바뀌면 관리자가 사업자번호·회사 정보를 고치고 새 사업자등록증을 올린다. 예전 파일은 지우지 않음
-const MEMBER_LABEL = { member_nm: '이름', position_nm: '직책', phone_no: '휴대폰', email: '이메일', biz_no: '사업자등록번호', company_nm: '회사명', ceo_nm: '대표자', company_size_cd: '기업 구분', zip_cd: '우편번호', addr1: '주소1', addr2: '주소2', company_tel_no: '회사 대표전화', homepage_url: '회사 홈페이지' };
+const MEMBER_LABEL = {
+  member_nm: '이름',
+  position_nm: '직책',
+  phone_no: '휴대폰',
+  email: '이메일',
+  biz_no: '사업자등록번호',
+  company_nm: '회사명',
+  ceo_nm: '대표자',
+  company_size_cd: '기업 구분',
+  zip_cd: '우편번호',
+  addr1: '주소1',
+  addr2: '주소2',
+  company_tel_no: '회사 대표전화',
+  homepage_url: '회사 홈페이지'
+};
 export async function saveMember(input) {
   requireAdmin();
-  ['member_nm', 'email', 'biz_no', 'company_nm', 'ceo_nm', 'company_size_cd', 'addr1'].forEach(k => { if (k in input && !String(input[k] || '').trim()) throw new BizError(MEMBER_LABEL[k] + '을(를) 입력해 주세요.'); });
-  if ('biz_no' in input) { const bc = bizNoCheck(input.biz_no); if (bc === 'format') throw new BizError(BIZNO_MSG.format); // 번호를 바꿀 때만 확인 숫자까지 (예전 자료는 그대로 저장 가능, 12-22)
-    const cur = (await rows('tb_member')).find(y => y.member_id === +input.member_id); if (bc === 'digit' && (!cur || cur.biz_no !== String(input.biz_no).trim())) throw new BizError(BIZNO_MSG.digit); }
-  let f = null; if (input.biz_file) f = await storeFile(input.biz_file, 'doc');
-  const changed = []; let prevBiz = null;
-  await mutate('tb_member', r => { const x = r.find(y => y.member_id === +input.member_id); if (!x) throw new BizError('회원 정보를 찾을 수 없습니다.'); if (x.status_cd === 'WITHDRAWN') throw new BizError('탈퇴한 회원의 정보는 수정할 수 없습니다.'); prevBiz = x.biz_no; Object.keys(MEMBER_LABEL).forEach(k => { if (k in input) { const v = String(input[k] ?? '').trim(); if (v !== String(x[k] ?? '')) { changed.push(MEMBER_LABEL[k]); x[k] = v; } } }); if (f) { x.biz_file_id = f.file_id; changed.push('사업자등록증'); } }, 'admin member save');
+  ['member_nm', 'email', 'biz_no', 'company_nm', 'ceo_nm', 'company_size_cd', 'addr1'].forEach(k => {
+    if (k in input && !String(input[k] || '').trim()) throw new BizError(MEMBER_LABEL[k] + '을(를) 입력해 주세요.');
+  });
+  if ('biz_no' in input) {
+    const bc = bizNoCheck(input.biz_no);
+    if (bc === 'format') throw new BizError(BIZNO_MSG.format); // 번호를 바꿀 때만 확인 숫자까지 (예전 자료는 그대로 저장 가능, 12-22)
+    const cur = (await rows('tb_member')).find(y => y.member_id === +input.member_id);
+    if (bc === 'digit' && (!cur || cur.biz_no !== String(input.biz_no).trim())) throw new BizError(BIZNO_MSG.digit);
+  }
+  let f = null;
+  if (input.biz_file) f = await storeFile(input.biz_file, 'doc');
+  const changed = [];
+  let prevBiz = null;
+  await mutate(
+    'tb_member',
+    r => {
+      const x = r.find(y => y.member_id === +input.member_id);
+      if (!x) throw new BizError('회원 정보를 찾을 수 없습니다.');
+      if (x.status_cd === 'WITHDRAWN') throw new BizError('탈퇴한 회원의 정보는 수정할 수 없습니다.');
+      prevBiz = x.biz_no;
+      Object.keys(MEMBER_LABEL).forEach(k => {
+        if (k in input) {
+          const v = String(input[k] ?? '').trim();
+          if (v !== String(x[k] ?? '')) {
+            changed.push(MEMBER_LABEL[k]);
+            x[k] = v;
+          }
+        }
+      });
+      if (f) {
+        x.biz_file_id = f.file_id;
+        changed.push('사업자등록증');
+      }
+    },
+    'admin member save'
+  );
   const me = (await rows('tb_member')).find(y => y.member_id === +input.member_id);
-  const others = (await rows('tb_member')).filter(m => m.biz_no === me.biz_no && m.status_cd === 'ACTIVE' && m.member_id !== me.member_id).length;
+  const others = (await rows('tb_member')).filter(
+    m => m.biz_no === me.biz_no && m.status_cd === 'ACTIVE' && m.member_id !== me.member_id
+  ).length;
   // 사업자번호가 그대로면 같은 회사 회원 모두에게 회사 정보 일괄 반영. 사업자번호를 바꾼 경우(회사 이동)는 이 회원만 바꿈
-  const synced = others && me.status_cd === 'ACTIVE' && prevBiz === me.biz_no ? (await syncCompany(me.biz_no, me, f ? f.file_id : null, '관리자 회원 수정')).count - 1 : 0;
-  await audit('UPDATE', '회원 ' + input.member_id + (changed.length ? ': ' + changed.join(', ') : '')); return { ok: true, changed, synced }; }
+  const synced =
+    others && me.status_cd === 'ACTIVE' && prevBiz === me.biz_no
+      ? (await syncCompany(me.biz_no, me, f ? f.file_id : null, '관리자 회원 수정')).count - 1
+      : 0;
+  await audit('UPDATE', '회원 ' + input.member_id + (changed.length ? ': ' + changed.join(', ') : ''));
+  return { ok: true, changed, synced };
+}
 // ---- 메일·감사로그 (FR-50, FR-55)
 // 수신메일 (FR-50): 요청자 이름을 붙이고 업무 메일(BIZ)·시스템 메일(SYS)로 나눈다. 요청자 정보는 id만 저장하고 이름은 여기서 붙임(개인정보 중복 저장 안 함)
 // 12-21: 화면이 둘로 나뉨 — group 'BIZ' = 업무메일 이력(SCR-A-09), 'SYS' = 시스템 메일(SCR-A-09-1), 없으면 전체
 export async function listMails({ group } = {}) {
-  requireAdmin(); const [L, M, AD] = await Promise.all(['tb_mail_log', 'tb_member', 'tb_admin'].map(rows));
-  return L.slice().reverse().map(l => { const sys = SYSTEM_MAIL.includes(l.mail_kind_cd); const t = l.req_type_cd || (sys ? 'SYSTEM' : '');
-    const m = t === 'MEMBER' && byId(M, 'member_id', l.req_id), a = t === 'ADMIN' && byId(AD, 'admin_id', l.req_id);
-    const req_nm = t === 'SYSTEM' ? 'LOAHUB 시스템' : m ? (m.company_nm ? m.company_nm + ' ' : '') + m.member_nm : a ? a.admin_nm + ' (관리자)' : '-';
-    return { ...l, req_type_cd: t, req_nm, group_cd: sys ? 'SYS' : 'BIZ' }; }).filter(l => !group || l.group_cd === group);
+  requireAdmin();
+  const [L, M, AD] = await Promise.all(['tb_mail_log', 'tb_member', 'tb_admin'].map(rows));
+  return L.slice()
+    .reverse()
+    .map(l => {
+      const sys = SYSTEM_MAIL.includes(l.mail_kind_cd);
+      const t = l.req_type_cd || (sys ? 'SYSTEM' : '');
+      const m = t === 'MEMBER' && byId(M, 'member_id', l.req_id),
+        a = t === 'ADMIN' && byId(AD, 'admin_id', l.req_id);
+      const req_nm =
+        t === 'SYSTEM'
+          ? 'LOAHUB 시스템'
+          : m
+            ? (m.company_nm ? m.company_nm + ' ' : '') + m.member_nm
+            : a
+              ? a.admin_nm + ' (관리자)'
+              : '-';
+      return { ...l, req_type_cd: t, req_nm, group_cd: sys ? 'SYS' : 'BIZ' };
+    })
+    .filter(l => !group || l.group_cd === group);
 }
-export async function listAudit() { requireAdmin(); return (await rows('tb_audit_log')).slice().reverse(); }
-export async function logMenu({ menu }) { const s = session(); if (s && s.type === 'ADMIN') await audit('MENU', menu); return { ok: true }; }
+export async function listAudit() {
+  requireAdmin();
+  return (await rows('tb_audit_log')).slice().reverse();
+}
+export async function logMenu({ menu }) {
+  const s = session();
+  if (s && s.type === 'ADMIN') await audit('MENU', menu);
+  return { ok: true };
+}
 // ---- 관리자 계정 (FR-51)
-export async function listAdmins() { requireAdmin(); return (await rows('tb_admin')).map(noSecret); }
+export async function listAdmins() {
+  requireAdmin();
+  return (await rows('tb_admin')).map(noSecret);
+}
 export async function saveAdmin(input) {
-  const s = requireAdmin(true); if (!input.admin_nm || !input.email || !input.login_id) throw new BizError('아이디·이름·이메일을 입력해 주세요.');
-  const all = await rows('tb_admin'); if (all.some(a => a.login_id === input.login_id && a.admin_id !== +input.admin_id)) throw new BizError('이미 사용 중인 아이디입니다.');
-  if (input.password && !pwOk(input.password, input.login_id)) throw new BizError('비밀번호는 영문·숫자·특수문자를 넣어 8~20자로 입력해 주세요. (공백·아이디 사용 불가)');
-  const pwd = input.password ? await hashPwd(input.password) : null; let id = +input.admin_id || null, stChg = null;
-  await mutate('tb_admin', (r, nextId) => { let x = id && r.find(a => a.admin_id === id); if (!x) { if (!pwd) throw new BizError('새 계정의 초기 비밀번호를 입력해 주세요.'); id = nextId(); x = { admin_id: id, fail_cnt: 0, last_login_dt: null, reg_dt: now(), upd_dt: null, status_cd: 'ACTIVE' }; r.push(x); }
-    else if (input.status_cd && input.status_cd !== x.status_cd) { // 수정 창의 상태: 잠금 / 사용(잠금 해제) (FR-51, 12-20)
-      if (input.status_cd === 'LOCKED' && x.admin_id === s.id) throw new BizError('본인 계정은 잠글 수 없습니다.');
-      if (!['ACTIVE', 'LOCKED'].includes(input.status_cd)) throw new BizError('상태를 선택해 주세요.');
-      stChg = input.status_cd; x.status_cd = input.status_cd; x.fail_cnt = 0; }
-    x.upd_dt = now();
-    Object.assign(x, { login_id: input.login_id, admin_nm: input.admin_nm, position_nm: input.position_nm || '', dept_nm: input.dept_nm || '', role_cd: input.role_cd || 'STAFF', tel_no: input.tel_no || '', email: input.email }); if (pwd) x.pwd_hash = pwd; }, 'admin save');
-  await audit(input.admin_id ? 'UPDATE' : 'CREATE', '관리자 계정 ' + input.admin_nm + (stChg ? (stChg === 'LOCKED' ? ' · 잠금' : ' · 잠금 해제') : '')); return { admin_id: id };
+  const s = requireAdmin(true);
+  if (!input.admin_nm || !input.email || !input.login_id) throw new BizError('아이디·이름·이메일을 입력해 주세요.');
+  const all = await rows('tb_admin');
+  if (all.some(a => a.login_id === input.login_id && a.admin_id !== +input.admin_id))
+    throw new BizError('이미 사용 중인 아이디입니다.');
+  if (input.password && !pwOk(input.password, input.login_id))
+    throw new BizError('비밀번호는 영문·숫자·특수문자를 넣어 8~20자로 입력해 주세요. (공백·아이디 사용 불가)');
+  const pwd = input.password ? await hashPwd(input.password) : null;
+  let id = +input.admin_id || null,
+    stChg = null;
+  await mutate(
+    'tb_admin',
+    (r, nextId) => {
+      let x = id && r.find(a => a.admin_id === id);
+      if (!x) {
+        if (!pwd) throw new BizError('새 계정의 초기 비밀번호를 입력해 주세요.');
+        id = nextId();
+        x = { admin_id: id, fail_cnt: 0, last_login_dt: null, reg_dt: now(), upd_dt: null, status_cd: 'ACTIVE' };
+        r.push(x);
+      } else if (input.status_cd && input.status_cd !== x.status_cd) {
+        // 수정 창의 상태: 잠금 / 사용(잠금 해제) (FR-51, 12-20)
+        if (input.status_cd === 'LOCKED' && x.admin_id === s.id) throw new BizError('본인 계정은 잠글 수 없습니다.');
+        if (!['ACTIVE', 'LOCKED'].includes(input.status_cd)) throw new BizError('상태를 선택해 주세요.');
+        stChg = input.status_cd;
+        x.status_cd = input.status_cd;
+        x.fail_cnt = 0;
+      }
+      x.upd_dt = now();
+      Object.assign(x, {
+        login_id: input.login_id,
+        admin_nm: input.admin_nm,
+        position_nm: input.position_nm || '',
+        dept_nm: input.dept_nm || '',
+        role_cd: input.role_cd || 'STAFF',
+        tel_no: input.tel_no || '',
+        email: input.email
+      });
+      if (pwd) x.pwd_hash = pwd;
+    },
+    'admin save'
+  );
+  await audit(
+    input.admin_id ? 'UPDATE' : 'CREATE',
+    '관리자 계정 ' + input.admin_nm + (stChg ? (stChg === 'LOCKED' ? ' · 잠금' : ' · 잠금 해제') : '')
+  );
+  return { admin_id: id };
 }
-export async function deleteAdmin({ admin_id }) { const s = requireAdmin(true); if (+admin_id === s.id) throw new BizError('본인 계정은 삭제할 수 없습니다.'); let nm; await mutate('tb_admin', r => { const i = r.findIndex(a => a.admin_id === +admin_id); nm = r[i].admin_nm; r.splice(i, 1); }, 'admin delete'); await audit('DELETE', '관리자 계정 ' + nm); return { ok: true }; }
-export async function unlockAdmin({ admin_id }) { requireAdmin(true); let nm; await mutate('tb_admin', r => { const x = r.find(a => a.admin_id === +admin_id); x.status_cd = 'ACTIVE'; x.fail_cnt = 0; x.upd_dt = now(); nm = x.admin_nm; }, 'admin unlock'); await audit('UPDATE', '관리자 계정 잠금 해제 ' + nm); return { ok: true }; }
-export async function findAdminId({ admin_nm, email }) { const eb = await bidx('tb_admin', 'email', email); const a = (await rows('tb_admin')).find(x => x.email_bidx === eb && x.admin_nm === String(admin_nm || '').trim()); if (a) await mail('FIND_ID', email, '[LOAHUB] 관리자 아이디 안내', '요청하신 관리자 아이디를 안내해 드립니다.\n\n아이디 : ' + a.login_id + '\n\n본인이 요청하지 않았다면 본부장·팀장에게 알려 주세요.'); return { sent: true, test_login_id: a ? a.login_id : null }; }
-export async function resetAdminPassword({ login_id, email }) { const eb = await bidx('tb_admin', 'email', email); const a = (await rows('tb_admin')).find(x => x.login_id === String(login_id || '').trim() && x.email_bidx === eb); let t = null; if (a) { t = tempPassword(); const h = await hashPwd(t); await mutate('tb_admin', r => { const x = r.find(y => y.admin_id === a.admin_id); x.pwd_hash = h; x.upd_dt = now(); }, 'admin reset pwd'); await mail('RESET_PWD', email, '[LOAHUB] 관리자 임시 비밀번호 안내', '요청하신 임시 비밀번호를 안내해 드립니다.\n\n임시 비밀번호: ' + t + '\n\n로그인 후 비밀번호를 변경해 주세요.', t); } return { sent: true, test_temp: t }; }
+export async function deleteAdmin({ admin_id }) {
+  const s = requireAdmin(true);
+  if (+admin_id === s.id) throw new BizError('본인 계정은 삭제할 수 없습니다.');
+  let nm;
+  await mutate(
+    'tb_admin',
+    r => {
+      const i = r.findIndex(a => a.admin_id === +admin_id);
+      nm = r[i].admin_nm;
+      r.splice(i, 1);
+    },
+    'admin delete'
+  );
+  await audit('DELETE', '관리자 계정 ' + nm);
+  return { ok: true };
+}
+export async function unlockAdmin({ admin_id }) {
+  requireAdmin(true);
+  let nm;
+  await mutate(
+    'tb_admin',
+    r => {
+      const x = r.find(a => a.admin_id === +admin_id);
+      x.status_cd = 'ACTIVE';
+      x.fail_cnt = 0;
+      x.upd_dt = now();
+      nm = x.admin_nm;
+    },
+    'admin unlock'
+  );
+  await audit('UPDATE', '관리자 계정 잠금 해제 ' + nm);
+  return { ok: true };
+}
+export async function findAdminId({ admin_nm, email }) {
+  const eb = await bidx('tb_admin', 'email', email);
+  const a = (await rows('tb_admin')).find(x => x.email_bidx === eb && x.admin_nm === String(admin_nm || '').trim());
+  if (a)
+    await mail(
+      'FIND_ID',
+      email,
+      '[LOAHUB] 관리자 아이디 안내',
+      '요청하신 관리자 아이디를 안내해 드립니다.\n\n아이디 : ' +
+        a.login_id +
+        '\n\n본인이 요청하지 않았다면 본부장·팀장에게 알려 주세요.'
+    );
+  return { sent: true, test_login_id: a ? a.login_id : null };
+}
+export async function resetAdminPassword({ login_id, email }) {
+  const eb = await bidx('tb_admin', 'email', email);
+  const a = (await rows('tb_admin')).find(x => x.login_id === String(login_id || '').trim() && x.email_bidx === eb);
+  let t = null;
+  if (a) {
+    t = tempPassword();
+    const h = await hashPwd(t);
+    await mutate(
+      'tb_admin',
+      r => {
+        const x = r.find(y => y.admin_id === a.admin_id);
+        x.pwd_hash = h;
+        x.upd_dt = now();
+      },
+      'admin reset pwd'
+    );
+    await mail(
+      'RESET_PWD',
+      email,
+      '[LOAHUB] 관리자 임시 비밀번호 안내',
+      '요청하신 임시 비밀번호를 안내해 드립니다.\n\n임시 비밀번호: ' + t + '\n\n로그인 후 비밀번호를 변경해 주세요.',
+      t
+    );
+  }
+  return { sent: true, test_temp: t };
+}
 // ---- 판매자 이미지 (CFG-01)
-export async function uploadSellerImage({ kind, file }) { requireAdmin(true); const f = await storeFile(file, 'image'); await mutate('tb_seller', r => { r[0][kind === 'seal' ? 'seal_file_id' : 'logo_file_id'] = f.file_id; r[0].upd_dt = now(); }, 'seller image'); await mutate('tb_seller_hist', (r, nextId) => { r.push({ hist_id: nextId(), seller_id: 1, chg_items: kind === 'seal' ? '직인' : '로고', before_json: null, after_json: JSON.stringify({ file_id: f.file_id }), reg_dt: now(), reg_admin_id: session().id }); }, 'seller hist'); await audit('UPLOAD', '판매자 ' + (kind === 'seal' ? '직인' : '로고')); return f; }
-// ---- 공지 (CFG-10, FR-48)
-export async function listNoticesAdmin() { requireAdmin(); const AD = await rows('tb_admin'); return (await rows('tb_notice')).filter(n => n.del_yn === 'N').sort((a, b) => b.notice_id - a.notice_id).map(n => ({ ...n, reg_admin_nm: (byId(AD, 'admin_id', n.reg_admin_id) || {}).admin_nm || '' })); }
-export async function saveNotice(input) {
-  const s = requireAdmin(); if (!String(input.title || '').trim() || !String(input.content || '').trim()) throw new BizError('제목과 내용을 입력해 주세요.');
-  if (input.popup_yn === 'Y' && (!input.popup_start_dt || !input.popup_end_dt || input.popup_end_dt < input.popup_start_dt)) throw new BizError('팝업 게시 기간(시작일·종료일)을 확인해 주세요.');
-  const ids = String(input.file_ids || '').split(',').filter(Boolean).map(Number); for (const f of input.new_files || []) ids.push((await storeFile(f, 'attach')).file_id);
-  let id = +input.notice_id || null;
-  await mutate('tb_notice', (r, nextId) => { let x = id && r.find(n => n.notice_id === id); if (!x) { id = nextId(); x = { notice_id: id, del_yn: 'N', reg_dt: now(), reg_admin_id: s.id }; r.push(x); } Object.assign(x, { title: input.title, content: input.content, target_cd: input.target_cd || 'ALL', popup_yn: input.popup_yn === 'Y' ? 'Y' : 'N', popup_start_dt: input.popup_yn === 'Y' ? input.popup_start_dt : null, popup_end_dt: input.popup_yn === 'Y' ? input.popup_end_dt : null, file_ids: ids.join(',') || null }); }, 'notice save');
-  await audit(input.notice_id ? 'UPDATE' : 'CREATE', '공지 ' + input.title); return { notice_id: id };
+export async function uploadSellerImage({ kind, file }) {
+  requireAdmin(true);
+  const f = await storeFile(file, 'image');
+  await mutate(
+    'tb_seller',
+    r => {
+      r[0][kind === 'seal' ? 'seal_file_id' : 'logo_file_id'] = f.file_id;
+      r[0].upd_dt = now();
+    },
+    'seller image'
+  );
+  await mutate(
+    'tb_seller_hist',
+    (r, nextId) => {
+      r.push({
+        hist_id: nextId(),
+        seller_id: 1,
+        chg_items: kind === 'seal' ? '직인' : '로고',
+        before_json: null,
+        after_json: JSON.stringify({ file_id: f.file_id }),
+        reg_dt: now(),
+        reg_admin_id: session().id
+      });
+    },
+    'seller hist'
+  );
+  await audit('UPLOAD', '판매자 ' + (kind === 'seal' ? '직인' : '로고'));
+  return f;
 }
-export async function deleteNotice({ notice_id }) { requireAdmin(); await mutate('tb_notice', r => { r.find(n => n.notice_id === +notice_id).del_yn = 'Y'; }, 'notice delete'); await audit('DELETE', '공지 ' + notice_id); return { ok: true }; }
+// ---- 공지 (CFG-10, FR-48)
+export async function listNoticesAdmin() {
+  requireAdmin();
+  const AD = await rows('tb_admin');
+  return (await rows('tb_notice'))
+    .filter(n => n.del_yn === 'N')
+    .sort((a, b) => b.notice_id - a.notice_id)
+    .map(n => ({ ...n, reg_admin_nm: (byId(AD, 'admin_id', n.reg_admin_id) || {}).admin_nm || '' }));
+}
+export async function saveNotice(input) {
+  const s = requireAdmin();
+  if (!String(input.title || '').trim() || !String(input.content || '').trim())
+    throw new BizError('제목과 내용을 입력해 주세요.');
+  if (
+    input.popup_yn === 'Y' &&
+    (!input.popup_start_dt || !input.popup_end_dt || input.popup_end_dt < input.popup_start_dt)
+  )
+    throw new BizError('팝업 게시 기간(시작일·종료일)을 확인해 주세요.');
+  const ids = String(input.file_ids || '')
+    .split(',')
+    .filter(Boolean)
+    .map(Number);
+  for (const f of input.new_files || []) ids.push((await storeFile(f, 'attach')).file_id);
+  let id = +input.notice_id || null;
+  await mutate(
+    'tb_notice',
+    (r, nextId) => {
+      let x = id && r.find(n => n.notice_id === id);
+      if (!x) {
+        id = nextId();
+        x = { notice_id: id, del_yn: 'N', reg_dt: now(), reg_admin_id: s.id };
+        r.push(x);
+      }
+      Object.assign(x, {
+        title: input.title,
+        content: input.content,
+        target_cd: input.target_cd || 'ALL',
+        popup_yn: input.popup_yn === 'Y' ? 'Y' : 'N',
+        popup_start_dt: input.popup_yn === 'Y' ? input.popup_start_dt : null,
+        popup_end_dt: input.popup_yn === 'Y' ? input.popup_end_dt : null,
+        file_ids: ids.join(',') || null
+      });
+    },
+    'notice save'
+  );
+  await audit(input.notice_id ? 'UPDATE' : 'CREATE', '공지 ' + input.title);
+  return { notice_id: id };
+}
+export async function deleteNotice({ notice_id }) {
+  requireAdmin();
+  await mutate(
+    'tb_notice',
+    r => {
+      r.find(n => n.notice_id === +notice_id).del_yn = 'Y';
+    },
+    'notice delete'
+  );
+  await audit('DELETE', '공지 ' + notice_id);
+  return { ok: true };
+}
 // ---- 신청서 양식 (CFG-09, FR-49)
 // ---- 참조권 구매신청서 양식 (FR-49, CFG-09) ----
 // 본문 = { head, b1, b3: [[종류, 문구(, {var})]...], b2c: [별지 2] 공통 문구 } — 형식: docs/dev/data-model.md
 export const FORM_SECS = ['head', 'b1', 'b3'];
-const BLK_TYPES = ['t', 'h', 'c', 'p'], ALPHA_CDS = ['none', 'nc', 'ncc'];
-const commonOf = (C, fc) => { const g = cd => { const r = C.find(x => x.form_cd === fc && x.field_cd === cd); try { return r ? JSON.parse(r.content_json) : null; } catch (e) { return null; } }; return { foot: g('FOOT') || '', notes: g('NOTES') || [], alpha: String(g('ALPHA') || 'NONE').toLowerCase() }; };
+const BLK_TYPES = ['t', 'h', 'c', 'p'],
+  ALPHA_CDS = ['none', 'nc', 'ncc'];
+const commonOf = (C, fc) => {
+  const g = cd => {
+    const r = C.find(x => x.form_cd === fc && x.field_cd === cd);
+    try {
+      return r ? JSON.parse(r.content_json) : null;
+    } catch (e) {
+      return null;
+    }
+  };
+  return { foot: g('FOOT') || '', notes: g('NOTES') || [], alpha: String(g('ALPHA') || 'NONE').toLowerCase() };
+};
 export async function getFormsAdmin() {
   requireAdmin();
-  const [F, V, FI, AD, SRC, C] = await Promise.all(['tb_app_form', 'tb_app_form_version', 'tb_file', 'tb_admin', 'tb_app_form_src', 'tb_app_common_text'].map(rows));
+  const [F, V, FI, AD, SRC, C] = await Promise.all(
+    ['tb_app_form', 'tb_app_form_version', 'tb_file', 'tb_admin', 'tb_app_form_src', 'tb_app_common_text'].map(rows)
+  );
   const adm = id => (byId(AD, 'admin_id', id) || {}).admin_nm || '';
   return F.map(f => {
-    return { ...f, watermark_file: byId(FI, 'file_id', f.watermark_file_id), common: commonOf(C, f.form_cd),
-      sources: SRC.filter(x => x.form_cd === f.form_cd).sort((a, b) => b.src_id - a.src_id).map(x => ({ src_id: x.src_id, file_nm: x.file_nm, reg_dt: x.reg_dt, reg_admin_nm: adm(x.reg_admin_id), file: x.file_id ? byId(FI, 'file_id', x.file_id) || null : null })),
-      versions: V.filter(v => v.form_cd === f.form_cd).sort((a, b) => b.version_no - a.version_no).map(v => ({ version_no: v.version_no, reg_dt: v.reg_dt, reg_admin_nm: adm(v.reg_admin_id), body: JSON.parse(v.body_json) })) };
+    return {
+      ...f,
+      watermark_file: byId(FI, 'file_id', f.watermark_file_id),
+      common: commonOf(C, f.form_cd),
+      sources: SRC.filter(x => x.form_cd === f.form_cd)
+        .sort((a, b) => b.src_id - a.src_id)
+        .map(x => ({
+          src_id: x.src_id,
+          file_nm: x.file_nm,
+          reg_dt: x.reg_dt,
+          reg_admin_nm: adm(x.reg_admin_id),
+          file: x.file_id ? byId(FI, 'file_id', x.file_id) || null : null
+        })),
+      versions: V.filter(v => v.form_cd === f.form_cd)
+        .sort((a, b) => b.version_no - a.version_no)
+        .map(v => ({
+          version_no: v.version_no,
+          reg_dt: v.reg_dt,
+          reg_admin_nm: adm(v.reg_admin_id),
+          body: JSON.parse(v.body_json)
+        }))
+    };
   });
 }
 // 본문·공통 문구 검사 후 정리 (빈 문단 제외). 서버에서도 같은 규칙으로 검사한다
@@ -157,134 +631,507 @@ export function cleanFormBody(body, common) {
   const out = {};
   FORM_SECS.forEach(k => {
     const list = Array.isArray(body[k]) ? body[k] : [];
-    out[k] = list.filter(b => Array.isArray(b) && String(b[1] == null ? '' : b[1]).trim()).map(b => {
-      if (!BLK_TYPES.includes(b[0])) throw new BizError('문단 종류를 확인해 주세요.');
-      const t = String(b[1]).replace(/\r\n?/g, '\n').trim(); if (t.length > 5000) throw new BizError('문단 하나는 5,000자까지 입력할 수 있습니다.');
-      const o = b[2] && typeof b[2] === 'object' && /^[A-Z0-9_]{1,20}$/.test(String(b[2].var || '')) ? { var: b[2].var } : null; // 물질별 문단 표시(구조만)
-      return o ? [b[0], t, o] : [b[0], t];
-    });
+    out[k] = list
+      .filter(b => Array.isArray(b) && String(b[1] == null ? '' : b[1]).trim())
+      .map(b => {
+        if (!BLK_TYPES.includes(b[0])) throw new BizError('문단 종류를 확인해 주세요.');
+        const t = String(b[1]).replace(/\r\n?/g, '\n').trim();
+        if (t.length > 5000) throw new BizError('문단 하나는 5,000자까지 입력할 수 있습니다.');
+        const o =
+          b[2] && typeof b[2] === 'object' && /^[A-Z0-9_]{1,20}$/.test(String(b[2].var || ''))
+            ? { var: b[2].var }
+            : null; // 물질별 문단 표시(구조만)
+        return o ? [b[0], t, o] : [b[0], t];
+      });
   });
   if (!out.head.length) throw new BizError('머리말·약관에 문단을 하나 이상 입력해 주세요.');
-  const c = common || {}; const notes = (Array.isArray(c.notes) ? c.notes : []).map(x => String(x).trim()).filter(Boolean);
-  const alpha = String(c.alpha || 'none').toLowerCase(); if (!ALPHA_CDS.includes(alpha)) throw new BizError('α 안내 박스를 선택해 주세요.');
-  if (String(c.foot || '').length > 1000 || notes.some(n => n.length > 2000)) throw new BizError('[별지 2] 공통 문구가 너무 깁니다. 줄여서 입력해 주세요.');
+  const c = common || {};
+  const notes = (Array.isArray(c.notes) ? c.notes : []).map(x => String(x).trim()).filter(Boolean);
+  const alpha = String(c.alpha || 'none').toLowerCase();
+  if (!ALPHA_CDS.includes(alpha)) throw new BizError('α 안내 박스를 선택해 주세요.');
+  if (String(c.foot || '').length > 1000 || notes.some(n => n.length > 2000))
+    throw new BizError('[별지 2] 공통 문구가 너무 깁니다. 줄여서 입력해 주세요.');
   out.b2c = { foot: String(c.foot || '').trim(), notes, alpha };
   return out;
 }
 export async function saveFormVersion({ form_cd, body, common }) {
-  const s = requireAdmin(); if (!['KCIA', 'TO21'].includes(form_cd)) throw new BizError('양식을 선택해 주세요.');
-  const b = cleanFormBody(body, common); let ver;
-  await mutate('tb_app_form_version', r => { ver = Math.max(0, ...r.filter(v => v.form_cd === form_cd).map(v => v.version_no)) + 1; r.push({ form_cd, version_no: ver, body_json: JSON.stringify(b), reg_dt: now(), reg_admin_id: s.id }); }, 'form version');
+  const s = requireAdmin();
+  if (!['KCIA', 'TO21'].includes(form_cd)) throw new BizError('양식을 선택해 주세요.');
+  const b = cleanFormBody(body, common);
+  let ver;
+  await mutate(
+    'tb_app_form_version',
+    r => {
+      ver = Math.max(0, ...r.filter(v => v.form_cd === form_cd).map(v => v.version_no)) + 1;
+      r.push({ form_cd, version_no: ver, body_json: JSON.stringify(b), reg_dt: now(), reg_admin_id: s.id });
+    },
+    'form version'
+  );
   // [별지 2] 공통 문구 현재 값 (신청서를 만들 때 읽는 표)
-  await mutate('tb_app_common_text', r => { const put = (cd, v) => { const x = r.find(y => y.form_cd === form_cd && y.field_cd === cd); const cj = JSON.stringify(v); if (x) x.content_json = cj; else r.push({ form_cd, field_cd: cd, content_json: cj }); }; put('FOOT', b.b2c.foot); put('NOTES', b.b2c.notes); put('ALPHA', b.b2c.alpha.toUpperCase()); }, 'form common text');
-  await mutate('tb_app_form', r => { const f = r.find(x => x.form_cd === form_cd); f.cur_version_no = ver; f.upd_dt = now(); }, 'form cur version');
-  await audit('UPDATE', '신청서 양식 ' + form_cd + ' v' + ver); return { version_no: ver };
+  await mutate(
+    'tb_app_common_text',
+    r => {
+      const put = (cd, v) => {
+        const x = r.find(y => y.form_cd === form_cd && y.field_cd === cd);
+        const cj = JSON.stringify(v);
+        if (x) x.content_json = cj;
+        else r.push({ form_cd, field_cd: cd, content_json: cj });
+      };
+      put('FOOT', b.b2c.foot);
+      put('NOTES', b.b2c.notes);
+      put('ALPHA', b.b2c.alpha.toUpperCase());
+    },
+    'form common text'
+  );
+  await mutate(
+    'tb_app_form',
+    r => {
+      const f = r.find(x => x.form_cd === form_cd);
+      f.cur_version_no = ver;
+      f.upd_dt = now();
+    },
+    'form cur version'
+  );
+  await audit('UPDATE', '신청서 양식 ' + form_cd + ' v' + ver);
+  return { version_no: ver };
 }
 // 원본(src): docx 보관만 — 자동으로 읽지 않는다. 이전 원본도 이력으로 남긴다 / 워터마크(wm): 이미지
 export async function uploadFormFile({ form_cd, kind, file }) {
-  const s = requireAdmin(); if (!['KCIA', 'TO21'].includes(form_cd)) throw new BizError('양식을 선택해 주세요.');
+  const s = requireAdmin();
+  if (!['KCIA', 'TO21'].includes(form_cd)) throw new BizError('양식을 선택해 주세요.');
   if (kind === 'src') {
     const f = await storeFile(file, 'form');
-    await mutate('tb_app_form_src', (r, nextId) => { r.push({ src_id: nextId(), form_cd, file_id: f.file_id, file_nm: f.file_nm, reg_dt: now(), reg_admin_id: s.id }); }, 'form src');
-    await mutate('tb_app_form', r => { r.find(x => x.form_cd === form_cd).src_file_nm = f.file_nm; }, 'form src name');
-  } else { const f = await storeFile(file, 'image'); await mutate('tb_app_form', r => { r.find(x => x.form_cd === form_cd).watermark_file_id = f.file_id; }, 'form watermark'); }
-  await audit('UPLOAD', '신청서 양식 ' + form_cd + ' ' + kind); return { ok: true };
+    await mutate(
+      'tb_app_form_src',
+      (r, nextId) => {
+        r.push({
+          src_id: nextId(),
+          form_cd,
+          file_id: f.file_id,
+          file_nm: f.file_nm,
+          reg_dt: now(),
+          reg_admin_id: s.id
+        });
+      },
+      'form src'
+    );
+    await mutate(
+      'tb_app_form',
+      r => {
+        r.find(x => x.form_cd === form_cd).src_file_nm = f.file_nm;
+      },
+      'form src name'
+    );
+  } else {
+    const f = await storeFile(file, 'image');
+    await mutate(
+      'tb_app_form',
+      r => {
+        r.find(x => x.form_cd === form_cd).watermark_file_id = f.file_id;
+      },
+      'form watermark'
+    );
+  }
+  await audit('UPLOAD', '신청서 양식 ' + form_cd + ' ' + kind);
+  return { ok: true };
 }
 // ---- 상품 (CFG-04~08, FR-40~44, FR-62, FR-67~69)
 export async function listProductsAdmin() {
-  requireAdmin(); const [P, PR, AT, AD] = await Promise.all(['tb_product', 'tb_product_price', 'tb_product_app_text', 'tb_admin'].map(rows));
-  return P.filter(p => p.del_yn === 'N').map(p => { const cur = [...new Set(PR.filter(r => r.product_id === p.product_id && r.price_amt != null).map(r => r.currency_cd))]; const at = AT.filter(r => r.product_id === p.product_id); const diff = []; const md = cd => (at.find(r => r.field_cd === cd) || {}).mode_cd; if (md('FOOT') && md('FOOT') !== 'INHERIT') diff.push('각주'); if (md('NOTES') && md('NOTES') !== 'INHERIT') diff.push('비고'); if (md('ALPHA') && md('ALPHA') !== 'INHERIT') diff.push('α 안내'); if (at.some(r => r.field_cd === 'HIDE_ITEMS' && JSON.parse(r.content_json || '[]').length)) diff.push('뺀 항목');
-    const prices = Object.fromEntries(PR.filter(r => r.product_id === p.product_id).map(r => [r.item_cd, { amt: r.price_amt == null || r.price_amt === '' ? null : Number(r.price_amt), cur: r.currency_cd }])); // 엑셀 항목별 가격 (FR-79, 12-21)
-    return { ...p, owner_nm: (byId(AD, 'admin_id', p.owner_admin_id) || {}).admin_nm || '', quote_nm: (byId(AD, 'admin_id', p.quote_admin_id) || {}).admin_nm || '', currencies: cur, prices, app_diff: diff }; });
+  requireAdmin();
+  const [P, PR, AT, AD] = await Promise.all(
+    ['tb_product', 'tb_product_price', 'tb_product_app_text', 'tb_admin'].map(rows)
+  );
+  return P.filter(p => p.del_yn === 'N').map(p => {
+    const cur = [
+      ...new Set(PR.filter(r => r.product_id === p.product_id && r.price_amt != null).map(r => r.currency_cd))
+    ];
+    const at = AT.filter(r => r.product_id === p.product_id);
+    const diff = [];
+    const md = cd => (at.find(r => r.field_cd === cd) || {}).mode_cd;
+    if (md('FOOT') && md('FOOT') !== 'INHERIT') diff.push('각주');
+    if (md('NOTES') && md('NOTES') !== 'INHERIT') diff.push('비고');
+    if (md('ALPHA') && md('ALPHA') !== 'INHERIT') diff.push('α 안내');
+    if (at.some(r => r.field_cd === 'HIDE_ITEMS' && JSON.parse(r.content_json || '[]').length)) diff.push('뺀 항목');
+    const prices = Object.fromEntries(
+      PR.filter(r => r.product_id === p.product_id).map(r => [
+        r.item_cd,
+        { amt: r.price_amt == null || r.price_amt === '' ? null : Number(r.price_amt), cur: r.currency_cd }
+      ])
+    ); // 엑셀 항목별 가격 (FR-79, 12-21)
+    return {
+      ...p,
+      owner_nm: (byId(AD, 'admin_id', p.owner_admin_id) || {}).admin_nm || '',
+      quote_nm: (byId(AD, 'admin_id', p.quote_admin_id) || {}).admin_nm || '',
+      currencies: cur,
+      prices,
+      app_diff: diff
+    };
+  });
 }
-export async function getProductAdmin({ product_id }) { requireAdmin(); const p = (await rows('tb_product')).find(x => x.product_id === +product_id); if (!p) return null; return { ...p, prices: (await rows('tb_product_price')).filter(r => r.product_id === p.product_id), app_texts: (await rows('tb_product_app_text')).filter(r => r.product_id === p.product_id) }; }
+export async function getProductAdmin({ product_id }) {
+  requireAdmin();
+  const p = (await rows('tb_product')).find(x => x.product_id === +product_id);
+  if (!p) return null;
+  return {
+    ...p,
+    prices: (await rows('tb_product_price')).filter(r => r.product_id === p.product_id),
+    app_texts: (await rows('tb_product_app_text')).filter(r => r.product_id === p.product_id)
+  };
+}
 // 가격 변동 이력 (FR-43, 12-21): 항목(행) × 시점(열) 표. 최초 등록 가격 → 변경 시점(같은 시각·같은 사람의 저장 = 한 번)마다의 가격 → 현재
 // 최초 가격 = 항목의 첫 이력의 '이전' 값(이력이 없으면 지금 가격). 상품을 새로 등록하며 넣은 가격(이전 값이 모두 없음)은 최초 등록으로 본다
 export async function getPriceHistory({ product_id }) {
-  requireAdmin(); const pid = +product_id;
-  const [H0, AD, IT, PR, P] = await Promise.all(['tb_product_price_hist', 'tb_admin', 'tb_price_item', 'tb_product_price', 'tb_product'].map(rows));
-  const p = P.find(x => x.product_id === pid) || {}; const amt = v => (v == null || v === '' ? null : Number(v));
-  const H = H0.filter(h => h.product_id === pid).sort((a, b) => a.hist_id - b.hist_id); const anm = id => (byId(AD, 'admin_id', id) || {}).admin_nm || '';
-  const itemNm = cd => { const it = byId(IT, 'item_cd', cd) || {}; return (it.item_nm || cd) + (it.band_no != null ? ' ' + BANDS[it.band_no] : ''); };
-  const events = []; H.forEach(h => { const e = events[events.length - 1]; if (e && e.at === h.reg_dt && e.admin_id === h.reg_admin_id) e.rows.push(h); else events.push({ at: h.reg_dt, admin_id: h.reg_admin_id, rows: [h] }); });
-  const state = {}; IT.forEach(it => { const f = H.find(h => h.item_cd === it.item_cd); const cur = PR.find(r => r.product_id === pid && r.item_cd === it.item_cd); state[it.item_cd] = f ? { amt: amt(f.before_amt), cur: f.currency_cd } : { amt: cur ? amt(cur.price_amt) : null, cur: cur ? cur.currency_cd : 'KRW' }; });
-  const cols = [{ key: 'init', label: '최초 등록', at: p.reg_dt || '', admin_nm: '' }]; const grid = {}; const put = (k, st, changed) => IT.forEach(it => { (grid[it.item_cd] = grid[it.item_cd] || []).push({ ...st[it.item_cd], changed: changed ? changed.has(it.item_cd) : false, delta: changed && changed.has(it.item_cd) ? changed.get(it.item_cd) : null }); });
-  if (events.length && events[0].rows.every(h => amt(h.before_amt) == null)) { const e = events.shift(); e.rows.forEach(h => { state[h.item_cd] = { amt: amt(h.after_amt), cur: h.currency_cd }; }); cols[0] = { ...cols[0], at: e.at, admin_nm: anm(e.admin_id) }; }
+  requireAdmin();
+  const pid = +product_id;
+  const [H0, AD, IT, PR, P] = await Promise.all(
+    ['tb_product_price_hist', 'tb_admin', 'tb_price_item', 'tb_product_price', 'tb_product'].map(rows)
+  );
+  const p = P.find(x => x.product_id === pid) || {};
+  const amt = v => (v == null || v === '' ? null : Number(v));
+  const H = H0.filter(h => h.product_id === pid).sort((a, b) => a.hist_id - b.hist_id);
+  const anm = id => (byId(AD, 'admin_id', id) || {}).admin_nm || '';
+  const itemNm = cd => {
+    const it = byId(IT, 'item_cd', cd) || {};
+    return (it.item_nm || cd) + (it.band_no != null ? ' ' + BANDS[it.band_no] : '');
+  };
+  const events = [];
+  H.forEach(h => {
+    const e = events[events.length - 1];
+    if (e && e.at === h.reg_dt && e.admin_id === h.reg_admin_id) e.rows.push(h);
+    else events.push({ at: h.reg_dt, admin_id: h.reg_admin_id, rows: [h] });
+  });
+  const state = {};
+  IT.forEach(it => {
+    const f = H.find(h => h.item_cd === it.item_cd);
+    const cur = PR.find(r => r.product_id === pid && r.item_cd === it.item_cd);
+    state[it.item_cd] = f
+      ? { amt: amt(f.before_amt), cur: f.currency_cd }
+      : { amt: cur ? amt(cur.price_amt) : null, cur: cur ? cur.currency_cd : 'KRW' };
+  });
+  const cols = [{ key: 'init', label: '최초 등록', at: p.reg_dt || '', admin_nm: '' }];
+  const grid = {};
+  const put = (k, st, changed) =>
+    IT.forEach(it => {
+      (grid[it.item_cd] = grid[it.item_cd] || []).push({
+        ...st[it.item_cd],
+        changed: changed ? changed.has(it.item_cd) : false,
+        delta: changed && changed.has(it.item_cd) ? changed.get(it.item_cd) : null
+      });
+    });
+  if (events.length && events[0].rows.every(h => amt(h.before_amt) == null)) {
+    const e = events.shift();
+    e.rows.forEach(h => {
+      state[h.item_cd] = { amt: amt(h.after_amt), cur: h.currency_cd };
+    });
+    cols[0] = { ...cols[0], at: e.at, admin_nm: anm(e.admin_id) };
+  }
   put('init', state, null);
-  events.forEach((e, i) => { const ch = new Map(); e.rows.forEach(h => { const prev = state[h.item_cd], a = amt(h.after_amt); state[h.item_cd] = { amt: a, cur: h.currency_cd }; ch.set(h.item_cd, a != null && prev.amt != null && prev.cur === h.currency_cd ? a - prev.amt : null); }); // 통화가 바뀌면 증감 없음
-    cols.push({ key: 'e' + (i + 1), label: (i + 1) + '차 변경', at: e.at, admin_nm: anm(e.admin_id) }); put('e' + (i + 1), state, ch); });
+  events.forEach((e, i) => {
+    const ch = new Map();
+    e.rows.forEach(h => {
+      const prev = state[h.item_cd],
+        a = amt(h.after_amt);
+      state[h.item_cd] = { amt: a, cur: h.currency_cd };
+      ch.set(h.item_cd, a != null && prev.amt != null && prev.cur === h.currency_cd ? a - prev.amt : null);
+    }); // 통화가 바뀌면 증감 없음
+    cols.push({ key: 'e' + (i + 1), label: i + 1 + '차 변경', at: e.at, admin_nm: anm(e.admin_id) });
+    put('e' + (i + 1), state, ch);
+  });
   cols[cols.length - 1].current = true;
-  const items = IT.slice().sort((a, b) => a.sort_ord - b.sort_ord).filter(it => grid[it.item_cd].some(c => c.amt != null)).map(it => ({ item_cd: it.item_cd, item_nm: itemNm(it.item_cd), grp: it.item_grp, cells: grid[it.item_cd] }));
-  const log = H.slice().reverse().map(h => ({ ...h, before_amt: amt(h.before_amt), after_amt: amt(h.after_amt), item_nm: itemNm(h.item_cd), reg_admin_nm: anm(h.reg_admin_id) }));
+  const items = IT.slice()
+    .sort((a, b) => a.sort_ord - b.sort_ord)
+    .filter(it => grid[it.item_cd].some(c => c.amt != null))
+    .map(it => ({ item_cd: it.item_cd, item_nm: itemNm(it.item_cd), grp: it.item_grp, cells: grid[it.item_cd] }));
+  const log = H.slice()
+    .reverse()
+    .map(h => ({
+      ...h,
+      before_amt: amt(h.before_amt),
+      after_amt: amt(h.after_amt),
+      item_nm: itemNm(h.item_cd),
+      reg_admin_nm: anm(h.reg_admin_id)
+    }));
   return { cols, items, log };
 }
 // section: PRODUCT / PRICE / QUOTE / APP / ALL
 export async function saveProduct({ section = 'ALL', product, prices, app_texts }) {
-  const s = requireAdmin(); const all = await rows('tb_product'); let id = +product.product_id || null;
-  if (section === 'ALL' || section === 'PRODUCT') { if (!String(product.name_ko || '').trim() || !String(product.cas_no || '').trim()) throw new BizError('물질명과 CAS No.를 입력해 주세요.');
-    const c = parseCas(product.cas_no); if (!c.ok) throw new BizError(CAS_ERR); product = { ...product, cas_no: c.std }; // CAS 번호는 표준 모양으로 저장 (FR-40)
-    const dup = all.find(p => normCas(p.cas_no) === c.std && p.product_id !== id && p.del_yn === 'N'); if (dup) throw new BizError('이미 등록된 CAS 번호입니다 (' + dup.name_ko + ').'); }
+  const s = requireAdmin();
+  const all = await rows('tb_product');
+  let id = +product.product_id || null;
+  if (section === 'ALL' || section === 'PRODUCT') {
+    if (!String(product.name_ko || '').trim() || !String(product.cas_no || '').trim())
+      throw new BizError('물질명과 CAS No.를 입력해 주세요.');
+    const c = parseCas(product.cas_no);
+    if (!c.ok) throw new BizError(CAS_ERR);
+    product = { ...product, cas_no: c.std }; // CAS 번호는 표준 모양으로 저장 (FR-40)
+    const dup = all.find(p => normCas(p.cas_no) === c.std && p.product_id !== id && p.del_yn === 'N');
+    if (dup) throw new BizError('이미 등록된 CAS 번호입니다 (' + dup.name_ko + ').');
+  }
   if (!id && section !== 'ALL' && section !== 'PRODUCT') throw new BizError('먼저 상품 정보를 저장해 주세요.');
-  if (prices) prices.forEach(pr => { const v = String(pr.price_amt ?? '').replace(/,/g, '').trim(); if (v && !/^\d+$/.test(v)) throw new BizError('금액은 숫자로만 입력해 주세요.'); pr.price_amt = v; });
-  await mutate('tb_product', (r, nextId) => { let x = id && r.find(p => p.product_id === id); if (!x) { id = nextId(); x = { product_id: id, status_cd: 'ON_SALE', del_yn: 'N', reg_dt: now(), quote_admin_id: 1, quote_note: '' }; r.push(x); }
-    if (section === 'ALL' || section === 'PRODUCT') Object.assign(x, { name_ko: product.name_ko.trim(), name_en: product.name_en || '', cas_no: product.cas_no.trim(), ke_no: product.ke_no || '', max_band: +product.max_band, sale_yn: product.sale_yn, kcia_yn: product.kcia_yn, owner_admin_id: +product.owner_admin_id || null });
-    if (section === 'ALL' || section === 'QUOTE') Object.assign(x, { quote_admin_id: +product.quote_admin_id, quote_note: product.quote_note || '' });
-    x.upd_dt = now(); x.upd_admin_id = s.id; }, 'product save ' + section);
-  if ((section === 'ALL' || section === 'PRICE') && prices) { const hist = [];
-    await mutate('tb_product_price', r => { prices.forEach(pr => { let x = r.find(y => y.product_id === id && y.item_cd === pr.item_cd); const amt = pr.price_amt === '' || pr.price_amt == null ? null : Number(pr.price_amt); if (!x) { x = { product_id: id, item_cd: pr.item_cd, currency_cd: pr.currency_cd, price_amt: null }; r.push(x); } if (x.price_amt !== amt || x.currency_cd !== pr.currency_cd) { hist.push({ item_cd: pr.item_cd, currency_cd: pr.currency_cd, before_amt: x.price_amt, after_amt: amt }); x.price_amt = amt; x.currency_cd = pr.currency_cd; } }); }, 'price save');
-    if (hist.length) await mutate('tb_product_price_hist', (r, nextId) => { hist.forEach(h => r.push({ hist_id: nextId(), product_id: id, ...h, reg_dt: now(), reg_admin_id: s.id })); }, 'price hist'); }
-  if ((section === 'ALL' || section === 'APP') && app_texts) await mutate('tb_product_app_text', r => { for (let i = r.length - 1; i >= 0; i--) if (r[i].product_id === id) r.splice(i, 1); app_texts.forEach(t => r.push({ product_id: id, field_cd: t.field_cd, mode_cd: t.mode_cd, content_json: t.content_json })); }, 'app text save');
-  await audit(product.product_id ? 'UPDATE' : 'CREATE', '상품 ' + (product.name_ko || id) + ' (' + section + ')'); return { product_id: id };
+  if (prices)
+    prices.forEach(pr => {
+      const v = String(pr.price_amt ?? '')
+        .replace(/,/g, '')
+        .trim();
+      if (v && !/^\d+$/.test(v)) throw new BizError('금액은 숫자로만 입력해 주세요.');
+      pr.price_amt = v;
+    });
+  await mutate(
+    'tb_product',
+    (r, nextId) => {
+      let x = id && r.find(p => p.product_id === id);
+      if (!x) {
+        id = nextId();
+        x = { product_id: id, status_cd: 'ON_SALE', del_yn: 'N', reg_dt: now(), quote_admin_id: 1, quote_note: '' };
+        r.push(x);
+      }
+      if (section === 'ALL' || section === 'PRODUCT')
+        Object.assign(x, {
+          name_ko: product.name_ko.trim(),
+          name_en: product.name_en || '',
+          cas_no: product.cas_no.trim(),
+          ke_no: product.ke_no || '',
+          max_band: +product.max_band,
+          sale_yn: product.sale_yn,
+          kcia_yn: product.kcia_yn,
+          owner_admin_id: +product.owner_admin_id || null
+        });
+      if (section === 'ALL' || section === 'QUOTE')
+        Object.assign(x, { quote_admin_id: +product.quote_admin_id, quote_note: product.quote_note || '' });
+      x.upd_dt = now();
+      x.upd_admin_id = s.id;
+    },
+    'product save ' + section
+  );
+  if ((section === 'ALL' || section === 'PRICE') && prices) {
+    const hist = [];
+    await mutate(
+      'tb_product_price',
+      r => {
+        prices.forEach(pr => {
+          let x = r.find(y => y.product_id === id && y.item_cd === pr.item_cd);
+          const amt = pr.price_amt === '' || pr.price_amt == null ? null : Number(pr.price_amt);
+          if (!x) {
+            x = { product_id: id, item_cd: pr.item_cd, currency_cd: pr.currency_cd, price_amt: null };
+            r.push(x);
+          }
+          if (x.price_amt !== amt || x.currency_cd !== pr.currency_cd) {
+            hist.push({ item_cd: pr.item_cd, currency_cd: pr.currency_cd, before_amt: x.price_amt, after_amt: amt });
+            x.price_amt = amt;
+            x.currency_cd = pr.currency_cd;
+          }
+        });
+      },
+      'price save'
+    );
+    if (hist.length)
+      await mutate(
+        'tb_product_price_hist',
+        (r, nextId) => {
+          hist.forEach(h => r.push({ hist_id: nextId(), product_id: id, ...h, reg_dt: now(), reg_admin_id: s.id }));
+        },
+        'price hist'
+      );
+  }
+  if ((section === 'ALL' || section === 'APP') && app_texts)
+    await mutate(
+      'tb_product_app_text',
+      r => {
+        for (let i = r.length - 1; i >= 0; i--) if (r[i].product_id === id) r.splice(i, 1);
+        app_texts.forEach(t =>
+          r.push({ product_id: id, field_cd: t.field_cd, mode_cd: t.mode_cd, content_json: t.content_json })
+        );
+      },
+      'app text save'
+    );
+  await audit(product.product_id ? 'UPDATE' : 'CREATE', '상품 ' + (product.name_ko || id) + ' (' + section + ')');
+  return { product_id: id };
 }
-export async function setProductStatus({ product_id, status_cd }) { requireAdmin(); await mutate('tb_product', r => { const x = r.find(p => p.product_id === +product_id); x.status_cd = status_cd; x.upd_dt = now(); }, 'product status'); await audit('UPDATE', '상품 ' + product_id + ' ' + status_cd); return { ok: true }; }
-export async function deleteProduct({ product_id }) { requireAdmin(); await mutate('tb_product', r => { const x = r.find(p => p.product_id === +product_id); x.del_yn = 'Y'; x.upd_dt = now(); }, 'product delete'); await audit('DELETE', '상품 ' + product_id); return { ok: true }; }
+export async function setProductStatus({ product_id, status_cd }) {
+  requireAdmin();
+  await mutate(
+    'tb_product',
+    r => {
+      const x = r.find(p => p.product_id === +product_id);
+      x.status_cd = status_cd;
+      x.upd_dt = now();
+    },
+    'product status'
+  );
+  await audit('UPDATE', '상품 ' + product_id + ' ' + status_cd);
+  return { ok: true };
+}
+export async function deleteProduct({ product_id }) {
+  requireAdmin();
+  await mutate(
+    'tb_product',
+    r => {
+      const x = r.find(p => p.product_id === +product_id);
+      x.del_yn = 'Y';
+      x.upd_dt = now();
+    },
+    'product delete'
+  );
+  await audit('DELETE', '상품 ' + product_id);
+  return { ok: true };
+}
 // 엑셀 일괄 등록 (FR-40, FR-42): items = [{cas_no, name_ko, name_en, ke_no, max_band, sale_yn, kcia_yn, owner_login, quote_login, quote_note, prices:{ITEM:[amt,cur]}}]
 // 2026-12-21: 견적 담당자·견적서 비고 추가, 칸마다 검사해 '오류' 줄로 보여 준다(오류가 있으면 등록하지 않음). 견적 담당자·비고를 비우면 갱신은 기존 값, 신규는 기본값
 const CURS = ['KRW', 'EUR', 'USD'];
 function importErr(it, AD) {
-  const c = parseCas(it.cas_no); if (!c.ok) return CAS_ERR;
+  const c = parseCas(it.cas_no);
+  if (!c.ok) return CAS_ERR;
   if (!String(it.name_ko || '').trim()) return '물질명을 입력해 주세요.';
   if (!/^[0-3]$/.test(String(it.max_band ?? '').trim())) return '최대 톤수는 0~3 중 하나로 입력해 주세요.';
-  if (!['Y', 'N'].includes(it.sale_yn) || !['Y', 'N'].includes(it.kcia_yn)) return '판매·화산협은 Y 또는 N으로 입력해 주세요.';
+  if (!['Y', 'N'].includes(it.sale_yn) || !['Y', 'N'].includes(it.kcia_yn))
+    return '판매·화산협은 Y 또는 N으로 입력해 주세요.';
   const who = v => AD.find(a => a.login_id === v || a.admin_nm === v);
   if (it.owner_login && !who(it.owner_login)) return '실무 담당자 아이디(' + it.owner_login + ')를 찾을 수 없습니다.';
   if (it.quote_login && !who(it.quote_login)) return '견적 담당자 아이디(' + it.quote_login + ')를 찾을 수 없습니다.';
-  for (const [k, [a, cur]] of Object.entries(it.prices || {})) { if (a != null && a !== '' && !/^\d+$/.test(String(a).replace(/,/g, ''))) return k + ' 금액은 숫자로만 입력해 주세요.'; if (cur && !CURS.includes(cur)) return k + ' 통화는 KRW, EUR, USD 중 하나로 입력해 주세요.'; }
+  for (const [k, [a, cur]] of Object.entries(it.prices || {})) {
+    if (a != null && a !== '' && !/^\d+$/.test(String(a).replace(/,/g, '')))
+      return k + ' 금액은 숫자로만 입력해 주세요.';
+    if (cur && !CURS.includes(cur)) return k + ' 통화는 KRW, EUR, USD 중 하나로 입력해 주세요.';
+  }
   return '';
 }
-export async function previewImport({ items }) { requireAdmin(); const P = (await rows('tb_product')).filter(p => p.del_yn === 'N'), AD = await rows('tb_admin');
+export async function previewImport({ items }) {
+  requireAdmin();
+  const P = (await rows('tb_product')).filter(p => p.del_yn === 'N'),
+    AD = await rows('tb_admin');
   const seen = new Set();
-  return items.map(it => { it = { ...it, max_band: String(it.max_band ?? '').trim(), sale_yn: String(it.sale_yn || '').toUpperCase(), kcia_yn: String(it.kcia_yn || '').toUpperCase() };
-    const e = importErr(it, AD); if (e) return { ...it, kind: '오류', err: e, product_id: null };
-    const c = parseCas(it.cas_no); if (seen.has(c.std)) return { ...it, kind: '오류', err: '같은 CAS No.가 엑셀에 두 번 있습니다.', product_id: null }; seen.add(c.std);
-    const ex = P.find(p => normCas(p.cas_no) === c.std); return { ...it, max_band: +it.max_band, cas_no: c.std, kind: ex ? '갱신' : '신규', product_id: ex ? ex.product_id : null }; }); }
-export async function commitImport({ items }) { requireAdmin(); const AD = await rows('tb_admin'); const pv = await previewImport({ items }); let n = 0;
-  const bad = pv.filter(x => x.kind === '오류'); if (bad.length) throw new BizError('오류가 있는 줄이 ' + bad.length + '건 있습니다(' + bad.map(x => x.cas_no || '빈 CAS').join(', ') + '). 엑셀을 고친 뒤 다시 올려 주세요.');
+  return items.map(it => {
+    it = {
+      ...it,
+      max_band: String(it.max_band ?? '').trim(),
+      sale_yn: String(it.sale_yn || '').toUpperCase(),
+      kcia_yn: String(it.kcia_yn || '').toUpperCase()
+    };
+    const e = importErr(it, AD);
+    if (e) return { ...it, kind: '오류', err: e, product_id: null };
+    const c = parseCas(it.cas_no);
+    if (seen.has(c.std)) return { ...it, kind: '오류', err: '같은 CAS No.가 엑셀에 두 번 있습니다.', product_id: null };
+    seen.add(c.std);
+    const ex = P.find(p => normCas(p.cas_no) === c.std);
+    return {
+      ...it,
+      max_band: +it.max_band,
+      cas_no: c.std,
+      kind: ex ? '갱신' : '신규',
+      product_id: ex ? ex.product_id : null
+    };
+  });
+}
+export async function commitImport({ items }) {
+  requireAdmin();
+  const AD = await rows('tb_admin');
+  const pv = await previewImport({ items });
+  let n = 0;
+  const bad = pv.filter(x => x.kind === '오류');
+  if (bad.length)
+    throw new BizError(
+      '오류가 있는 줄이 ' +
+        bad.length +
+        '건 있습니다(' +
+        bad.map(x => x.cas_no || '빈 CAS').join(', ') +
+        '). 엑셀을 고친 뒤 다시 올려 주세요.'
+    );
   const who = v => v && AD.find(a => a.login_id === v || a.admin_nm === v);
-  for (const it of pv) { const owner = who(it.owner_login), qa = who(it.quote_login), cur = (await rows('tb_product')).find(p => p.product_id === it.product_id);
-    await saveProduct({ section: 'ALL', product: { product_id: it.product_id, name_ko: it.name_ko, name_en: it.name_en, cas_no: it.cas_no, ke_no: it.ke_no, max_band: it.max_band, sale_yn: it.sale_yn, kcia_yn: it.kcia_yn, owner_admin_id: owner ? owner.admin_id : null,
-      quote_admin_id: qa ? qa.admin_id : (cur && cur.quote_admin_id) || 1, quote_note: String(it.quote_note || '').trim() ? it.quote_note : (cur && cur.quote_note) || '' },
-      prices: Object.keys(it.prices || {}).map(k => ({ item_cd: k, price_amt: it.prices[k][0], currency_cd: it.prices[k][1] || 'KRW' })) }); n++; }
-  return { count: n, updated: pv.filter(x => x.kind === '갱신').length, created: pv.filter(x => x.kind === '신규').length }; }
+  for (const it of pv) {
+    const owner = who(it.owner_login),
+      qa = who(it.quote_login),
+      cur = (await rows('tb_product')).find(p => p.product_id === it.product_id);
+    await saveProduct({
+      section: 'ALL',
+      product: {
+        product_id: it.product_id,
+        name_ko: it.name_ko,
+        name_en: it.name_en,
+        cas_no: it.cas_no,
+        ke_no: it.ke_no,
+        max_band: it.max_band,
+        sale_yn: it.sale_yn,
+        kcia_yn: it.kcia_yn,
+        owner_admin_id: owner ? owner.admin_id : null,
+        quote_admin_id: qa ? qa.admin_id : (cur && cur.quote_admin_id) || 1,
+        quote_note: String(it.quote_note || '').trim() ? it.quote_note : (cur && cur.quote_note) || ''
+      },
+      prices: Object.keys(it.prices || {}).map(k => ({
+        item_cd: k,
+        price_amt: it.prices[k][0],
+        currency_cd: it.prices[k][1] || 'KRW'
+      }))
+    });
+    n++;
+  }
+  return {
+    count: n,
+    updated: pv.filter(x => x.kind === '갱신').length,
+    created: pv.filter(x => x.kind === '신규').length
+  };
+}
 // 신청서 미리보기용 데이터 (FR-68)
-export async function adminDocData() { requireAdmin(); return loadDocData({}); }
+export async function adminDocData() {
+  requireAdmin();
+  return loadDocData({});
+}
 
 // ---- 관리자 내 정보 (SCR-A-16, 2026-12-20): 본인 정보 보기·고치기, 비밀번호 변경. 아이디·권한·상태는 바꿀 수 없음(관리자 계정 관리에서)
-export async function getMyAdmin() { const s = requireAdmin(); const a = (await rows('tb_admin')).find(x => x.admin_id === s.id); const { pwd_hash, email_bidx, fail_cnt, ...rest } = a; return rest; }
+export async function getMyAdmin() {
+  const s = requireAdmin();
+  const a = (await rows('tb_admin')).find(x => x.admin_id === s.id);
+  const { pwd_hash, email_bidx, fail_cnt, ...rest } = a;
+  return rest;
+}
 export async function updateMyAdmin(input) {
-  const s = requireAdmin(); const a = (await rows('tb_admin')).find(x => x.admin_id === s.id);
+  const s = requireAdmin();
+  const a = (await rows('tb_admin')).find(x => x.admin_id === s.id);
   const v = k => String(input[k] ?? '').trim();
   if (!v('admin_nm') || !v('email')) throw new BizError('이름과 이메일을 입력해 주세요.');
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v('email'))) throw new BizError('이메일 주소를 정확히 입력해 주세요.');
   const mailChg = v('email').toLowerCase() !== String(a.email).toLowerCase();
-  if (mailChg && !(await checkPwd(input.current || '', a.pwd_hash))) throw new BizError('이메일을 바꾸려면 현재 비밀번호를 입력해 주세요.');
-  if (mailChg) { const eb = await bidx('tb_admin', 'email', v('email')); if ((await rows('tb_admin')).some(x => x.admin_id !== s.id && x.email_bidx === eb)) throw new BizError('다른 관리자가 쓰는 이메일입니다.'); }
-  await mutate('tb_admin', r => { const x = r.find(y => y.admin_id === s.id); Object.assign(x, { admin_nm: v('admin_nm'), position_nm: v('position_nm'), dept_nm: v('dept_nm'), tel_no: v('tel_no'), email: v('email'), upd_dt: now() }); }, 'my admin ' + s.id);
-  setSession({ ...s, name: v('admin_nm') }); await audit('UPDATE', '관리자 내 정보' + (mailChg ? ' · 이메일 변경' : '')); return { ok: true };
+  if (mailChg && !(await checkPwd(input.current || '', a.pwd_hash)))
+    throw new BizError('이메일을 바꾸려면 현재 비밀번호를 입력해 주세요.');
+  if (mailChg) {
+    const eb = await bidx('tb_admin', 'email', v('email'));
+    if ((await rows('tb_admin')).some(x => x.admin_id !== s.id && x.email_bidx === eb))
+      throw new BizError('다른 관리자가 쓰는 이메일입니다.');
+  }
+  await mutate(
+    'tb_admin',
+    r => {
+      const x = r.find(y => y.admin_id === s.id);
+      Object.assign(x, {
+        admin_nm: v('admin_nm'),
+        position_nm: v('position_nm'),
+        dept_nm: v('dept_nm'),
+        tel_no: v('tel_no'),
+        email: v('email'),
+        upd_dt: now()
+      });
+    },
+    'my admin ' + s.id
+  );
+  setSession({ ...s, name: v('admin_nm') });
+  await audit('UPDATE', '관리자 내 정보' + (mailChg ? ' · 이메일 변경' : ''));
+  return { ok: true };
 }
 export async function changeAdminPassword({ current, password }) {
-  const s = requireAdmin(); const a = (await rows('tb_admin')).find(x => x.admin_id === s.id);
+  const s = requireAdmin();
+  const a = (await rows('tb_admin')).find(x => x.admin_id === s.id);
   if (!(await checkPwd(current || '', a.pwd_hash))) throw new BizError('현재 비밀번호가 일치하지 않습니다.');
-  if (!pwOk(password, a.login_id)) throw new BizError('비밀번호는 영문·숫자·특수문자를 넣어 8~20자로 입력해 주세요. (공백·아이디 사용 불가)');
-  const h = await hashPwd(password); await mutate('tb_admin', r => { const x = r.find(y => y.admin_id === s.id); x.pwd_hash = h; x.upd_dt = now(); }, 'my admin pwd'); await audit('UPDATE', '관리자 비밀번호 변경'); return { ok: true };
+  if (!pwOk(password, a.login_id))
+    throw new BizError('비밀번호는 영문·숫자·특수문자를 넣어 8~20자로 입력해 주세요. (공백·아이디 사용 불가)');
+  const h = await hashPwd(password);
+  await mutate(
+    'tb_admin',
+    r => {
+      const x = r.find(y => y.admin_id === s.id);
+      x.pwd_hash = h;
+      x.upd_dt = now();
+    },
+    'my admin pwd'
+  );
+  await audit('UPDATE', '관리자 비밀번호 변경');
+  return { ok: true };
 }

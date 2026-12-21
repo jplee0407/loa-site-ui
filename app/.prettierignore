@@ -1,0 +1,7 @@
+# 코드 모양 정리(Prettier) 제외 — 만든 파일·외부 파일·데이터
+dist/
+node_modules/
+public/
+src/data/
+*.json
+*.md

@@ -1,6 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import { priceSig, quoteValidUntil } from './docs';
-const calc = (fxEur, v = 5800) => ({ lines: [{ k: 'op', v: 9800000, cur: 'KRW', alpha: false, krw: 9800000 }, { k: 't1', v, cur: 'EUR', alpha: false, krw: v * fxEur }, { k: 'exp', v: null, cur: 'KRW', alpha: true, krw: 0 }] });
+const calc = (fxEur, v = 5800) => ({
+  lines: [
+    { k: 'op', v: 9800000, cur: 'KRW', alpha: false, krw: 9800000 },
+    { k: 't1', v, cur: 'EUR', alpha: false, krw: v * fxEur },
+    { k: 'exp', v: null, cur: 'KRW', alpha: true, krw: 0 }
+  ]
+});
 describe('견적 가격 비교·유효기간 (FR-17, FR-24)', () => {
   it('환율만 바뀌면 같은 값, 외화 금액이 바뀌면 다른 값', () => {
     expect(priceSig(calc(1450))).toBe(priceSig(calc(1462)));

@@ -4,16 +4,27 @@ import { localYmd as ymd, pad2 as z } from './format';
 export const WEEKS = 12;
 // today: 'YYYY-MM-DD' (서버 시각 기준). 반환: 주마다 { from, to } (YYYY-MM-DD)
 export function weekRanges(today, n = WEEKS) {
-  const [y, m, d] = today.split('-').map(Number); const t = new Date(y, m - 1, d);
-  const mon = new Date(t); mon.setDate(t.getDate() - ((t.getDay() + 6) % 7)); // 이번 주 월요일
+  const [y, m, d] = today.split('-').map(Number);
+  const t = new Date(y, m - 1, d);
+  const mon = new Date(t);
+  mon.setDate(t.getDate() - ((t.getDay() + 6) % 7)); // 이번 주 월요일
   const out = [];
-  for (let i = n - 1; i >= 0; i--) { const a = new Date(mon); a.setDate(mon.getDate() - 7 * i); const b = new Date(a); b.setDate(a.getDate() + 6); out.push({ from: ymd(a), to: ymd(b) }); }
+  for (let i = n - 1; i >= 0; i--) {
+    const a = new Date(mon);
+    a.setDate(mon.getDate() - 7 * i);
+    const b = new Date(a);
+    b.setDate(a.getDate() + 6);
+    out.push({ from: ymd(a), to: ymd(b) });
+  }
   return out;
 }
 // dates: 일시 문자열 목록('YYYY-MM-DDTHH:mm:ss'). 반환: { month, prev, weeks: [{ from, to, n }] }
 export function countSeries(dates, today) {
   const ds = dates.filter(Boolean).map(x => String(x).slice(0, 10));
-  const ym = today.slice(0, 7); const [y, m] = ym.split('-').map(Number); const pd = new Date(y, m - 2, 1); const pym = `${pd.getFullYear()}-${z(pd.getMonth() + 1)}`;
+  const ym = today.slice(0, 7);
+  const [y, m] = ym.split('-').map(Number);
+  const pd = new Date(y, m - 2, 1);
+  const pym = `${pd.getFullYear()}-${z(pd.getMonth() + 1)}`;
   return {
     month: ds.filter(x => x.slice(0, 7) === ym && x <= today).length,
     prev: ds.filter(x => x.slice(0, 7) === pym).length,

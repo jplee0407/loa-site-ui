@@ -10,60 +10,278 @@ const Todo = () => import('@/views/Todo.vue');
 // 화면 ID는 요구사항 분석서 7장(SCR-xx)과 같다
 export const ADMIN_MENU = [
   { key: 'home', group: '대시보드', link: true, items: [['dashboard', 'SCR-A-15', '대시보드']] }, // 로그인 후 첫 화면 (FR-76)
-  { key: 'buy', group: '구매·견적', items: [['requests', 'SCR-A-02', '구매요청 관리'], ['quotes', 'SCR-A-03', '견적발급 이력'], ['inquiries', 'SCR-A-05', '문의 이력'], ['mails', 'SCR-A-09', '업무메일 이력']] }, // 12-21: 수신메일 조회 → 업무메일 이력(맨 아래)
-  { key: 'prod', group: '상품', items: [['products', 'SCR-A-04', '상품 목록'], ['product-new', 'SCR-A-04-1', '개별 상품등록'], ['product-excel', 'SCR-A-04-2', '엑셀 일괄 등록']] },
-  { key: 'ops', group: '회원·운영', items: [['members', 'SCR-A-06', '회원 목록'], ['notices', 'SCR-A-07', '공지 관리'], ['forms', 'SCR-A-08', '참조권 신청서 양식관리'], ['quote-setting', 'SCR-A-12', '견적서 양식 관리'], ['fx', 'SCR-A-14', '환율 관리'], ['seller', 'SCR-A-13', '판매자 정보 관리'], ['admins', 'SCR-A-10', '관리자 계정 관리']] },
-  { key: 'sec', group: '보안', items: [['audit', 'SCR-A-11', '감사로그'], ['sys-mails', 'SCR-A-09-1', '시스템 메일']] } // 12-21: 시스템 메일 따로
+  {
+    key: 'buy',
+    group: '구매·견적',
+    items: [
+      ['requests', 'SCR-A-02', '구매요청 관리'],
+      ['quotes', 'SCR-A-03', '견적발급 이력'],
+      ['inquiries', 'SCR-A-05', '문의 이력'],
+      ['mails', 'SCR-A-09', '업무메일 이력']
+    ]
+  }, // 12-21: 수신메일 조회 → 업무메일 이력(맨 아래)
+  {
+    key: 'prod',
+    group: '상품',
+    items: [
+      ['products', 'SCR-A-04', '상품 목록'],
+      ['product-new', 'SCR-A-04-1', '개별 상품등록'],
+      ['product-excel', 'SCR-A-04-2', '엑셀 일괄 등록']
+    ]
+  },
+  {
+    key: 'ops',
+    group: '회원·운영',
+    items: [
+      ['members', 'SCR-A-06', '회원 목록'],
+      ['notices', 'SCR-A-07', '공지 관리'],
+      ['forms', 'SCR-A-08', '참조권 신청서 양식관리'],
+      ['quote-setting', 'SCR-A-12', '견적서 양식 관리'],
+      ['fx', 'SCR-A-14', '환율 관리'],
+      ['seller', 'SCR-A-13', '판매자 정보 관리'],
+      ['admins', 'SCR-A-10', '관리자 계정 관리']
+    ]
+  },
+  {
+    key: 'sec',
+    group: '보안',
+    items: [
+      ['audit', 'SCR-A-11', '감사로그'],
+      ['sys-mails', 'SCR-A-09-1', '시스템 메일']
+    ]
+  } // 12-21: 시스템 메일 따로
 ];
-const V = { dashboard: 'Dashboard', requests: 'Requests', quotes: 'QuotesAdmin', inquiries: 'Inquiries', products: 'Products', 'product-new': 'ProductEdit', 'product-excel': 'ProductExcel', members: 'Members', notices: 'NoticesAdmin', forms: 'Forms', 'quote-setting': 'QuoteSetting', fx: 'Fx', seller: 'Seller', mails: 'Mails', 'sys-mails': 'Mails', admins: 'Admins', audit: 'Audit' };
+const V = {
+  dashboard: 'Dashboard',
+  requests: 'Requests',
+  quotes: 'QuotesAdmin',
+  inquiries: 'Inquiries',
+  products: 'Products',
+  'product-new': 'ProductEdit',
+  'product-excel': 'ProductExcel',
+  members: 'Members',
+  notices: 'NoticesAdmin',
+  forms: 'Forms',
+  'quote-setting': 'QuoteSetting',
+  fx: 'Fx',
+  seller: 'Seller',
+  mails: 'Mails',
+  'sys-mails': 'Mails',
+  admins: 'Admins',
+  audit: 'Audit'
+};
 const views = import.meta.glob('@/views/admin/*.vue');
 const view = n => views['/src/views/admin/' + n + '.vue'];
-const adminChildren = ADMIN_MENU.flatMap(g => g.items).map(([path, id, title]) => ({ path, name: 'a-' + path, meta: { id, title }, component: view(V[path]) || Todo }))
-  .concat([{ path: 'requests/:id', meta: { id: 'SCR-A-02-1', title: '구매요청 상세', parent: 'requests' }, component: view('RequestDetail') }, { path: 'products/:id', meta: { id: 'SCR-A-04-1', title: '상품 등록·수정', parent: 'products' }, component: view('ProductEdit') }, { path: 'me', name: 'a-me', meta: { id: 'SCR-A-16', title: '내 정보' }, component: view('AdminMe') }]); // 내 정보: 오른쪽 위 이름을 누름 (12-20)
+const adminChildren = ADMIN_MENU.flatMap(g => g.items)
+  .map(([path, id, title]) => ({ path, name: 'a-' + path, meta: { id, title }, component: view(V[path]) || Todo }))
+  .concat([
+    {
+      path: 'requests/:id',
+      meta: { id: 'SCR-A-02-1', title: '구매요청 상세', parent: 'requests' },
+      component: view('RequestDetail')
+    },
+    {
+      path: 'products/:id',
+      meta: { id: 'SCR-A-04-1', title: '상품 등록·수정', parent: 'products' },
+      component: view('ProductEdit')
+    },
+    { path: 'me', name: 'a-me', meta: { id: 'SCR-A-16', title: '내 정보' }, component: view('AdminMe') }
+  ]); // 내 정보: 오른쪽 위 이름을 누름 (12-20)
 const routes = [
-  { path: '/', component: BuyerLayout, children: [
-    { path: '', name: 'home', meta: { id: 'SCR-P-01', title: '메인(검색)', seoTitle: 'LOAHUB | LOA 참조권 구매', public: true, foldFoot: true }, component: () => import('@/views/buyer/Home.vue') },
-    { path: 'search', name: 'search', meta: { id: 'SCR-P-02', title: '검색 결과' }, component: () => import('@/views/buyer/Search.vue') },
-    { path: 'login', name: 'login', meta: { id: 'SCR-M-01', title: '로그인' }, component: () => import('@/views/buyer/Login.vue') },
-    { path: 'terms', meta: { id: 'SCR-P-04', title: '이용약관', page: 'terms', public: true, desc: 'LOAHUB LOA 참조권 구매 사이트 이용약관입니다.' }, component: () => import('@/views/buyer/StaticPage.vue') },
-    { path: 'privacy', meta: { id: 'SCR-P-05', title: '개인정보처리방침', page: 'privacy', public: true, desc: '㈜티오이십일 LOAHUB의 개인정보 수집·이용, 보유기간, 파기 절차를 안내합니다.' }, component: () => import('@/views/buyer/StaticPage.vue') },
-    { path: 'notices', meta: { id: 'SCR-P-06', title: '공지사항 목록', seoTitle: '공지사항', public: true, desc: 'LOAHUB LOA 참조권 판매 소식과 화평법 관련 안내를 전해 드립니다.' }, component: () => import('@/views/buyer/Notices.vue') },
-    { path: 'notices/:id', meta: { id: 'SCR-P-06-1', title: '공지사항 상세', public: true }, component: () => import('@/views/buyer/NoticeDetail.vue') },
-    { path: 'guide', redirect: '/guide/loa' },
-    { path: 'guide/:slug', name: 'guide', meta: { id: 'SEO-G', title: '이용 안내', public: true }, component: () => import('@/views/buyer/Guide.vue') },
-    { path: 'signup', meta: { id: 'SCR-M-02', title: '회원가입' }, component: () => import('@/views/buyer/Signup.vue') },
-    { path: 'find', meta: { id: 'SCR-M-03', title: '아이디·비밀번호 찾기' }, component: () => import('@/views/buyer/Find.vue') },
-    { path: 'cart', meta: { id: 'SCR-M-05', title: '견적 카트', member: true }, component: () => import('@/views/buyer/Cart.vue') },
-    { path: 'application', meta: { id: 'SCR-M-06', title: '참조권 구매신청서 작성', member: true }, component: () => import('@/views/buyer/Application.vue') },
-    { path: 'mypage', meta: { id: 'SCR-M-07', title: '마이페이지 – 구매목록', member: true }, component: () => import('@/views/buyer/MyPage.vue') },
-    { path: 'mypage/:id', meta: { id: 'SCR-M-07-1', title: '구매건 자세히 보기', member: true }, component: () => import('@/views/buyer/MyPurchase.vue') },
-    { path: 'myinquiries', meta: { id: 'SCR-M-09', title: '마이페이지 – 문의 목록', member: true }, component: () => import('@/views/buyer/MyInquiries.vue') },
-    { path: 'myinfo', meta: { id: 'SCR-M-08', title: '내 정보', member: true }, component: () => import('@/views/buyer/MyInfo.vue') },
-    { path: 'connect', name: 'connect', meta: { id: 'TEST', title: '데이터 연결' }, component: () => import('@/views/DataConnect.vue') },
-    { path: 'todo/:id', name: 'todo', meta: { title: '준비 중' }, component: Todo },
-    { path: ':pathMatch(.*)*', name: 'notfound', meta: { title: '페이지를 찾을 수 없습니다' }, component: () => import('@/views/NotFound.vue') }
-  ] },
-  { path: '/maintenance', name: 'maintenance', meta: { id: 'SCR-P-08', title: '서비스 중지 안내' }, component: () => import('@/views/Maintenance.vue') }, // FR-80: 레이아웃 없이 안내만 (noindex)
-  { path: '/admin/find', meta: { id: 'SCR-A-01-1', title: '관리자 아이디·비밀번호 찾기' }, component: () => import('@/views/admin/AdminFind.vue') },
-  { path: '/admin/mobile', name: 'a-mobile', meta: { id: 'SCR-A-01-2', title: '관리자 휴대폰 접속 안내' }, component: () => import('@/views/admin/AdminMobile.vue') },
-  { path: '/admin/login', name: 'a-login', meta: { id: 'SCR-A-01', title: '관리자 로그인' }, component: () => import('@/views/admin/Login.vue') },
-  { path: '/admin', component: AdminLayout, meta: { admin: true }, redirect: '/admin/dashboard', children: adminChildren }
+  {
+    path: '/',
+    component: BuyerLayout,
+    children: [
+      {
+        path: '',
+        name: 'home',
+        meta: {
+          id: 'SCR-P-01',
+          title: '메인(검색)',
+          seoTitle: 'LOAHUB | LOA 참조권 구매',
+          public: true,
+          foldFoot: true
+        },
+        component: () => import('@/views/buyer/Home.vue')
+      },
+      {
+        path: 'search',
+        name: 'search',
+        meta: { id: 'SCR-P-02', title: '검색 결과' },
+        component: () => import('@/views/buyer/Search.vue')
+      },
+      {
+        path: 'login',
+        name: 'login',
+        meta: { id: 'SCR-M-01', title: '로그인' },
+        component: () => import('@/views/buyer/Login.vue')
+      },
+      {
+        path: 'terms',
+        meta: {
+          id: 'SCR-P-04',
+          title: '이용약관',
+          page: 'terms',
+          public: true,
+          desc: 'LOAHUB LOA 참조권 구매 사이트 이용약관입니다.'
+        },
+        component: () => import('@/views/buyer/StaticPage.vue')
+      },
+      {
+        path: 'privacy',
+        meta: {
+          id: 'SCR-P-05',
+          title: '개인정보처리방침',
+          page: 'privacy',
+          public: true,
+          desc: '㈜티오이십일 LOAHUB의 개인정보 수집·이용, 보유기간, 파기 절차를 안내합니다.'
+        },
+        component: () => import('@/views/buyer/StaticPage.vue')
+      },
+      {
+        path: 'notices',
+        meta: {
+          id: 'SCR-P-06',
+          title: '공지사항 목록',
+          seoTitle: '공지사항',
+          public: true,
+          desc: 'LOAHUB LOA 참조권 판매 소식과 화평법 관련 안내를 전해 드립니다.'
+        },
+        component: () => import('@/views/buyer/Notices.vue')
+      },
+      {
+        path: 'notices/:id',
+        meta: { id: 'SCR-P-06-1', title: '공지사항 상세', public: true },
+        component: () => import('@/views/buyer/NoticeDetail.vue')
+      },
+      { path: 'guide', redirect: '/guide/loa' },
+      {
+        path: 'guide/:slug',
+        name: 'guide',
+        meta: { id: 'SEO-G', title: '이용 안내', public: true },
+        component: () => import('@/views/buyer/Guide.vue')
+      },
+      {
+        path: 'signup',
+        meta: { id: 'SCR-M-02', title: '회원가입' },
+        component: () => import('@/views/buyer/Signup.vue')
+      },
+      {
+        path: 'find',
+        meta: { id: 'SCR-M-03', title: '아이디·비밀번호 찾기' },
+        component: () => import('@/views/buyer/Find.vue')
+      },
+      {
+        path: 'cart',
+        meta: { id: 'SCR-M-05', title: '견적 카트', member: true },
+        component: () => import('@/views/buyer/Cart.vue')
+      },
+      {
+        path: 'application',
+        meta: { id: 'SCR-M-06', title: '참조권 구매신청서 작성', member: true },
+        component: () => import('@/views/buyer/Application.vue')
+      },
+      {
+        path: 'mypage',
+        meta: { id: 'SCR-M-07', title: '마이페이지 – 구매목록', member: true },
+        component: () => import('@/views/buyer/MyPage.vue')
+      },
+      {
+        path: 'mypage/:id',
+        meta: { id: 'SCR-M-07-1', title: '구매건 자세히 보기', member: true },
+        component: () => import('@/views/buyer/MyPurchase.vue')
+      },
+      {
+        path: 'myinquiries',
+        meta: { id: 'SCR-M-09', title: '마이페이지 – 문의 목록', member: true },
+        component: () => import('@/views/buyer/MyInquiries.vue')
+      },
+      {
+        path: 'myinfo',
+        meta: { id: 'SCR-M-08', title: '내 정보', member: true },
+        component: () => import('@/views/buyer/MyInfo.vue')
+      },
+      {
+        path: 'connect',
+        name: 'connect',
+        meta: { id: 'TEST', title: '데이터 연결' },
+        component: () => import('@/views/DataConnect.vue')
+      },
+      { path: 'todo/:id', name: 'todo', meta: { title: '준비 중' }, component: Todo },
+      {
+        path: ':pathMatch(.*)*',
+        name: 'notfound',
+        meta: { title: '페이지를 찾을 수 없습니다' },
+        component: () => import('@/views/NotFound.vue')
+      }
+    ]
+  },
+  {
+    path: '/maintenance',
+    name: 'maintenance',
+    meta: { id: 'SCR-P-08', title: '서비스 중지 안내' },
+    component: () => import('@/views/Maintenance.vue')
+  }, // FR-80: 레이아웃 없이 안내만 (noindex)
+  {
+    path: '/admin/find',
+    meta: { id: 'SCR-A-01-1', title: '관리자 아이디·비밀번호 찾기' },
+    component: () => import('@/views/admin/AdminFind.vue')
+  },
+  {
+    path: '/admin/mobile',
+    name: 'a-mobile',
+    meta: { id: 'SCR-A-01-2', title: '관리자 휴대폰 접속 안내' },
+    component: () => import('@/views/admin/AdminMobile.vue')
+  },
+  {
+    path: '/admin/login',
+    name: 'a-login',
+    meta: { id: 'SCR-A-01', title: '관리자 로그인' },
+    component: () => import('@/views/admin/Login.vue')
+  },
+  {
+    path: '/admin',
+    component: AdminLayout,
+    meta: { admin: true },
+    redirect: '/admin/dashboard',
+    children: adminChildren
+  }
 ];
 // 예전 주소(#/notices/3)로 들어오면 새 주소(/notices/3)로 바꿔 준다 (북마크·메일 링크 호환). 라우터를 만들기 전에 해야 한다
-if (typeof location !== 'undefined' && location.hash.startsWith('#/')) history.replaceState(null, '', import.meta.env.BASE_URL + location.hash.slice(2));
+if (typeof location !== 'undefined' && location.hash.startsWith('#/'))
+  history.replaceState(null, '', import.meta.env.BASE_URL + location.hash.slice(2));
 // 의미 있는 주소(/notices/3, /guide/loa)를 쓰도록 history 방식 (NFR-01). # 주소는 바로 위에서 옮겨 준다
-const router = createRouter({ history: createWebHistory(import.meta.env.BASE_URL), routes, scrollBehavior: (to, from, saved) => { const r = restoredScroll(to.path); if (r != null) return { top: r }; return saved || (to.hash ? { el: to.hash } : { top: 0 }); } }); // 관리자 탭을 되살리면 보던 위치로 (FR-77)
+const router = createRouter({
+  history: createWebHistory(import.meta.env.BASE_URL),
+  routes,
+  scrollBehavior: (to, from, saved) => {
+    const r = restoredScroll(to.path);
+    if (r != null) return { top: r };
+    return saved || (to.hash ? { el: to.hash } : { top: 0 });
+  }
+}); // 관리자 탭을 되살리면 보던 위치로 (FR-77)
 router.beforeEach(async (to, from) => {
   if (from.matched.some(r => r.meta.admin)) rememberScroll(from.path); // 관리자 탭: 떠나는 화면의 스크롤 위치 기억 (FR-77)
   // 관리자 화면은 PC 전용 (NFR-03): 휴대폰이면 로그인 화면을 포함한 모든 관리자 주소에서 안내만 보여 준다
   if (to.path.startsWith('/admin') && to.name !== 'a-mobile' && browserIsPhone()) return { name: 'a-mobile' };
   // 서비스 중지 안내 (FR-80): 중지 중이면 구매자·공개 화면 대신 안내 화면. 관리자 화면과 [데이터 연결](테스트)은 그대로
-  if (!to.path.startsWith('/admin') && to.name !== 'maintenance' && to.name !== 'connect') { const n = await loadServiceNotice(); if (n.state === 'ACTIVE') return { name: 'maintenance', query: to.fullPath === '/' ? {} : { next: to.fullPath } }; }
-  if (to.meta.member) { const s = await api.me(); if (!s || s.type !== 'MEMBER') return { name: 'login', query: { next: to.fullPath } }; }
-  if (to.matched.some(r => r.meta.admin)) { const s = await api.me(); if (!s || s.type !== 'ADMIN') return { name: 'a-login', query: { next: to.fullPath } }; api.logMenu({ menu: (to.meta.id || '') + ' ' + (to.meta.title || '') }).catch(() => {}); }
+  if (!to.path.startsWith('/admin') && to.name !== 'maintenance' && to.name !== 'connect') {
+    const n = await loadServiceNotice();
+    if (n.state === 'ACTIVE') return { name: 'maintenance', query: to.fullPath === '/' ? {} : { next: to.fullPath } };
+  }
+  if (to.meta.member) {
+    const s = await api.me();
+    if (!s || s.type !== 'MEMBER') return { name: 'login', query: { next: to.fullPath } };
+  }
+  if (to.matched.some(r => r.meta.admin)) {
+    const s = await api.me();
+    if (!s || s.type !== 'ADMIN') return { name: 'a-login', query: { next: to.fullPath } };
+    api.logMenu({ menu: (to.meta.id || '') + ' ' + (to.meta.title || '') }).catch(() => {});
+  }
 });
 router.afterEach((to, from, failure) => {
-  applyRouteSeo(to); if (failure) return;
+  applyRouteSeo(to);
+  if (failure) return;
   // 관리자 탭 (FR-77): 연 화면을 탭으로 기록. 로그인 화면에 오면(로그아웃·자동 로그아웃) 탭을 비운다
   if (to.name === 'a-login') clearTabs();
   else if (to.matched.some(r => r.meta.admin)) onAdminRoute(to, from, !!(history.state && history.state.replaced));

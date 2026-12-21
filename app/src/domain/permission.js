@@ -28,6 +28,9 @@ export function accessCheck(s, need, ownerMemberId = null) {
   if (need === 'MEMBER') return s && s.type === 'MEMBER' ? null : DENY.MEMBER;
   if (need === 'ADMIN') return s && s.type === 'ADMIN' ? null : DENY.ADMIN;
   if (need === 'LEAD') return !s || s.type !== 'ADMIN' ? DENY.ADMIN : s.role === 'LEAD' ? null : DENY.LEAD;
-  if (need === 'OWNER') return s && (s.type === 'ADMIN' || (s.type === 'MEMBER' && s.id === ownerMemberId)) ? null : /** @type {Denied} */ ({ code: 'NOT_FOUND', msg: '요청하신 자료를 찾을 수 없습니다.' });
+  if (need === 'OWNER')
+    return s && (s.type === 'ADMIN' || (s.type === 'MEMBER' && s.id === ownerMemberId))
+      ? null
+      : /** @type {Denied} */ ({ code: 'NOT_FOUND', msg: '요청하신 자료를 찾을 수 없습니다.' });
   throw new Error('알 수 없는 권한: ' + need);
 }

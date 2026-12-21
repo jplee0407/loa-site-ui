@@ -1,57 +1,234 @@
 <template>
-  <section class="page"><div class="wrap"><h1>견적 카트</h1>
-    <ul class="note note-list" id="cart-note">
-      <li>여러 물질을 골라 <b>[통합 견적서]</b>로 한 장에, 또는 줄마다 <b>[개별 견적서]</b>로 받을 수 있습니다.</li>
-      <li>참조권 구매신청서는 물질별로 작성하며, 같은 물질도 다시 신청할 수 있습니다.</li>
-      <li>견적금액은 원화·부가세 별도입니다. 신청을 마친 품목은 <b>신청 완료</b>로 표시됩니다.</li>
-    </ul>
-    <div id="cart"><div v-if="loaded && !items.length" class="empty">견적 카트가 비어 있습니다. <router-link to="/search">물질 검색</router-link></div>
-      <MockGrid v-else-if="loaded" :cols="cols" :rows="items" pager find-ph="물질명·CAS 번호로 찾기" row-key="cart_item_id" :freeze="3" :date-key="[{ key: 'reg_dt', label: '담은 날짜' }]">
-        
-        <template #h0><input type="checkbox" class="chk" id="chk-all" :checked="items.length > 0 && sel.length === items.length" :indeterminate.prop="sel.length > 0 && sel.length < items.length" aria-label="전체 선택" title="전체 선택" @change="sel = $event.target.checked ? items.map(i => i.cart_item_id) : []"></template>
-        <template #c0="{ row }"><input type="checkbox" class="chk" :value="row.cart_item_id" v-model="sel" aria-label="선택"></template>
-        <template #c1="{ row }">{{ ymdhm(row.reg_dt) }}</template>
-        <template #c2="{ row }"><span style="white-space:nowrap">{{ row.product.cas_no }}</span></template>
-        <template #c3="{ row }"><b class="nm1" style="--nmw:140px" :title="row.product.name_ko">{{ row.product.name_ko }}</b> <span v-if="row.done_yn === 'Y'" class="tag ok" title="날인본을 올려 접수된 품목입니다. 필요하지 않으면 삭제해 주세요.">신청 완료</span></template>
-        <template #c4="{ row }">{{ BANDS[row.band_no] }}</template><template #c5="{ row }">{{ optTxt(row) }}</template>
-        <template #c6="{ row }"><b>{{ amtTxt(row) }}</b></template>
-        <template #c7="{ row }"><span class="tag">{{ row.product.kcia_yn === 'Y' ? '화산협 양식' : '티오이십일 양식' }}</span></template>
-        <template #c8="{ row }"><button class="btn sm btn-quote" type="button" :data-quote-one="row.cart_item_id" title="이 줄 물질의 견적서만 발급합니다" @click="issue([row], 'SINGLE')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>개별 견적서</button></template>
-        <template #c9="{ row }"><router-link class="btn sm" :to="row.open_app_id ? '/application?app=' + row.open_app_id : '/application?cart=' + row.cart_item_id">참조권 구매신청서 작성</router-link></template>
-        <template #c10="{ row }"><button class="btn sm ghost" @click="del(row)">삭제</button></template>
-      </MockGrid></div>
-    <div class="btns end" style="margin-top:14px"><router-link class="btn ghost" to="/search">물질 더 찾기</router-link><button class="btn primary" data-quote="all" @click="issue(selected(), 'COMBINED')">통합 견적서</button></div>
-  </div></section>
+  <section class="page">
+    <div class="wrap">
+      <h1>견적 카트</h1>
+      <ul class="note note-list" id="cart-note">
+        <li>여러 물질을 골라 <b>[통합 견적서]</b>로 한 장에, 또는 줄마다 <b>[개별 견적서]</b>로 받을 수 있습니다.</li>
+        <li>참조권 구매신청서는 물질별로 작성하며, 같은 물질도 다시 신청할 수 있습니다.</li>
+        <li>견적금액은 원화·부가세 별도입니다. 신청을 마친 품목은 <b>신청 완료</b>로 표시됩니다.</li>
+      </ul>
+      <div id="cart">
+        <div v-if="loaded && !items.length" class="empty">
+          견적 카트가 비어 있습니다. <router-link to="/search">물질 검색</router-link>
+        </div>
+        <MockGrid
+          v-else-if="loaded"
+          :cols="cols"
+          :rows="items"
+          pager
+          find-ph="물질명·CAS 번호로 찾기"
+          row-key="cart_item_id"
+          :freeze="3"
+          :date-key="[{ key: 'reg_dt', label: '담은 날짜' }]"
+        >
+          <template #h0
+            ><input
+              type="checkbox"
+              class="chk"
+              id="chk-all"
+              :checked="items.length > 0 && sel.length === items.length"
+              :indeterminate.prop="sel.length > 0 && sel.length < items.length"
+              aria-label="전체 선택"
+              title="전체 선택"
+              @change="sel = $event.target.checked ? items.map(i => i.cart_item_id) : []"
+          /></template>
+          <template #c0="{ row }"
+            ><input type="checkbox" class="chk" :value="row.cart_item_id" v-model="sel" aria-label="선택"
+          /></template>
+          <template #c1="{ row }">{{ ymdhm(row.reg_dt) }}</template>
+          <template #c2="{ row }"
+            ><span style="white-space: nowrap">{{ row.product.cas_no }}</span></template
+          >
+          <template #c3="{ row }"
+            ><b class="nm1" style="--nmw: 140px" :title="row.product.name_ko">{{ row.product.name_ko }}</b>
+            <span
+              v-if="row.done_yn === 'Y'"
+              class="tag ok"
+              title="날인본을 올려 접수된 품목입니다. 필요하지 않으면 삭제해 주세요."
+              >신청 완료</span
+            ></template
+          >
+          <template #c4="{ row }">{{ BANDS[row.band_no] }}</template><template #c5="{ row }">{{
+            optTxt(row)
+          }}</template>
+          <template #c6="{ row }"
+            ><b>{{ amtTxt(row) }}</b></template
+          >
+          <template #c7="{ row }"
+            ><span class="tag">{{ row.product.kcia_yn === 'Y' ? '화산협 양식' : '티오이십일 양식' }}</span></template
+          >
+          <template #c8="{ row }"
+            ><button
+              class="btn sm btn-quote"
+              type="button"
+              :data-quote-one="row.cart_item_id"
+              title="이 줄 물질의 견적서만 발급합니다"
+              @click="issue([row], 'SINGLE')"
+            >
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                aria-hidden="true"
+              >
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <path d="M14 2v6h6M8 13h8M8 17h5" /></svg
+              >개별 견적서
+            </button></template
+          >
+          <template #c9="{ row }"
+            ><router-link
+              class="btn sm"
+              :to="row.open_app_id ? '/application?app=' + row.open_app_id : '/application?cart=' + row.cart_item_id"
+              >참조권 구매신청서 작성</router-link
+            ></template
+          >
+          <template #c10="{ row }"><button class="btn sm ghost" @click="del(row)">삭제</button></template>
+        </MockGrid>
+      </div>
+      <div class="btns end" style="margin-top: 14px">
+        <router-link class="btn ghost" to="/search">물질 더 찾기</router-link
+        ><button class="btn primary" data-quote="all" @click="issue(selected(), 'COMBINED')">통합 견적서</button>
+      </div>
+    </div>
+  </section>
   <Modal v-if="changed" title="가격이 변경되었습니다" @close="cancelChange">
-    <div id="price-changed"><p style="margin:0 0 10px">화면을 연 뒤 관리자가 가격을 바꿨습니다. 아래 바뀐 금액으로 견적서를 발급합니다.</p>
-      <table class="grid"><thead><tr><th>물질</th><th class="right">화면에 보이던 금액</th><th class="right">바뀐 금액</th></tr></thead><tbody>
-        <tr v-for="c in changed.list" :key="c.product_id"><td><b class="nm1" :title="c.name">{{ c.name }}</b> <small class="muted">{{ c.cas }}</small></td><td class="right muted" style="text-decoration:line-through">{{ c.before == null ? '-' : num(c.before) + '원' }}</td><td class="right"><b>{{ num(c.after) }}원{{ c.alpha ? ' + α' : '' }}</b></td></tr></tbody></table>
-      <p class="muted" style="font-size:12px;margin:8px 0 0">부가세 별도 · 환율만 바뀐 경우에는 이 안내가 나오지 않습니다.</p></div>
-    <template #foot><button class="btn ghost" @click="cancelChange">취소</button><button class="btn primary" id="price-accept" @click="acceptChange">바뀐 금액으로 발급</button></template>
+    <div id="price-changed">
+      <p style="margin: 0 0 10px">화면을 연 뒤 관리자가 가격을 바꿨습니다. 아래 바뀐 금액으로 견적서를 발급합니다.</p>
+      <table class="grid">
+        <thead>
+          <tr>
+            <th>물질</th>
+            <th class="right">화면에 보이던 금액</th>
+            <th class="right">바뀐 금액</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="c in changed.list" :key="c.product_id">
+            <td>
+              <b class="nm1" :title="c.name">{{ c.name }}</b> <small class="muted">{{ c.cas }}</small>
+            </td>
+            <td class="right muted" style="text-decoration: line-through">
+              {{ c.before == null ? '-' : num(c.before) + '원' }}
+            </td>
+            <td class="right">
+              <b>{{ num(c.after) }}원{{ c.alpha ? ' + α' : '' }}</b>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="muted" style="font-size: 12px; margin: 8px 0 0">
+        부가세 별도 · 환율만 바뀐 경우에는 이 안내가 나오지 않습니다.
+      </p>
+    </div>
+    <template #foot
+      ><button class="btn ghost" @click="cancelChange">취소</button
+      ><button class="btn primary" id="price-accept" @click="acceptChange">바뀐 금액으로 발급</button></template
+    >
   </Modal>
   <QuoteModal v-if="quote" :snapshot="quote" @close="quote = null" />
 </template>
 <script setup>
 import { ref, onMounted } from 'vue';
-import MockGrid from '@/components/MockGrid.vue'; import Modal from '@/components/Modal.vue'; import QuoteModal from '@/components/QuoteModal.vue';
-import { api } from '@/api'; import { run, toast, errMsg } from '@/composables/ui'; import { docs, priceSig } from '@/domain/docs'; import { BANDS, num, ymdhm } from '@/domain/format';
-const cols = [{ label: '', nosort: true }, { key: 'reg_dt', label: '담은 일시' }, { label: 'CAS', v: r => r.product.cas_no }, { label: '물질명', v: r => r.product.name_ko }, { key: 'band_no', label: '등록 톤수' }, { label: '선택 항목', v: r => optTxt(r) }, { label: '견적금액', cls: 'right', v: r => amt(r).krw }, { label: '양식', v: r => r.product.kcia_yn }, { label: '', nosort: true }, { label: '', nosort: true }, { label: '', nosort: true }];
-const items = ref([]), sel = ref([]), loaded = ref(false), quote = ref(null), changed = ref(null); let D = null;
-const optTxt = r => [r.opt_doc_yn === 'Y' && '개별서류 대행', r.opt_exp_yn === 'Y' && '노출 시나리오'].filter(Boolean).join(', ') || '-';
+import MockGrid from '@/components/MockGrid.vue';
+import Modal from '@/components/Modal.vue';
+import QuoteModal from '@/components/QuoteModal.vue';
+import { api } from '@/api';
+import { run, toast, errMsg } from '@/composables/ui';
+import { docs, priceSig } from '@/domain/docs';
+import { BANDS, num, ymdhm } from '@/domain/format';
+const cols = [
+  { label: '', nosort: true },
+  { key: 'reg_dt', label: '담은 일시' },
+  { label: 'CAS', v: r => r.product.cas_no },
+  { label: '물질명', v: r => r.product.name_ko },
+  { key: 'band_no', label: '등록 톤수' },
+  { label: '선택 항목', v: r => optTxt(r) },
+  { label: '견적금액', cls: 'right', v: r => amt(r).krw },
+  { label: '양식', v: r => r.product.kcia_yn },
+  { label: '', nosort: true },
+  { label: '', nosort: true },
+  { label: '', nosort: true }
+];
+const items = ref([]),
+  sel = ref([]),
+  loaded = ref(false),
+  quote = ref(null),
+  changed = ref(null);
+let D = null;
+const optTxt = r =>
+  [r.opt_doc_yn === 'Y' && '개별서류 대행', r.opt_exp_yn === 'Y' && '노출 시나리오'].filter(Boolean).join(', ') || '-';
 const amt = r => D.calc(D_m(r.product_id), r.band_no, { doc: r.opt_doc_yn === 'Y', exp: r.opt_exp_yn === 'Y' }); // 관리자 가격·수입인지·저장된 환율 기준 (견적서 발급 금액과 같아 '약'을 붙이지 않음, 12-21)
-function D_m(id) { return data.products.find(p => p.id === id); }
-const amtTxt = r => { const c = amt(r); return num(c.krw) + '원' + (c.alpha ? ' + α' : ''); };
+function D_m(id) {
+  return data.products.find(p => p.id === id);
+}
+const amtTxt = r => {
+  const c = amt(r);
+  return num(c.krw) + '원' + (c.alpha ? ' + α' : '');
+};
 let data = null;
-async function load() { data = await api.loadDocData({}); D = docs(data); items.value = await api.listCart(); sel.value = loaded.value ? sel.value.filter(id => items.value.some(i => i.cart_item_id === id)) : items.value.map(i => i.cart_item_id); loaded.value = true; }
+async function load() {
+  data = await api.loadDocData({});
+  D = docs(data);
+  items.value = await api.listCart();
+  sel.value = loaded.value
+    ? sel.value.filter(id => items.value.some(i => i.cart_item_id === id))
+    : items.value.map(i => i.cart_item_id);
+  loaded.value = true;
+}
 const selected = () => items.value.filter(i => sel.value.includes(i.cart_item_id));
 // 발급: 화면에 보이는 금액(환율 뺀 비교값)을 같이 보내고, 관리자가 가격을 바꿨으면 서버가 멈추고 알려 줌 (FR-17)
 async function issue(l, kind) {
-  if (!l.length) { toast('견적서를 발급할 물질을 선택해 주세요.'); return; }
-  try { const r = await api.issueQuote({ kind, items: l.map(i => { const c = amt(i); return { product_id: i.product_id, band: i.band_no, opt: { doc: i.opt_doc_yn === 'Y', exp: i.opt_exp_yn === 'Y' }, expect: priceSig(c), shown_krw: c.krw }; }) }); quote.value = r.snapshot; load(); } // 목록 금액도 발급 시점 값으로 다시 읽음
-  catch (e) { if (e.code === 'PRICE_CHANGED') { changed.value = { list: e.changes, ids: l.map(i => i.cart_item_id), kind }; return; } toast(errMsg(e), true); }
+  if (!l.length) {
+    toast('견적서를 발급할 물질을 선택해 주세요.');
+    return;
+  }
+  try {
+    const r = await api.issueQuote({
+      kind,
+      items: l.map(i => {
+        const c = amt(i);
+        return {
+          product_id: i.product_id,
+          band: i.band_no,
+          opt: { doc: i.opt_doc_yn === 'Y', exp: i.opt_exp_yn === 'Y' },
+          expect: priceSig(c),
+          shown_krw: c.krw
+        };
+      })
+    });
+    quote.value = r.snapshot;
+    load();
+  } catch (e) {
+    // 목록 금액도 발급 시점 값으로 다시 읽음
+    if (e.code === 'PRICE_CHANGED') {
+      changed.value = { list: e.changes, ids: l.map(i => i.cart_item_id), kind };
+      return;
+    }
+    toast(errMsg(e), true);
+  }
 }
-async function acceptChange() { const c = changed.value; changed.value = null; await load(); await issue(items.value.filter(i => c.ids.includes(i.cart_item_id)), c.kind); }
-async function cancelChange() { changed.value = null; await load(); toast('변경된 금액으로 목록을 갱신했습니다.'); }
-async function del(r) { await run(() => api.removeCart({ cart_item_ids: [r.cart_item_id] })); window.dispatchEvent(new Event('cart-changed')); await load(); }
+async function acceptChange() {
+  const c = changed.value;
+  changed.value = null;
+  await load();
+  await issue(
+    items.value.filter(i => c.ids.includes(i.cart_item_id)),
+    c.kind
+  );
+}
+async function cancelChange() {
+  changed.value = null;
+  await load();
+  toast('변경된 금액으로 목록을 갱신했습니다.');
+}
+async function del(r) {
+  await run(() => api.removeCart({ cart_item_ids: [r.cart_item_id] }));
+  window.dispatchEvent(new Event('cart-changed'));
+  await load();
+}
 onMounted(load);
 </script>

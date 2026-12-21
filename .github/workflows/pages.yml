@@ -27,6 +27,7 @@ jobs:
         working-directory: app
         run: |
           npm ci
+          npm run check:format   # 코드 모양 규칙(Prettier, 2026-12-22) — 어긋나면 배포 멈춤. 고치기: npm run format
           npm run check:schema
           npm run check:types
           npm test

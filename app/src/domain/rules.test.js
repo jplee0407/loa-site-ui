@@ -21,7 +21,15 @@ const DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..
 const RUN = {
   calcQuote: (i, f) => {
     const items = f.items.map(([c, g, b]) => ({ item_cd: c, item_grp: g, item_nm: c, band_no: b }));
-    const r = calcQuote({ product: f.product, prices: { ...f.prices, ...(i.prices || {}) }, items, band: i.band, opt: i.opt || {}, fx: i.fx || f.fx, stampFee: i.stampFee ?? null });
+    const r = calcQuote({
+      product: f.product,
+      prices: { ...f.prices, ...(i.prices || {}) },
+      items,
+      band: i.band,
+      opt: i.opt || {},
+      fx: i.fx || f.fx,
+      stampFee: i.stampFee ?? null
+    });
     return { lines: r.lines.map(l => [l.item_cd, l.krw]), krw: r.krw, alpha: r.alpha, foreign: r.foreign };
   },
   bandOk: (i, f) => bandOk({ ...f.product, ...(i.product || {}) }, f.prices, i.band),
@@ -45,7 +53,10 @@ const RUN = {
   noticeState: (i, f) => noticeState({ ...f.notice, ...(i.notice || {}) }, i.now)
 };
 
-const files = fs.readdirSync(DIR).filter(f => f.endsWith('.json')).sort();
+const files = fs
+  .readdirSync(DIR)
+  .filter(f => f.endsWith('.json'))
+  .sort();
 const write = typeof process !== 'undefined' && process.env.RULES_WRITE === '1';
 
 describe('업무 규칙 시험 값 표 (rules/)', () => {
@@ -56,13 +67,22 @@ describe('업무 규칙 시험 값 표 (rules/)', () => {
       let changed = false;
       for (const c of t.cases) {
         it(c.name, () => {
-          const run = RUN[c.fn]; expect(run, '연결부 없음: ' + c.fn).toBeTypeOf('function');
+          const run = RUN[c.fn];
+          expect(run, '연결부 없음: ' + c.fn).toBeTypeOf('function');
           const got = JSON.parse(JSON.stringify(run(c.in, t.fixtures || {}) ?? null));
-          if (!('out' in c)) { expect(write, 'out 이 비어 있음 (RULES_WRITE=1 로 채운 뒤 확인)').toBe(true); c.out = got; changed = true; return; }
+          if (!('out' in c)) {
+            expect(write, 'out 이 비어 있음 (RULES_WRITE=1 로 채운 뒤 확인)').toBe(true);
+            c.out = got;
+            changed = true;
+            return;
+          }
           expect(got).toEqual(c.out);
         });
       }
-      if (write) it('(표 저장)', () => { if (changed) fs.writeFileSync(path.join(DIR, file), JSON.stringify(t, null, 2) + '\n'); });
+      if (write)
+        it('(표 저장)', () => {
+          if (changed) fs.writeFileSync(path.join(DIR, file), JSON.stringify(t, null, 2) + '\n');
+        });
     });
   }
 });

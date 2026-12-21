@@ -22,7 +22,10 @@ export function nextQuoteNo(existing, today) {
  * @param {string} today 'YYYY-MM-DD…'
  * @returns {{doc_no: string, version_no: number}} */
 export function nextAppDocNo(existing, prev, today) {
-  if (prev) { const v = prev.version_no + 1; return { doc_no: prev.doc_no.replace(/-v\d+$/, '') + '-v' + v, version_no: v }; }
+  if (prev) {
+    const v = prev.version_no + 1;
+    return { doc_no: prev.doc_no.replace(/-v\d+$/, '') + '-v' + v, version_no: v };
+  }
   const p = 'A-' + ymd8(today) + '-';
   const n = new Set(existing.filter(d => d.startsWith(p)).map(d => d.replace(/-v\d+$/, ''))).size + 1;
   return { doc_no: p + String(n).padStart(3, '0') + '-v1', version_no: 1 };

@@ -5,8 +5,8 @@ export const ROUTES = {
   verifyAdminCode: ['POST', '/auth/admin/verify'],
   logout: ['POST', '/auth/logout'],
   me: ['GET', '/auth/me'],
-  idleState: ['GET', '/auth/idle'],          // 자동 로그아웃 확인 (세션 시간을 늘리지 않음)
-  touch: ['POST', '/auth/touch'],           // 화면 사용 알림 (세션 시간 연장)
+  idleState: ['GET', '/auth/idle'], // 자동 로그아웃 확인 (세션 시간을 늘리지 않음)
+  touch: ['POST', '/auth/touch'], // 화면 사용 알림 (세션 시간 연장)
   getCodes: ['GET', '/codes'],
   getSeller: ['GET', '/settings/seller'],
   getSellerHist: ['GET', '/admin/settings/seller/history'],
@@ -53,11 +53,13 @@ export const ROUTES = {
   getFile: ['GET', '/files/{file_id}'],
   loadDocData: ['GET', '/doc-data'],
   loadApplicationData: ['GET', '/applications/doc-data'],
-  getDashboard: ['GET', '/admin/dashboard'],   // 대시보드 (FR-76)
+  getDashboard: ['GET', '/admin/dashboard'], // 대시보드 (FR-76)
   listRequests: ['GET', '/admin/requests'],
   changeOwner: ['PUT', '/admin/requests/{app_id}/owner'],
   settlementRows: ['GET', '/admin/requests/settlement'],
-  getMyAdmin: ['GET', '/admin/me'], updateMyAdmin: ['PUT', '/admin/me'], changeAdminPassword: ['PUT', '/admin/me/password'], // 관리자 내 정보 (SCR-A-16)
+  getMyAdmin: ['GET', '/admin/me'],
+  updateMyAdmin: ['PUT', '/admin/me'],
+  changeAdminPassword: ['PUT', '/admin/me/password'], // 관리자 내 정보 (SCR-A-16)
   listQuotesAdmin: ['GET', '/admin/quotes'],
   listInquiries: ['GET', '/admin/inquiries'],
   getMemberDetail: ['GET', '/admin/members/{member_id}'],
