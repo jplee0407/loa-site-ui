@@ -56,6 +56,7 @@ site/                    GitHub Pages로 공개하는 목업
 
 | 날짜 | 바뀐 MD | 내용 |
 |---|---|---|
+| 2026-12-21 | docs/requirements.md FR-81 | 회원 문의 목록의 메일 보기에서 관리자 바로 가기 주소를 뺌(보안: 관리자 화면 주소를 구매자에게 보이지 않음) |
 | 2026-12-21 | docs/screen-list.md SCR-M-07 | 구매 이력의 문서번호는 링크 없이 글자로만(상세는 [자세히] 버튼 하나로). 알림·확인 창과 관리자 화면 설명 문구 18건을 짧게 정리(요구사항 변경 없음, 공통 오류 문구는 유지) |
 | 2026-12-21 | docs/requirements.md FR-20·NFR-13, docs/dev/dev-requirements.md D-00-12 | 메일 문구 정리: 비판매물질 문의 → **판매문의**(제목·본문·화면 어디에도 '비판매물질' 없음), 문의·날인본 업로드·취소 메일을 항목별 줄 정리 + 바로 가기로, 모든 메일 공통 꼬리말, 관리자 아이디 안내 보완, 발신 `LOAHUB <noreply@loahub.net>`·회신 = 대표 메일, 운영 SPF·DKIM·DMARC |
 | 2026-12-21 | docs/requirements.md FR-20·FR-81(신규), docs/screen-list.md SCR-M-05·M-07·M-09(신규)·M-09-1(신규), docs/dev/data-model.md·api-spec.md, db/schema.sql | 회원 **문의 목록** 추가(마이페이지 탭 구매목록 다음, 문의일·CAS·물질명·톤수·제목, 제목을 누르면 보낸 메일 내용, tb_inquiry.mail_id), 견적 카트 위쪽 안내를 3줄 목록으로 간결하게, 마이페이지 구매 이력 엑셀 다운로드 버튼 삭제 |

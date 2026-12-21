@@ -180,9 +180,20 @@ export async function listMyInquiries() {
   const mine = I.filter(i => i.member_id === s.id).sort((a, b) => b.inquiry_id - a.inquiry_id);
   return Promise.all(mine.map(async i => { const p = P.find(x => x.product_id === i.product_id) || {}, m = await inquiryMail(i, P, ML); return { inquiry_id: i.inquiry_id, reg_dt: i.reg_dt, cas_no: p.cas_no || '', name_ko: p.name_ko || '', band_no: i.band_no, subject: m ? m.subject : '판매문의' + (p.name_ko || '') }; }));
 }
+// 회원에게 보여 줄 메일 본문 (FR-81 보안, 12-21): 관리자용 바로 가기 줄(안내 + 관리자 화면 주소)을 빼고 돌려준다.
+// 운영 서버도 같은 규칙으로 걸러서 응답한다 — 관리자 화면 주소가 구매자 브라우저로 가지 않게
+export function memberView(body) {
+  const L = String(body || '').split('\n'), out = [];
+  for (let k = 0; k < L.length; k++) {
+    if (/관리자 로그인 필요/.test(L[k])) { if (k + 1 < L.length && /\/admin(\/|$)/.test(L[k + 1])) k++; continue; }
+    if (/\/admin(\/|$)/.test(L[k])) continue;
+    out.push(L[k]);
+  }
+  return out.join('\n').replace(/\n{3,}/g, '\n\n');
+}
 export async function getMyInquiryMail({ inquiry_id }) {
   const s = requireMember(); const [I, P, ML] = await Promise.all(['tb_inquiry', 'tb_product', 'tb_mail_log'].map(rows));
   const i = I.find(x => x.inquiry_id === +inquiry_id && x.member_id === s.id); if (!i) throw new BizError('요청하신 문의를 찾을 수 없습니다.');
   const m = await inquiryMail(i, P, ML); if (!m) throw new BizError('이 문의의 메일 기록을 찾을 수 없습니다.');
-  return { reg_dt: m.reg_dt, subject: m.subject, body: m.body };
+  return { reg_dt: m.reg_dt, subject: m.subject, body: memberView(m.body) };
 }
