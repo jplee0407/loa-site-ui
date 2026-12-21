@@ -110,11 +110,11 @@ python tests/e2e_quote.py         # 견적 금액 일치(가격 변경 확인, �
 python tests/e2e_security.py      # 보안(잠금·암호화 저장·메일 가림·30분 자동 로그아웃, 약 40초)
 python tests/e2e_seo.py           # 검색 노출(제목·설명·구조화 데이터·noindex·가격 비노출)
 python tests/e2e_tabs.py          # 관리자 대시보드·탭(최대 7개)·새로고침
-python tests/e2e_lists.py         # 목록 공통 기간 조회·수신메일·관리자 계정 잠금·로그인 안내
+python tests/e2e_lists.py         # 목록 공통 기간 조회·업무메일/시스템 메일·관리자 계정 잠금·칸 순서·가격 이력 표·상품 엑셀
 python tests/e2e_preprod.py       # 예전 '운영 전 확인' 12건(동시 저장·읽기 전용·물질 22개 견적서 쪽 나눔 등, 약 3분)
 python scripts/prerender.py       # (선택) 공개 화면 사전 렌더링 확인 — 배포(Actions)에서는 자동
 ```
-마지막 결과는 관리자 61/61(GH_LAG=3 포함), 구매자 63/63, 견적 17/17, 1단계 15/15, 보안 16/16, 검색 노출 16/16, 탭·대시보드 26/26, 목록·구매요청·정산 보고서·상품 엑셀·관리자 내 정보 46/46, 운영 전 확인 28/28, 단위 47/47, schema 30개 일치 통과(2026-12-21, Windows PC). 결과는 `docs/dev/test-cases.md`에 적는다.
+마지막 결과는 관리자 61/61(GH_LAG=3 포함), 구매자 63/63, 견적 17/17, 1단계 15/15, 보안 16/16, 검색 노출 16/16, 탭·대시보드 26/26, 목록·구매요청·정산 보고서·상품 엑셀·관리자 내 정보·칸 순서·가격 이력 54/54, 운영 전 확인 28/28, 단위 47/47, schema 30개 일치 통과(2026-12-21, Windows PC). 결과는 `docs/dev/test-cases.md`에 적는다.
 
 ### 7-3. 견적서·신청서 문서를 고칠 때
 1. `app/src/domain/docs-render.js`(로직)와 `app/src/styles/full.css`(모양)를 직접 고친다. (12-19까지는 목업 full.js에서 자동 생성했으나 이제 앱 파일이 원본. gen-docs.py는 삭제)
@@ -137,6 +137,7 @@ python scripts/prerender.py       # (선택) 공개 화면 사전 렌더링 확�
 - **워터마크**: 관리자가 올린 로고는 문서에 넣을 때 흐린(12%) 30° 기울임 타일로 자동 변환된다(`wmTile`).
 - **목록 기간 조회(12-20, FR-32)**: 날짜 칸이 있는 목록은 화면마다 날짜 칸을 따로 만들지 말고 `MockGrid`에 `date-key`를 준다(여럿이면 `[{ key, label }]`로 기준 선택). 엑셀 내려받기는 `ref`의 `visible`(화면에 걸러진 줄)을 쓴다. 빠른 버튼은 1개월·3개월·전체(12-21). 날짜가 빈 줄도 늘 보여야 하면 `date-keep-empty`(예: 구매요청의 날인본 대기).
 - **보고서 형식 엑셀(12-21)**: 정산 보고서·상품 목록처럼 꾸민 엑셀은 `src/composables/report.js`(ExcelJS, 필요할 때만 불러옴)의 `downloadListReport`/`downloadSettlement`를 쓴다. 단순 목록 엑셀은 지금처럼 `xlsx.js`. 정산 금액·환율은 서비스 `settlementRows`가 날인본으로 올라온 신청서 저장본에서 계산한다(다시 계산 금지).
+- **메일 이력·가격 이력(12-21)**: 수신메일은 `/admin/mails`(업무메일 이력, 구매·견적 메뉴)와 `/admin/sys-mails`(시스템 메일, 보안 메뉴)로 나뉘며 같은 `Mails.vue`가 주소로 구분하고 서비스 `listMails({ group })`가 거른다. 가격 변동 이력은 `PriceHistView.vue`(항목 × 시점 표, 서비스 `getPriceHistory` → `{ cols, items, log }`)를 상품 목록 팝업과 상품 수정 화면이 함께 쓴다. 목록 도구 줄의 '표 안에서 찾기' 오른쪽에 버튼을 둘 때는 `MockGrid`의 `#tools-end` 칸을 쓴다.
 - **관리자 내 정보(12-21, SCR-A-16)**: `/admin/me`, 오른쪽 위 이름 링크. 서비스 `getMyAdmin`·`updateMyAdmin`(이메일 변경은 현재 비밀번호 필요)·`changeAdminPassword`.
 - **관리자 탭(12-20, FR-77)**: 관리자 화면은 탭으로 보관(KeepAlive)되어 숨어 있어도 살아 있다. 새 관리자 화면에서 `window`에 키보드·창 크기 이벤트를 붙일 때는 `useWindowEvent`(숨으면 자동으로 뗌)를, 저장 안 한 내용 확인은 `onBeforeRouteLeave` 대신 `useDirty`를 쓴다(`src/composables/adminTabs.js`). 데이터는 `onMounted`에서 읽으면 [새로고침]이 그대로 다시 실행한다.
 - 목업(`site/`)은 2026-12-19부터 **보관용**이다(화면 맨 위에 안내 띠). 화면 모양·기능의 기준은 테스트 앱이며, 새 요구사항은 테스트 앱에 바로 반영한다.

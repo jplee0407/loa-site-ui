@@ -9,12 +9,12 @@ const Todo = () => import('@/views/Todo.vue');
 // 화면 ID는 요구사항 분석서 7장(SCR-xx)과 같다
 export const ADMIN_MENU = [
   { key: 'home', group: '대시보드', link: true, items: [['dashboard', 'SCR-A-15', '대시보드']] }, // 로그인 후 첫 화면 (FR-76)
-  { key: 'buy', group: '구매·견적', items: [['requests', 'SCR-A-02', '구매요청 관리'], ['quotes', 'SCR-A-03', '견적발급 이력'], ['inquiries', 'SCR-A-05', '문의 이력']] },
+  { key: 'buy', group: '구매·견적', items: [['requests', 'SCR-A-02', '구매요청 관리'], ['quotes', 'SCR-A-03', '견적발급 이력'], ['inquiries', 'SCR-A-05', '문의 이력'], ['mails', 'SCR-A-09', '업무메일 이력']] }, // 12-21: 수신메일 조회 → 업무메일 이력(맨 아래)
   { key: 'prod', group: '상품', items: [['products', 'SCR-A-04', '상품 목록'], ['product-new', 'SCR-A-04-1', '개별 상품등록'], ['product-excel', 'SCR-A-04-2', '엑셀 일괄 등록']] },
-  { key: 'ops', group: '회원·운영', items: [['members', 'SCR-A-06', '회원 목록'], ['notices', 'SCR-A-07', '공지 관리'], ['forms', 'SCR-A-08', '참조권 신청서 양식관리'], ['quote-setting', 'SCR-A-12', '견적서 양식 관리'], ['fx', 'SCR-A-14', '환율 관리'], ['seller', 'SCR-A-13', '판매자 정보 관리'], ['mails', 'SCR-A-09', '수신메일 조회'], ['admins', 'SCR-A-10', '관리자 계정 관리']] },
-  { key: 'sec', group: '보안', items: [['audit', 'SCR-A-11', '감사로그']] }
+  { key: 'ops', group: '회원·운영', items: [['members', 'SCR-A-06', '회원 목록'], ['notices', 'SCR-A-07', '공지 관리'], ['forms', 'SCR-A-08', '참조권 신청서 양식관리'], ['quote-setting', 'SCR-A-12', '견적서 양식 관리'], ['fx', 'SCR-A-14', '환율 관리'], ['seller', 'SCR-A-13', '판매자 정보 관리'], ['admins', 'SCR-A-10', '관리자 계정 관리']] },
+  { key: 'sec', group: '보안', items: [['audit', 'SCR-A-11', '감사로그'], ['sys-mails', 'SCR-A-09-1', '시스템 메일']] } // 12-21: 시스템 메일 따로
 ];
-const V = { dashboard: 'Dashboard', requests: 'Requests', quotes: 'QuotesAdmin', inquiries: 'Inquiries', products: 'Products', 'product-new': 'ProductEdit', 'product-excel': 'ProductExcel', members: 'Members', notices: 'NoticesAdmin', forms: 'Forms', 'quote-setting': 'QuoteSetting', fx: 'Fx', seller: 'Seller', mails: 'Mails', admins: 'Admins', audit: 'Audit' };
+const V = { dashboard: 'Dashboard', requests: 'Requests', quotes: 'QuotesAdmin', inquiries: 'Inquiries', products: 'Products', 'product-new': 'ProductEdit', 'product-excel': 'ProductExcel', members: 'Members', notices: 'NoticesAdmin', forms: 'Forms', 'quote-setting': 'QuoteSetting', fx: 'Fx', seller: 'Seller', mails: 'Mails', 'sys-mails': 'Mails', admins: 'Admins', audit: 'Audit' };
 const views = import.meta.glob('@/views/admin/*.vue');
 const view = n => views['/src/views/admin/' + n + '.vue'];
 const adminChildren = ADMIN_MENU.flatMap(g => g.items).map(([path, id, title]) => ({ path, name: 'a-' + path, meta: { id, title }, component: view(V[path]) || Todo }))

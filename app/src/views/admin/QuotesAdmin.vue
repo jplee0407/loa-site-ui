@@ -2,15 +2,17 @@
   <h1>견적발급 이력</h1>
   <div id="g"><MockGrid :cols="cols" :rows="list" pager :filter="flt" row-key="quote_no" date-key="issue_dt">
     <template #tools><input class="field" id="f-cas" v-model="cas" placeholder="CAS 번호"><label class="check" style="align-items:center"><input type="checkbox" class="mine" v-model="mine"> 내 담당만</label></template>
-    <template #c0="{ row }"><a href="#" class="qno" :data-qno="row.quote_no" @click.prevent="re(row)">{{ row.quote_no }}</a></template>
-    <template #c5="{ row }">{{ num(row.total_krw) }}원{{ row.alpha_yn === 'Y' ? ' + α' : '' }}</template><template #c6="{ row }">{{ ymd(row.issue_dt) }}</template></MockGrid></div>
+    <template #c0="{ row }">{{ ymd(row.issue_dt) }}</template><template #c3="{ row }"><span class="nm1" :title="row.cas">{{ row.cas.split(' ').join(', ') }}</span></template>
+    <template #c6="{ row }">{{ num(row.total_krw) }}원{{ row.alpha_yn === 'Y' ? ' + α' : '' }}</template>
+    <template #c7="{ row }"><a href="#" class="qno" :data-qno="row.quote_no" @click.prevent="re(row)">{{ row.quote_no }}</a></template></MockGrid></div>
   <QuoteModal v-if="snap" :snapshot="snap" title="견적서 보기" @close="snap = null" />
 </template>
 <script setup>
 import { ref, onMounted } from 'vue'; import MockGrid from '@/components/MockGrid.vue'; import QuoteModal from '@/components/QuoteModal.vue';
 import { api } from '@/api'; import { run } from '@/composables/ui'; import { useAdmin } from '@/composables/admin'; import { num, ymd } from '@/domain/format';
 const { me } = useAdmin();
-const cols = [{ key: 'quote_no', label: '견적번호' }, { key: 'company', label: '업체' }, { key: 'buyer', label: '담당자' }, { key: 'products', label: '물질', nm: true }, { key: 'bands', label: '톤수' }, { key: 'total_krw', label: '금액', cls: 'right' }, { key: 'issue_dt', label: '발행일' }];
+// 칸 순서 (12-21): 발행일, 업체명, 담당자, CAS, 물질명, 톤수, 금액 + 견적번호(누르면 견적서 다시 보기)
+const cols = [{ key: 'issue_dt', label: '발행일' }, { key: 'company', label: '업체명' }, { key: 'buyer', label: '담당자' }, { key: 'cas', label: 'CAS' }, { key: 'products', label: '물질명', nm: true }, { key: 'bands', label: '톤수' }, { key: 'total_krw', label: '금액', cls: 'right' }, { key: 'quote_no', label: '견적번호' }];
 const list = ref([]), cas = ref(''), mine = ref(false), snap = ref(null);
 const flt = r => (!cas.value || r.cas.includes(cas.value.trim())) && (!mine.value || r.owner_ids.includes(me.value.id));
 async function re(r) { const q = await run(() => api.getQuote({ quote_no: r.quote_no })); snap.value = q.snapshot; }

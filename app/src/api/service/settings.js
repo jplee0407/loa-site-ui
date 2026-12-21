@@ -19,6 +19,7 @@ export async function getStampFees() { return rows('tb_stamp_fee'); }
 export async function saveQuoteSetting({ setting, fees }) {
   const s = requireAdmin(false);
   ['service_term', 'payment_terms', 'valid_period'].forEach(k => { if (!String(setting[k] || '').trim()) throw new BizError('견적 조건을 모두 입력해 주세요.'); });
+  if (fees.some(f => f.fee_amt === '' || f.fee_amt == null)) throw new BizError('전자수입인지 금액을 입력해 주세요.');
   if (fees.some(f => !(Number(f.fee_amt) >= 0))) throw new BizError('전자수입인지 금액은 0 이상의 숫자로 입력해 주세요.');
   await mutate('tb_quote_setting', r => { Object.assign(r[0], { service_term: setting.service_term, payment_terms: setting.payment_terms, valid_period: setting.valid_period, common_note: setting.common_note, upd_dt: now(), upd_admin_id: s.id }); }, 'save quote setting');
   await mutate('tb_stamp_fee', r => { fees.forEach(f => { const x = r.find(y => y.company_size_cd === f.company_size_cd); x.fee_amt = Number(f.fee_amt); x.upd_dt = now(); }); }, 'save stamp fee');

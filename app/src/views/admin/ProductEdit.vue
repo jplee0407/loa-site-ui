@@ -28,7 +28,7 @@
     <div class="btns" style="margin-top:12px"><button class="btn" type="button" id="a-prev" @click="preview">📄 신청서 미리보기</button><span class="muted" style="font-size:12px">저장 전 입력 내용으로 공통 양식과 합쳐 보여 줍니다. 노란색은 이 상품에서 넣은 부분입니다.</span></div>
     <p class="muted" style="font-size:12px;margin:8px 0 0">약관·별지 1·별지 3과 '공통 따름'에 들어가는 [별지 2] 공통 문구(각주·비고·α)는 '참조권 신청서 양식관리'에서 고칩니다.</p></section>
   <div class="btns end savebar"><router-link class="btn ghost" to="/admin/products">목록</router-link><button class="btn primary">전체저장</button></div></form>
-  <div v-if="pid" class="panel"><h2>가격 변동 이력</h2><div id="ph"><MockGrid :cols="hcols" :rows="hist" no-find date-key="reg_dt" empty-text="가격 변동 이력이 없습니다."><template #c0="{ row }">{{ ymdhm(row.reg_dt) }}</template><template #c2="{ row }">{{ money(row.before_amt, row.currency_cd) }}</template><template #c3="{ row }">{{ money(row.after_amt, row.currency_cd) }}</template></MockGrid></div></div>
+  <div v-if="pid" class="panel"><h2>가격 변동 이력</h2><div id="ph"><PriceHistView :data="hist" /></div></div>
   <Modal v-if="prev" :title="'신청서 미리보기 – ' + (p.kcia_yn === 'Y' ? '화산협 양식' : '티오이십일 양식') + ' + 이 상품 문구 (A4)'" wide a4 @close="prev = ''"><p class="muted" style="font-size:13px;margin:0 0 8px">노란색: 이 상품에서 직접 넣은 부분 · 회색 줄: 표시 안 함으로 뺀 부분 (구매자 PDF에는 색이 없습니다)</p><div v-html="prev"></div>
     <template #foot><button class="btn ghost" @click="prev = ''">닫기</button><button class="btn primary" data-apdf @click="prevPdf">PDF 다운로드 (구매자 양식과 동일)</button></template></Modal>
   <Modal v-if="delAsk" title="상품 삭제" @close="delAsk = false"><p><span class="nm1" style="--nmw:60%" :title="p.name_ko">{{ p.name_ko }}</span>을(를) 삭제할까요? 이미 발급된 견적·구매 기록은 남습니다.</p><template #foot><button class="btn ghost" @click="delAsk = false">취소</button><button class="btn danger" data-ok @click="del">삭제</button></template></Modal>
@@ -36,15 +36,15 @@
 <script setup>
 import { parseCas, normCas, CAS_ERR } from '@/domain/search';
 import { ref, reactive, computed, onMounted } from 'vue'; import TestNote from '@/components/TestNote.vue';  import { useRoute, useRouter } from 'vue-router'; import { useTabTitle } from '@/composables/adminTabs';
-import Modal from '@/components/Modal.vue'; import MockGrid from '@/components/MockGrid.vue';
-import { api } from '@/api'; import { short } from '@/domain/format'; import { run, toast } from '@/composables/ui'; import { docsFor } from '@/composables/docs'; import { mockAdmin } from '@/domain/docs'; import { savePdf } from '@/domain/docs'; import { BANDS, money, ymdhm } from '@/domain/format';
+import Modal from '@/components/Modal.vue'; import PriceHistView from '@/components/PriceHistView.vue';
+import { api } from '@/api'; import { short } from '@/domain/format'; import { run, toast } from '@/composables/ui'; import { docsFor } from '@/composables/docs'; import { mockAdmin } from '@/domain/docs'; import { savePdf } from '@/domain/docs'; import { BANDS } from '@/domain/format';
 const NEED = { REQUIRED: '필수', BAND: '구간 1개 선택', AUTO_10T: '10톤 이상 자동', OPTIONAL: '선택', OPTIONAL_ALPHA: '선택, α' };
 const MODES = [['inh', '공통 따름'], ['cus', '직접 입력'], ['hide', '표시 안 함']]; const MD = { INHERIT: 'inh', CUSTOM: 'cus', HIDE: 'hide' }, MDR = { inh: 'INHERIT', cus: 'CUSTOM', hide: 'HIDE' };
 const route = useRoute(), router = useRouter(); const setTab = useTabTitle(); // 탭 이름 뒤에 물질명 (FR-77)
-const pid = ref(route.params.id ? +route.params.id : null), ready = ref(false), items = ref([]), admins = ref([]), data = ref(null), hist = ref([]), dup = ref(''), prev = ref(''), delAsk = ref(false);
+const pid = ref(route.params.id ? +route.params.id : null), ready = ref(false), items = ref([]), admins = ref([]), data = ref(null), hist = ref(null), dup = ref(''), prev = ref(''), delAsk = ref(false);
 const p = reactive({ product_id: null, name_ko: '', name_en: '', cas_no: '', ke_no: '', sale_yn: 'Y', kcia_yn: 'Y', max_band: 3, owner_admin_id: null, quote_admin_id: 1, quote_note: '', status_cd: 'ON_SALE' });
 const price = reactive({}); const A = reactive({ foot: { m: 'inh', t: '' }, notes: { m: 'inh', list: [] }, alpha: { m: 'inh', type: 'nc' }, hide: [] }); const notesTxt = ref('');
-const hcols = [{ key: 'reg_dt', label: '변경일' }, { key: 'item_nm', label: '항목' }, { key: 'before_amt', label: '변경 전' }, { key: 'after_amt', label: '변경 후' }, { key: 'reg_admin_nm', label: '변경자' }];
+
 const qa = computed(() => admins.value.find(a => a.admin_id === p.quote_admin_id) || {});
 const base = computed(() => (data.value ? data.value.COMMONAPP[p.kcia_yn === 'Y' ? 'kc' : 'to'] : { foot: '', notes: [], alpha: 'none' }));
 // 금액: 숫자만, 3자리마다 쉼표 (저장할 때 쉼표를 뺀다)

@@ -80,12 +80,13 @@ export async function saveMember(input) {
   await audit('UPDATE', '회원 ' + input.member_id + (changed.length ? ': ' + changed.join(', ') : '')); return { ok: true, changed, synced }; }
 // ---- 메일·감사로그 (FR-50, FR-55)
 // 수신메일 (FR-50): 요청자 이름을 붙이고 업무 메일(BIZ)·시스템 메일(SYS)로 나눈다. 요청자 정보는 id만 저장하고 이름은 여기서 붙임(개인정보 중복 저장 안 함)
-export async function listMails() {
+// 12-21: 화면이 둘로 나뉨 — group 'BIZ' = 업무메일 이력(SCR-A-09), 'SYS' = 시스템 메일(SCR-A-09-1), 없으면 전체
+export async function listMails({ group } = {}) {
   requireAdmin(); const [L, M, AD] = await Promise.all(['tb_mail_log', 'tb_member', 'tb_admin'].map(rows));
   return L.slice().reverse().map(l => { const sys = SYSTEM_MAIL.includes(l.mail_kind_cd); const t = l.req_type_cd || (sys ? 'SYSTEM' : '');
     const m = t === 'MEMBER' && byId(M, 'member_id', l.req_id), a = t === 'ADMIN' && byId(AD, 'admin_id', l.req_id);
     const req_nm = t === 'SYSTEM' ? 'LOAHUB 시스템' : m ? (m.company_nm ? m.company_nm + ' ' : '') + m.member_nm : a ? a.admin_nm + ' (관리자)' : '-';
-    return { ...l, req_type_cd: t, req_nm, group_cd: sys ? 'SYS' : 'BIZ' }; });
+    return { ...l, req_type_cd: t, req_nm, group_cd: sys ? 'SYS' : 'BIZ' }; }).filter(l => !group || l.group_cd === group);
 }
 export async function listAudit() { requireAdmin(); return (await rows('tb_audit_log')).slice().reverse(); }
 export async function logMenu({ menu }) { const s = session(); if (s && s.type === 'ADMIN') await audit('MENU', menu); return { ok: true }; }
@@ -181,10 +182,30 @@ export async function uploadFormFile({ form_cd, kind, file }) {
 export async function listProductsAdmin() {
   requireAdmin(); const [P, PR, AT, AD] = await Promise.all(['tb_product', 'tb_product_price', 'tb_product_app_text', 'tb_admin'].map(rows));
   return P.filter(p => p.del_yn === 'N').map(p => { const cur = [...new Set(PR.filter(r => r.product_id === p.product_id && r.price_amt != null).map(r => r.currency_cd))]; const at = AT.filter(r => r.product_id === p.product_id); const diff = []; const md = cd => (at.find(r => r.field_cd === cd) || {}).mode_cd; if (md('FOOT') && md('FOOT') !== 'INHERIT') diff.push('각주'); if (md('NOTES') && md('NOTES') !== 'INHERIT') diff.push('비고'); if (md('ALPHA') && md('ALPHA') !== 'INHERIT') diff.push('α 안내'); if (at.some(r => r.field_cd === 'HIDE_ITEMS' && JSON.parse(r.content_json || '[]').length)) diff.push('뺀 항목');
-    return { ...p, owner_nm: (byId(AD, 'admin_id', p.owner_admin_id) || {}).admin_nm || '', currencies: cur, app_diff: diff }; });
+    const prices = Object.fromEntries(PR.filter(r => r.product_id === p.product_id).map(r => [r.item_cd, { amt: r.price_amt == null || r.price_amt === '' ? null : Number(r.price_amt), cur: r.currency_cd }])); // 엑셀 항목별 가격 (FR-79, 12-21)
+    return { ...p, owner_nm: (byId(AD, 'admin_id', p.owner_admin_id) || {}).admin_nm || '', quote_nm: (byId(AD, 'admin_id', p.quote_admin_id) || {}).admin_nm || '', currencies: cur, prices, app_diff: diff }; });
 }
 export async function getProductAdmin({ product_id }) { requireAdmin(); const p = (await rows('tb_product')).find(x => x.product_id === +product_id); if (!p) return null; return { ...p, prices: (await rows('tb_product_price')).filter(r => r.product_id === p.product_id), app_texts: (await rows('tb_product_app_text')).filter(r => r.product_id === p.product_id) }; }
-export async function getPriceHistory({ product_id }) { requireAdmin(); const [H, AD, IT] = await Promise.all(['tb_product_price_hist', 'tb_admin', 'tb_price_item'].map(rows)); return H.filter(h => h.product_id === +product_id).sort((a, b) => b.hist_id - a.hist_id).map(h => ({ ...h, item_nm: (byId(IT, 'item_cd', h.item_cd) || {}).item_nm + ((byId(IT, 'item_cd', h.item_cd) || {}).band_no != null ? ' ' + BANDS[byId(IT, 'item_cd', h.item_cd).band_no] : ''), reg_admin_nm: (byId(AD, 'admin_id', h.reg_admin_id) || {}).admin_nm || '' })); }
+// 가격 변동 이력 (FR-43, 12-21): 항목(행) × 시점(열) 표. 최초 등록 가격 → 변경 시점(같은 시각·같은 사람의 저장 = 한 번)마다의 가격 → 현재
+// 최초 가격 = 항목의 첫 이력의 '이전' 값(이력이 없으면 지금 가격). 상품을 새로 등록하며 넣은 가격(이전 값이 모두 없음)은 최초 등록으로 본다
+export async function getPriceHistory({ product_id }) {
+  requireAdmin(); const pid = +product_id;
+  const [H0, AD, IT, PR, P] = await Promise.all(['tb_product_price_hist', 'tb_admin', 'tb_price_item', 'tb_product_price', 'tb_product'].map(rows));
+  const p = P.find(x => x.product_id === pid) || {}; const amt = v => (v == null || v === '' ? null : Number(v));
+  const H = H0.filter(h => h.product_id === pid).sort((a, b) => a.hist_id - b.hist_id); const anm = id => (byId(AD, 'admin_id', id) || {}).admin_nm || '';
+  const itemNm = cd => { const it = byId(IT, 'item_cd', cd) || {}; return (it.item_nm || cd) + (it.band_no != null ? ' ' + BANDS[it.band_no] : ''); };
+  const events = []; H.forEach(h => { const e = events[events.length - 1]; if (e && e.at === h.reg_dt && e.admin_id === h.reg_admin_id) e.rows.push(h); else events.push({ at: h.reg_dt, admin_id: h.reg_admin_id, rows: [h] }); });
+  const state = {}; IT.forEach(it => { const f = H.find(h => h.item_cd === it.item_cd); const cur = PR.find(r => r.product_id === pid && r.item_cd === it.item_cd); state[it.item_cd] = f ? { amt: amt(f.before_amt), cur: f.currency_cd } : { amt: cur ? amt(cur.price_amt) : null, cur: cur ? cur.currency_cd : 'KRW' }; });
+  const cols = [{ key: 'init', label: '최초 등록', at: p.reg_dt || '', admin_nm: '' }]; const grid = {}; const put = (k, st, changed) => IT.forEach(it => { (grid[it.item_cd] = grid[it.item_cd] || []).push({ ...st[it.item_cd], changed: changed ? changed.has(it.item_cd) : false, delta: changed && changed.has(it.item_cd) ? changed.get(it.item_cd) : null }); });
+  if (events.length && events[0].rows.every(h => amt(h.before_amt) == null)) { const e = events.shift(); e.rows.forEach(h => { state[h.item_cd] = { amt: amt(h.after_amt), cur: h.currency_cd }; }); cols[0] = { ...cols[0], at: e.at, admin_nm: anm(e.admin_id) }; }
+  put('init', state, null);
+  events.forEach((e, i) => { const ch = new Map(); e.rows.forEach(h => { const prev = state[h.item_cd], a = amt(h.after_amt); state[h.item_cd] = { amt: a, cur: h.currency_cd }; ch.set(h.item_cd, a != null && prev.amt != null && prev.cur === h.currency_cd ? a - prev.amt : null); }); // 통화가 바뀌면 증감 없음
+    cols.push({ key: 'e' + (i + 1), label: (i + 1) + '차 변경', at: e.at, admin_nm: anm(e.admin_id) }); put('e' + (i + 1), state, ch); });
+  cols[cols.length - 1].current = true;
+  const items = IT.slice().sort((a, b) => a.sort_ord - b.sort_ord).filter(it => grid[it.item_cd].some(c => c.amt != null)).map(it => ({ item_cd: it.item_cd, item_nm: itemNm(it.item_cd), grp: it.item_grp, cells: grid[it.item_cd] }));
+  const log = H.slice().reverse().map(h => ({ ...h, before_amt: amt(h.before_amt), after_amt: amt(h.after_amt), item_nm: itemNm(h.item_cd), reg_admin_nm: anm(h.reg_admin_id) }));
+  return { cols, items, log };
+}
 // section: PRODUCT / PRICE / QUOTE / APP / ALL
 export async function saveProduct({ section = 'ALL', product, prices, app_texts }) {
   const s = requireAdmin(); const all = await rows('tb_product'); let id = +product.product_id || null;

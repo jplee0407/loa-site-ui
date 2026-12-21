@@ -161,8 +161,9 @@ async def gh_part(b):
             e = g.get('tb_quote_setting.json'); body = json.dumps({'sha': e['sha'], 'content': base64.b64encode(e['data']).decode()}); await asyncio.sleep(0.8)
             return await route.fulfill(status=200, content_type='application/json', body=body)
         r = await g.handle(route)
-        if route.request.method == 'PUT' and 'tb_quote_setting' in u and g.log[-1][0] == 'PUT':  # 저장된 순서대로 용역기간 값 기록
-            saved.append(json.loads(base64.b64decode(json.loads(route.request.post_data)['content']))['rows'][0].get('service_term'))
+        if route.request.method == 'PUT' and 'tb_quote_setting' in u:  # 실제로 저장된(409가 아닌) 것만 저장 순서대로 용역기간 값 기록
+            data = base64.b64decode(json.loads(route.request.post_data)['content'])
+            if g.v['tb_quote_setting.json']['data'] == data: saved.append(json.loads(data)['rows'][0].get('service_term'))
         return r
     saved = []; ctx = []
     for _ in range(2):

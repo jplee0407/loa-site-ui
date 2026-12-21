@@ -1,8 +1,8 @@
 <template>
   <h1>회원 목록</h1>
   <div class="seg tabs" id="m-view"><button type="button" :class="{ on: view === 'member' }" @click="view = 'member'">회원별</button><button type="button" :class="{ on: view === 'company' }" @click="view = 'company'">회사별</button></div>
-  <div v-if="view === 'member'" id="g"><MockGrid :cols="cols" :rows="list" pager :filter="r => !st || r.status_cd === st" row-key="member_id" :date-key="[{ key: 'reg_dt', label: '가입일' }, { key: 'last_login_dt', label: '최근 로그인' }]">
-    <template #tools><select class="field" id="f-s" v-model="st"><option value="">상태 전체</option><option value="ACTIVE">정상</option><option value="LOCKED">잠금</option><option value="WITHDRAWN">탈퇴</option></select></template>
+  <div v-if="view === 'member'" id="g"><MockGrid :cols="cols" :rows="list" pager :filter="flt" row-key="member_id" :date-key="[{ key: 'reg_dt', label: '가입일' }, { key: 'last_login_dt', label: '최근 로그인' }]">
+    <template #tools><input class="field" id="f-co" v-model="fco" placeholder="회사명" style="max-width:150px"><input class="field" id="f-nm" v-model="fnm" placeholder="회원명" style="max-width:110px"><select class="field" id="f-s" v-model="st"><option value="">상태 전체</option><option value="ACTIVE">정상</option><option value="LOCKED">잠금</option><option value="WITHDRAWN">탈퇴</option></select></template>
     <template #c4="{ row }">{{ SIZE_NM[row.company_size_cd] }}</template><template #c5="{ row }">{{ ymdhm(row.last_login_dt) || '-' }}</template>
     <template #c6="{ row }"><span class="tag" :class="row.status_cd === 'ACTIVE' ? 'ok' : 'no'" :title="row.status_cd === 'LOCKED' ? '비밀번호를 5번 틀려 잠김 · 회원이 비밀번호 찾기로 임시 비밀번호를 받으면 풀림' : ''">{{ row.status_cd === 'WITHDRAWN' ? '탈퇴' : row.status_cd === 'LOCKED' ? '잠금' : '정상' }}</span></template>
     <template #c7="{ row }"><template v-if="row.biz_file"><button class="btn sm ghost" type="button" :data-biz="row.login_id" @click="view1(row.biz_file)">보기</button> <button class="btn sm ghost" type="button" :data-dl="row.login_id" @click="down1(row.biz_file, row.company_nm)">내려받기</button></template><span v-else class="muted">없음</span></template>
@@ -33,9 +33,12 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'; import MockGrid from '@/components/MockGrid.vue'; import Modal from '@/components/Modal.vue'; import AddrPopup from '@/components/AddrPopup.vue';
 import { api, fileUrl } from '@/api'; import { toast, errMsg } from '@/composables/ui'; import { readFile, openFile, downloadFile } from '@/composables/file'; import { SIZE_NM, ymdhm } from '@/domain/format';
+// 회원별 보기 검색 (12-21): 회사명·회원명(일부만 넣어도 찾음, 띄어쓰기·대소문자 무시) + 상태
+const has = (v, q) => !q.trim() || String(v || '').replace(/\s/g, '').toLowerCase().includes(q.replace(/\s/g, '').toLowerCase());
+const flt = r => (!st.value || r.status_cd === st.value) && has(r.company_nm, fco.value) && has(r.member_nm, fnm.value);
 const cols = [{ key: 'company_nm', label: '회사명' }, { key: 'biz_no', label: '사업자등록번호' }, { key: 'login_id', label: '아이디' }, { key: 'member_nm', label: '이름' }, { key: 'company_size_cd', label: '기업 구분' }, { key: 'last_login_dt', label: '최근 로그인' }, { key: 'status_cd', label: '상태' }, { label: '사업자등록증', nosort: true }, { label: '', nosort: true }];
 const ccols = [{ key: 'company_nm', label: '회사명' }, { key: 'biz_no', label: '사업자등록번호' }, { key: 'company_size_cd', label: '기업 구분' }, { key: 'cnt', label: '회원 수(정상)' }, { label: '최근 사업자등록증', nosort: true }, { label: '', nosort: true }];
-const list = ref([]), st = ref(''), ed = ref(null), view = ref('member'), co = ref(null), addr = ref(false), newFile = ref(null), err = ref(''), busy = ref(false);
+const list = ref([]), st = ref(''), fco = ref(''), fnm = ref(''), ed = ref(null), view = ref('member'), co = ref(null), addr = ref(false), newFile = ref(null), err = ref(''), busy = ref(false);
 const ymd = d => (d ? String(d).slice(0, 10) : '');
 // 회사별: 사업자등록번호로 묶음. 대표 정보 = 가장 최근 가입한 정상 회원, 최근 사업자등록증 = 가장 최근에 올린 파일
 const companies = computed(() => { const g = {}; list.value.forEach(m => { (g[m.biz_no] = g[m.biz_no] || []).push(m); });

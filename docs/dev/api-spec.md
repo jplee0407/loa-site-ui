@@ -46,11 +46,11 @@
 | searchProducts | GET /products?q= | 누구나 (판매중지 제외). 응답: 검색어 순서대로 물질 목록(각 줄에 찾은 검색어 `term`), 맞는 물질이 없는 검색어는 `{ term, not_found: true }` 줄, 확인 숫자가 틀린 CAS 번호는 `{ term, not_found: true, cas_invalid: true }` 줄. CAS 번호는 표준 모양으로 바꿔 비교. 규칙은 `app/src/domain/search.js`(단위 테스트 `search.test.js`) | tb_product | FR-01~03, FR-07 | ● |
 | getProductDetail | GET /products/{product_id} | 누구나 (금액은 회원만) | tb_product, tb_product_price, tb_price_item | FR-04, FR-05, FR-14 | ● |
 | previewAmount | POST /products/{product_id}/amount | 누구나 (전자수입인지는 회원 기업 구분) | + tb_stamp_fee, tb_member | FR-14, FR-62, FR-63, FR-66 | ● |
-| listProductsAdmin / getProductAdmin | GET /admin/products | 관리자 | tb_product 외 | FR-41, FR-69 | ● |
+| listProductsAdmin / getProductAdmin | GET /admin/products | 관리자 | tb_product 외. 12-21: 줄마다 `quote_nm`(견적 담당자)·`prices`({항목코드: {amt, cur}}, 엑셀 항목별 가격) 추가 | FR-41, FR-69, FR-79 | ● |
 | saveProduct (섹션별·전체) | PUT /admin/products/{id} | 관리자 | tb_product, tb_product_price(+hist), tb_product_app_text | FR-41~44, FR-62, FR-67 | ● |
 | adminDocData | GET /admin/doc-data (미리보기는 화면에서 그림) | 관리자 | | FR-68 | ● |
 | previewImport / commitImport | POST /admin/products/import/preview, POST /admin/products/import | 관리자 | tb_product, tb_product_price(+hist) | FR-40, FR-42 | ● |
-| getPriceHistory | GET /admin/products/{id}/price-history | 관리자 | tb_product_price_hist | FR-43 | ● |
+| getPriceHistory | GET /admin/products/{id}/price-history | 관리자 | tb_product_price_hist. 12-21 응답 `{ cols, items, log }`: cols = 시점(최초 등록·n차 변경, 마지막 current), items = 항목마다 시점별 `{amt, cur, changed, delta}`, log = 변경 기록(최신순) | FR-43 | ● |
 ## 견적·신청·구매 (회원)
 
 | 기능 | 메서드·경로 | 테이블 | 요구사항 | 상태 |
@@ -71,7 +71,7 @@
 | listQuotesAdmin | GET /admin/quotes | tb_quote | FR-38, FR-39 | ● |
 | listInquiries | GET /admin/inquiries | tb_inquiry, tb_member | FR-45 | ● |
 | listMembers / saveMember | /admin/members | tb_member | FR-46, FR-47 | ● |
-| listMails | GET /admin/mails | tb_mail_log | FR-50 | ● |
+| listMails | GET /admin/mails?group=BIZ\|SYS | tb_mail_log. 12-21: group = BIZ(업무메일 이력, SCR-A-09) / SYS(시스템 메일, SCR-A-09-1), 없으면 전체 | FR-50 | ● |
 | listAudit | GET /admin/audit (엑셀은 화면에 걸러진 목록으로 만듦) | tb_audit_log | FR-55 | ● |
 ## 테스트 범위 밖 (API 연동)
 

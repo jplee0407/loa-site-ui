@@ -88,7 +88,7 @@ async def main():
         await pg.click('#atabs .a-tab-go >> text=감사로그'); await W(pg, 600)
         ok('TC-A-00-07 저장 안 한 양식에서 탭을 옮겨도 확인 창 없음', len(dialogs) == n0 and '/admin/audit' in pg.url, dialogs[n0:])
         await pg.keyboard.press('Control+z'); await W(pg, 200)
-        for t in ['회원 목록', '판매자 정보 관리', '수신메일 조회', '관리자 계정 관리', '견적서 양식 관리', '엑셀 일괄 등록', '개별 상품등록']: await menu(pg, t)
+        for t in ['회원 목록', '판매자 정보 관리', '업무메일 이력', '관리자 계정 관리', '견적서 양식 관리', '엑셀 일괄 등록', '개별 상품등록']: await menu(pg, t)
         tabs = await pg.evaluate(TABS)
         ok('TC-A-00-08 저장 안 한 탭(양식관리)은 자동으로 닫지 않음', len(tabs) == 7 and 'forms' in tabs, tabs)
         await pg.click('#atabs .a-tab-go >> text=참조권 신청서 양식관리') if await pg.locator('#atabs .a-tab-go >> text=참조권 신청서 양식관리').count() else await menu(pg, '참조권 신청서 양식관리')

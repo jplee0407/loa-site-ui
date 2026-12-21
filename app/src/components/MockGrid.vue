@@ -1,12 +1,12 @@
 <!-- 목업 grid()와 같은 표: 머리글 정렬, 표 안에서 찾기, 페이지 크기 (FR-32, FR-72). 관리자 대형 목록은 AG Grid -->
 <template>
   <div>
-    <div v-if="!noFind || dks.length || $slots.tools" class="grid-tools">
+    <div v-if="!noFind || dks.length || $slots.tools || $slots['tools-end']" class="grid-tools"><!-- tools-end: '표 안에서 찾기' 오른쪽 버튼 (12-21) -->
       <!-- 기간 조회 (공통, 2026-12-20): 날짜 칸이 있는 목록마다 같은 모양. 기준 날짜가 여럿이면 고름 -->
       <span v-if="dks.length" class="drange" role="group" aria-label="기간 조회"><select v-if="dks.length > 1" class="field dk" v-model="dk" aria-label="기간 기준"><option v-for="x in dks" :key="x.key" :value="x.key">{{ x.label }}</option></select><span v-else class="dlbl">{{ dks[0].label }}</span>
         <input class="field d1" type="date" v-model="d1" aria-label="시작일" :max="d2 || null"><span>~</span><input class="field d2" type="date" v-model="d2" aria-label="종료일" :min="d1 || null">
         <span class="dq"><button v-for="b in QUICK" :key="b[0]" type="button" :class="{ on: quick === b[0] }" @click="setQuick(b)">{{ b[0] }}</button></span></span>
-      <slot name="tools" /><span class="spacer"></span><input v-if="!noFind" class="field gq" type="search" v-model="q" :placeholder="findPh || '표 안에서 찾기'" :aria-label="findPh || '표 안에서 찾기'"></div>
+      <slot name="tools" /><span class="spacer"></span><input v-if="!noFind" class="field gq" type="search" v-model="q" :placeholder="findPh || '표 안에서 찾기'" :aria-label="findPh || '표 안에서 찾기'"><slot name="tools-end" /></div>
     <div class="grid-wrap" :class="{ fz: freeze }" ref="wrap"><table class="grid" ref="tbl" :style="fzVars"><thead><tr>
       <th v-for="(c, i) in cols" :key="i" :data-sort="c.nosort ? null : i" :class="[sortCls(i), fzCls(i)]" :style="i < freeze ? { left: 'var(--fz' + i + ', 0px)' } : null" @click="!c.nosort && sort(i)"><slot :name="'h' + i">{{ c.label }}</slot></th>
     </tr></thead><tbody>
