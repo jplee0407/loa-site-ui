@@ -1,4 +1,5 @@
 // 관리자 설정 CFG-01~03 (판매자 정보, 견적 조건, 전자수입인지)
+import { bizNoCheck, BIZNO_MSG } from '@/domain/bizno';
 import { validMonths, validPeriodText, VALID_MONTHS_MAX } from '@/domain/quoteValid';
 import { rows, mutate, now } from '../store/db';
 import { BizError, requireAdmin, audit } from './common';
@@ -8,7 +9,7 @@ export async function getSellerHist() { const ad = await rows('tb_admin'); retur
 export async function saveSeller(input) {
   const s = requireAdmin(true);
   ['corp_nm', 'biz_no', 'ceo_nm', 'addr1', 'tel_no'].forEach(k => { if (!String(input[k] || '').trim()) throw new BizError(SELLER_LABEL[k] + '을(를) 입력해 주세요.'); });
-  if (!/^\d{3}-\d{2}-\d{5}$/.test(input.biz_no)) throw new BizError('사업자등록번호를 000-00-00000 형식으로 입력해 주세요.');
+  { const bc = bizNoCheck(input.biz_no); if (bc !== 'ok') throw new BizError(BIZNO_MSG[bc]); } // 판매자 사업자등록번호: 확인 숫자까지 (12-22)
   let changed = [], before;
   await mutate('tb_seller', r => { const x = r[0]; before = { ...x }; Object.keys(SELLER_LABEL).forEach(k => { if (k in input && !k.endsWith('_file') && String(input[k] ?? '') !== String(x[k] ?? '')) { changed.push(SELLER_LABEL[k]); x[k] = input[k]; } }); x.upd_dt = now(); x.upd_admin_id = s.id; }, 'save seller');
   if (!changed.length) return { changed: [] };

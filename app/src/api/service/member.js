@@ -1,4 +1,5 @@
 // 회원가입·찾기·내 정보·탈퇴 (FR-09~13, FR-54, FR-60)
+import { bizNoCheck, BIZNO_MSG } from '@/domain/bizno';
 import { rows, mutate, now, bidx } from '../store/db';
 import { BizError, session, setSession, requireMember, hashPwd, checkPwd, authCode, tempPassword, audit, mail } from './common';
 import { storeFile } from './files';
@@ -35,9 +36,10 @@ export async function verifyCode({ purpose = 'SIGNUP', email, code }) {
 // 같은 회사 가입 확인 (FR-10): 사업자등록번호로 이미 가입한 회사인지 확인하고 회사 정보만 돌려준다(회원 개인 정보는 주지 않음)
 const COMPANY_KEYS = ['company_nm', 'ceo_nm', 'company_size_cd', 'zip_cd', 'addr1', 'addr2', 'company_tel_no', 'homepage_url'];
 async function companyMember(biz_no) { return (await rows('tb_member')).filter(m => m.biz_no === biz_no && m.status_cd === 'ACTIVE').sort((a, b) => b.member_id - a.member_id)[0] || null; }
+// 가입 확인: 모양 → 이미 가입한 회사면 그대로 통과(예전 자료) → 새 회사면 확인 숫자까지 (FR-09, 12-22)
 export async function checkBizNo({ biz_no }) {
-  biz_no = String(biz_no || '').trim(); if (!/^\d{3}-\d{2}-\d{5}$/.test(biz_no)) throw new BizError('사업자등록번호는 000-00-00000 형식으로 입력해 주세요.');
-  const m = await companyMember(biz_no); if (!m) return { exists: false };
+  biz_no = String(biz_no || '').trim(); if (bizNoCheck(biz_no) === 'format') throw new BizError(BIZNO_MSG.format);
+  const m = await companyMember(biz_no); if (!m) { if (bizNoCheck(biz_no) !== 'ok') throw new BizError(BIZNO_MSG.digit); return { exists: false }; }
   const company = {}; COMPANY_KEYS.forEach(k => { company[k] = m[k] || ''; });
   const f = m.biz_file_id ? (await rows('tb_file')).find(x => x.file_id === m.biz_file_id) : null;
   return { exists: true, company, biz_file: f ? { file_nm: f.file_nm, reg_dt: f.reg_dt } : null };
@@ -54,8 +56,9 @@ export async function signup(input) {
   const req = ['biz_no', 'company_nm', 'ceo_nm', 'company_size_cd', 'zip_cd', 'addr1', 'login_id', 'password', 'member_nm', 'phone_no', 'email', 'code'];
   if (req.some(k => !String(input[k] || '').trim())) throw new BizError('필수 항목(*)을 모두 입력해 주세요.');
   if (!input.agree_terms || !input.agree_privacy) throw new BizError('필수 약관에 모두 동의해 주세요.');
-  if (!/^\d{3}-\d{2}-\d{5}$/.test(input.biz_no)) throw new BizError('사업자등록번호를 000-00-00000 형식으로 입력해 주세요.');
-  const cm = await companyMember(input.biz_no); // 이미 가입한 회사: 기존 회사 정보·사업자등록증을 그대로 쓰거나(확인), 가입자가 직접 고침(company_edit → 같은 회사 회원 모두 반영)
+  if (bizNoCheck(input.biz_no) === 'format') throw new BizError(BIZNO_MSG.format);
+  const cm = await companyMember(input.biz_no);
+  if (!cm && bizNoCheck(input.biz_no) !== 'ok') throw new BizError(BIZNO_MSG.digit); // 이미 가입한 회사: 기존 회사 정보·사업자등록증을 그대로 쓰거나(확인), 가입자가 직접 고침(company_edit → 같은 회사 회원 모두 반영)
   const coEdit = !!(cm && input.company_edit);
   if (cm && !coEdit) { COMPANY_KEYS.forEach(k => { input[k] = cm[k] || ''; }); input.biz_file = null; }
   else if (!cm && !input.biz_file) throw new BizError('사업자등록증을 첨부해 주세요.');

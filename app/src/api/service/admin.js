@@ -6,7 +6,7 @@ import { syncCompany, pwOk } from './member';
 const noSecret = ({ pwd_hash, email_bidx, ...rest }) => rest; // 화면으로 비밀번호 해시·검색용 지문을 보내지 않는다
 import { loadDocData } from './context';
 import { docs } from '@/domain/docs';
-import { BANDS, short, REQ_ST_NM as ST } from '@/domain/format'; // 메일 제목의 물질명은 30자까지(…), 본문은 전체 (12-20)
+import { BANDS, short, REQ_ST_NM as ST } from '@/domain/format'; import { bizNoCheck, BIZNO_MSG } from '@/domain/bizno'; // 메일 제목의 물질명은 30자까지(…), 본문은 전체 (12-20)
 import { parseCas, normCas, CAS_ERR } from '@/domain/search';
 import { countSeries } from '@/domain/dashboard';
 const byId = (list, k, v) => list.find(x => x[k] === v);
@@ -80,7 +80,8 @@ const MEMBER_LABEL = { member_nm: '이름', position_nm: '직책', phone_no: '�
 export async function saveMember(input) {
   requireAdmin();
   ['member_nm', 'email', 'biz_no', 'company_nm', 'ceo_nm', 'company_size_cd', 'addr1'].forEach(k => { if (k in input && !String(input[k] || '').trim()) throw new BizError(MEMBER_LABEL[k] + '을(를) 입력해 주세요.'); });
-  if ('biz_no' in input && !/^\d{3}-\d{2}-\d{5}$/.test(String(input.biz_no).trim())) throw new BizError('사업자등록번호를 000-00-00000 형식으로 입력해 주세요.');
+  if ('biz_no' in input) { const bc = bizNoCheck(input.biz_no); if (bc === 'format') throw new BizError(BIZNO_MSG.format); // 번호를 바꿀 때만 확인 숫자까지 (예전 자료는 그대로 저장 가능, 12-22)
+    const cur = (await rows('tb_member')).find(y => y.member_id === +input.member_id); if (bc === 'digit' && (!cur || cur.biz_no !== String(input.biz_no).trim())) throw new BizError(BIZNO_MSG.digit); }
   let f = null; if (input.biz_file) f = await storeFile(input.biz_file, 'doc');
   const changed = []; let prevBiz = null;
   await mutate('tb_member', r => { const x = r.find(y => y.member_id === +input.member_id); if (!x) throw new BizError('회원 정보를 찾을 수 없습니다.'); if (x.status_cd === 'WITHDRAWN') throw new BizError('탈퇴한 회원의 정보는 수정할 수 없습니다.'); prevBiz = x.biz_no; Object.keys(MEMBER_LABEL).forEach(k => { if (k in input) { const v = String(input[k] ?? '').trim(); if (v !== String(x[k] ?? '')) { changed.push(MEMBER_LABEL[k]); x[k] = v; } } }); if (f) { x.biz_file_id = f.file_id; changed.push('사업자등록증'); } }, 'admin member save');

@@ -143,8 +143,9 @@ async def main():
         await pg.click('[data-co="123-45-67890"]'); await W(pg, 400); ok('TC-A6-02 회사 소속 회원', 'hong01' in await pg.inner_text('#co-members')); await pg.click('.modal footer .btn.ghost'); await W(pg, 200)
         await pg.click('#m-view button >> nth=0'); await W(pg, 300); await pg.click('[data-ed=hong01]'); await W(pg, 400)
         await pg.fill('#me-bizno', '123'); await pg.click('#me-save'); await W(pg, 600); ok('TC-A6-03 사업자번호 형식 검사', '형식' in await pg.inner_text('#me-err'))
-        await pg.fill('#me-bizno', '999-88-77777'); await pg.fill('#me-co', '새회사(주)'); await pg.set_input_files('#me-bizfile', {'name': 'new-biz.pdf', 'mimeType': 'application/pdf', 'buffer': b'%PDF-1.4 new'})
-        await pg.click('#me-save'); await W(pg, 1500); g = await pg.inner_text('#g'); ok('TC-A6-03 회사 변경(관리자 직접 수정·사업자등록증 교체)', '새회사(주)' in g and '999-88-77777' in g, g[:120])
+        await pg.fill('#me-bizno', '999-88-77775'); await pg.click('#me-save'); await W(pg, 600); ok('TC-A6-04 번호를 바꿀 때 확인 숫자가 틀리면 저장 안 됨(FR-09)', '올바르지 않습니다' in await pg.inner_text('#me-err'))
+        await pg.fill('#me-bizno', '999-88-77774'); await pg.fill('#me-co', '새회사(주)'); await pg.set_input_files('#me-bizfile', {'name': 'new-biz.pdf', 'mimeType': 'application/pdf', 'buffer': b'%PDF-1.4 new'})
+        await pg.click('#me-save'); await W(pg, 1500); g = await pg.inner_text('#g'); ok('TC-A6-03 회사 변경(관리자 직접 수정·사업자등록증 교체)', '새회사(주)' in g and '999-88-77774' in g, g[:120])
         await pg.goto(U + 'admin/audit'); await W(pg); t = await pg.inner_text('main'); ok('TC-A-11 감사로그(담당자 변경·상품 수정)', '담당자' in t and ('상품' in t or '가격' in t))
 
         # ── 견적서 [비고] 반영: 공통 비고(SCR-A-12) → 견적서 비고(SCR-A-04-1), 같은 문장은 한 번만 (FR-17, CFG-07)

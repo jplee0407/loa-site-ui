@@ -50,7 +50,7 @@ async def local_part(b):
 
     # ── TC-M2-03 회원가입 인증코드 5분 경과 → 다시 받기 안내
     await pg.goto(U + 'signup'); await W(pg); await pg.check('#agree-all'); await pg.click('.step >> nth=0 >> .btn.primary'); await W(pg, 300)
-    await pg.fill('#bizno', '111-22-39999'); await pg.click('#biz-check'); await W(pg, 600)
+    await pg.fill('#bizno', '111-22-39995'); await pg.click('#biz-check'); await W(pg, 600)
     await pg.fill('#company', '만료시험(주)'); await pg.fill('#ceo', '이대표'); await pg.select_option('#csize', 'LARGE')
     await pg.click('#addr-btn'); await W(pg, 300); await pg.click('#ares tbody tr >> nth=0 >> button'); await W(pg, 200); await pg.fill('#addr2', '5층')
     await pg.set_input_files('#bizfile', {'name': 'biz.pdf', 'mimeType': 'application/pdf', 'buffer': b'%PDF-1.4 test'})

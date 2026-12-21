@@ -4,7 +4,7 @@
         <dt>올린 날인본</dt><dd id="fname"><a v-if="curUp" :href="fileUrl(curUp.file)" :download="curUp.file.file_nm" target="_blank" id="fdown" title="내려받기">⬇ {{ curUp.file.file_nm }}</a><span v-else class="muted">아직 올리지 않음</span></dd></dl></div>
         <div class="btns"><button v-if="a.status_cd !== 'CANCELED'" class="btn danger" id="cancel" type="button" @click="cancelAsk = true">구매신청 취소</button><router-link v-if="a.status_cd !== 'RECEIVED'" class="btn ghost" :to="'/application?app=' + a.app_id">{{ a.status_cd === 'CANCELED' ? '새 구매건으로 다시 작성' : '신청서 보기·다시 내려받기' }}</router-link></div></div>
       <div><div v-if="a.status_cd !== 'CANCELED' && !curUp" class="panel" id="upload-area"><h2>날인본 업로드</h2><p class="muted" style="font-size:14px">신청서를 출력·날인한 뒤 스캔본(PDF·JPG)을 올려 주세요. 이후 절차는 담당자가 안내해 드립니다.</p>
-          <form id="upform" class="inline" @submit.prevent="upload"><input class="field" type="file" name="file" accept=".pdf,.jpg,.png" @change="file = $event.target.files[0]"><button class="btn primary" :disabled="busy">업로드</button></form><p id="upmsg" class="err">{{ upmsg }}</p></div>
+          <form id="upform" class="inline" @submit.prevent="upload"><input type="file" v-file name="file" accept=".pdf,.jpg,.png" @change="file = $event.target.files[0]"><button class="btn primary" :disabled="busy">업로드</button></form><p id="upmsg" class="err">{{ upmsg }}</p></div>
         <div v-if="a.status_cd === 'RECEIVED'" class="panel" id="after-panel"><AfterSteps :amount="a.amount_krw" /></div>
         <div class="panel"><h2>이력</h2><ul class="timeline" id="hist"><li v-for="(h, i) in hist" :key="i">{{ h }}</li></ul></div></div></div>
     <p class="btn-row"><router-link class="btn" to="/mypage">구매목록</router-link></p></div></section>

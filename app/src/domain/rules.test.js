@@ -13,6 +13,8 @@ import { accessCheck } from './permission';
 import { parseCas, looksCas, splitTerms } from './search';
 import { expectedNoticeDay, fxStale, shouldFetchFx, parseEximRates, decideFxSave } from './fx';
 import { noticeState } from './serviceNotice';
+import { bizNoCheck, formatBizNo, bizNoWithCheck } from './bizno';
+import { formatTel, formatMobile } from './tel';
 
 const DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../rules');
 
@@ -35,6 +37,11 @@ const RUN = {
   shouldFetchFx: (i, f) => shouldFetchFx(i.now, i.latest, i.useHolidays ? f.holidays : []),
   parseEximRates: i => parseEximRates(i.body),
   decideFxSave: i => decideFxSave(i.now, i.parsed),
+  bizNoCheck: i => bizNoCheck(i.s),
+  formatBizNo: i => formatBizNo(i.s),
+  formatTel: i => formatTel(i.s),
+  formatMobile: i => formatMobile(i.s),
+  bizNoWithCheck: i => bizNoWithCheck(i.s),
   noticeState: (i, f) => noticeState({ ...f.notice, ...(i.notice || {}) }, i.now)
 };
 

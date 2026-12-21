@@ -2,7 +2,7 @@
   <Modal title="날인본 업로드" @close="$emit('close')">
     <dl class="kv"><dt>문서번호</dt><dd>{{ docNo || '-' }}</dd><dt>물질</dt><dd><span class="nm1" style="--nmw:calc(100% - 90px)" :title="name">{{ name }}</span> · {{ band }}</dd></dl>
     <p class="muted" style="font-size:14px">날인한 신청서 스캔본(PDF·JPG)을 올려 주세요. 문서번호가 같은지 꼭 확인해 주세요.</p>
-    <input class="field" type="file" id="upf" accept=".pdf,.jpg,.png" @change="file = $event.target.files[0]"><p class="err" id="upe">{{ err }}</p>
+    <input type="file" v-file id="upf" accept=".pdf,.jpg,.png" @change="file = $event.target.files[0]"><p class="err" id="upe">{{ err }}</p>
     <template #foot><button class="btn ghost" @click="$emit('close')">나중에</button><button class="btn primary" :disabled="busy" @click="up">업로드</button></template>
   </Modal>
 </template>

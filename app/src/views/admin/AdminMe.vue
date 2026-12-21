@@ -15,7 +15,7 @@
         <label>이름 *</label><input class="field" v-model="f.admin_nm" maxlength="50">
         <label>직책</label><input class="field" v-model="f.position_nm" maxlength="50">
         <label>부서</label><input class="field" v-model="f.dept_nm" maxlength="50">
-        <label>회사 전화번호</label><input class="field" v-model="f.tel_no" maxlength="20" placeholder="02-0000-0000">
+        <label>회사 전화번호</label><input v-tel class="field" v-model="f.tel_no" maxlength="20" placeholder="02-0000-0000">
         <label>이메일 *</label><div><input class="field" type="email" v-model="f.email" maxlength="100"><p class="muted" style="font-size:12px;margin:4px 0 0">로그인 인증코드와 업무 알림이 이 주소로 갑니다.</p></div>
         <template v-if="mailChg"><label>현재 비밀번호 *</label><div><input class="field" id="me-cur" type="password" v-model="f.current" autocomplete="current-password"><p class="muted" style="font-size:12px;margin:4px 0 0">이메일을 바꾸려면 현재 비밀번호를 입력해 주세요.</p></div></template>
         <span></span><div><p class="err" id="me-err">{{ err }}</p><button class="btn primary" :disabled="busy || !dirty">저장</button></div>
