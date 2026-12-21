@@ -182,7 +182,7 @@ async def main():
         await pg.check('input[name=ag-cu][value=O]'); await pg.click('#save'); await W(pg, 1500)
         async with pg.expect_download(timeout=90000) as d: await pg.click('#pdf')
         await d.value; await W(pg, 800); await pg.click('.modal footer .btn.ghost'); await W(pg, 300)
-        await pg.goto(U + 'mypage'); await W(pg, 1200); sts = await pg.eval_on_selector_all('#buy tbody tr td:nth-child(7)', 'e => e.map(x => x.innerText.trim())')
+        await pg.goto(U + 'mypage'); await W(pg, 1200); sts = await pg.eval_on_selector_all('#buy tbody tr td:nth-child(6)', 'e => e.map(x => x.innerText.trim())')
         d5 = await dash()
         ok('TC-A15-W5 다시 작성해도 예전 건은 취소로 남고(취소 1), 새 건은 날인본 대기 1', d5['CANCELED'] == 1 and d5['UPLOAD_WAIT'] == 1, d5)
         ok('TC-M7-RN2 구매목록: 취소 2건(업로드 전·뒤) + 새 건 1건', sorted(sts) == sorted(['취소', '취소', '업로드 대기']), sts)
