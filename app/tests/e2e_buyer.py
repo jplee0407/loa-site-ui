@@ -127,6 +127,7 @@ async def main():
         ok('견적 이력 칸 순서(발행일·CAS·물질명·등록 톤수·견적금액·견적번호·구분), 다시 보기 버튼 없음', [h.rstrip('▲▼↕ ') for h in hd][:7] == ['발행일', 'CAS', '물질명', '등록 톤수', '견적금액', '견적번호', '구분'] and await pg.query_selector('#quo [data-qv]') is None, hd)
         rs = await pg.eval_on_selector_all('#quo tbody tr', 'e => e.map(r => [...r.cells].map(c => c.textContent.trim()))')
         cb = [r for r in rs if r[6] == '통합']; ok('통합 견적은 첫 물질 + CAS에 …', bool(cb) and cb[0][1].endswith('…') and cb[0][2] != '', cb[:1])
+        ok('TC-M7-11 견적 이력 구분은 개별/통합', {r[6] for r in rs} <= {'개별', '통합'} and '개별' in {r[6] for r in rs}, [r[6] for r in rs])
         await pg.click('#quo tbody tr >> nth=0 >> a.qno'); await W(pg, 1500); ok('견적번호를 누르면 견적서', await pg.query_selector('.modal .qdoc') is not None)
         await pg.locator('.modal:has(.qdoc) footer .btn.ghost').click(); await W(pg, 300)
         await pg.click('.seg button >> nth=0'); await W(pg, 300); await pg.click('#buy tbody tr >> nth=0 >> a'); await W(pg, 1200); await pg.click('#cancel'); await W(pg, 300); await pg.click('.modal [data-ok]'); await W(pg, 1500)

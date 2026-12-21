@@ -15,7 +15,7 @@
         <template #c0="{ row }">{{ ymd(row.issue_dt) }}</template>
         <template #c1="{ row }"><span style="white-space:nowrap" :title="row.count > 1 ? row.items : ''">{{ row.cas_no }}<b v-if="row.count > 1" class="more" :aria-label="'외 ' + (row.count - 1) + '개 물질'">…</b></span></template>
         <template #c2="{ row }"><span class="nm1" :title="row.count > 1 ? row.items : row.name">{{ row.name }}</span></template><template #c4="{ row }">{{ num(row.total_krw) }}원{{ row.alpha_yn === 'Y' ? ' + α' : '' }}</template>
-        <template #c5="{ row }"><a href="#" class="qno" title="견적서 보기" @click.prevent="view(row)">{{ row.quote_no }}</a></template><template #c6="{ row }">{{ row.kind_cd === 'COMBINED' ? '통합' : '물질별' }}</template></MockGrid></div></div>
+        <template #c5="{ row }"><a href="#" class="qno" title="견적서 보기" @click.prevent="view(row)">{{ row.quote_no }}</a></template><template #c6="{ row }">{{ row.kind_cd === 'COMBINED' ? '통합' : '개별' }}</template></MockGrid></div></div>
   </div></section>
   <UploadModal v-if="up" :app-id="up.app_id" :doc-no="up.doc_no" :name="up.product.name_ko" :band="BANDS[up.band_no]" @close="up = null" @done="up = null; done = true; load()" />
   <UploadDone v-if="done" @close="done = false" />
