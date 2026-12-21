@@ -61,6 +61,16 @@
 | D-A-05 | SCR-A-05 문의 이력 | 조회, 문의자 상세 (FR-45) | ④ | 예정 |
 | D-A-06 | SCR-A-06 회원 목록 | 조회·수정·탈퇴 필터 (FR-46, FR-47) | ④ | 예정 |
 | D-A-07 | SCR-A-07 공지 관리 | 등록·수정·첨부·팝업 기간 (FR-48, CFG-10) | ④ | 예정 |
+| D-A-07-1 | SCR-A-07 서비스 중지 안내 탭 + SCR-P-08 안내 화면 | 상태 규칙 `domain/serviceNotice.js`(OFF·WAIT·NOTICE·ACTIVE·ENDED), 서비스 `getServiceNotice`(누구나)·`saveServiceNotice`(본부장/팀장), 화면 이동마다 확인(30초 캐시) (FR-80, CFG-11) | ④ | 완료 (12-21) |
 | D-A-09 | SCR-A-09 수신메일 | 메일 기록 조회 (FR-50) | ④ | 예정 |
 | D-A-11 | SCR-A-11 감사로그 | 조회·엑셀 (FR-55) | ④ | 예정 |
 | D-A-00 | 모든 관리자 목록 | AG Grid 정렬·필터·페이지 크기 (FR-32) | ②~④ | 예정 |
+
+## 서비스 중지 안내 (FR-80, 2026-12-21) — 운영 이관 메모
+
+- **앱이 켜져 있을 때(일반 점검 공지)**: 관리자 [공지 관리 > 서비스 중지 안내]에서 정한 시간 동안, 운영 서버는 구매자·공개 요청에 `503 Service Unavailable` + `Retry-After`(끝 시각까지 초)를 주고 화면은 `/maintenance` 안내를 보인다. 예외(통과): `/admin/**`, `/api/admin/**`, `/api/auth/admin/**`, `GET /api/service-notice`, 정적 파일. 상태 규칙은 `app/src/domain/serviceNotice.js`와 같게(시각은 한국 시간).
+  - Spring: `OncePerRequestFilter`가 `ServiceNoticeService.state()`(1분 캐시)를 보고 503 처리. Node: 같은 규칙의 미들웨어.
+- **앱 서버 자체를 멈출 때(배포·DB 작업)**: 웹 서버가 정적 파일 `service-down.html`(빌드 결과에 포함)을 503으로 보여 준다. 문구를 바꾸려면 이 파일을 고친다.
+  - Apache 예: `ErrorDocument 503 /service-down.html` + 점검 표시 파일이 있으면 `RewriteRule ^ - [R=503,L]`(단 `/service-down.html`·`/img/` 제외).
+  - Nginx 예: `if (-f /etc/nginx/maintenance.on) { return 503; }` + `error_page 503 /service-down.html;`
+- 주소가 `/maintenance`이므로 정적 파일 이름은 `maintenance.html`로 두지 않는다(정적 서버가 `/maintenance`에 그 파일을 먼저 돌려줌).

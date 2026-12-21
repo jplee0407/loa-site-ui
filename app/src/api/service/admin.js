@@ -1,6 +1,6 @@
 // 관리자 업무 (FR-31~55). 권한: requireAdmin(true) = 본부장/팀장만
 import { rows, mutate, now, bidx } from '../store/db';
-import { BizError, session, setSession, requireAdmin, audit, mail, hashPwd, checkPwd, tempPassword, yn, SYSTEM_MAIL } from './common';
+import { BizError, session, setSession, requireAdmin, audit, mail, siteLink, hashPwd, checkPwd, tempPassword, yn, SYSTEM_MAIL } from './common';
 import { storeFile } from './files';
 import { syncCompany, pwOk } from './member';
 const noSecret = ({ pwd_hash, email_bidx, ...rest }) => rest; // 화면으로 비밀번호 해시·검색용 지문을 보내지 않는다
@@ -20,12 +20,23 @@ export async function listRequests() {
     return { app_id: a.app_id, doc_no: a.status_cd === 'UPLOAD_WAIT' || !up ? dc.doc_no : up.doc_no, company: b.co, buyer: m ? m.member_nm : '', product_nm: p.name_ko, cas_no: p.cas_no, band_no: a.band_no, amount_krw: a.amount_krw, issue_dt: dc ? dc.issue_dt : null, upload_dt: up && a.status_cd !== 'UPLOAD_WAIT' ? up.reg_dt : null, status_cd: a.status_cd, owner_admin_id: a.owner_admin_id, owner_nm: (byId(AD, 'admin_id', a.owner_admin_id) || {}).admin_nm || '' }; })
     .sort((x, y) => ((x.upload_dt || x.issue_dt) < (y.upload_dt || y.issue_dt) ? 1 : -1));
 }
+// 실무 담당자 변경 (FR-37, 2026-12-21): 새 담당자와 원래 담당자 모두에게 메일. 본문에 누가 누구로 바뀌었는지와 구매요청 바로 가기 주소
 export async function changeOwner({ app_id, admin_id }) {
-  requireAdmin(true); const ad = (await rows('tb_admin')).find(x => x.admin_id === +admin_id); if (!ad) throw new BizError('선택한 담당자를 찾을 수 없습니다.');
+  const s = requireAdmin(true); const AD = await rows('tb_admin'); const ad = AD.find(x => x.admin_id === +admin_id); if (!ad) throw new BizError('선택한 담당자를 찾을 수 없습니다.');
   let old, a; await mutate('tb_application', r => { a = r.find(x => x.app_id === +app_id); old = a.owner_admin_id; a.owner_admin_id = ad.admin_id; a.upd_dt = now(); }, 'owner change');
-  const p = (await rows('tb_product')).find(x => x.product_id === a.product_id); const oldNm = ((await rows('tb_admin')).find(x => x.admin_id === old) || {}).admin_nm;
-  await mail('OWNER_CHANGE', ad.email, '[LOAHUB] 실무 담당자 지정 – ' + short(p.name_ko) + ' (' + p.cas_no + ')', `${JSON.parse(a.buyer_json).co} / ${p.name_ko} ${BANDS[a.band_no]} 구매요청의 실무 담당자로 지정되었습니다.`);
-  await audit('UPDATE', '구매요청 ' + app_id + ' 실무 담당자 ' + oldNm + ' → ' + ad.admin_nm); return { ok: true, old_nm: oldNm, new_nm: ad.admin_nm };
+  const p = (await rows('tb_product')).find(x => x.product_id === a.product_id), prev = AD.find(x => x.admin_id === old), oldNm = prev ? prev.admin_nm : '', me = AD.find(x => x.admin_id === s.id);
+  if (old !== ad.admin_id) {
+    const docNo = ((await rows('tb_application_doc')).filter(d => d.app_id === a.app_id).pop() || {}).doc_no || '';
+    const link = siteLink('/admin/requests/' + a.app_id), co = JSON.parse(a.buyer_json).co, when = now().slice(0, 16).replace('T', ' ');
+    const body = (head) => [head, '',
+      '구매업체 : ' + co, '물질 : ' + p.name_ko + ' (CAS ' + p.cas_no + ')', '톤수 : ' + BANDS[a.band_no], docNo ? '문서번호 : ' + docNo : null, '',
+      '실무 담당자 : ' + (oldNm || '지정 안 됨') + ' → ' + ad.admin_nm, '변경한 사람 : ' + ((me && me.admin_nm) || '') + ' · ' + when, '',
+      '구매요청 바로 가기 (관리자 로그인 필요)', link].filter(x => x != null).join('\n');
+    const tail = short(p.name_ko) + ' (' + p.cas_no + ')';
+    await mail('OWNER_CHANGE', ad.email, '[LOAHUB] 실무 담당자 지정 – ' + tail, body(co + ' 구매요청의 실무 담당자로 지정되었습니다.'));
+    if (prev && prev.email && prev.admin_id !== ad.admin_id) await mail('OWNER_CHANGE', prev.email, '[LOAHUB] 실무 담당자 변경 – ' + tail, body(co + ' 구매요청의 실무 담당자가 ' + ad.admin_nm + '(으)로 바뀌었습니다. 이 건은 이제 ' + ad.admin_nm + ' 님이 처리합니다.'));
+  }
+  await audit('UPDATE', '구매요청 ' + app_id + ' 실무 담당자 ' + (oldNm || '없음') + ' → ' + ad.admin_nm); return { ok: true, old_nm: oldNm, new_nm: ad.admin_nm };
 }
 // 정산 엑셀: 항목별 원래 통화·원화 (FR-37)
 // 정산 보고서 (FR-37, 2026-12-20): 금액·환율은 모두 '날인본으로 올라온 신청서'(업로드할 때의 문서번호 저장본) 그대로 — 내려받는 시점의 환율로 다시 계산하지 않는다
@@ -226,13 +237,33 @@ export async function saveProduct({ section = 'ALL', product, prices, app_texts 
 }
 export async function setProductStatus({ product_id, status_cd }) { requireAdmin(); await mutate('tb_product', r => { const x = r.find(p => p.product_id === +product_id); x.status_cd = status_cd; x.upd_dt = now(); }, 'product status'); await audit('UPDATE', '상품 ' + product_id + ' ' + status_cd); return { ok: true }; }
 export async function deleteProduct({ product_id }) { requireAdmin(); await mutate('tb_product', r => { const x = r.find(p => p.product_id === +product_id); x.del_yn = 'Y'; x.upd_dt = now(); }, 'product delete'); await audit('DELETE', '상품 ' + product_id); return { ok: true }; }
-// 엑셀 일괄 등록 (FR-40, FR-42): rows = [{cas_no, name_ko, name_en, ke_no, max_band, sale_yn, kcia_yn, owner_login, prices:{ITEM:[amt,cur]}}]
-export async function previewImport({ items }) { requireAdmin(); const P = (await rows('tb_product')).filter(p => p.del_yn === 'N');
-  return items.map(it => { const c = parseCas(it.cas_no); if (!c.ok) return { ...it, kind: '오류', err: CAS_ERR, product_id: null }; // CAS 번호 검사·표준 모양 (FR-40)
-    const ex = P.find(p => normCas(p.cas_no) === c.std); return { ...it, cas_no: c.std, kind: ex ? '갱신' : '신규', product_id: ex ? ex.product_id : null }; }); }
+// 엑셀 일괄 등록 (FR-40, FR-42): items = [{cas_no, name_ko, name_en, ke_no, max_band, sale_yn, kcia_yn, owner_login, quote_login, quote_note, prices:{ITEM:[amt,cur]}}]
+// 2026-12-21: 견적 담당자·견적서 비고 추가, 칸마다 검사해 '오류' 줄로 보여 준다(오류가 있으면 등록하지 않음). 견적 담당자·비고를 비우면 갱신은 기존 값, 신규는 기본값
+const CURS = ['KRW', 'EUR', 'USD'];
+function importErr(it, AD) {
+  const c = parseCas(it.cas_no); if (!c.ok) return CAS_ERR;
+  if (!String(it.name_ko || '').trim()) return '물질명을 입력해 주세요.';
+  if (!/^[0-3]$/.test(String(it.max_band ?? '').trim())) return '최대 톤수는 0~3 중 하나로 입력해 주세요.';
+  if (!['Y', 'N'].includes(it.sale_yn) || !['Y', 'N'].includes(it.kcia_yn)) return '판매·화산협은 Y 또는 N으로 입력해 주세요.';
+  const who = v => AD.find(a => a.login_id === v || a.admin_nm === v);
+  if (it.owner_login && !who(it.owner_login)) return '실무 담당자 아이디(' + it.owner_login + ')를 찾을 수 없습니다.';
+  if (it.quote_login && !who(it.quote_login)) return '견적 담당자 아이디(' + it.quote_login + ')를 찾을 수 없습니다.';
+  for (const [k, [a, cur]] of Object.entries(it.prices || {})) { if (a != null && a !== '' && !/^\d+$/.test(String(a).replace(/,/g, ''))) return k + ' 금액은 숫자로만 입력해 주세요.'; if (cur && !CURS.includes(cur)) return k + ' 통화는 KRW, EUR, USD 중 하나로 입력해 주세요.'; }
+  return '';
+}
+export async function previewImport({ items }) { requireAdmin(); const P = (await rows('tb_product')).filter(p => p.del_yn === 'N'), AD = await rows('tb_admin');
+  const seen = new Set();
+  return items.map(it => { it = { ...it, max_band: String(it.max_band ?? '').trim(), sale_yn: String(it.sale_yn || '').toUpperCase(), kcia_yn: String(it.kcia_yn || '').toUpperCase() };
+    const e = importErr(it, AD); if (e) return { ...it, kind: '오류', err: e, product_id: null };
+    const c = parseCas(it.cas_no); if (seen.has(c.std)) return { ...it, kind: '오류', err: '같은 CAS No.가 엑셀에 두 번 있습니다.', product_id: null }; seen.add(c.std);
+    const ex = P.find(p => normCas(p.cas_no) === c.std); return { ...it, max_band: +it.max_band, cas_no: c.std, kind: ex ? '갱신' : '신규', product_id: ex ? ex.product_id : null }; }); }
 export async function commitImport({ items }) { requireAdmin(); const AD = await rows('tb_admin'); const pv = await previewImport({ items }); let n = 0;
-  const bad = pv.filter(x => x.kind === '오류'); if (bad.length) throw new BizError('CAS 번호가 올바르지 않은 행이 있습니다: ' + bad.map(x => x.cas_no).join(', ') + '. 엑셀을 고친 뒤 다시 올려 주세요.');
-  for (const it of pv) { const owner = AD.find(a => a.login_id === it.owner_login || a.admin_nm === it.owner_login); await saveProduct({ section: 'ALL', product: { product_id: it.product_id, name_ko: it.name_ko, name_en: it.name_en, cas_no: it.cas_no, ke_no: it.ke_no, max_band: it.max_band, sale_yn: it.sale_yn, kcia_yn: it.kcia_yn, owner_admin_id: owner ? owner.admin_id : null, quote_admin_id: (await rows('tb_product')).find(p => p.product_id === it.product_id)?.quote_admin_id || 1, quote_note: (await rows('tb_product')).find(p => p.product_id === it.product_id)?.quote_note || '' }, prices: Object.keys(it.prices || {}).map(k => ({ item_cd: k, price_amt: it.prices[k][0], currency_cd: it.prices[k][1] })) }); n++; }
+  const bad = pv.filter(x => x.kind === '오류'); if (bad.length) throw new BizError('오류가 있는 줄이 ' + bad.length + '건 있습니다(' + bad.map(x => x.cas_no || '빈 CAS').join(', ') + '). 엑셀을 고친 뒤 다시 올려 주세요.');
+  const who = v => v && AD.find(a => a.login_id === v || a.admin_nm === v);
+  for (const it of pv) { const owner = who(it.owner_login), qa = who(it.quote_login), cur = (await rows('tb_product')).find(p => p.product_id === it.product_id);
+    await saveProduct({ section: 'ALL', product: { product_id: it.product_id, name_ko: it.name_ko, name_en: it.name_en, cas_no: it.cas_no, ke_no: it.ke_no, max_band: it.max_band, sale_yn: it.sale_yn, kcia_yn: it.kcia_yn, owner_admin_id: owner ? owner.admin_id : null,
+      quote_admin_id: qa ? qa.admin_id : (cur && cur.quote_admin_id) || 1, quote_note: String(it.quote_note || '').trim() ? it.quote_note : (cur && cur.quote_note) || '' },
+      prices: Object.keys(it.prices || {}).map(k => ({ item_cd: k, price_amt: it.prices[k][0], currency_cd: it.prices[k][1] || 'KRW' })) }); n++; }
   return { count: n, updated: pv.filter(x => x.kind === '갱신').length, created: pv.filter(x => x.kind === '신규').length }; }
 // 신청서 미리보기용 데이터 (FR-68)
 export async function adminDocData() { requireAdmin(); return loadDocData({}); }

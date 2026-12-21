@@ -112,3 +112,61 @@ export async function downloadProductReport(d) {
     if (pr) row.getCell(11).numFmt = CUR_FMT[pr.cur] || KRW; }));
   await save(wb, '상품목록_' + stamp() + '.xlsx');
 }
+
+// ---- 상품 일괄 등록 양식 (FR-40, SCR-A-04-2, 2026-12-21): 위쪽 작성 가이드·머리글·예시 줄은 시트 보호로 고칠 수 없고, 입력 칸(머리글 아래 300줄)만 고칠 수 있다
+// 읽을 때는 A열이 'CAS No.'인 줄을 머리글로 찾고, 칸은 머리글 이름으로 찾는다(예전 양식도 읽힘). 'CAS No.' 칸이 '예)'로 시작하는 줄은 건너뛴다
+// 시트 보호 비밀번호는 실수로 고치는 것을 막는 용도일 뿐 보안 비밀이 아니다(공개 코드)
+export const IMPORT_SHEET = '상품 등록', IMPORT_PW = 'loahub-form', IMPORT_ROWS = 300;
+export const IMPORT_BASE = ['CAS No.', '물질명', '영문명', 'KE 번호', '최대 톤수(0~3)', '판매(Y/N)', '화산협(Y/N)', '실무 담당자 아이디', '견적 담당자 아이디', '견적서 비고'];
+export async function downloadImportTemplate({ items, admins }) {
+  const wb = await book(), W = IMPORT_BASE.length + items.length * 2, ws = sheet(wb, IMPORT_SHEET, W);
+  const req = new Set([0, 1, 4, 5, 6]), ids = admins.filter(a => a.status_cd !== 'DELETED').map(a => a.login_id);
+  const r0 = title(ws, '상품 일괄 등록 양식', ['작성 가이드를 읽고 머리글 아래 흰 칸에 입력해 주세요. 가이드·머리글·예시 줄은 고칠 수 없습니다.']);
+  const G = [
+    ['한 줄에 상품 1개', '머리글 아래 흰 칸부터 한 줄에 상품 하나씩 입력합니다. 회색 예시 줄은 등록되지 않습니다.'],
+    ['갱신 / 신규', '이미 등록된 CAS No.는 새 내용으로 갱신하고(바뀐 가격은 가격 변동 이력에 남음), 없는 CAS No.는 신규 등록합니다. 엑셀에 없는 상품은 그대로 둡니다.'],
+    ['필수 칸 (*)', 'CAS No., 물질명, 최대 톤수, 판매, 화산협. CAS No.는 확인 숫자까지 맞아야 합니다(예: 7440-02-0).'],
+    ['최대 톤수', '0 = 1~10톤 미만 · 1 = 10~100톤 미만 · 2 = 100~1,000톤 미만 · 3 = 1,000톤 이상'],
+    ['판매 / 화산협', '판매: Y = 판매, N = 비판매  ·  화산협: Y = 화산협 양식, N = 비화산협(티오이십일) 양식'],
+    ['담당자', "실무·견적 담당자는 관리자 아이디로 적습니다('참고' 시트). 견적 담당자·견적서 비고를 비우면 갱신은 기존 값을 두고, 신규는 기본값을 씁니다."],
+    ['가격', '[별지 2] 항목마다 금액(숫자, 원·유로·달러 단위, 부가세 별도)과 통화(KRW·EUR·USD, 비우면 KRW). 금액을 비우면 \'금액 없음\'(그 구간은 판매하지 않음)입니다.'],
+    ['신청서 문구', '참조권 구매신청서 문구(① 판매 범위 각주 등)는 엑셀로 넣지 않습니다. 공통 문구를 따르며, 상품별로 바꿀 때는 [상품 수정] 화면 ④에서 고칩니다.'],
+    ['올리기', '[엑셀 일괄 등록] 화면에서 이 파일을 올리면 [확인] 단계에서 갱신·신규·오류를 먼저 보여 줍니다. 오류가 없을 때만 등록됩니다.']
+  ];
+  ws.getCell(r0, 1).value = '작성 가이드'; ws.getCell(r0, 1).font = { name: FONT, size: 11, bold: true, color: { argb: NAVY } };
+  G.forEach(([k, v], i) => { const r = r0 + 1 + i; const kc = ws.getCell(r, 1); kc.value = k; kc.font = { name: FONT, size: 9.5, bold: true, color: { argb: NAVY } }; kc.fill = fill(TINT); kc.border = box; kc.alignment = { vertical: 'middle', indent: 1 };
+    ws.mergeCells(r, 2, r, W); const vc = ws.getCell(r, 2); vc.value = v; vc.font = { name: FONT, size: 9.5 }; vc.fill = fill(SUB); vc.border = box; vc.alignment = { vertical: 'middle', wrapText: true, indent: 1 }; ws.getRow(r).height = 20; });
+  // 머리글 2줄: 묶음(기본 정보 / 담당·견적 / [별지 2] 항목명) + 칸 이름(읽을 때 쓰는 이름)
+  const hg = r0 + G.length + 2, hl = hg + 1, ex = hl + 1;
+  const grp = (c1, c2, text) => { if (c2 > c1) ws.mergeCells(hg, c1, hg, c2); const c = ws.getCell(hg, c1); c.value = text; c.font = { name: FONT, size: 9.5, bold: true, color: { argb: 'FFFFFFFF' } }; c.fill = fill(NAVY); c.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true }; c.border = box; };
+  grp(1, 7, '상품 기본 정보'); grp(8, 10, '담당·견적서');
+  items.forEach((it, i) => grp(11 + i * 2, 12 + i * 2, it.item_nm + (it.tonnage_txt && it.tonnage_txt !== '-' ? '\n' + it.tonnage_txt : '')));
+  ws.getRow(hg).height = 34;
+  const labels = [...IMPORT_BASE, ...items.flatMap(it => [it.item_cd + ' 금액', it.item_cd + ' 통화'])];
+  labels.forEach((l, i) => { const c = ws.getCell(hl, i + 1); c.value = l + (req.has(i) ? ' *' : ''); c.font = { name: FONT, size: 9.5, bold: true, color: { argb: req.has(i) ? 'FFB91C1C' : NAVY } }; c.fill = fill(TINT); c.border = { ...box, bottom: { style: 'medium', color: { argb: NAVY } } }; c.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true }; });
+  ws.getRow(hl).height = 30;
+  const exv = ['예) 7440-02-0', '니켈', 'Nickel', 'KE-12345', 3, 'Y', 'Y', ids[1] || ids[0] || '', ids[0] || '', '본 견적은 협의체의 공동등록 비용을 기준으로 산출한 것임.', ...items.flatMap(it => [it.need_cd === 'OPTIONAL_ALPHA' ? '' : 1000000, 'KRW'])];
+  exv.forEach((v, i) => { const c = ws.getCell(ex, i + 1); c.value = v; c.font = { name: FONT, size: 9.5, italic: true, color: { argb: MUTED } }; c.fill = fill('FFF8FAFC'); c.border = box; if (typeof v === 'number') c.numFmt = KRW; });
+  ws.getColumn(1).width = 16; ws.getColumn(2).width = 18; ws.getColumn(3).width = 16; ws.getColumn(4).width = 12; [5, 6, 7].forEach(c => { ws.getColumn(c).width = 10; }); [8, 9].forEach(c => { ws.getColumn(c).width = 13; }); ws.getColumn(10).width = 30;
+  items.forEach((it, i) => { ws.getColumn(11 + i * 2).width = 13; ws.getColumn(12 + i * 2).width = 7; });
+  // 입력 칸: 잠금 해제 + 고를 수 있는 값은 목록으로
+  const list = (f, prompt) => ({ type: 'list', allowBlank: true, formulae: [f], showErrorMessage: true, errorStyle: 'stop', errorTitle: '입력 확인', error: prompt });
+  for (let r = ex + 1; r <= ex + IMPORT_ROWS; r++) {
+    for (let c = 1; c <= W; c++) { const x = ws.getCell(r, c); x.protection = { locked: false }; x.border = box; x.font = { name: FONT, size: 10 }; if (c > 10 && c % 2 === 1) x.numFmt = KRW; if (c === 1 || c === 4) x.numFmt = '@'; }
+    ws.getCell(r, 5).dataValidation = list('"0,1,2,3"', '최대 톤수는 0~3 중에서 골라 주세요.');
+    ws.getCell(r, 6).dataValidation = list('"Y,N"', 'Y 또는 N을 골라 주세요.'); ws.getCell(r, 7).dataValidation = list('"Y,N"', 'Y 또는 N을 골라 주세요.');
+    if (ids.length) { const f = "'참고'!$A$4:$A$" + (3 + ids.length); ws.getCell(r, 8).dataValidation = list(f, "'참고' 시트의 관리자 아이디를 골라 주세요."); ws.getCell(r, 9).dataValidation = list(f, "'참고' 시트의 관리자 아이디를 골라 주세요."); }
+    items.forEach((it, i) => { ws.getCell(r, 12 + i * 2).dataValidation = list('"KRW,EUR,USD"', '통화는 KRW, EUR, USD 중에서 골라 주세요.'); });
+  }
+  ws.views = [{ state: 'frozen', ySplit: hl, xSplit: 2, showGridLines: false }]; ws.pageSetup.printTitlesRow = hg + ':' + hl;
+  await ws.protect(IMPORT_PW, { selectLockedCells: true, selectUnlockedCells: true, formatColumns: true, formatRows: false, insertRows: false, deleteRows: true, sort: false, autoFilter: false });
+  // 참고 시트: 관리자 아이디(담당자 칸 목록), 톤수 구간, [별지 2] 항목
+  const rs = sheet(wb, '참고', 4); rs.getCell(1, 1).value = '참고 (고칠 수 없음)'; rs.getCell(1, 1).font = { name: FONT, size: 13, bold: true, color: { argb: NAVY } };
+  header(rs, 3, [{ label: '관리자 아이디' }, { label: '이름' }, { label: '권한' }, { label: '상태' }]); rs.views = [{ showGridLines: false }]; rs.autoFilter = undefined;
+  admins.filter(a => a.status_cd !== 'DELETED').forEach((a, i) => [a.login_id, a.admin_nm, a.role_cd === 'LEAD' ? '본부장/팀장' : '실무 담당자', a.status_cd === 'LOCKED' ? '잠김' : '사용'].forEach((v, j) => cellOut(rs.getCell(4 + i, j + 1), v, {})));
+  const r2 = 6 + ids.length; header(rs, r2, [{ label: '항목 코드' }, { label: '항목' }, { label: '톤수' }, { label: '구분' }]); rs.views = [{ showGridLines: false }]; rs.autoFilter = undefined; rs.pageSetup.printTitlesRow = undefined;
+  items.forEach((it, i) => [it.item_cd, it.item_nm, it.tonnage_txt, ({ REQUIRED: '필수', BAND: '구간 1개 선택', AUTO_10T: '10톤 이상 자동', OPTIONAL: '선택', OPTIONAL_ALPHA: '선택, α' })[it.need_cd] || ''].forEach((v, j) => cellOut(rs.getCell(r2 + 1 + i, j + 1), v, {})));
+  [16, 26, 22, 14].forEach((w, i) => { rs.getColumn(i + 1).width = w; });
+  await rs.protect(IMPORT_PW, { selectLockedCells: true, selectUnlockedCells: true });
+  await save(wb, '상품등록_양식.xlsx');
+}

@@ -4,6 +4,7 @@ import { applyRouteSeo } from '@/seo';
 import { api } from '@/api';
 import BuyerLayout from '@/layouts/BuyerLayout.vue';
 import AdminLayout from '@/layouts/AdminLayout.vue';
+import { loadServiceNotice } from '@/composables/serviceNotice';
 import { onAdminRoute, clearTabs, rememberScroll, restoredScroll } from '@/composables/adminTabs';
 const Todo = () => import('@/views/Todo.vue');
 // 화면 ID는 요구사항 분석서 7장(SCR-xx)과 같다
@@ -41,6 +42,7 @@ const routes = [
     { path: 'todo/:id', name: 'todo', meta: { title: '준비 중' }, component: Todo },
     { path: ':pathMatch(.*)*', name: 'notfound', meta: { title: '페이지를 찾을 수 없습니다' }, component: () => import('@/views/NotFound.vue') }
   ] },
+  { path: '/maintenance', name: 'maintenance', meta: { id: 'SCR-P-08', title: '서비스 중지 안내' }, component: () => import('@/views/Maintenance.vue') }, // FR-80: 레이아웃 없이 안내만 (noindex)
   { path: '/admin/find', meta: { id: 'SCR-A-01-1', title: '관리자 아이디·비밀번호 찾기' }, component: () => import('@/views/admin/AdminFind.vue') },
   { path: '/admin/mobile', name: 'a-mobile', meta: { id: 'SCR-A-01-2', title: '관리자 휴대폰 접속 안내' }, component: () => import('@/views/admin/AdminMobile.vue') },
   { path: '/admin/login', name: 'a-login', meta: { id: 'SCR-A-01', title: '관리자 로그인' }, component: () => import('@/views/admin/Login.vue') },
@@ -54,6 +56,8 @@ router.beforeEach(async (to, from) => {
   if (from.matched.some(r => r.meta.admin)) rememberScroll(from.path); // 관리자 탭: 떠나는 화면의 스크롤 위치 기억 (FR-77)
   // 관리자 화면은 PC 전용 (NFR-03): 휴대폰이면 로그인 화면을 포함한 모든 관리자 주소에서 안내만 보여 준다
   if (to.path.startsWith('/admin') && to.name !== 'a-mobile' && browserIsPhone()) return { name: 'a-mobile' };
+  // 서비스 중지 안내 (FR-80): 중지 중이면 구매자·공개 화면 대신 안내 화면. 관리자 화면과 [데이터 연결](테스트)은 그대로
+  if (!to.path.startsWith('/admin') && to.name !== 'maintenance' && to.name !== 'connect') { const n = await loadServiceNotice(); if (n.state === 'ACTIVE') return { name: 'maintenance', query: to.fullPath === '/' ? {} : { next: to.fullPath } }; }
   if (to.meta.member) { const s = await api.me(); if (!s || s.type !== 'MEMBER') return { name: 'login', query: { next: to.fullPath } }; }
   if (to.matched.some(r => r.meta.admin)) { const s = await api.me(); if (!s || s.type !== 'ADMIN') return { name: 'a-login', query: { next: to.fullPath } }; api.logMenu({ menu: (to.meta.id || '') + ' ' + (to.meta.title || '') }).catch(() => {}); }
 });

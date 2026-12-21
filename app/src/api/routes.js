@@ -71,6 +71,8 @@ export const ROUTES = {
   findAdminId: ['POST', '/auth/admin/find-id'],
   resetAdminPassword: ['POST', '/auth/admin/reset-password'],
   uploadSellerImage: ['POST', '/admin/settings/seller/image'],
+  getServiceNotice: ['GET', '/service-notice'], // 서비스 중지 안내 (FR-80): 누구나
+  saveServiceNotice: ['PUT', '/admin/service-notice'], // 본부장/팀장
   listNoticesAdmin: ['GET', '/admin/notices'],
   saveNotice: ['PUT', '/admin/notices'],
   deleteNotice: ['DELETE', '/admin/notices/{notice_id}'],

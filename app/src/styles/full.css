@@ -395,9 +395,9 @@ body.admin .note { padding: 8px 12px; font-size: 13px; }
 .qdoc .qseal { height: 34px; vertical-align: middle; margin-left: -8px; }
 /* 상품 등록: 항목별 저장 버튼 */
 /* 구분별 저장 버튼 (12-21): 각 구분 맨 아래 오른쪽, 위 입력과 줄로 나눔 */
-.panel.cat .sec-foot { display: flex; justify-content: flex-end; align-items: center; gap: 12px; margin-top: 18px; padding-top: 14px; border-top: 1px solid #e2e8f0; }
-.panel.cat .sec-foot .muted { font-size: 12.5px; }
-.panel.cat .sec-foot .sec-save { min-width: 150px; }
+.sec-foot { display: flex; justify-content: flex-end; align-items: center; gap: 12px; margin-top: 18px; padding-top: 14px; border-top: 1px solid #e2e8f0; }
+.sec-foot .muted { font-size: 12.5px; }
+.sec-foot .sec-save { min-width: 150px; }
 /* 회원 화면: 목록·입력창 위아래 간격 조금 줄임 */
 body:not(.admin) .page table.grid th, body:not(.admin) .page table.grid td { padding: 8px 10px; }
 body:not(.admin) .page .form { gap: 9px 14px; }
@@ -673,3 +673,17 @@ table.grid .fz-last { box-shadow: inset -1px 0 0 var(--line), 4px 0 6px -4px rgb
 .xl-dates.off { opacity: .45; }
 .xl-cancel { border-top: 1px dashed var(--line); padding-top: 10px; }
 .xl-note { font-size: 12.5px; margin: 10px 0 0; }
+
+/* 화면 제목 줄 오른쪽 버튼 (12-21): 엑셀 다운로드는 초록(엑셀 색) 테두리 버튼으로 눈에 띄게 */
+.page-head.ph-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.page-head.ph-row h1 { margin: 0; }
+.ph-btns { display: flex; gap: 8px; align-items: center; }
+.btn.btn-xl { display: inline-flex; align-items: center; gap: 6px; background: #f0fdf4; border: 1px solid #16a34a; color: #15803d; font-weight: 600; }
+.btn.btn-xl:hover { background: #dcfce7; }
+
+/* 서비스 중지 예고 띠 (FR-80, 12-21): 사이트 위쪽, 시작 며칠 전부터 */
+.svc-bar { background: #fff7ed; border-bottom: 1px solid #fed7aa; color: #9a3412; font-size: 13.5px; }
+.site-head .svc-bar .wrap { height: auto; justify-content: flex-start; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding-top: 7px; padding-bottom: 7px; }
+.svc-bar b { background: #ea580c; color: #fff; border-radius: 999px; padding: 1px 10px; font-size: 12.5px; }
+.svc-bar .svc-bar-t { color: #c2410c; opacity: .85; }
+body.svc-body-bg { background: #f8fafc; }

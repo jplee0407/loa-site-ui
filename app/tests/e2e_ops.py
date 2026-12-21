@@ -1,0 +1,113 @@
+# 운영 기능 (2026-12-21 4차): 서비스 중지 안내(FR-80)·실무 담당자 변경 메일(원래·새 담당자)·상품 일괄 등록 양식(작성 가이드 잠금)·메일 칸 순서·상품 엑셀 버튼 (로컬 데이터 모드)
+import asyncio, sys, io, os, tempfile, datetime, openpyxl
+from playwright.async_api import async_playwright
+U = sys.argv[1] if len(sys.argv) > 1 else 'http://localhost:4173/loa-site-ui/app/'
+R = []
+def ok(tc, cond, info=''): R.append((tc, bool(cond))); print(('PASS ' if cond else 'FAIL ') + tc, info)
+async def W(pg, ms=800): await pg.wait_for_timeout(ms)
+async def admin_login(pg, uid):
+    await pg.evaluate("sessionStorage.removeItem('loa.session'); sessionStorage.removeItem('loa.session.last')")
+    await pg.goto(U + 'admin/login'); await W(pg, 500)
+    await pg.fill('#alogin input[autocomplete=username]', uid); await pg.fill('#apw', 'test1234!'); await pg.click('#alogin .btn.primary'); await W(pg, 700)
+    code = (await pg.inner_text('.tcode')).strip(); await pg.fill('#acodev', code); await pg.click('#acode .btn.primary'); await W(pg, 1200)
+async def member_login(pg):
+    await pg.evaluate("sessionStorage.removeItem('loa.session'); sessionStorage.removeItem('loa.session.last')")
+    await pg.goto(U + 'login'); await W(pg, 500); await pg.fill('#uid', 'hong01'); await pg.fill('#pw', 'test1234!'); await pg.click('#login-form .btn.primary'); await W(pg, 900)
+def dt(minutes): return (datetime.datetime.now() + datetime.timedelta(minutes=minutes)).strftime('%Y-%m-%dT%H:%M')
+async def main():
+    async with async_playwright() as p:
+        b = await p.chromium.launch(); c = await b.new_context(viewport={'width': 1400, 'height': 900}, accept_downloads=True)
+        await c.add_init_script("try{localStorage.setItem('loa.datamode','local');Object.keys(localStorage).filter(k=>k.startsWith('loa.notice')).forEach(k=>localStorage.setItem(k,'2999-01-01'))}catch(e){}")
+        pg = await c.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
+        pg.on('dialog', lambda d: asyncio.ensure_future(d.accept()))
+        await pg.goto(U); await W(pg, 500); await pg.evaluate("Object.keys(localStorage).filter(k=>k.startsWith('loadb:')||k.startsWith('loadf:')).forEach(k=>localStorage.removeItem(k)); sessionStorage.clear()")
+
+        # ── 1. 서비스 중지 안내 (공지 관리 > 서비스 중지 안내 탭)
+        await admin_login(pg, 'kim'); await pg.goto(U + 'admin/notices?tab=svc'); await W(pg, 1200)
+        ok('TC-A7-S1 실무 담당자는 서비스 중지 안내를 볼 수만 있음(저장 잠김)', await pg.is_disabled('#svc-save') and '본부장/팀장만' in await pg.inner_text('.svc-adm'))
+        await admin_login(pg, 'lead'); await pg.goto(U + 'admin/notices'); await W(pg, 1000); await pg.click('#tab-svc'); await W(pg, 800)
+        st0 = await pg.inner_text('#svc-state')
+        await pg.select_option('#svc-kind', 'URGENT'); await pg.click('#svc-preset'); await W(pg, 200)
+        pv = await pg.inner_text('.svc-pv'); ok('TC-A7-S2 구분별 기본 문구·미리보기', st0 == '사용 안 함' and '긴급 점검 안내' in pv and await pg.input_value('#svc-title') == '긴급 점검 안내', st0)
+        await pg.check('#svc-on'); await pg.fill('#svc-s', ''); await pg.click('#svc-save'); await W(pg, 800)
+        ok('TC-A7-S3 사용인데 시작 시각이 없으면 안내', '시작 일시를 입력해 주세요' in await pg.inner_text('body'))
+        await pg.fill('#svc-s', dt(60)); await pg.fill('#svc-e', dt(30)); await pg.click('#svc-save'); await W(pg, 800)
+        ok('TC-A7-S4 끝이 시작보다 앞이면 안내', '시작 일시보다 뒤로' in await pg.inner_text('body'))
+        # 예고: 시작이 1일 뒤, 예고 3일 → 사이트 위쪽 띠
+        await pg.fill('#svc-s', dt(24 * 60)); await pg.fill('#svc-e', dt(24 * 60 + 240)); await pg.fill('#svc-pre', '3'); await pg.click('#svc-save'); await W(pg, 1000)
+        st1 = await pg.inner_text('#svc-state'); v = await c.new_page(); await v.goto(U); await W(v, 1500)
+        bar = await v.inner_text('#svc-bar') if await v.locator('#svc-bar').count() else ''
+        ok('TC-A7-S5 예고 기간: 상태 \'예고 중\', 구매자 화면 위쪽에 예고 띠(기간)', '예고' in st1 and '예정' in bar and '이용하실 수 없습니다' in bar and '/maintenance' not in v.url, [st1, bar[:60]])
+        await v.close()
+        # 중지 중: 시작이 지남 → 구매자·공개 화면 대신 안내, 관리자 화면은 그대로
+        await pg.fill('#svc-s', dt(-5)); await pg.fill('#svc-e', dt(120)); await pg.click('#svc-save'); await W(pg, 1200); st2 = await pg.inner_text('#svc-state')
+        v = await c.new_page(); await v.goto(U + 'notices'); await W(v, 1500); u1 = v.url; card = await v.inner_text('#svc-card') if await v.locator('#svc-card').count() else ''
+        await v.goto(U + 'login'); await W(v, 1200); u2 = v.url
+        ok('TC-P8-01 중지 중: 어느 주소로 와도 안내 화면(제목·중지 시간·문구·문의)', '중지 중' in st2 and '/maintenance' in u1 and '/maintenance' in u2 and '긴급 점검 안내' in card and '중지 시간' in card and 'Tel.' in card, [u1[-40:], card[:80]])
+        robots = await v.eval_on_selector('meta[name=robots]', 'e => e.content') if await v.locator('meta[name=robots]').count() else ''
+        ok('TC-P8-02 안내 화면은 검색 제외(noindex)', 'noindex' in robots, robots)
+        await v.goto(U + 'admin/products'); await W(v, 1200); ok('TC-P8-03 중지 중에도 관리자 주소는 안내 화면이 아님(로그인 화면)', '/admin/login' in v.url, v.url)
+        await v.close()
+        await pg.goto(U + 'admin/dashboard'); await W(pg, 1000); ok('TC-P8-04 중지 중 관리자 화면 그대로 사용', '/admin/dashboard' in pg.url and await pg.locator('#dash-mine').count() > 0, pg.url)
+        await pg.goto(U + 'admin/notices?tab=svc'); await W(pg, 1000)
+        tag = await pg.inner_text('#n-tabs'); ok('TC-A7-S6 공지 관리 탭에 \'중지 중\' 표시', '중지 중' in tag, tag)
+        # 사용 안 함 → 바로 원래 화면
+        await pg.check('input[name=svc-use][value=N]'); await pg.click('#svc-save'); await W(pg, 1000)
+        v = await c.new_page(); await v.goto(U + 'notices'); await W(v, 1500); u3 = v.url; await v.goto(U + 'maintenance'); await W(v, 1200); u4 = v.url
+        ok('TC-P8-05 사용 안 함이면 원래 화면, 안내 주소로 와도 첫 화면으로', '/maintenance' not in u3 and '/maintenance' not in u4, [u3[-30:], u4[-30:]])
+        await v.goto(U + 'maintenance?preview=1'); await W(v, 1200); ok('TC-P8-06 관리자 미리보기(?preview=1)는 언제나 보임', '미리보기' in await v.inner_text('body')); await v.close()
+        await pg.goto(U + 'admin/audit'); await W(pg, 1000); ok('TC-A7-S7 감사로그에 서비스 중지 안내 변경 기록', '서비스 중지 안내' in await pg.inner_text('main'))
+
+        # ── 2. 실무 담당자 변경 메일: 새 담당자·원래 담당자 모두, 본문에 '원래 → 새', 바로 가기 링크
+        await member_login(pg)
+        await pg.goto(U + 'search?q=7440-02-0'); await W(pg); await pg.click('#results tbody tr >> nth=0 >> .btn'); await W(pg, 900); await pg.click('.modal [data-act=add]'); await W(pg, 900)
+        await pg.goto(U + 'cart'); await W(pg, 1200); await pg.click('[data-quote=all]'); await W(pg, 2000); await pg.click('.modal footer .btn.ghost'); await W(pg, 300)
+        await pg.click('#cart tbody tr >> nth=0 >> a.btn'); await W(pg, 1500); await pg.check('input[name=ag-cu][value=O]'); await pg.click('#save'); await W(pg, 1200)
+        await admin_login(pg, 'lead'); await pg.goto(U + 'admin/requests/1'); await W(pg, 1500)
+        cur = await pg.eval_on_selector('#owner', 'e => e.value'); await pg.select_option('#owner', '4'); await pg.click('#owner-save'); await W(pg, 1200)
+        await pg.select_option('#owner', '3'); await pg.click('#owner-save'); await W(pg, 1200)
+        await pg.goto(U + 'admin/mails'); await W(pg, 1200)
+        rows = await pg.eval_on_selector_all('#g tbody tr', 'e => e.map(x => x.innerText)')
+        chg = [r for r in rows if '실무 담당자 변경' in r]; giv = [r for r in rows if '실무 담당자 지정' in r]
+        ok('TC-A2-OW1 담당자 변경 메일: 새 담당자(지정)·원래 담당자(변경) 모두', len(giv) >= 2 and len(chg) >= 1 and any('lee@' in r or '이담당' in r or 'lee' in r for r in chg), [len(giv), len(chg), cur])
+        await pg.click('#g tbody tr:has-text("실무 담당자 변경") >> nth=0 >> .mail-subj'); await W(pg, 600)
+        body = await pg.inner_text('.modal .mv-body'); href = await pg.eval_on_selector('.modal .mv-body a', 'e => e.getAttribute("href")') if await pg.locator('.modal .mv-body a').count() else ''
+        ok('TC-A2-OW2 본문: 원래 → 새 담당자, 구매업체·물질, 바로 가기 링크', '이담당 → 김담당' in body and '구매업체' in body and href.endswith('/admin/requests/1') and href.startswith('http'), [body[:160], href])
+        await pg.click('.modal footer .btn.primary'); await W(pg, 300)
+        hm = await pg.eval_on_selector_all('#g thead th', 'e => e.map(x => x.innerText.trim())')
+        ok('TC-A9-08 업무메일 이력 칸 순서: 보낸 일시·구분·요청자·받는 사람·제목', hm[:5] == ['보낸 일시', '구분', '요청자', '받는 사람', '제목'], hm)
+
+        # ── 3. 상품 일괄 등록 양식: 작성 가이드·머리글·예시 줄 잠금, 입력 칸만 열림, 상품 등록 항목 모두
+        await pg.goto(U + 'admin/product-excel'); await W(pg, 1000)
+        async with pg.expect_download(timeout=60000) as d: await pg.click('#xtpl')
+        path = os.path.join(tempfile.mkdtemp(), 'tpl.xlsx'); await (await d.value).save_as(path); wb = openpyxl.load_workbook(path); ws = wb['상품 등록']
+        hr = next(r for r in range(1, 40) if str(ws.cell(r, 1).value or '').startswith('CAS No.'))
+        H = [str(ws.cell(hr, cc).value or '').replace(' *', '') for cc in range(1, ws.max_column + 1)]
+        need = ['CAS No.', '물질명', '영문명', 'KE 번호', '최대 톤수(0~3)', '판매(Y/N)', '화산협(Y/N)', '실무 담당자 아이디', '견적 담당자 아이디', '견적서 비고'] + [k + s for k in ['OP', 'T0', 'T1', 'T2', 'T3', 'RISK', 'ADM', 'DOC', 'EXP'] for s in (' 금액', ' 통화')]
+        guide = ' '.join(str(ws.cell(r, cc).value or '') for r in range(1, hr) for cc in (1, 2))
+        ok('TC-A4-2-T1 양식: 상품 등록 항목 모두(견적 담당자·견적서 비고·항목별 가격·통화) + 작성 가이드', all(x in H for x in need) and '작성 가이드' in guide and '최대 톤수' in guide and '신청서 문구' in guide, [x for x in need if x not in H])
+        ok('TC-A4-2-T2 시트 보호: 가이드·머리글·예시 줄은 잠김, 입력 칸은 열림', ws.protection.sheet and ws.cell(3, 1).protection.locked and ws.cell(hr, 1).protection.locked and ws.cell(hr + 1, 1).protection.locked and not ws.cell(hr + 2, 1).protection.locked and str(ws.cell(hr + 1, 1).value).startswith('예)') and wb['참고'].protection.sheet)
+        dv = ' '.join(str(x.sqref) + str(x.formula1) for x in ws.data_validations.dataValidation)
+        ok('TC-A4-2-T3 입력 칸 고르기 목록(톤수·Y/N·담당자 아이디·통화)', '"0,1,2,3"' in dv and '"Y,N"' in dv and '참고' in dv and 'KRW,EUR,USD' in dv)
+        # 입력 칸에 2줄(신규 1, 오류 1) 써서 올리기
+        ws.protection.sheet = False; r1, r2 = hr + 2, hr + 3; col = {h: i + 1 for i, h in enumerate(H)}
+        for k, v in {'CAS No.': '64-17-5', '물질명': '자동시험에탄올', '영문명': 'Ethanol', 'KE 번호': 'KE-AUTO1', '최대 톤수(0~3)': 2, '판매(Y/N)': 'Y', '화산협(Y/N)': 'N', '실무 담당자 아이디': 'kim', '견적 담당자 아이디': 'lead', '견적서 비고': '자동 견적 비고', 'OP 금액': 1500000, 'OP 통화': 'KRW', 'T0 금액': 900000, 'T0 통화': 'EUR'}.items(): ws.cell(r1, col[k]).value = v
+        for k, v in {'CAS No.': '50-00-0', '물질명': '오류줄', '최대 톤수(0~3)': 5, '판매(Y/N)': 'Y', '화산협(Y/N)': 'Y', '실무 담당자 아이디': 'nobody'}.items(): ws.cell(r2, col[k]).value = v
+        fn = os.path.join(tempfile.mkdtemp(), 'up.xlsx'); wb.save(fn)
+        await pg.click('.stepper + section .btn.primary'); await W(pg, 300); await pg.set_input_files('#xfile', fn); await pg.click('#xcheck'); await W(pg, 1500)
+        res = await pg.inner_text('#xres')
+        ok('TC-A4-2-T4 올리기 확인: 신규 줄·오류 줄(톤수 범위) 표시, 오류 있으면 등록 잠김', '신규' in res and '오류' in res and '최대 톤수는 0~3' in res and await pg.is_disabled('#xcommit'), res[:200])
+        ws.cell(r2, 1).value = None; [ws.cell(r2, cc).__setattr__('value', None) for cc in range(1, ws.max_column + 1)]; wb.save(fn)
+        await pg.click('section.step:visible button:has-text("다시 올리기")'); await W(pg, 300); await pg.set_input_files('#xfile', fn); await pg.click('#xcheck'); await W(pg, 1500); await pg.click('#xcommit'); await W(pg, 2500)
+        await pg.goto(U + 'admin/products'); await W(pg, 1200); listed = '자동시험에탄올' in await pg.inner_text('#g'); href = await pg.eval_on_selector('#g tbody tr:has-text("자동시험에탄올") a[href*="/admin/products/"]', 'e => e.getAttribute("href")'); await pg.goto(U + href.split('/app/')[-1].lstrip('/')); await W(pg, 1500)
+        qn = await pg.evaluate("[...document.querySelectorAll('textarea')].map(t => t.value).join('|')"); qa = await pg.evaluate("[...document.querySelectorAll('#c-quote select')].map(s => s.options[s.selectedIndex].text).join('|')")
+        ok('TC-A4-2-T5 등록 결과: 목록에 신규 상품, 견적 담당자·견적서 비고까지 반영', listed and '자동 견적 비고' in qn and '최팀장' in qa, [qa])
+
+        # ── 4. 상품 목록 [엑셀 다운로드] 버튼: 제목 줄 오른쪽, 눈에 띄는 모양
+        await pg.goto(U + 'admin/products'); await W(pg, 1000)
+        bx = await pg.evaluate("(() => { const b = document.querySelector('#p-xls'), h = document.querySelector('h1'); const r = b.getBoundingClientRect(), hr = h.getBoundingClientRect(); return { inHead: !!b.closest('.page-head'), sameRow: Math.abs((r.top + r.bottom) / 2 - (hr.top + hr.bottom) / 2) < 12, h: r.height, icon: !!b.querySelector('svg'), color: getComputedStyle(b).color }; })()")
+        ok('TC-A4-XB 엑셀 다운로드 버튼: 제목 줄 오른쪽, 아이콘·초록 테두리', bx['inHead'] and bx['sameRow'] and bx['icon'] and bx['h'] >= 32, bx)
+        ok('화면 오류 없음', not errs, errs[:3])
+        await b.close()
+    n = sum(1 for _, x in R if x); print(f'결과: {n} / {len(R)} 통과'); sys.exit(0 if n == len(R) else 1)
+asyncio.run(main())

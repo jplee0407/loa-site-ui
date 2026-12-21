@@ -17,7 +17,7 @@
 - 이관할 운영 구성(이관이 쉽도록 지금부터 이에 맞춰 만든다):
   - Apache/Tomcat, **Spring Boot 2.7.9 (Java 8)** — Boot 3/Java 17은 검토 중. 유지보수 개발자가 Spring Boot 경험자라서 백엔드는 Spring Boot로 확정.
   - **(2026-12-20) 백엔드 재검토 중: Spring Boot 3.x 또는 Node.js**, 유지보수 담당자와 논의 후 결정. 유지보수는 AI(바이브 코딩), 배포는 Linux 컨테이너. 어느 쪽이든 이관 작업이 최소가 되도록 준비한다 — 할 일 목록은 `docs/dev-plan.md` 8장(사용자의 남은 기능 수정을 먼저 끝낸 뒤 진행).
-  - **PostgreSQL** (DDL: `db/schema.sql`, 30개 테이블)
+  - **PostgreSQL** (DDL: `db/schema.sql`, 31개 테이블)
   - 프런트엔드: **Vue 3 (Composition API) + JavaScript, Vite 4**. 표는 AG Grid(무료판)로 바꿀 수 있게 둔다. 공개 화면 SSG는 검토 중.
 
 ## 3. 저장소와 주소
@@ -112,9 +112,10 @@ python tests/e2e_seo.py           # 검색 노출(제목·설명·구조화 데�
 python tests/e2e_tabs.py          # 관리자 대시보드·탭(최대 7개)·새로고침
 python tests/e2e_lists.py         # 목록 공통 기간 조회·업무메일/시스템 메일·관리자 계정 잠금·칸 순서·가격 이력 표·상품 엑셀
 python tests/e2e_preprod.py       # 예전 '운영 전 확인' 12건(동시 저장·읽기 전용·물질 22개 견적서 쪽 나눔 등, 약 3분)
+python tests/e2e_ops.py           # 서비스 중지 안내·담당자 변경 메일(원래·새)·상품 일괄 등록 양식(가이드 잠금·칸 검사)·메일 칸 순서
 python scripts/prerender.py       # (선택) 공개 화면 사전 렌더링 확인 — 배포(Actions)에서는 자동
 ```
-마지막 결과는 관리자 61/61(GH_LAG=3 포함), 구매자 63/63, 견적 17/17, 1단계 15/15, 보안 16/16, 검색 노출 16/16, 탭·대시보드 26/26, 목록·구매요청·정산 보고서·상품 엑셀·관리자 내 정보·칸 순서·가격 이력·엑셀 범위 창 59/59, 운영 전 확인 28/28, 단위 47/47, schema 30개 일치 통과(2026-12-21, Windows PC). 결과는 `docs/dev/test-cases.md`에 적는다.
+마지막 결과는 관리자 61/61(GH_LAG=3 포함), 구매자 63/63, 견적 17/17, 1단계 15/15, 보안 16/16, 검색 노출 16/16, 탭·대시보드 26/26, 목록·구매요청·정산 보고서·상품 엑셀·관리자 내 정보·칸 순서·가격 이력·엑셀 범위 창 59/59, 운영 전 확인 28/28, 운영 기능(서비스 중지·담당자 메일·일괄 등록 양식) 23/23, 단위 51/51, schema 31개 일치 통과(2026-12-21, Windows PC). 결과는 `docs/dev/test-cases.md`에 적는다.
 
 ### 7-3. 견적서·신청서 문서를 고칠 때
 1. `app/src/domain/docs-render.js`(로직)와 `app/src/styles/full.css`(모양)를 직접 고친다. (12-19까지는 목업 full.js에서 자동 생성했으나 이제 앱 파일이 원본. gen-docs.py는 삭제)
@@ -140,6 +141,10 @@ python scripts/prerender.py       # (선택) 공개 화면 사전 렌더링 확�
 - **메일 이력·가격 이력(12-21)**: 수신메일은 `/admin/mails`(업무메일 이력, 구매·견적 메뉴)와 `/admin/sys-mails`(시스템 메일, 보안 메뉴)로 나뉘며 같은 `Mails.vue`가 주소로 구분하고 서비스 `listMails({ group })`가 거른다. 가격 변동 이력은 `PriceHistView.vue`(항목 × 시점 표, 서비스 `getPriceHistory` → `{ cols, items, log }`)를 상품 목록 팝업과 상품 수정 화면이 함께 쓴다. 목록 도구 줄의 '표 안에서 찾기' 오른쪽에 버튼을 둘 때는 `MockGrid`의 `#tools-end` 칸을 쓴다. 엑셀 내려받기 범위 창은 `.xl-box`(full.css) 모양을 쓰고, 화면 조회 기간은 `MockGrid`의 `range`(ref로 읽음)에서 가져온다.
 - **관리자 내 정보(12-21, SCR-A-16)**: `/admin/me`, 오른쪽 위 이름 링크. 서비스 `getMyAdmin`·`updateMyAdmin`(이메일 변경은 현재 비밀번호 필요)·`changeAdminPassword`.
 - **관리자 탭(12-20, FR-77)**: 관리자 화면은 탭으로 보관(KeepAlive)되어 숨어 있어도 살아 있다. 새 관리자 화면에서 `window`에 키보드·창 크기 이벤트를 붙일 때는 `useWindowEvent`(숨으면 자동으로 뗌)를, 저장 안 한 내용 확인은 `onBeforeRouteLeave` 대신 `useDirty`를 쓴다(`src/composables/adminTabs.js`). 데이터는 `onMounted`에서 읽으면 [새로고침]이 그대로 다시 실행한다.
+- **서비스 중지 안내(12-21, FR-80)**: 설정은 `tb_service_notice`(1행), 상태 규칙은 `src/domain/serviceNotice.js`. 라우터가 화면 이동마다 확인(30초 캐시, `composables/serviceNotice.js`)해 중지 중이면 `/maintenance`(SCR-P-08)로 보낸다 — 관리자 주소·[데이터 연결]은 예외. 정적 안내 파일은 `public/service-down.html`(이름을 `maintenance.html`로 하면 `/maintenance` 주소와 겹침). 운영 503 처리는 `docs/dev/dev-requirements.md` 끝.
+- **메일 바로 가기 주소**: 서비스 함수에서 `siteLink('/admin/requests/3')`(common.js)를 쓴다. 운영은 `VITE_SITE_URL`(예: https://loahub.net) 기준. 메일 이력 창은 본문 주소를 `escHtml` 뒤 링크로 바꾼다.
+- **상품 일괄 등록 양식(12-21)**: `report.js`의 `downloadImportTemplate`(ExcelJS, 시트 보호). 읽을 때는 A열이 'CAS No.'인 줄을 머리글로 찾고 칸 이름으로 읽으므로 칸을 늘려도 예전 양식이 읽힌다. 칸 검사는 서비스 `previewImport`.
+- 데이터 저장소에 아직 없는 새 테이블은 토큰 모드에서도 앱에 포함된 초기값으로 읽히고, 처음 저장할 때 파일이 생긴다(`githubStore.load` 404 처리).
 - 목업(`site/`)은 2026-12-19부터 **보관용**이다(화면 맨 위에 안내 띠). 화면 모양·기능의 기준은 테스트 앱이며, 새 요구사항은 테스트 앱에 바로 반영한다.
 
 ## 9. 테스트 계정

@@ -75,6 +75,21 @@ CREATE TABLE tb_quote_setting (
   upd_admin_id  bigint
 );
 
+-- CFG-11 서비스 중지 안내 (1행, FR-80, 2026-12-21): 중지 기간에는 구매자·공개 화면 대신 안내 화면, 관리자 화면은 그대로
+CREATE TABLE tb_service_notice (
+  setting_id    integer      PRIMARY KEY,        -- 항상 1
+  use_yn        char(1)      NOT NULL,           -- Y = 중지 안내 사용(기간에 맞춰 자동 적용) / N = 사용 안 함
+  kind_cd       varchar(20)  NOT NULL,           -- REGULAR(정기 점검) / URGENT(긴급 점검) / MOVE(서비스 이전) / ETC
+  title         varchar(200) NOT NULL,
+  body          text         NOT NULL,           -- 안내 문구(줄바꿈 구분)
+  contact       varchar(300),                    -- 문의 안내 문구(비우면 판매자 정보의 전화·이메일)
+  start_dt      timestamp,                       -- 중지 시작 (이 시각부터 안내 화면)
+  end_dt        timestamp,                       -- 중지 끝(예정). 비우면 '끝나는 대로'
+  pre_days      integer      NOT NULL,           -- 예고 띠: 시작 며칠 전부터 사이트 위쪽에 알림(0 = 안 띄움)
+  upd_dt        timestamp,
+  upd_admin_id  bigint
+);
+
 -- CFG-03 기업 구분별 전자수입인지 금액
 CREATE TABLE tb_stamp_fee (
   company_size_cd varchar(30) PRIMARY KEY,       -- SMALL / MEDIUM / LARGE

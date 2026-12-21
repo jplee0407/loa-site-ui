@@ -1,5 +1,5 @@
 <template>
-  <header id="site-head" class="site-head"><div class="wrap">
+  <header id="site-head" class="site-head"><div v-if="svc && svc.state === 'NOTICE'" class="svc-bar" id="svc-bar" role="status"><div class="wrap"><b>{{ KINDS[svc.kind_cd] || '안내' }} 예정</b><span>{{ periodText(svc) }} 동안 서비스를 이용하실 수 없습니다.</span><span class="svc-bar-t">{{ svc.title }}</span></div></div><div class="wrap">
     <router-link class="logo" to="/" aria-label="LOAHUB LOA 참조권 구매 홈">
       <svg class="brand-icon" viewBox="-22 -24 44 48" aria-hidden="true"><polygon class="bi-line" points="0,-20 17.3,-10 17.3,10 0,20 -17.3,10 -17.3,-10" fill="none" stroke-width="3.2" stroke-linejoin="round"/><g class="bi-line" stroke-width="2.4"><line x1="0" y1="0" x2="0" y2="-20"/><line x1="0" y1="0" x2="17.3" y2="10"/><line x1="0" y1="0" x2="-17.3" y2="10"/></g><circle class="bi-core" r="6"/><circle class="bi-node" cx="0" cy="-20" r="4"/><circle class="bi-node" cx="17.3" cy="10" r="4"/><circle class="bi-node" cx="-17.3" cy="10" r="4"/></svg><span class="brand"><b>LOA</b>HUB</span><span class="svc">LOA 참조권 구매</span>
     </router-link>
@@ -40,6 +40,8 @@ import MockBar from '@/components/MockBar.vue';
 import { api } from '@/api';
 import { auth, refreshSession } from '@/composables/session';
 import { setBodyClass } from '@/composables/body';
+import { svcNotice, loadServiceNotice } from '@/composables/serviceNotice'; import { KINDS, periodText } from '@/domain/serviceNotice';
+const svc = computed(() => svcNotice.data); // 서비스 중지 예고 띠 (FR-80): 시작 며칠 전부터
 const base = import.meta.env.BASE_URL;
 const seller = ref(null), hasNew = ref(false), cartCount = ref(0); const router = useRouter(), route = useRoute();
 const member = computed(() => auth.user && auth.user.type === 'MEMBER');
@@ -52,7 +54,7 @@ async function cart() { try { cartCount.value = member.value ? (await api.listCa
 watch(() => auth.user, cart);
 onMounted(async () => {
   body(); fitHead(); window.addEventListener('resize', fitHead); window.addEventListener('cart-changed', cart);
-  await refreshSession(); cart();
+  await refreshSession(); cart(); loadServiceNotice().then(() => setTimeout(fitHead));
   try { seller.value = await api.getSeller(); } catch (e) { /* 연결 전 */ } // CFG-01 사이트 하단 회사 정보
   try { hasNew.value = (await api.listNotices({})).some(n => n.is_new); } catch (e) { /* */ } // CFG-10
 });

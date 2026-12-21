@@ -20,6 +20,7 @@ export const githubStore = {
     const path = p(n + '.json');
     if (!getToken()) { const r = await fetch(raw(path) + '?t=' + Date.now(), { cache: 'no-store' }).catch(() => null); if (!r || r.status === 404) return localStore.load(n); /* 데이터 저장소 준비 전: 앱에 포함된 초기값으로 읽기 */ if (!r.ok) throw new Error('읽기 실패: ' + n + ' (' + r.status + ')'); const t = await r.json(); return { rows: t.rows, next_id: t.next_id, sha: null }; }
     const r = await fetch(api(path) + '?ref=' + R.branch, { headers: headers(), cache: 'no-store' });
+    if (r.status === 404) { const t = await localStore.load(n); return { rows: t.rows, next_id: t.next_id, sha: null }; } // 새 테이블이 데이터 저장소에 아직 없음: 앱에 포함된 초기값(처음 저장할 때 파일이 생김)
     if (r.status === 401) throw storeErr('[테스트] 데이터 저장소 토큰이 올바르지 않습니다. [데이터 연결]에서 다시 입력해 주세요.');
     if (!r.ok) throw new Error('읽기 실패: ' + n + ' (' + r.status + ')');
     const j = await r.json();
