@@ -2,11 +2,11 @@
   <h1>{{ SYS ? '시스템 메일' : '업무메일 이력' }}</h1><p class="muted" style="margin:-8px 0 12px;font-size:14px" id="mail-help">{{ SYS ? 'LOAHUB 시스템이 보낸 인증코드·계정 잠금·아이디 찾기·비밀번호 재설정 메일입니다. 업무 메일은 구매·견적 > 업무메일 이력에서 봅니다.' : '구매자 문의·날인본 업로드·취소·담당자 지정 때 보낸 업무 메일입니다. 인증코드 같은 시스템 메일은 보안 > 시스템 메일에서 봅니다.' }}</p><TestNote style="margin:-4px 0 12px">메일은 실제로 보내지 않고 여기에만 기록합니다(인증코드·임시 비밀번호는 가려서 기록).</TestNote>
   <div id="g"><MockGrid :cols="cols" :rows="list" pager :filter="flt" row-key="mail_id" date-key="reg_dt" find-ph="제목·요청자·받는 사람 찾기">
     <template #tools><select class="field" id="f-k" v-model="k"><option value="">구분 전체</option><option v-for="c in kinds" :key="c" :value="c">{{ KIND[c] || c }}</option></select></template>
-    <template #c0="{ row }"><span class="tag" :class="SYS ? '' : 'blue'">{{ KIND[row.mail_kind_cd] || row.mail_kind_cd }}</span></template>
+    <template #c4="{ row }"><span class="tag" :class="SYS ? '' : 'blue'">{{ KIND[row.mail_kind_cd] || row.mail_kind_cd }}</span></template>
     <template #c1="{ row }"><span :class="{ 'muted': row.req_type_cd === 'SYSTEM' }">{{ row.req_nm }}</span></template>
-    <template #c2="{ row }"><button class="link nm1 mail-subj" :title="row.subject" @click="v = row">{{ row.subject }}</button></template>
-    <template #c3="{ row }"><span class="nm1 mail-to" :title="row.to_addr">{{ row.to_addr }}</span></template>
-    <template #c4="{ row }">{{ ymdhm(row.reg_dt) }}</template></MockGrid></div>
+    <template #c3="{ row }"><button class="link nm1 mail-subj" :title="row.subject" @click="v = row">{{ row.subject }}</button></template>
+    <template #c2="{ row }"><span class="nm1 mail-to" :title="row.to_addr">{{ row.to_addr }}</span></template>
+    <template #c0="{ row }">{{ ymdhm(row.reg_dt) }}</template></MockGrid></div>
   <Modal v-if="v" title="메일 보기" wide @close="v = null"><div class="mail-view">
     <p class="mv-subj">{{ v.subject }}</p>
     <dl class="mv-meta"><dt>요청자</dt><dd>{{ v.req_nm }}</dd><dt>받는 사람</dt><dd>{{ v.to_addr }}</dd><dt>보낸 일시</dt><dd>{{ ymdhm(v.reg_dt) }}</dd></dl>
@@ -19,7 +19,8 @@ import { ref, onMounted } from 'vue'; import { useRoute } from 'vue-router'; imp
 const KIND = { INQUIRY: '문의', UPLOAD: '날인본 업로드', CANCEL: '취소', OWNER_CHANGE: '담당자 지정', AUTH_CODE: '인증코드', ACCOUNT_LOCK: '계정 잠금', FIND_ID: '아이디 찾기', RESET_PWD: '비밀번호 재설정' };
 const SYS = useRoute().path.endsWith('/sys-mails'); // 탭마다 화면을 따로 보관하므로 처음 열린 주소로 정함
 const BIZ_K = ['INQUIRY', 'UPLOAD', 'CANCEL', 'OWNER_CHANGE'], SYS_K = ['AUTH_CODE', 'ACCOUNT_LOCK', 'FIND_ID', 'RESET_PWD'];
-const cols = [{ key: 'mail_kind_cd', label: '구분' }, { key: 'req_nm', label: '요청자' }, { key: 'subject', label: '제목' }, { key: 'to_addr', label: '받는 사람' }, { key: 'reg_dt', label: '보낸 일시' }];
+// 칸 순서 (12-21): 보낸 일시, 요청자, 받는 사람, 제목 (+ 구분은 맨 끝)
+const cols = [{ key: 'reg_dt', label: '보낸 일시' }, { key: 'req_nm', label: '요청자' }, { key: 'to_addr', label: '받는 사람' }, { key: 'subject', label: '제목' }, { key: 'mail_kind_cd', label: '구분' }];
 const list = ref([]), k = ref(''), v = ref(null);
 const kinds = SYS ? SYS_K : BIZ_K;
 const flt = r => !k.value || r.mail_kind_cd === k.value;

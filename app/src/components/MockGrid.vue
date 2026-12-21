@@ -45,6 +45,6 @@ const list = computed(() => { let l = props.rows.filter(r => (!props.filter || p
 const total = computed(() => list.value.length), pages = computed(() => (props.pager ? Math.max(1, Math.ceil(total.value / size.value)) : 1));
 watch(pages, p => { if (page.value > p) page.value = p; }); watch([q, d1, d2, dk], () => { page.value = 1; });
 const from = computed(() => (props.pager ? (Math.min(Math.max(page.value, 1), pages.value) - 1) * size.value : 0));
-defineExpose({ visible: list }); // 화면에 걸러진 줄 전체(엑셀 내려받기 등이 같은 조건을 쓰도록)
+defineExpose({ visible: list, range: computed(() => ({ key: dk.value, from: d1.value, to: d2.value })) }); // range: 지금 화면의 기간 조회 값 (엑셀 창이 '화면 조회 기간'으로 씀, 12-21) // 화면에 걸러진 줄 전체(엑셀 내려받기 등이 같은 조건을 쓰도록)
 const paged = computed(() => (props.pager ? list.value.slice(from.value, from.value + size.value) : list.value));
 </script>
