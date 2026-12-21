@@ -1,5 +1,6 @@
 // 견적서·신청서 렌더러 (화면 미리보기·PDF 공용). 2026-12-19까지는 목업 site/full/assets/full.js 에서 자동 생성했으나, 이제 이 파일이 원본이다 — 직접 고친다
 /* eslint-disable */
+import { quoteValidUntil } from './quoteValid';
 export function createDocs(ctx) {
   var ITEMS = ctx.ITEMS, ALPHA = ctx.ALPHA, COMMONAPP = ctx.COMMONAPP, FX = ctx.FX, ME = ctx.ME, BANDS = ctx.BANDS, GROUPS = ctx.GROUPS, QM = ctx.QM, WMIMG = ctx.WMIMG;
   var W = { WMIMG: ctx.WMIMG, APPFORMS: ctx.APPFORMS };
@@ -64,7 +65,7 @@ export function createDocs(ctx) {
     return '<div class="qhd keep"><div class="qno">견적번호 : <b>' + esc(no) + "</b></div>" +
       '<div class="qbrand"><div class="l">' + qlogoImg() + '<div class="slogan">' + QFIX.slogan + '</div></div><div class="t">견적서</div></div>' +
       partyTable(qm) +
-      '<div class="qcond">' + qkv([["용역기간", esc(s.term)], ["납품장소", dash(ME.company)], ["대금지불조건", esc(s.pay)]]) + qkv([["견적일자", korDate()], ["견적유효기간", esc(s.valid)]]) + "</div>" +
+      '<div class="qcond">' + qkv([["용역기간", esc(s.term)], ["납품장소", dash(ME.company)], ["대금지불조건", esc(s.pay)]]) + qkv([["견적일자", korDate()], ["견적유효기간", esc(quoteValidUntil(ctx.date || today(), s.valid)) + "까지"]]) + "</div>" +
       '<div class="qsum"><div class="amt">견적금액 :<em>' + amt(total, alpha) + '</em>원 (VAT 별도)</div><div class="unit">(단위: 원)</div></div></div>';
   }
   // [비고] 상자: ① 공통 비고(SCR-A-12) → ② 상품별 견적서 비고(SCR-A-04-1, 통합은 모든 물질에 같은 문장은 한 번만, 다른 문장은 물질 이름 아래) → 외화가 있을 때만 환율 기준

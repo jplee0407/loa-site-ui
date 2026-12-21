@@ -62,9 +62,5 @@ export async function savePdf(el, name, frame) {
 }
 // 가격 비교용 값: 항목별 원래 통화 금액·α 여부·수입인지 (환율 제외 → 환율만 바뀌면 같음, FR-17)
 export function priceSig(c) { return c.lines.map(l => [l.k, l.v ?? '', l.cur, l.alpha ? 'a' : ''].join(':')).join('|'); }
-// 견적유효기간: '1개월' → 발급일로부터 1개월이 되는 날까지. 'N일', 'N주'도 읽고, 못 읽으면 1개월 (FR-24)
-export function quoteValidUntil(issueDt, text) {
-  const d = new Date(String(issueDt).slice(0, 10) + 'T00:00:00'), t = String(text || ''); let m;
-  if ((m = t.match(/(\d+)\s*개월/))) d.setMonth(d.getMonth() + +m[1]); else if ((m = t.match(/(\d+)\s*주/))) d.setDate(d.getDate() + 7 * m[1]); else if ((m = t.match(/(\d+)\s*일/))) d.setDate(d.getDate() + +m[1]); else d.setMonth(d.getMonth() + 1);
-  const z = x => ('0' + x).slice(-2); return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate());
-}
+// 견적유효기간 마지막 날 → domain/quoteValid.js (12-21, 달 끝은 그달 마지막 날)
+export { quoteValidUntil } from './quoteValid';

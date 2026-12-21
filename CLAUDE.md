@@ -121,7 +121,7 @@ python tests/e2e_ops.py           # 서비스 중지 안내·담당자 변경 �
 python scripts/prerender.py       # (선택) 공개 화면 사전 렌더링 확인 — 배포(Actions)에서는 자동
 python tests/run_all.py           # 위 화면 테스트 전부를 차례로 실행하고 표로 결과 (대상 주소: 명령 뒤 주소 > APP_URL > localhost:4173, --only buyer,admin / --skip-slow)
 ```
-마지막 결과는 관리자 61/61(GH_LAG=3 포함), 구매자 63/63, 견적 17/17, 1단계 15/15, 보안 16/16, 검색 노출 16/16, 탭·대시보드 26/26, 목록·구매요청·정산 보고서·상품 엑셀·관리자 내 정보·칸 순서·가격 이력·엑셀 범위 창 59/59, 운영 전 확인 28/28, 운영 기능(서비스 중지·담당자 메일·일괄 등록 양식) 23/23, 단위 120/120(규칙 표 포함), 형태 검사 오류 0, schema 31개 일치, 사전 렌더링 17/17 통과(2026-12-21 Vite 8, Windows PC, `run_all.py`). 결과는 `docs/dev/test-cases.md`에 적는다.
+마지막 결과는 관리자 61/61(GH_LAG=3 포함), 구매자 63/63, 견적 17/17, 1단계 15/15, 보안 16/16, 검색 노출 16/16, 탭·대시보드 26/26, 목록·구매요청·정산 보고서·상품 엑셀·관리자 내 정보·칸 순서·가격 이력·엑셀 범위 창 59/59, 운영 전 확인 29/29, 운영 기능(서비스 중지·담당자 메일·일괄 등록 양식) 23/23, 단위 125/125(규칙 표 포함), 형태 검사 오류 0, schema 31개 일치, 사전 렌더링 17/17 통과(2026-12-21 Vite 8, Windows PC, `run_all.py`). 결과는 `docs/dev/test-cases.md`에 적는다.
 
 ### 7-3. 견적서·신청서 문서를 고칠 때
 1. `app/src/domain/docs-render.js`(로직)와 `app/src/styles/full.css`(모양)를 직접 고친다. (12-19까지는 목업 full.js에서 자동 생성했으나 이제 앱 파일이 원본. gen-docs.py는 삭제)
@@ -151,7 +151,8 @@ python tests/run_all.py           # 위 화면 테스트 전부를 차례로 실
 - **메일 바로 가기 주소**: 서비스 함수에서 `siteLink('/admin/requests/3')`(common.js)를 쓴다. 운영은 `VITE_SITE_URL`(예: https://loahub.net) 기준. 메일 이력 창은 본문 주소를 `escHtml` 뒤 링크로 바꾼다.
 - **상품 일괄 등록 양식(12-21)**: `report.js`의 `downloadImportTemplate`(ExcelJS, 시트 보호). 읽을 때는 A열이 'CAS No.'인 줄을 머리글로 찾고 칸 이름으로 읽으므로 칸을 늘려도 예전 양식이 읽힌다. 칸 검사는 서비스 `previewImport`.
 - 데이터 저장소에 아직 없는 새 테이블은 토큰 모드에서도 앱에 포함된 초기값으로 읽히고, 처음 저장할 때 파일이 생긴다(`githubStore.load` 404 처리).
-- **이관 준비(12-21, dev-plan 8-2)**: 업무 규칙(금액·번호·권한·CAS·환율·서비스 중지)을 바꾸면 `rules/*.json`도 함께 고친다(새 줄은 `out` 없이 쓰고 `RULES_WRITE=1`로 채운 뒤 사람이 확인). `src/domain`에 함수를 더하면 JSDoc으로 입력·결과 모양을 적고 `npm run check:types`를 통과시킨다. 화면 테스트를 새로 만들면 `from conf import target`으로 주소를 받고 `run_all.py`의 SUITES에 넣으며, 마지막 줄은 `결과: n / m 통과` + 실패 시 종료 코드 1. 환율 자동 갱신 규칙은 `domain/fx.js`(`shouldFetchFx`·`parseEximRates`·`decideFxSave`). **결정 대기**: 견적 유효기간 달 끝 날짜(1/31 + 1개월 = 지금 3/3, 권장 2/28) — dev-plan 9장 #8.
+- **이관 준비(12-21, dev-plan 8-2)**: 업무 규칙(금액·번호·권한·CAS·환율·서비스 중지)을 바꾸면 `rules/*.json`도 함께 고친다(새 줄은 `out` 없이 쓰고 `RULES_WRITE=1`로 채운 뒤 사람이 확인). `src/domain`에 함수를 더하면 JSDoc으로 입력·결과 모양을 적고 `npm run check:types`를 통과시킨다. 화면 테스트를 새로 만들면 `from conf import target`으로 주소를 받고 `run_all.py`의 SUITES에 넣으며, 마지막 줄은 `결과: n / m 통과` + 실패 시 종료 코드 1. 환율 자동 갱신 규칙은 `domain/fx.js`(`shouldFetchFx`·`parseEximRates`·`decideFxSave`).
+- **견적유효기간(12-21)**: 관리자 설정은 '발급일로부터 N개월'(1~12, 기본 1, 저장 'N개월'), 견적서에는 'YYYY-MM-DD까지' 날짜. 규칙은 `domain/quoteValid.js`(달 끝은 그달 마지막 날: 1/31 → 2/28), 렌더러·신청서 금액 기준 견적 판정이 같은 함수를 쓴다.
 - 목업(`site/`)은 2026-12-19부터 **보관용**이다(화면 맨 위에 안내 띠). 화면 모양·기능의 기준은 테스트 앱이며, 새 요구사항은 테스트 앱에 바로 반영한다.
 
 ## 9. 테스트 계정

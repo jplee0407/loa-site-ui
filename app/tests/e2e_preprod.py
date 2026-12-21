@@ -5,7 +5,10 @@ import asyncio, base64, json, os, sys, datetime
 from playwright.async_api import async_playwright
 sys.path.insert(0, os.path.dirname(__file__)); from fakegh import FakeGH
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from conf import target
-U = target(); R = []  # 대상 주소: 명령 뒤 주소 > APP_URL > localhost:4173 (conf.py)
+U = target(); R = []
+def until(n):  # 오늘 + n개월, 달 끝은 그달 마지막 날 (domain/quoteValid.js 와 같은 규칙)
+    import calendar; t = datetime.date.today(); y, m = t.year + (t.month - 1 + n) // 12, (t.month - 1 + n) % 12 + 1
+    return datetime.date(y, m, min(t.day, calendar.monthrange(y, m)[1])).isoformat()  # 대상 주소: 명령 뒤 주소 > APP_URL > localhost:4173 (conf.py)
 DATA = os.path.join(os.path.dirname(__file__), '..', '..', 'data')
 def ok(tc, cond, info=''): R.append((tc, bool(cond))); print(('PASS ' if cond else 'FAIL ') + tc, info)
 async def W(pg, ms=800): await pg.wait_for_timeout(ms)
@@ -60,7 +63,9 @@ async def local_part(b):
 
     # ── 관리자(LEAD): 견적유효기간·견적 담당자·판매 재개·삭제·신청서 개별 문구
     await admin_login(pg, 'lead')
-    await pg.goto(U + 'admin/quote-setting'); await W(pg, 900); await pg.fill('#q-valid', '발행일로부터 2개월'); await pg.click('#qform .btn.primary'); await W(pg, 1200)
+    await pg.goto(U + 'admin/quote-setting'); await W(pg, 900); ex0 = await pg.inner_text('#q-valid-ex'); await pg.fill('#q-valid', '0'); await pg.click('#qform .btn.primary'); await W(pg, 900); bad = await pg.inner_text('body')
+    ok('TC-A-09b 견적유효기간 입력: 발급일로부터 N개월(숫자), 예시 날짜 표시, 0개월은 저장 안 됨', await pg.get_attribute('#q-valid', 'type') == 'number' and until(1) in ex0 and '1~12개월' in bad, ex0)
+    await pg.fill('#q-valid', '2'); await pg.click('#qform .btn.primary'); await W(pg, 1200)
     await pg.goto(U + 'admin/products/1'); await W(pg, 1200); await pg.select_option('#q-name', '3'); await W(pg, 300)
     qa = {k: await pg.input_value('#q-' + k) for k in ('title', 'tel', 'mail')}
     ok('TC-A4-04 견적 담당자를 고르면 직책·전화·이메일 자동', all(qa.values()) and '@' in qa['mail'], qa)
@@ -97,7 +102,7 @@ async def local_part(b):
     await pg.goto(U + 'search?q=7647-01-0'); await W(pg); ok('TC-A4-03 삭제한 물질은 검색 안 됨', await pg.locator('#results tbody tr .btn').count() == 0)
     await add_cart(pg, '7440-02-0')
     q1 = await quote_text(pg, '7440-02-0')
-    ok('TC-A-09 견적유효기간 변경 → 다음 견적서에 반영', '발행일로부터 2개월' in q1)
+    ok('TC-A-09 견적유효기간 2개월 → 다음 견적서에 날짜(YYYY-MM-DD까지)로 표시', (until(2) + '까지') in q1 and '2개월' not in q1, until(2))
     ok('TC-A4-04 견적 담당자 변경 → 견적서에 이름·전화·이메일', '김담당' in q1 and qa['tel'] in q1 and qa['mail'] in q1, qa)
 
     # ── TC-M5-04 발급 문서 저장본: 견적 발급 → 판매자 대표 전화 변경 → 관리자 견적 이력에서 다시 열면 옛 전화

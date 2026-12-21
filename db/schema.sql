@@ -69,7 +69,7 @@ CREATE TABLE tb_quote_setting (
   setting_id    integer      PRIMARY KEY,        -- 항상 1
   service_term  varchar(200) NOT NULL,           -- 용역기간
   payment_terms varchar(200) NOT NULL,           -- 대금지불조건
-  valid_period  varchar(50)  NOT NULL,           -- 견적유효기간
+  valid_period  varchar(50)  NOT NULL,           -- 견적유효기간 'N개월'(1~12, 기본 '1개월'). 견적서에는 발급일 + N개월 날짜(YYYY-MM-DD까지)로 표시
   common_note   text,                            -- 공통 비고 (줄바꿈 구분)
   upd_dt        timestamp,
   upd_admin_id  bigint

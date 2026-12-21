@@ -32,7 +32,7 @@
 | tb_file | 파일 (로고·직인·워터마크·사업자등록증·날인본·공지 첨부) | | FR-27, FR-48 |
 | tb_seller, tb_seller_hist | 판매자 정보, 변경 이력 | CFG-01 | FR-73 |
 | tb_fx_rate | 환율(고시일·USD·EUR). 입력·자동 갱신마다 새 행 = 이력. 출처 src_cd: API(서버 자동, reg_admin_id 없음) / MANUAL(관리자 입력). 현재 값 = 고시일이 가장 늦은 행(같으면 마지막 입력) | CFG-11 | FR-17, FR-75 |
-| tb_quote_setting | 견적 조건 (용역기간, 지불조건, 유효기간, 공통 비고) | CFG-02 | FR-64 |
+| tb_quote_setting | 견적 조건 (용역기간, 지불조건, 유효기간 'N개월'(기본 1개월, 견적서에는 날짜로 표시), 공통 비고) | CFG-02 | FR-64 |
 | tb_stamp_fee | 기업 구분별 전자수입인지 금액 | CFG-03 | FR-66 |
 | tb_price_item | [별지 2] 구매항목 (코드성) | | FR-41 |
 | tb_admin | 관리자 계정 (견적 담당자). upd_dt = 최근 갱신일(12-20) | CFG-06 | FR-51, FR-61 |
