@@ -77,6 +77,7 @@ app/                     테스트 앱 (Vue 3 + Vite 8)
   src/seo.js             검색 노출: 화면별 제목·설명·noindex·구조화 데이터 (docs/dev/seo.md)
   src/content/guide.js   이용 안내 4쪽 문구(초안, 현업 검토)
   src/components/TestNote.vue  테스트 버전 전용 안내 상자 (운영에서 숨김)
+  src/components/MockGrid.vue, AgList.vue  목록 공통 부품 / AG Grid 무료판 목록(12-21 감사로그만 시범)
   src/composables/adminTabs.js 관리자 탭(최대 7개)·새로고침·저장 안 한 내용 보호(useDirty)·숨은 탭 단축키 차단(useWindowEvent) (docs/screens/SCR-A-00.md)
   scripts/seo-files.mjs, prerender.py  robots·sitemap·llms.txt·404.html 생성 / 공개 화면 사전 렌더링
   src/domain/device.js   휴대폰 판단(관리자 화면은 PC 전용) — 운영 서버도 같은 규칙
@@ -100,7 +101,7 @@ npm ci          # 처음 한 번
 npm run dev     # http://localhost:5173/loa-site-ui/app/
 ```
 
-### 7-2. 빌드·테스트 (고친 뒤 항상)
+### 7-2. 빌드·테스트 (고친 뒤 항상 — 화면 테스트는 **영향 범위 묶음만**, 전체 `run_all.py`는 사용자가 요청할 때만. 12-21 사용자 지시)
 ```powershell
 cd app
 npm run build          # 반드시 npm run 으로 실행 (npx vite build 는 목업 CSS 복사를 건너뜀)
@@ -117,6 +118,7 @@ python tests/e2e_seo.py           # 검색 노출(제목·설명·구조화 데�
 python tests/e2e_tabs.py          # 관리자 대시보드·탭(최대 7개)·새로고침
 python tests/e2e_lists.py         # 목록 공통 기간 조회·업무메일/시스템 메일·관리자 계정 잠금·칸 순서·가격 이력 표·상품 엑셀
 python tests/e2e_preprod.py       # 예전 '운영 전 확인' 12건(동시 저장·읽기 전용·물질 22개 견적서 쪽 나눔 등, 약 3분)
+python tests/e2e_aggrid.py        # AG Grid 시범(감사로그 1,500건: 페이지 크기·정렬·칸 필터·엑셀·기간)
 python tests/e2e_ops.py           # 서비스 중지 안내·담당자 변경 메일(원래·새)·상품 일괄 등록 양식(가이드 잠금·칸 검사)·메일 칸 순서
 python scripts/prerender.py       # (선택) 공개 화면 사전 렌더링 확인 — 배포(Actions)에서는 자동
 python tests/run_all.py           # 위 화면 테스트 전부를 차례로 실행하고 표로 결과 (대상 주소: 명령 뒤 주소 > APP_URL > localhost:4173, --only buyer,admin / --skip-slow)
@@ -144,6 +146,7 @@ python tests/run_all.py           # 위 화면 테스트 전부를 차례로 실
 - **워터마크**: 관리자가 올린 로고는 문서에 넣을 때 흐린(12%) 30° 기울임 타일로 자동 변환된다(`wmTile`).
 - **목록 기간 조회(12-20, FR-32)**: 날짜 칸이 있는 목록은 화면마다 날짜 칸을 따로 만들지 말고 `MockGrid`에 `date-key`를 준다(여럿이면 `[{ key, label }]`로 기준 선택). 엑셀 내려받기는 `ref`의 `visible`(화면에 걸러진 줄)을 쓴다. 빠른 버튼은 1개월·3개월·전체(12-21). 날짜가 빈 줄도 늘 보여야 하면 `date-keep-empty`(예: 구매요청의 날인본 대기).
 - **보고서 형식 엑셀(12-21)**: 정산 보고서·상품 목록처럼 꾸민 엑셀은 `src/composables/report.js`(ExcelJS, 필요할 때만 불러옴)의 `downloadListReport`/`downloadSettlement`를 쓴다. 단순 목록 엑셀은 지금처럼 `xlsx.js`. 정산 금액·환율은 서비스 `settlementRows`가 날인본으로 올라온 신청서 저장본에서 계산한다(다시 계산 금지).
+- **AG Grid 시범(12-21)**: 감사로그만 `AgList.vue`(AG Grid v37 무료판). 칸은 AG Grid columnDefs로 주고 `valueGetter`로 화면 글자를 주면 정렬·칸 필터·찾기·엑셀이 같은 글자를 씀. 쓰는 기능만 등록하므로(`ModuleRegistry`) 숫자·날짜 칸 필터 등을 쓰려면 모듈을 더한다. AG Grid 모양은 그 화면을 열 때만 실림(`main.js`에서 전역 CSS 뺌). 칸 안 글자는 `textContent`로 넣는다(HTML 문자열 금지). 넓힐지는 사용자 결정 대기(dev-plan 9장 #4).
 - **메일 이력·가격 이력(12-21)**: 수신메일은 `/admin/mails`(업무메일 이력, 구매·견적 메뉴)와 `/admin/sys-mails`(시스템 메일, 보안 메뉴)로 나뉘며 같은 `Mails.vue`가 주소로 구분하고 서비스 `listMails({ group })`가 거른다. 가격 변동 이력은 `PriceHistView.vue`(항목 × 시점 표, 서비스 `getPriceHistory` → `{ cols, items, log }`)를 상품 목록 팝업과 상품 수정 화면이 함께 쓴다. 목록 도구 줄의 '표 안에서 찾기' 오른쪽에 버튼을 둘 때는 `MockGrid`의 `#tools-end` 칸을 쓴다. 엑셀 내려받기 범위 창은 `.xl-box`(full.css) 모양을 쓰고, 화면 조회 기간은 `MockGrid`의 `range`(ref로 읽음)에서 가져온다.
 - **관리자 내 정보(12-21, SCR-A-16)**: `/admin/me`, 오른쪽 위 이름 링크. 서비스 `getMyAdmin`·`updateMyAdmin`(이메일 변경은 현재 비밀번호 필요)·`changeAdminPassword`.
 - **관리자 탭(12-20, FR-77)**: 관리자 화면은 탭으로 보관(KeepAlive)되어 숨어 있어도 살아 있다. 새 관리자 화면에서 `window`에 키보드·창 크기 이벤트를 붙일 때는 `useWindowEvent`(숨으면 자동으로 뗌)를, 저장 안 한 내용 확인은 `onBeforeRouteLeave` 대신 `useDirty`를 쓴다(`src/composables/adminTabs.js`). 데이터는 `onMounted`에서 읽으면 [새로고침]이 그대로 다시 실행한다.

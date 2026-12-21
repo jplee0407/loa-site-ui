@@ -1,8 +1,7 @@
 import { createApp } from 'vue';
 import App from './App.vue';
 import router from './router';
-import 'ag-grid-community/styles/ag-grid.css';
-import 'ag-grid-community/styles/ag-theme-quartz.css';
+// AG Grid 모양은 AG Grid를 쓰는 화면(components/AgList.vue)이 열릴 때 스스로 넣음(v33 이후 테마 방식) — 다른 화면은 받지 않음
 import './styles/style.css';
 import './styles/full.css';
 import './styles/base.css';

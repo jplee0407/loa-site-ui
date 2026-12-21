@@ -16,8 +16,9 @@
     "check:types": "tsc -p tsconfig.check.json"
   },
   "dependencies": {
-    "ag-grid-community": "31.3.4",
-    "ag-grid-vue3": "31.3.4",
+    "@ag-grid-community/locale": "37.0.0",
+    "ag-grid-community": "37.0.0",
+    "ag-grid-vue3": "37.0.0",
     "exceljs": "^4.4.0",
     "html2pdf.js": "0.14.0",
     "vue": "3.5.48",

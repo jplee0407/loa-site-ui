@@ -67,7 +67,7 @@
 | D-A-07-1 | SCR-A-07 서비스 중지 안내 탭 + SCR-P-08 안내 화면 | 상태 규칙 `domain/serviceNotice.js`(OFF·WAIT·NOTICE·ACTIVE·ENDED), 서비스 `getServiceNotice`(누구나)·`saveServiceNotice`(본부장/팀장), 화면 이동마다 확인(30초 캐시) (FR-80, CFG-11) | ④ | 완료 (12-21) |
 | D-A-09 | SCR-A-09 수신메일 | 메일 기록 조회 (FR-50) | ④ | 예정 |
 | D-A-11 | SCR-A-11 감사로그 | 조회·엑셀 (FR-55) | ④ | 예정 |
-| D-A-00 | 모든 관리자 목록 | AG Grid 정렬·필터·페이지 크기 (FR-32) | ②~④ | 예정 |
+| D-A-00 | 모든 관리자 목록 | AG Grid 정렬·필터·페이지 크기 (FR-32). **12-21 시범: 감사로그만 AG Grid v37 무료판**(`components/AgList.vue`, 쓰는 법은 `MockGrid`와 비슷: 위 도구 줄 같음, 칸 필터·너비 조절·순서 끌기·Shift 여러 칸 정렬 추가, 엑셀 = `visibleRows()`). 나머지 목록은 `MockGrid`. 사용자가 써 보고 넓힐지 정함(dev-plan 9장 #4) | ②~④ | 시범 |
 
 ## 서비스 중지 안내 (FR-80, 2026-12-21) — 운영 이관 메모
 

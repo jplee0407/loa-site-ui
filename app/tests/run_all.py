@@ -26,6 +26,7 @@ SUITES = [
     ('lists', 'e2e_lists.py', {}, False),
     ('preprod', 'e2e_preprod.py', {}, True),
     ('ops', 'e2e_ops.py', {}, False),
+    ('aggrid', 'e2e_aggrid.py', {}, False),   # AG Grid 시범(감사로그)
 ]
 
 
