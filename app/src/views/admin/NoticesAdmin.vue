@@ -32,7 +32,7 @@
       공지는 기간 없이 공지사항 게시판에 계속 남습니다. 팝업으로 띄울 때만 팝업 기간(기본 3일)을 정합니다.
     </p>
     <div id="g">
-      <AgList :cols="cols" :rows="list" pager row-key="notice_id" date-key="reg_dt">
+      <MockGrid :cols="cols" :rows="list" pager row-key="notice_id" date-key="reg_dt">
         <template #tools><button class="btn sm primary" id="new" @click="open()">공지 등록</button></template>
         <template #c1="{ row }"
           ><span v-if="row.file_ids">📎 {{ String(row.file_ids).split(',').length }}</span
@@ -47,7 +47,7 @@
         }}</template>
         <template #c6="{ row }"
           ><button class="btn sm" :data-ed="row.notice_id" @click="open(row)">수정</button></template
-        ></AgList
+        ></MockGrid
       >
     </div></template
   >
@@ -112,7 +112,7 @@
 import { ref, onMounted } from 'vue';
 import { useRoute } from 'vue-router';
 import ServiceNoticeAdmin from '@/components/ServiceNoticeAdmin.vue';
-import AgList from '@/components/AgList.vue';
+import MockGrid from '@/components/MockGrid.vue';
 import Modal from '@/components/Modal.vue';
 import { api } from '@/api';
 import { run } from '@/composables/ui';

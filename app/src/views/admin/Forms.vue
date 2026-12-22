@@ -316,8 +316,8 @@
         >
       </h2>
       <div id="f-fields">
-        <AgList :cols="fcols" :rows="FIELDS" no-find
-          ><template #c2="{ row }">{{ row.req ? '필수' : '선택' }}</template></AgList
+        <MockGrid :cols="fcols" :rows="FIELDS" no-find
+          ><template #c2="{ row }">{{ row.req ? '필수' : '선택' }}</template></MockGrid
         >
       </div>
     </div>
@@ -342,7 +342,7 @@
 // 참조권 구매신청서 양식 관리 (SCR-A-08, FR-49). 본문은 문단 단위 편집 + 실시간 A4 미리보기. 원본 docx는 보관만(자동으로 읽지 않음)
 import { ref, reactive, computed, watch, nextTick, onMounted, onUnmounted, onActivated } from 'vue';
 import { useDirty, useWindowEvent } from '@/composables/adminTabs';
-import AgList from '@/components/AgList.vue';
+import MockGrid from '@/components/MockGrid.vue';
 import Modal from '@/components/Modal.vue';
 import { api, fileUrl } from '@/api';
 import { short } from '@/domain/format';

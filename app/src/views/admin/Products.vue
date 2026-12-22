@@ -26,7 +26,7 @@
     </div>
   </div>
   <div id="g">
-    <AgList
+    <MockGrid
       ref="grid"
       :cols="cols"
       :rows="list"
@@ -90,7 +90,7 @@
       >
       <template #c12="{ row }"
         ><router-link class="btn sm" :to="'/admin/products/' + row.product_id">수정</router-link></template
-      ></AgList
+      ></MockGrid
     >
   </div>
   <PriceHistModal v-if="hist" :p="hist" @close="hist = null" />
@@ -130,7 +130,7 @@
 </template>
 <script setup>
 import { ref, computed, onMounted } from 'vue';
-import AgList from '@/components/AgList.vue';
+import MockGrid from '@/components/MockGrid.vue';
 import Modal from '@/components/Modal.vue';
 import PriceHistModal from '@/components/PriceHistModal.vue';
 import { api } from '@/api';

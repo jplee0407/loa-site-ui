@@ -66,7 +66,7 @@
   <div class="panel" style="margin-top: 12px">
     <h2>입력·갱신 이력</h2>
     <div id="fx-hist">
-      <AgList
+      <MockGrid
         :cols="cols"
         :rows="hist"
         pager
@@ -78,14 +78,14 @@
           num(row.usd_rate)
         }}</template
         ><template #c3="{ row }">{{ num(row.eur_rate) }}</template>
-        <template #c5="{ row }">{{ row.reg_admin_nm || (row.src_cd === 'API' ? '(자동)' : '-') }}</template></AgList
+        <template #c5="{ row }">{{ row.reg_admin_nm || (row.src_cd === 'API' ? '(자동)' : '-') }}</template></MockGrid
       >
     </div>
   </div>
 </template>
 <script setup>
 import { ref, reactive, onMounted } from 'vue';
-import AgList from '@/components/AgList.vue';
+import MockGrid from '@/components/MockGrid.vue';
 import TestNote from '@/components/TestNote.vue';
 import { api } from '@/api';
 import { run } from '@/composables/ui';

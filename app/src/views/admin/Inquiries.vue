@@ -4,7 +4,7 @@
     구매자의 판매문의(판매하지 않는 물질, 조회만). 회신은 사이트 밖에서 담당자가 직접 합니다.
   </p>
   <div id="g">
-    <AgList :cols="cols" :rows="list" pager :filter="flt" row-key="inquiry_id" date-key="reg_dt">
+    <MockGrid :cols="cols" :rows="list" pager :filter="flt" row-key="inquiry_id" date-key="reg_dt">
       <template #tools
         ><label class="check" style="align-items: center"
           ><input type="checkbox" class="mine" v-model="mine" /> 내 담당만</label
@@ -13,7 +13,7 @@
       <template #c3="{ row }"
         ><button class="link" :data-user="row.member_id" @click="user(row)">{{ row.buyer }}</button></template
       ><template #c4="{ row }">{{ BANDS[row.band_no] }}</template
-      ><template #c5="{ row }">{{ ymdhm(row.reg_dt) }}</template></AgList
+      ><template #c5="{ row }">{{ ymdhm(row.reg_dt) }}</template></MockGrid
     >
   </div>
   <Modal v-if="u" :title="'문의자 상세 – ' + u.member_nm" wide @close="u = null"
@@ -56,7 +56,7 @@
 </template>
 <script setup>
 import { ref, onMounted } from 'vue';
-import AgList from '@/components/AgList.vue';
+import MockGrid from '@/components/MockGrid.vue';
 import Modal from '@/components/Modal.vue';
 import { api } from '@/api';
 import { useAdmin } from '@/composables/admin';
