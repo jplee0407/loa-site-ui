@@ -35,3 +35,4 @@
 | 2026-12-22 | 데이터 저장소 [시험] 감사로그 2,000건 유지 | AG Grid 시험용 | 이재필 상무 | docs/status.md 4장 |
 | 2026-12-22 | 지식은 저장소에: AGENTS.md(모든 AI 공통 규칙, 짧게) + docs/status.md(인수인계) + docs/decisions.md, CLAUDE.md는 AGENTS.md를 불러오기만, AI 메모리에는 개인 취향만 | 대화·메모리는 사라지고 다른 AI는 못 봄 | 이재필 상무 | AGENTS.md |
 | 2026-12-22 | 요구사항의 기준은 MD 하나. Word 요구사항 분석서는 유지하지 않고 필요할 때 요청해 MD로 새로 만듦. README 목록은 '요구사항 변경 이력'으로 계속 쌓음 | 현업이 Word를 보지 않을 것 같음, 두 문서를 맞추는 부담 | 이재필 상무 | README.md, AGENTS.md 3장 |
+| 2026-12-23 | 독립 검토(A1~A5·B·C) 수정은 보류. A4(가입 때 회사 정보 고치기) 처리 방법은 현업과 정한 뒤 진행 | 현업 결정이 먼저 필요 | 이재필 상무 | docs/review/2026-12-22-independent-review.md |
