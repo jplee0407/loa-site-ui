@@ -48,7 +48,6 @@
       :ensure-dom-order="true"
       :suppress-column-virtualisation="true"
       :suppress-drag-leave-hides-columns="true"
-      :floating-filters-height="36"
       :overlay-no-rows-template="
         '<span class=&quot;muted&quot;>' + escHtml(emptyText || '조건에 맞는 자료가 없습니다.') + '</span>'
       "
@@ -184,14 +183,13 @@ const nmCell = p => {
   s.textContent = p.value ?? '';
   return s;
 }; // 긴 이름: 한 줄 + 마우스를 올리면 전체
-// 정렬은 오름 ↔ 내림만(MockGrid 와 같게), 정렬 표시는 정렬한 칸에만. 칸 필터는 머리글 아래 입력 줄(floating filter: 글자를 치면 바로 거름) — 머리글 아이콘을 줄여 칸 너비를 아낌
+// 정렬은 오름 ↔ 내림만(MockGrid 와 같게), 정렬 아이콘은 늘 보임. 칸 필터는 머리글의 필터 아이콘(깔때기)을 눌러 엶 — 감사로그 시범(v0.57) 모양, 12-23 상무 확인
 const defaultCol = {
   resizable: true,
   minWidth: 60,
+  unSortIcon: true,
   sortingOrder: ['asc', 'desc'],
-  suppressHeaderMenuButton: true,
-  suppressHeaderFilterButton: true,
-  suppressFloatingFilterButton: true
+  suppressHeaderMenuButton: true
 };
 const colDefs = computed(() =>
   props.cols.map((c, i) => {
@@ -204,9 +202,8 @@ const colDefs = computed(() =>
       valueGetter: p => val(p.data, c),
       sortable: !c.nosort,
       filter: c.nosort ? false : 'agTextColumnFilter',
-      floatingFilter: !c.nosort,
       filterParams: { debounceMs: 250 },
-      cellRenderer: slots['c' + i] ? SlotCell : c.nm ? nmCell : undefined,
+      cellRenderer: slots['c' + i] ? SlotCell : wrap ? undefined : nmCell, // 글자 칸은 넘치면 … + 마우스를 올리면 전체(아래 fit 에서 긴 칸을 줄임)
       cellRendererParams: { ci: i },
       cellClass: [c.cls, right ? 'ag-right-aligned-cell' : ''].filter(Boolean),
       headerClass: right ? 'ag-right-aligned-header' : undefined,
@@ -291,6 +288,7 @@ function clearFilters() {
   api.value && api.value.setFilterModel(null);
 }
 // 칸 너비: 내용에 맞추고(머리글 포함), 표가 남으면 넓혀 채움. 숨은 탭(너비 0)에서는 보일 때 다시 함
+const SHRINK_MIN = 140; // 표가 넘칠 때 글자 칸을 줄이는 최소 너비(px)
 let sized = false,
   fitting = false;
 async function fit() {
@@ -326,6 +324,25 @@ async function fit() {
     if (col && need > col.getActualWidth()) fix.push({ key: k, newWidth: Math.ceil(need) });
   }
   if (fix.length) a.setColumnWidths(fix);
+  // 표보다 넓으면(긴 글자 칸 때문에 오른쪽 칸이 화면 밖으로 밀림, 12-23) 긴 글자 칸부터 줄임 — 최소 SHRINK_MIN 까지, 버튼 칸은 그대로
+  {
+    const cs = a.getColumns().filter(c => c.isVisible()),
+      over = cs.reduce((s, c) => s + c.getActualWidth(), 0) - (el.clientWidth - 2);
+    const textCol = c =>
+      c.getColDef().headerName &&
+      !root.value.querySelector('.ag-cell[col-id="' + c.getColId() + '"] :is(.btn, .btns, button)');
+    const big = cs.filter(c => textCol(c) && c.getActualWidth() > SHRINK_MIN),
+      extra = big.reduce((s, c) => s + c.getActualWidth() - SHRINK_MIN, 0);
+    if (over > 0 && extra > 0) {
+      const r = Math.min(1, over / extra);
+      a.setColumnWidths(
+        big.map(c => ({
+          key: c.getColId(),
+          newWidth: Math.floor(c.getActualWidth() - (c.getActualWidth() - SHRINK_MIN) * r)
+        }))
+      );
+    }
+  }
   // 표가 남으면 남는 너비를 글자 칸에 비율대로 나눔(버튼만 있는 칸은 그대로) — sizeColumnsToFit 은 칸을 똑같이 만들어 쓰지 않음
   const cs = a.getColumns().filter(c => c.isVisible()),
     w = cs.reduce((s, c) => s + c.getActualWidth(), 0),
@@ -374,6 +391,18 @@ defineExpose({
   white-space: nowrap;
   min-width: 0;
 }
+.ag-cell .slot-cell:has(.nm1) {
+  overflow: hidden;
+}
+.ag-cell .nm1 {
+  display: block;
+  min-width: 0;
+}
+.ag-cell-wrapper,
+.ag-cell-value {
+  min-width: 0;
+  max-width: 100%;
+} /* 줄인 칸의 … 가 옆 칸에 붙지 않게 칸 안(여백 안쪽)에서 자름 */
 .ag-cell-wrap-text .slot-cell {
   white-space: normal;
 }

@@ -59,7 +59,7 @@
       물질은 그대로 둡니다.
     </div>
     <div id="xres">
-      <MockGrid :cols="cols" :rows="pv" no-find
+      <AgList :cols="cols" :rows="pv" no-find
         ><template #c0="{ row }"
           ><span class="tag" :class="row.kind === '신규' ? 'ok' : row.kind === '오류' ? 'no' : 'blue'">{{
             row.kind
@@ -71,7 +71,7 @@
             {{ row.kcia_yn === 'Y' ? '화산협' : '비화산협' }} · 담당 {{ row.owner_login || '-'
             }}<template v-if="row.quote_login"> · 견적 {{ row.quote_login }}</template></template
           ></template
-        ></MockGrid
+        ></AgList
       >
     </div>
     <div class="btns" style="margin-top: 12px">
@@ -94,7 +94,7 @@
 </template>
 <script setup>
 import { ref, computed } from 'vue';
-import MockGrid from '@/components/MockGrid.vue';
+import AgList from '@/components/AgList.vue';
 import { api } from '@/api';
 import { run } from '@/composables/ui';
 import { readXlsx } from '@/composables/xlsx';

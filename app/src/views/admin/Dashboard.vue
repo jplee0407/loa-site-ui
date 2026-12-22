@@ -78,7 +78,7 @@
         {{ c.t }} <b>{{ c.n }}</b>
       </button>
     </div>
-    <MockGrid
+    <AgList
       :cols="cols"
       :rows="d.mine"
       pager
@@ -98,13 +98,13 @@
       <template #c7="{ row }"
         ><span class="tag" :class="ST[row.status_cd].cls">{{ ST[row.status_cd].t }}</span></template
       >
-    </MockGrid>
+    </AgList>
   </section>
 </template>
 <script setup>
 // 대시보드 (FR-76, docs/screens/SCR-A-15.md). 숫자는 모두 서비스(getDashboard)가 계산하고 화면은 보여 주기만 한다
 import { ref, computed, onMounted } from 'vue';
-import MockGrid from '@/components/MockGrid.vue';
+import AgList from '@/components/AgList.vue';
 import { api } from '@/api';
 import { run } from '@/composables/ui';
 import { BANDS, num, ymd } from '@/domain/format';

@@ -1,7 +1,7 @@
 <template>
   <h1>견적발급 이력</h1>
   <div id="g">
-    <MockGrid :cols="cols" :rows="list" pager :filter="flt" row-key="quote_no" date-key="issue_dt">
+    <AgList :cols="cols" :rows="list" pager :filter="flt" row-key="quote_no" date-key="issue_dt">
       <template #tools
         ><input class="field" id="f-cas" v-model="cas" placeholder="CAS 번호" /><label
           class="check"
@@ -15,14 +15,14 @@
       <template #c6="{ row }">{{ num(row.total_krw) }}원{{ row.alpha_yn === 'Y' ? ' + α' : '' }}</template>
       <template #c7="{ row }"
         ><a href="#" class="qno" :data-qno="row.quote_no" @click.prevent="re(row)">{{ row.quote_no }}</a></template
-      ></MockGrid
+      ></AgList
     >
   </div>
   <QuoteModal v-if="snap" :snapshot="snap" title="견적서 보기" @close="snap = null" />
 </template>
 <script setup>
 import { ref, onMounted } from 'vue';
-import MockGrid from '@/components/MockGrid.vue';
+import AgList from '@/components/AgList.vue';
 import QuoteModal from '@/components/QuoteModal.vue';
 import { api } from '@/api';
 import { run } from '@/composables/ui';

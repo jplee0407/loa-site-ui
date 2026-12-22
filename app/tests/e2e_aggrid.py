@@ -9,6 +9,9 @@ R = []
 def ok(tc, cond, info=''): R.append((tc, bool(cond))); print(('PASS ' if cond else 'FAIL ') + tc, info)
 async def W(pg, ms=800): await pg.wait_for_timeout(ms)
 ROWS = '#g .ag-row[row-index]'
+_DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'data')
+def SEED(n):  # 저장소의 시험 데이터(data/*.json) — 브라우저 저장소에 아직 없는 표는 이 값을 씀
+    import json; return json.load(open(os.path.join(_DATA, n + '.json'), encoding='utf-8'))
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(); c = await b.new_context(viewport={'width': 1400, 'height': 900}, accept_downloads=True)
@@ -41,9 +44,12 @@ async def main():
         async def first_dt(): return (await pg.inner_text('#g .ag-row[row-index="0"] [col-id=c0]')).strip()
         d_new = await first_dt(); await pg.click('#g .ag-header-cell[col-id=c0] .ag-header-cell-label'); await W(pg, 500); d_a = await first_dt(); await pg.click('#g .ag-header-cell[col-id=c0] .ag-header-cell-label'); await W(pg, 500); d_b = await first_dt()
         ok('TC-AG-04 머리글(일시) 누르면 오래된 순 ↔ 최근 순', d_a < d_new and d_b >= d_new, [d_new, d_a, d_b])
-        # 칸 필터: 머리글 아래 입력 줄의 '구분' 칸(4번째)에 '로그인 실패'
-        flt = pg.locator('#g .ag-floating-filter-input input')
-        await flt.nth(3).fill('로그인 실패'); await W(pg, 900)
+        # 머리글 모양(12-23 상무 확인, 시범 v0.57 모양): 머리글마다 정렬 아이콘 + 필터 아이콘(깔때기), 머리글 아래 입력 줄은 없음
+        nh = await pg.locator('#g .ag-header-row-column .ag-header-cell').count(); nfb = await pg.locator('#g .ag-header-cell-filter-button').count()
+        ok('TC-AG-14 머리글마다 필터 아이콘(깔때기)·정렬 아이콘, 머리글 아래 입력 줄 없음', nh > 0 and nfb == nh and await pg.locator('#g .ag-floating-filter').count() == 0 and await pg.locator('#g .ag-header-cell .ag-sort-indicator-container').count() == nh, [nh, nfb])
+        # 칸 필터: '구분' 칸(4번째) 머리글의 필터 아이콘 → '로그인 실패'
+        await pg.click('#g .ag-header-cell[col-id=c3] .ag-header-cell-filter-button'); await W(pg, 500)
+        await pg.fill('.ag-popup .ag-filter-body input', '로그인 실패'); await W(pg, 900); await pg.keyboard.press('Escape'); await W(pg, 300)
         acts = await pg.eval_on_selector_all('#g .ag-row[row-index] [col-id=c3]', 'e => e.map(x => x.innerText.trim())')
         pt = await prange()
         ok('TC-AG-05 칸 필터(구분 칸에 "로그인 실패") → 그 줄만, 쪽 막대 건수도 줄고 [칸 필터 지우기] 나타남', acts and all(a == '로그인 실패' for a in acts) and pt.endswith(f'/ {len(acts)}') and await pg.locator('#g .ag-clear').count() == 1, [len(acts), pt])
@@ -52,7 +58,7 @@ async def main():
         d = await dl.value; wb = openpyxl.load_workbook(io.BytesIO(open(await d.path(), 'rb').read())); ws = wb.active; data = [r for r in ws.iter_rows(min_row=2, values_only=True) if any(r)]
         ok('TC-AG-06 엑셀 = 칸 필터로 걸러진 줄 그대로', len(data) == nf and all(r[3] == '로그인 실패' for r in data), [len(data), nf])
         await pg.click('#g .ag-clear'); await W(pg, 600)
-        ok('TC-AG-07 [칸 필터 지우기] → 전체로 돌아감(입력 줄도 비워짐)', await pg.locator('#g .ag-clear').count() == 0 and (await prange()).endswith(f'/ {total}') and await flt.nth(3).input_value() == '', await prange())
+        ok('TC-AG-07 [칸 필터 지우기] → 전체로 돌아감(필터 아이콘 표시도 꺼짐)', await pg.locator('#g .ag-clear').count() == 0 and (await prange()).endswith(f'/ {total}') and await pg.locator('#g .ag-header-cell-filtered').count() == 0, await prange())
         # 찾기·기간 조회
         await pg.fill('#g .gq', '자동시험-777'); await W(pg, 600); n1 = await pg.locator(ROWS).count(); await pg.fill('#g .gq', ''); await W(pg, 400)
         ok('TC-AG-08 표 안에서 찾기 → 1줄', n1 == 1, n1)
@@ -75,6 +81,16 @@ async def main():
         await pg.goto(U + 'admin/members'); await W(pg, 1500)
         bt = await pg.eval_on_selector_all('#g .ag-row >> nth=0 >> [col-id=c7] button', 'e => e.map(x => x.innerText.trim())') if await pg.locator('#g .ag-row').count() else []
         ok('TC-AG-13 회원 목록: 한 칸에 버튼이 둘이면 둘 다 보임(보기·내려받기)', bt == ['보기', '내려받기'], bt)
+        # 긴 견적(물질 여러 개 → CAS·물질명·톤수 글자가 긺)이 있어도 금액·견적번호 칸이 화면 밖으로 밀리지 않음 (12-23 상무 발견)
+        await pg.evaluate("""([P, M, Q0, QI0]) => { const g = k => JSON.parse(localStorage.getItem('loadb:' + k) || 'null');
+            const Q = g('tb_quote') || Q0, QI = g('tb_quote_item') || QI0;
+            for (let n = 0; n < 3; n++) { const id = 990000 + n; Q.rows.push({ quote_id: id, quote_no: 'Q-LONG-' + n, member_id: M.rows[0].member_id, total_krw: 93150000, alpha_yn: 'Y', issue_dt: '2026-12-23T10:0' + n + ':00', kind_cd: 'QUOTE' });
+              P.rows.concat(P.rows).forEach((p, i) => QI.rows.push({ quote_item_id: id * 100 + i, quote_id: id, product_id: p.product_id, band_no: 1 + (i % 4) })); }
+            localStorage.setItem('loadb:tb_quote', JSON.stringify(Q)); localStorage.setItem('loadb:tb_quote_item', JSON.stringify(QI)); }""", [SEED('tb_product'), SEED('tb_member'), SEED('tb_quote'), SEED('tb_quote_item')])
+        await pg.goto(U + 'admin/quotes'); await W(pg, 2000)
+        fit = await pg.evaluate("""() => { const r = document.querySelector('#g .ag-root').getBoundingClientRect(); const hs = [...document.querySelectorAll('#g .ag-header-row-column .ag-header-cell')];
+            return { out: hs.filter(h => h.getBoundingClientRect().right > r.right + 1).map(h => h.innerText.trim()), n: hs.length, long: document.querySelectorAll('#g .ag-row .nm1[title*="~"]').length } }""")
+        ok('TC-AG-15 긴 견적이 있어도 견적발급 이력 8개 칸이 모두 표 안에 보임(긴 칸은 … + 마우스 올리면 전체)', fit['n'] == 8 and not fit['out'] and fit['long'] > 0, fit)
         ok('화면 오류 없음', not errs, errs[:3])
         await b.close()
     n = sum(1 for _, x in R if x); print(f'결과: {n} / {len(R)} 통과'); sys.exit(0 if n == len(R) else 1)

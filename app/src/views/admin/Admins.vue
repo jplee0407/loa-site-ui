@@ -2,7 +2,7 @@
   <h1>관리자 계정 관리</h1>
   <p v-if="!lead" class="note" id="lead-note">계정 추가·수정·삭제·잠금 해제는 본부장·팀장 권한이 필요한 기능입니다.</p>
   <div id="g">
-    <MockGrid :cols="cols" :rows="list" pager row-key="admin_id" :date-key="[{ key: 'reg_dt' }, { key: 'upd_dt' }]">
+    <AgList :cols="cols" :rows="list" pager row-key="admin_id" :date-key="[{ key: 'reg_dt' }, { key: 'upd_dt' }]">
       <template #tools
         ><button class="btn sm primary" id="new" :disabled="!lead" @click="f = { role_cd: 'STAFF' }">
           계정 추가
@@ -35,7 +35,7 @@
             삭제
           </button>
         </div></template
-      ></MockGrid
+      ></AgList
     >
   </div>
   <Modal v-if="f" :title="f.admin_id ? '관리자 계정 수정' : '관리자 계정 추가'" @close="f = null"
@@ -100,7 +100,7 @@
 </template>
 <script setup>
 import { ref, onMounted } from 'vue';
-import MockGrid from '@/components/MockGrid.vue';
+import AgList from '@/components/AgList.vue';
 import Modal from '@/components/Modal.vue';
 import { api } from '@/api';
 import { run } from '@/composables/ui';

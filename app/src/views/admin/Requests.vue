@@ -5,7 +5,7 @@
     보임) · 담당자를 바꾸면 새 담당자에게 메일
   </p>
   <div id="g">
-    <MockGrid
+    <AgList
       ref="grid"
       :cols="cols"
       :rows="list"
@@ -65,7 +65,7 @@
       <template #c8="{ row }"
         ><router-link :to="'/admin/requests/' + row.app_id">{{ row.doc_no }}</router-link></template
       >
-    </MockGrid>
+    </AgList>
     <p v-if="!lead" class="muted" style="font-size: 13px; margin: 6px 0 0">
       실무 담당자 변경은 본부장·팀장 권한이 필요한 기능입니다.
     </p>
@@ -108,7 +108,7 @@
 </template>
 <script setup>
 import { ref, computed, onMounted } from 'vue';
-import MockGrid from '@/components/MockGrid.vue';
+import AgList from '@/components/AgList.vue';
 import Modal from '@/components/Modal.vue';
 import { api } from '@/api';
 import { run, toast } from '@/composables/ui';

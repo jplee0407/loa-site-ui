@@ -5,7 +5,7 @@
     ><button type="button" :class="{ on: view === 'company' }" @click="view = 'company'">회사별</button>
   </div>
   <div v-if="view === 'member'" id="g">
-    <MockGrid
+    <AgList
       :cols="cols"
       :rows="list"
       pager
@@ -62,11 +62,11 @@
       >
       <template #c8="{ row }"
         ><button class="btn sm" :data-ed="row.login_id" @click="edit(row)">수정</button></template
-      ></MockGrid
+      ></AgList
     >
   </div>
   <div v-else id="gc">
-    <MockGrid :cols="ccols" :rows="companies" pager row-key="biz_no" find-ph="회사명·사업자번호 찾기">
+    <AgList :cols="ccols" :rows="companies" pager row-key="biz_no" find-ph="회사명·사업자번호 찾기">
       <template #c2="{ row }">{{ SIZE_NM[row.company_size_cd] }}</template>
       <template #c4="{ row }"
         ><template v-if="row.file"
@@ -79,7 +79,7 @@
       >
       <template #c5="{ row }"
         ><button class="btn sm" type="button" :data-co="row.biz_no" @click="co = row">회원 보기</button></template
-      ></MockGrid
+      ></AgList
     >
     <p class="muted" style="font-size: 13px">
       사업자등록번호가 같은 회원을 한 회사로 묶었습니다. 회사명·기업 구분은 가장 최근에 가입한 정상 회원의 정보입니다.
@@ -227,7 +227,7 @@
 </template>
 <script setup>
 import { ref, computed, onMounted } from 'vue';
-import MockGrid from '@/components/MockGrid.vue';
+import AgList from '@/components/AgList.vue';
 import Modal from '@/components/Modal.vue';
 import AddrPopup from '@/components/AddrPopup.vue';
 import { api, fileUrl } from '@/api';

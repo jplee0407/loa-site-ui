@@ -69,7 +69,7 @@
   <div class="panel" style="margin-top: 12px">
     <h2>변경 이력</h2>
     <div id="s-hist">
-      <MockGrid
+      <AgList
         :cols="hcols"
         :rows="hist"
         pager
@@ -77,14 +77,14 @@
         row-key="hist_id"
         date-key="reg_dt"
         empty-text="변경 이력이 없습니다."
-        ><template #c0="{ row }">{{ ymdhm(row.reg_dt) }}</template></MockGrid
+        ><template #c0="{ row }">{{ ymdhm(row.reg_dt) }}</template></AgList
       >
     </div>
   </div>
 </template>
 <script setup>
 import { ref, onMounted } from 'vue';
-import MockGrid from '@/components/MockGrid.vue';
+import AgList from '@/components/AgList.vue';
 const hcols = [
   { key: 'reg_dt', label: '일시' },
   { key: 'reg_admin_nm', label: '수정자' },

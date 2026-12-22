@@ -11,7 +11,7 @@
     >메일은 실제로 보내지 않고 여기에만 기록합니다(인증코드·임시 비밀번호는 가려서 기록).</TestNote
   >
   <div id="g">
-    <MockGrid
+    <AgList
       :cols="cols"
       :rows="list"
       pager
@@ -38,7 +38,7 @@
       <template #c3="{ row }"
         ><span class="nm1 mail-to" :title="row.to_addr">{{ row.to_addr }}</span></template
       >
-      <template #c0="{ row }">{{ ymdhm(row.reg_dt) }}</template></MockGrid
+      <template #c0="{ row }">{{ ymdhm(row.reg_dt) }}</template></AgList
     >
   </div>
   <Modal v-if="v" title="메일 보기" wide @close="v = null"
@@ -67,7 +67,7 @@ const linkify = t =>
 import { ref, onMounted } from 'vue';
 import { useRoute } from 'vue-router';
 import TestNote from '@/components/TestNote.vue';
-import MockGrid from '@/components/MockGrid.vue';
+import AgList from '@/components/AgList.vue';
 import Modal from '@/components/Modal.vue';
 import { api } from '@/api';
 import { ymdhm } from '@/domain/format';
