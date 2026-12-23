@@ -117,7 +117,8 @@ function issuedAt(ctx) {
   return todayOf(ctx) + ' ' + two(d.getHours()) + ':' + two(d.getMinutes());
 }
 
-export function quoteHead(ctx, no, total, manager) {
+/** showSize: 기업 구분 줄을 넣음 — 통합 견적서만 (개별 견적서는 표 위 '등록 조건'에 있음) */
+export function quoteHead(ctx, no, total, manager, showSize = false) {
   const q = ctx.QSET;
   return (
     '<div class="qhd keep"><div class="qno">견적번호 : <b>' +
@@ -136,7 +137,8 @@ export function quoteHead(ctx, no, total, manager) {
     ]) +
     kvTable([
       ['견적일자', koreanDay(quoteDay(ctx))],
-      ['견적유효기간', esc(quoteValidUntil(quoteDay(ctx), q.valid)) + '까지']
+      ['견적유효기간', esc(quoteValidUntil(quoteDay(ctx), q.valid)) + '까지'],
+      ...(showSize ? [['기업구분', dash(ctx.ME.size)]] : [])
     ]) +
     '</div><div class="qsum"><div class="amt">견적금액 :<em>' +
     nowrap(num(total)) +

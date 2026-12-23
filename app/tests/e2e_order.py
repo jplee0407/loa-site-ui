@@ -45,6 +45,7 @@ async def buyer(b):
     # 통합 견적서
     await pg.goto(U + 'cart'); await W(pg, 1200); await pg.click('[data-quote=all]'); await W(pg, 2000); q = await pg.inner_text('.modal .qdoc'); reg = await pg.eval_on_selector_all('.modal .q2tab tbody tr', 'e => e.map(r => r.cells[1].innerText.split("\\n")[0])')
     ok('TC-ORD-08 통합 견적서: 후발등록 먼저, 묶음 순서 1·2·3, 비고 소제목', reg == ['후발등록', '변경등록', '변경등록'] and q.find('1. 참조권') < q.find('2. 행정') < q.find('3. 컨설팅') and q.find('[후발등록]') < q.find('[변경등록]') < q.find('※ 적용 환율('), reg)
+    ok('TC-ORD-84 통합 견적서 위쪽에 기업 구분', '중소기업(중기업)' in await pg.inner_text('.modal .qcond'))
     ok('TC-ORD-09 구매자 문서에 비판매·α 표현 없음', '비판매' not in q and 'α' not in q); await close(pg)
     # 변경등록 신청서
     for cas, cls, cu in (('108-88-3', 'f-kcc', False), ('50-00-0', 'f-toc', True)):
@@ -220,4 +221,4 @@ async def main():
         for x in r:
             if isinstance(x, Exception): ok('중간에 멈춤', False, repr(x)[:300])
     n = sum(1 for _, x in R if x); print(f'결과: {n} / {len(R)} 통과'); sys.exit(0 if n == len(R) else 1)
-asyncio.run(main())
+if __name__ == '__main__': asyncio.run(main())  # 점검 도구(tests/tools)가 member·detail 을 불러 씀

@@ -83,6 +83,16 @@ python tests/run_all.py           # 위 화면 테스트 전부를 차례로 실
 결과는 `docs/dev/test-cases.md` 맨 아래에 적는다.
 - **날짜에 따라 결과가 바뀌는 테스트 금지**: 공지 팝업·견적 만료처럼 오늘 날짜에 기대는 확인은 `page.clock.set_fixed_time(...)`으로 날짜를 고정하거나 시험 중에 날짜를 만들어 쓴다(12-22 TC-P-10이 날짜가 지나 실패한 일).
 
+- **화면 테스트 동시 실행은 2묶음까지**(12-24): 3묶음을 함께 돌리면 PC가 바빠 관리자 묶음이 시간 초과로 멈춘 일이 있다. 멈춘 묶음은 혼자 다시 돌려 진짜 오류인지 가린다. 로그인처럼 다음 단계의 바탕이 되는 일은 정해진 시간만 기다리지 말고 끝난 것을 확인하고 넘어간다.
+- **오류를 고칠 때**: 테스트를 먼저 만들어 고치기 전 판에서 실패하는지 보고, 고친 뒤 통과하는지 본다(12-24 TC-ORD-83).
+
+**점검 도구**(`app/tests/tools`, `run_all.py`에는 들어 있지 않음. 필요할 때만 실행, 사진은 PC 임시 폴더 `loa-check`에 남음)
+```powershell
+python tests/tools/check_phone.py            # 휴대폰(360·390px) 구매자 화면 24개: 글자 겹침·옆 넘침 찾기 (약 1분)
+python tests/tools/check_pc.py before        # PC 화면 사진(고치기 전 판을 띄워 두고)
+python tests/tools/check_pc.py after before  # 고친 뒤 다시 찍어 전과 비교 — 휴대폰용 수정이 PC에 영향 없는지
+```
+
 ### 2-3. 견적서·신청서 문서를 고칠 때
 1. 본문은 `app/src/domain/docs-v2.js`, 견적서 위·아래는 `quoteFrame.js`, 쪽 나누기는 `quotePaginate.js`, 모양은 `app/src/styles/full.css`를 고친다. 지금은 발급 문서도 지금 코드로 다시 그리므로 고치면 이미 발급한 테스트 문서도 바뀐다. 운영을 시작한 뒤에는 문서 버전 `v`를 올린다(`docs/dev/data-model.md`).
    - 모양을 바꾸지 않는 정리라면 고치기 전후의 HTML과 PDF를 비교해 똑같은지 확인한다.

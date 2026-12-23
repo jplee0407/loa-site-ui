@@ -239,7 +239,7 @@ export function createV2(ctx, h) {
     }).join('');
     return (
       '<div class="doc qdoc qn q2 v2">' +
-      quoteHead(ctx, no, tot, mOf(S[0].mid).qm) +
+      quoteHead(ctx, no, tot, mOf(S[0].mid).qm, true) +
       '<table class="qtab q2tab m12"><colgroup>' +
       w.map(x => '<col style="width:' + x + '%">').join('') +
       '</colgroup><thead><tr><th rowspan="2">물질명<br>CAS No.</th><th rowspan="2">등록 구분<br>톤수·용도</th><th colspan="4">1. 참조권 비용</th><th>2. 행정<br>수수료</th><th colspan="3">3. 컨설팅 비용</th><th rowspan="2">금액</th></tr><tr><th>협의체<br>참조권</th><th>판매<br>행정비용</th><th>유해성<br>파트</th><th>별도<br>시험</th><th>수입인지</th><th>노출평가</th><th>서류<br>작성</th><th>별지<br>26호</th></tr></thead><tbody>' +
