@@ -1,6 +1,6 @@
 # API 명세 (테스트 단계 기능 = 운영 REST API)
 
-화면은 `app/src/api`의 `api.<기능>()`만 부릅니다. 테스트 단계에서는 같은 이름의 서비스 함수(`app/src/api/service/*.js`, 파일 DB)가 처리하고, 운영에서는 `app/src/api/routes.js`의 표대로 Spring Boot REST를 호출합니다. **Spring Boot 컨트롤러는 이 표의 경로·요청·응답대로 구현하고, 서비스 로직은 테스트 단계 서비스 함수를 기준으로 옮깁니다.**
+화면은 `app/src/api`의 `api.<기능>()`만 부릅니다. 테스트 단계에서는 같은 이름의 서비스 함수(`app/src/api/service/*.js`, 파일 DB)가 처리하고, 운영에서는 `app/src/api/routes.js`의 표대로 서버 REST를 호출합니다. **운영 서버(Spring Boot 3 또는 Node.js, 미정)는 이 표의 경로·요청·응답대로 구현하고, 서비스 로직은 테스트 단계 서비스 함수를 기준으로 옮깁니다.**
 
 - 응답 형식(운영): `{ "data": ... }`, 오류 `{ "code": "BIZ|AUTH|FORBIDDEN|LOCKED", "message": "..." }` (HTTP 4xx)
 - 인증(운영): 세션 쿠키. `/admin/**`은 관리자, 회원 기능은 회원 로그인 필요. 표의 권한 칸 참고
@@ -20,7 +20,8 @@
 | getCodes | GET /codes | 누구나 | code_grp | 코드 목록 | tb_code | | ● |
 | sendSignupCode / verifyCode / signup | POST /auth/signup/code, POST /auth/signup | 누구나 | 이메일 / 가입 정보·코드·사업자등록증 | 회원 | tb_member, tb_auth_code, tb_file | FR-09~11, FR-54, FR-60 | ● |
 | findId / resetPassword | POST /auth/find-id, POST /auth/reset-password | 누구나 | 이메일 | | tb_member, tb_mail_log | FR-12, FR-58 | ● |
-| updateMyInfo / withdraw | PUT /me, DELETE /me | 회원 | | | tb_member | FR-13 | ● |
+| updateMyInfo | PUT /me | 회원 | 담당자 정보 + 회사 정보(사업자등록번호·업체명·대표자·기업 구분·주소·대표전화·홈페이지), biz_file(번호를 바꾸면 필수). 본인 정보만 바뀜 | | tb_member, tb_file, tb_audit_log | FR-13, FR-88 | ● |
+| withdraw | DELETE /me | 회원 | | | tb_member | FR-13 | ● |
 ## 관리자 설정 (CFG)
 
 | 기능 | 메서드·경로 | 권한 | 테이블 | CFG | 상태 |
@@ -29,12 +30,12 @@
 | saveSeller | PUT /admin/settings/seller | 본부장/팀장 | tb_seller, tb_seller_hist, tb_audit_log | CFG-01 | ● |
 | getSellerHist | GET /admin/settings/seller/history | 관리자 | tb_seller_hist | CFG-01 | ● |
 | getDashboard | GET /admin/dashboard | 관리자 | tb_application·tb_application_upload·tb_quote·tb_inquiry (이번 달·지난달·12주 건수, 내 담당 구매요청) | FR-76 | ● |
-| getFxCurrent | GET /admin/fx/current | 관리자 | tb_fx_rate (현재 환율·갱신 안 됨 여부) | CFG-11 | ● |
-| getFxHist | GET /admin/fx | 관리자 | tb_fx_rate (입력·갱신 이력, 입력자) | CFG-11 | ● |
-| saveFxRate | POST /admin/fx | 관리자(누구나) | tb_fx_rate, tb_audit_log | CFG-11 | ● |
-| getFxMarginHist / saveFxMargin | GET·POST /admin/fx/margin | 관리자(누구나) | tb_fx_margin, tb_audit_log (더하는 금액 이력·변경) | CFG-11 | ● |
-| getFxBankHist / saveFxBank | GET·POST /admin/fx/bank | 관리자(누구나) | tb_fx_bank, tb_audit_log (API 연동 은행명 이력·변경) | CFG-11 | ● |
-| (서버 작업) 환율 자동 갱신 | 영업일 11:10·11:40·13:00·15:00 환율 API → tb_fx_rate (src_cd=API, src_nm=tb_fx_bank 현재 은행명) | 서버 | tb_fx_rate | CFG-11 | 운영 |
+| getFxCurrent | GET /admin/fx/current | 관리자 | tb_fx_rate (현재 환율·갱신 안 됨 여부) | CFG-12 | ● |
+| getFxHist | GET /admin/fx | 관리자 | tb_fx_rate (입력·갱신 이력, 입력자) | CFG-12 | ● |
+| saveFxRate | POST /admin/fx | 관리자(누구나) | tb_fx_rate, tb_audit_log | CFG-12 | ● |
+| getFxMarginHist / saveFxMargin | GET·POST /admin/fx/margin | 관리자(누구나) | tb_fx_margin, tb_audit_log (더하는 금액 이력·변경) | CFG-12 | ● |
+| getFxBankHist / saveFxBank | GET·POST /admin/fx/bank | 관리자(누구나) | tb_fx_bank, tb_audit_log (API 연동 은행명 이력·변경) | CFG-12 | ● |
+| (서버 작업) 환율 자동 갱신 | 영업일 11:10·11:40·13:00·15:00 환율 API → tb_fx_rate (src_cd=API, src_nm=tb_fx_bank 현재 은행명) | 서버 | tb_fx_rate | CFG-12 | 운영 |
 | uploadSellerImage | POST /admin/settings/seller/image | 본부장/팀장 | tb_file, tb_seller | CFG-01 | ● |
 | getQuoteSetting, getStampFees | GET /settings/quote, GET /settings/stamp-fees | 누구나 | tb_quote_setting, tb_stamp_fee | CFG-02, 03 | ● |
 | saveQuoteSetting | PUT /admin/settings/quote | 관리자 | tb_quote_setting, tb_stamp_fee | CFG-02, 03 | ● |
@@ -80,10 +81,10 @@
 ## 테스트 범위 밖 (API 연동)
 
 - 도로명주소 API(FR-57): 테스트 단계는 예시 주소 목록에서 고름
-- 한국수출입은행 환율 API(FR-17, FR-37): 테스트 단계는 고정 환율(EUR 1,450원, USD 1,350원)
-- 메일 발송: 테스트 단계는 `tb_mail_log`에 기록하고 수신메일 조회(SCR-A-09)에서 확인
+- 한국수출입은행 환율 API(FR-75): 테스트 단계는 관리자가 환율 관리에서 입력한 값(`tb_fx_rate`)
+- 메일 발송: 테스트 단계는 `tb_mail_log`에 기록하고 업무메일 이력·시스템 메일(SCR-A-09, A-09-1)에서 확인
 
-## 그 밖의 기능 (2026-12-21 현행화 때 추가)
+## 그 밖의 기능
 
 | 기능 | 메서드·경로 | 설명 | 상태 |
 |---|---|---|---|

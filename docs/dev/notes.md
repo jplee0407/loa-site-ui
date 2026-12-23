@@ -9,7 +9,6 @@ AGENTS.md(규칙 요약)에서 옮겨 온 자세한 내용(2026-12-22). 이 일�
 docs/                    요구사항·화면 목록·화면 설명·개발 문서(dev/)·개발계획(dev-plan.md)
 site/                    목업 (GitHub Pages /, /full/) — 2026-12-19부터 보관용, 고치지 않음
 tools/build_full.py      목업 HTML 생성 (보관용, V='64')
-tools/sync_req.py        요구사항 MD 동기화 도구
 db/schema.sql            운영 PostgreSQL DDL
 db/crypto-columns.json   암호화 칸 목록 (테스트 앱·운영 공용)
 data/                    초기 데이터(JSON, 테이블당 1파일) + files/ (데이터 저장소와 같은 내용)
@@ -18,10 +17,10 @@ app/                     테스트 앱 (Vue 3 + Vite 8)
   src/api/service/*.js   업무 로직 = 운영 서버 서비스의 기준 구현(같은 이름·같은 규칙으로 옮긴다)
   src/api/index.js       화면은 반드시 api.<기능>() 으로만 호출 (파일 DB 직접 접근 금지)
   src/api/routes.js      기능 ↔ 운영 REST 경로 대응표
-  src/api/store/         저장소 구현: github(토큰) / readonly / local(브라우저) / rest(운영)
+  src/api/store/         저장소 구현: github(토큰) / readonly / local(브라우저) / (운영은 src/api/rest.js)
   src/api/secure/        보안: crypto.js(암호화·지문·PBKDF2·보안 난수), fieldCrypto.js(칸 단위), testKeys.js(테스트 전용·공개 키)
   src/seo.js             검색 노출: 화면별 제목·설명·noindex·구조화 데이터 (docs/dev/seo.md)
-  src/content/guide.js   이용 안내 4쪽 문구(초안, 현업 검토)
+  src/content/guide.js   이용 안내 4쪽 문구와 접수 후 예상 기간(초안, 현업 검토)
   src/components/TestNote.vue  테스트 버전 전용 안내 상자 (운영에서 숨김)
   src/components/MockGrid.vue, AgList.vue  구매자 목록 / 관리자 목록(AG Grid 무료판, 12-21) — 쓰는 법 같음, 기간 조회는 composables/dateRange.js 공용
   src/composables/adminTabs.js 관리자 탭(최대 7개)·새로고침·저장 안 한 내용 보호(useDirty)·숨은 탭 단축키 차단(useWindowEvent) (docs/screens/SCR-A-00.md)
@@ -31,7 +30,9 @@ app/                     테스트 앱 (Vue 3 + Vite 8)
   src/domain/numbering.js, permission.js  견적번호·신청서 문서번호 / 권한 판정 규칙 (서비스가 부름, 시험 값 rules/)
   src/domain/types.js    자료 모양 정의(JSDoc) — 코드 형태 검사·OpenAPI의 바탕
   src/domain/rules.test.js  rules/*.json 실행기
-  src/domain/docs-render.js  견적서·신청서 렌더러 (화면 미리보기·PDF 공용) — 원본, 직접 고친다 (아래 2-3)
+  src/domain/order.js    금액 규칙(후발등록·변경등록) — 화면·서비스·문서가 모두 이것만 쓴다
+  src/domain/docs-v2.js  새 견적서·신청서 렌더러 (화면 미리보기·PDF 공용, 아래 2-3)
+  src/domain/docs-render.js  예전에 발급한 문서를 다시 그리는 렌더러 (고치지 않음)
   src/styles/style.css, full.css  화면 디자인 원본 (목업에서 옮겨 옴)
   public/img/            로고 이미지
   src/views/buyer, admin 화면
@@ -64,6 +65,8 @@ npx vite preview --port 4173      # 다른 창에서 띄워 둔 채로
 python tests/e2e_phase1.py        # 기본 흐름
 python tests/e2e_buyer.py         # 구매자 화면 전체
 python tests/e2e_admin.py         # 관리자 화면·권한 (GH_LAG=3 을 주면 GitHub 저장 지연 흉내로 실행)
+python tests/e2e_inquiry.py       # 문의 구분·1,000톤 이상·적용 환율
+python tests/e2e_order.py         # 후발등록·변경등록 금액·견적서·신청서·가격 권한
 python tests/e2e_quote.py         # 견적 금액 일치(가격 변경 확인, 신청서 = 유효기간 안 견적 금액)
 python tests/e2e_security.py      # 보안(잠금·암호화 저장·메일 가림·30분 자동 로그아웃, 약 40초)
 python tests/e2e_seo.py           # 검색 노출(제목·설명·구조화 데이터·noindex·가격 비노출)
@@ -75,11 +78,11 @@ python tests/e2e_ops.py           # 서비스 중지 안내·담당자 변경 �
 python scripts/prerender.py       # (선택) 공개 화면 사전 렌더링 확인 — 배포(Actions)에서는 자동
 python tests/run_all.py           # 위 화면 테스트 전부를 차례로 실행하고 표로 결과 (대상 주소: 명령 뒤 주소 > APP_URL > localhost:4173, --only buyer,admin / --skip-slow)
 ```
-마지막 전체 결과(2026-12-22, 코드 모양 정리 뒤, Windows PC, `run_all.py` 12묶음 + 1단계 재실행): 1단계 15/15, 구매자 80/80, 관리자 62/62(GH_LAG=3도 62/62), 견적 17/17, 보안 16/16, 검색 노출 16/16, 탭·대시보드 26/26, 목록 77/77, 운영 전 확인 29/29, 운영 기능 23/23, AG Grid 15/15, 단위 159/159, 형태 검사 오류 0, schema 31개 일치, 사전 렌더링 18/18. 결과는 `docs/dev/test-cases.md`에 적는다.
+결과는 `docs/dev/test-cases.md` 맨 아래에 적는다.
 - **날짜에 따라 결과가 바뀌는 테스트 금지**: 공지 팝업·견적 만료처럼 오늘 날짜에 기대는 확인은 `page.clock.set_fixed_time(...)`으로 날짜를 고정하거나 시험 중에 날짜를 만들어 쓴다(12-22 TC-P-10이 날짜가 지나 실패한 일).
 
 ### 2-3. 견적서·신청서 문서를 고칠 때
-1. `app/src/domain/docs-render.js`(로직)와 `app/src/styles/full.css`(모양)를 직접 고친다. (12-19까지는 목업 full.js에서 자동 생성했으나 이제 앱 파일이 원본. gen-docs.py는 삭제)
+1. 새 문서는 `app/src/domain/docs-v2.js`(로직)와 `app/src/styles/full.css`(모양)를 고친다. `docs-render.js`는 예전에 발급한 문서를 그대로 보여 주는 코드라 고치지 않는다. 모양을 바꿀 때는 스냅숏의 `rev`를 올려 이미 발급한 문서가 바뀌지 않게 한다(`docs/dev/data-model.md` 문서 버전).
 2. 견적서는 **구매자(견적 카트)와 관리자(견적발급 이력 재출력)** 양쪽에서, **화면 미리보기와 PDF** 둘 다 확인한다. 신청서도 미리보기와 PDF를 둘 다 확인한다.
 
 ### 2-4. 데이터 구조를 바꿀 때
@@ -90,7 +93,7 @@ python tests/run_all.py           # 위 화면 테스트 전부를 차례로 실
 - 권한 검사는 화면 버튼 잠금 + 서비스 내부 검사(`requireAdmin(true)` = 본부장/팀장 전용) 둘 다.
 - 발급 문서(견적서·신청서)는 발급 당시 값을 `snapshot_json`에 저장한다(NFR-09).
 - 메일은 테스트에서 실제로 보내지 않고 `tb_mail_log`에 기록·인증코드를 화면에 표시한다. 운영에서는 실제 발송.
-- 외부 API(주소 검색·환율·메일)는 테스트 범위에서 제외(테스트 환율 EUR 1450, USD 1350 고정).
+- 외부 API(주소 검색·환율·메일)는 테스트 범위에서 제외한다. 주소는 예시 목록, 환율은 관리자가 환율 관리에서 입력한 값(`tb_fx_rate`)을 쓴다.
 
 ## 3. 알려진 주의점
 
@@ -104,7 +107,7 @@ python tests/run_all.py           # 위 화면 테스트 전부를 차례로 실
 - **메일 이력·가격 이력(12-21)**: 수신메일은 `/admin/mails`(업무메일 이력, 구매·견적 메뉴)와 `/admin/sys-mails`(시스템 메일, 보안 메뉴)로 나뉘며 같은 `Mails.vue`가 주소로 구분하고 서비스 `listMails({ group })`가 거른다. 가격 변동 이력은 `PriceHistView.vue`(항목 × 시점 표, 서비스 `getPriceHistory` → `{ cols, items, log }`)를 상품 목록 팝업과 상품 수정 화면이 함께 쓴다. 목록 도구 줄의 '표 안에서 찾기' 오른쪽에 버튼을 둘 때는 `MockGrid`의 `#tools-end` 칸을 쓴다. 엑셀 내려받기 범위 창은 `.xl-box`(full.css) 모양을 쓰고, 화면 조회 기간은 `MockGrid`의 `range`(ref로 읽음)에서 가져온다.
 - **관리자 내 정보(12-21, SCR-A-16)**: `/admin/me`, 오른쪽 위 이름 링크. 서비스 `getMyAdmin`·`updateMyAdmin`(이메일 변경은 현재 비밀번호 필요)·`changeAdminPassword`.
 - **관리자 탭(12-20, FR-77)**: 관리자 화면은 탭으로 보관(KeepAlive)되어 숨어 있어도 살아 있다. 새 관리자 화면에서 `window`에 키보드·창 크기 이벤트를 붙일 때는 `useWindowEvent`(숨으면 자동으로 뗌)를, 저장 안 한 내용 확인은 `onBeforeRouteLeave` 대신 `useDirty`를 쓴다(`src/composables/adminTabs.js`). 데이터는 `onMounted`에서 읽으면 [새로고침]이 그대로 다시 실행한다.
-- **서비스 중지 안내(12-21, FR-80)**: 설정은 `tb_service_notice`(1행), 상태 규칙은 `src/domain/serviceNotice.js`. 라우터가 화면 이동마다 확인(30초 캐시, `composables/serviceNotice.js`)해 중지 중이면 `/maintenance`(SCR-P-08)로 보낸다 — 관리자 주소·[데이터 연결]은 예외. 정적 안내 파일은 `public/service-down.html`(이름을 `maintenance.html`로 하면 `/maintenance` 주소와 겹침). 운영 503 처리는 `docs/dev/dev-requirements.md` 끝.
+- **서비스 중지 안내(12-21, FR-80)**: 설정은 `tb_service_notice`(1행), 상태 규칙은 `src/domain/serviceNotice.js`. 라우터가 화면 이동마다 확인(30초 캐시, `composables/serviceNotice.js`)해 중지 중이면 `/maintenance`(SCR-P-08)로 보낸다 — 관리자 주소·[데이터 연결]은 예외. 정적 안내 파일은 `public/service-down.html`(이름을 `maintenance.html`로 하면 `/maintenance` 주소와 겹침). 운영 503 처리는 `docs/dev-plan.md` 10-3.
 - **메일 바로 가기 주소**: 서비스 함수에서 `siteLink('/admin/requests/3')`(common.js)를 쓴다. 운영은 `VITE_SITE_URL`(https://loahub.net, 12-21 도메인 결정·구매) 기준. 메일 이력 창은 본문 주소를 `escHtml` 뒤 링크로 바꾼다.
 - **상품 일괄 등록 양식(12-21)**: `report.js`의 `downloadImportTemplate`(ExcelJS, 시트 보호). 읽을 때는 A열이 'CAS No.'인 줄을 머리글로 찾고 칸 이름으로 읽으므로 칸을 늘려도 예전 양식이 읽힌다. 칸 검사는 서비스 `previewImport`.
 - 데이터 저장소에 아직 없는 새 테이블은 토큰 모드에서도 앱에 포함된 초기값으로 읽히고, 처음 저장할 때 파일이 생긴다(`githubStore.load` 404 처리).

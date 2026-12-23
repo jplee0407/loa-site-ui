@@ -1,61 +1,51 @@
-# LOA 참조권 구매사이트 화면 목업
+# LOA 참조권 구매사이트
 
-LOA 참조권 구매사이트의 화면(UI) 목업과 화면 설명을 모아 두는 저장소입니다. 2026년 12월 17일 규제본부 회의에서 정한 요구사항을 바탕으로 만듭니다.
+화평법 공동제출 등록신청자료 참조권(LOA)을 온라인으로 견적·구매신청하는 사이트의 앱과 문서를 모아 두는 저장소입니다. 지금은 **테스트 버전**입니다(서버 없이 GitHub 저장소를 파일 DB로 사용).
 
-- 목업 보기: https://jplee0407.github.io/loa-site-ui/ (메인 디자인 비교)
-- 전체 화면 목업: https://jplee0407.github.io/loa-site-ui/full/ (B안 · C1 블루로 39개 화면, 최종 판단용)
-- **목업은 2026-12-19부터 보관용입니다(더 이상 고치지 않음). 최신 화면·기능은 테스트 앱 https://jplee0407.github.io/loa-site-ui/app/ 에서 확인합니다.**
-- 목업은 화면 흐름을 확인하기 위한 것입니다. 데이터는 모두 예시이며, 실제 검색·저장·메일 발송은 하지 않습니다.
+- 테스트 앱: https://jplee0407.github.io/loa-site-ui/app/
+- 데이터 저장소(테스트 DB): https://github.com/jplee0407/loa-site-data
+- 보관용 목업(2026-12-19부터 고치지 않음): https://jplee0407.github.io/loa-site-ui/full/
 
 ## 문서
 
 | 문서 | 내용 |
 | --- | --- |
-| [CLAUDE.md](CLAUDE.md) | Claude Code 작업 안내: 대화 방식, 변경 반영 순서, 보안 규칙, 빌드·테스트 방법, 운영 이관 원칙 |
-| [docs/requirements.md](docs/requirements.md) | 요구사항: 기능(FR-01~73), 비기능(NFR-01~11), 관리자 설정 반영표(CFG), 제외 범위, 확인 필요 사항 |
-| [app/](app/) | 테스트 버전 프로그램 (Vue 3 + Vite 8, 파일 DB). 배포 주소 https://jplee0407.github.io/loa-site-ui/app/ |
-| [docs/dev/](docs/dev/) | 기능 개발 요건, 테스트 케이스, API 명세, 데이터 구조 |
-| [db/schema.sql](db/schema.sql) | 운영 PostgreSQL DDL (파일 DB와 같은 구조) |
-| [docs/dev-plan.md](docs/dev-plan.md) | 파일 DB 테스트 단계 → 운영 개발 계획: 결정 사항, 기술 구성, 재사용 원칙, 단계별 진행 상황 |
-| [docs/admin-settings-test.md](docs/admin-settings-test.md) | 관리자 설정(CFG-01~10)이 구매자 화면·문서에 반영되는지 확인하는 테스트 체크리스트와 목업 저장 위치 |
-| [docs/screen-list.md](docs/screen-list.md) | 화면 41개 목록, 화면 ID 규칙, 화면 이동 흐름, 화면별 관련 요구사항 |
-| [docs/screens/](docs/screens/) | 화면 설명. 화면 하나에 파일 하나 (`SCR-xx.md`) |
+| [AGENTS.md](AGENTS.md) | 모든 AI 도구와 사람이 지킬 작업 규칙, 문서별로 언제 읽고 고치는지 ([CLAUDE.md](CLAUDE.md)는 이 파일을 불러옴) |
+| [docs/status.md](docs/status.md) | 지금 상태, 기다리는 것, 다음 할 일, 버전 태그. **처음이면 여기부터** |
+| [docs/requirements.md](docs/requirements.md) | 요구사항: 기능(FR), 비기능(NFR), 관리자 설정 반영표(CFG), 확인 필요 사항 |
+| [docs/screen-list.md](docs/screen-list.md) | 화면 목록, 화면 ID 규칙, 이동 흐름, 구매자 화면 공통 배치 |
+| [docs/screens/](docs/screens/) | 자세한 설명이 필요한 관리자 화면 5개 |
+| [docs/decisions.md](docs/decisions.md) | 결정·이유·결정한 사람 |
+| [docs/dev-plan.md](docs/dev-plan.md) | 운영 이관 계획 |
+| [docs/dev/](docs/dev/) | 코드 안내, 작업 메모, 테스트 케이스, API, 데이터 구조, 보안, 검색 노출 |
+| [docs/meeting/](docs/meeting/), [docs/review/](docs/review/) | 회의 기록, 독립 코드 검토 결과 |
+| [rules/](rules/) | 업무 규칙 시험 값(입력 → 결과 표) |
 
 ## 폴더 구조
 
 ```
-README.md
-docs/
-  requirements.md        요구사항
-  screen-list.md         화면 목록
-  screens/SCR-xx.md      화면 설명 (화면별 1개)
-site/                    GitHub Pages로 공개하는 목업
-  index.html             화면 목록 (각 목업으로 이동)
-  full/                  전체 화면 목업 (tools/build_full.py로 생성, 12-19부터 보관용)
-  screens/SCR-xx.html    화면 목업 (화면별 1개)
-  assets/                공통 스타일, 스크립트, 예시 데이터
+app/      테스트 앱 (Vue 3 + Vite 8)과 자동 테스트
+db/       운영 PostgreSQL 테이블 정의(schema.sql), 암호화 칸 목록
+docs/     문서
+rules/    업무 규칙 시험 값
+site/     보관용 목업
+tools/    예전에 목업·문서를 만들던 도구 (쓰지 않음)
 ```
 
 ## 작업 순서
 
-1. 요구사항 분석서(원본)를 기준으로 `docs/requirements.md`를 맞춥니다.
-2. 화면을 만들기 전에 `docs/screens/SCR-xx.md`를 쓰고 확인을 받습니다.
-3. 확인된 화면 설명대로 `site/screens/SCR-xx.html` 목업을 만듭니다.
-4. 목업을 보고 바뀐 점은 화면 설명과 요구사항에 다시 반영합니다.
+변경 요청은 **MD 파일 → 테스트 앱** 순서로 반영합니다.
 
-### 요구사항이 바뀌거나 새로 생길 때
-
-변경 요청은 **MD 파일 → 테스트 앱** 순서로 반영합니다. (2026-12-19부터, 목업은 보관용이라 고치지 않음)
-
-1. 담당자(이재필)가 회의록이나 요청 사항을 전달합니다.
-2. `docs/requirements.md`, `docs/screen-list.md`, 관련 `docs/screens/SCR-xx.md`, 개발 문서(`docs/dev/`)를 먼저 고치고, 아래 **요구사항 변경 이력**에 한 줄씩 적습니다.
-3. 테스트 앱(`app/`)을 고칩니다.
-4. **요구사항의 기준은 MD 하나입니다**(2026-12-22 결정). 요구사항 분석서(Word)는 따로 고쳐 두지 않고, 필요할 때 요청하면 그 시점의 MD로 **새로 만듭니다**. 아래 이력은 지우지 않고 계속 쌓습니다(무엇이 언제 바뀌었는지 보여 줄 때 씀).
+1. 요청 사항을 받으면 "이렇게 되면 완성"(합격 기준)을 먼저 확인합니다.
+2. `docs/requirements.md` 등 관련 문서를 고치고, 아래 **요구사항 변경 이력**에 한 줄 적습니다.
+3. 테스트 앱(`app/`)을 고치고 테스트한 뒤 배포합니다.
+4. **요구사항의 기준은 MD 하나입니다.** 요구사항 분석서(Word)는 필요할 때 그 시점의 MD로 새로 만듭니다. 아래 이력은 지우지 않고 계속 쌓습니다(지금은 없는 옛 파일 이름이 나올 수 있으며, 내용은 Git 이력에 있습니다).
 
 #### 요구사항 변경 이력 (맨 위가 최신)
 
 | 날짜 | 바뀐 MD | 내용 |
 |---|---|---|
+| 2026-12-23 | docs/requirements.md 전체, docs/screen-list.md, docs/dev-plan.md, docs/dev/*, docs/screens/* | 문서 현행화: 요구사항을 **지금 규칙만** 남게 다시 씀(FR·NFR 번호 101개 그대로). 환율 설정 번호를 **CFG-12**로 나눔(CFG-11은 서비스 중지 안내), NFR-06에 관리자 화면 사내 접속(운영 서버) 추가. 예전 판과 뜻까지 대조하고, FR-64의 공통 비고 안내 문구를 지금 화면에 맞춤. 쓰지 않는 문서와 견적서 샘플 10개, `tools/sync_req.py` 삭제(필요한 내용은 dev-plan 10장·screen-list 3장·test-cases로 옮김) |
 | 2026-12-23 | docs/requirements.md FR-08·09·14·16·17·19·24·27·43·65·67·85, FR-88(신규), rules/pricing.json, rules/inquiry.json | v0.68 확인 뒤 수정 요청 20건 반영: 신청서와 회원 정보를 별개로 관리, 견적서와 다르면 확인 뒤 저장, 내 정보에서 회사 정보 전체 수정, 1,000톤 이상은 가격이 없으면 문의, 견적서 구매자·판매자 칸 배치, 워터마크 색, 본 팝업 다시 띄우지 않기 |
 | 2026-12-23 | docs/requirements.md FR-14·43·46·50·67·82 | v0.67 확인 뒤 수정 요청 반영: 관리자의 회원 임시 비밀번호 발행(시스템 메일 '임시비번발행'), 가격 항목 묶음 표시, 환경공단 직접 구매를 모든 물질에서 선택, 업로드 완료 안내 간결하게 |
 | 2026-12-23 | docs/requirements.md FR-63·67·75·86·87 | v0.66 확인 답·현업 질문 답 반영: 신청서는 α 유지(금액은 견적서에만 합산), 간소화 물질의 변경등록 신청서 조건 문구, 환경공단 직접 구매 비고는 해당 물질만, API 연동 은행명 설정, 소비자 용도 추가금액은 실무 담당자도 수정 |

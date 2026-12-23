@@ -26,10 +26,11 @@
 
 | 파일 | 규칙 | 원본 |
 |---|---|---|
-| pricing.json | 견적 금액 계산·판매 톤수 | domain/pricing.js |
-| quote-valid.json | 견적 유효기간 마지막 날 | domain/docs.js |
+| pricing.json | 견적 금액 계산(후발등록·변경등록)·판매 톤수 | domain/order.js (예전 문서용 계산은 domain/pricing.js) |
+| quote-valid.json | 견적 유효기간 마지막 날 | domain/quoteValid.js |
 | numbering.json | 견적번호·신청서 문서번호 | domain/numbering.js |
-| permission.json | 로그인·관리자·본부장·자료 주인 권한 | domain/permission.js |
+| permission.json | 로그인·관리자·본부장·자료 주인 권한, 가격 입력 권한 | domain/permission.js |
+| bizno.json | 사업자등록번호 모양·확인 숫자, 전화번호 입력 모양 | domain/bizno.js, domain/tel.js |
 | cas.json | CAS 번호 모양·확인 숫자·검색어 나누기 | domain/search.js |
 | inquiry.json | 문의 구분·입력 검사 | domain/inquiry.js |
 | fx.json | 적용 환율·환율 기준일·갱신 안 됨·자동 갱신 시각·API 응답 읽기 | domain/fx.js |

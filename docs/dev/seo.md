@@ -43,7 +43,7 @@
    RewriteRule ^ /index.html [L]
    ```
    (Node: `express.static(dist)` 뒤에 `app.get('*', (req, res) => res.sendFile('index.html'))`)
-3. **관리자 화면**: 별도 주소로 두면(요구사항 SCR-A-01) robots.txt·noindex 에 더해 서버에서 `X-Robots-Tag: noindex` 헤더를 붙인다.
+3. **관리자 화면**: 회사 안에서만 열리게 하고(security.md 12장), robots.txt·noindex 에 더해 서버에서 `X-Robots-Tag: noindex` 헤더를 붙인다.
 4. **sitemap 을 서버가 만들기(권장)**: Spring `@GetMapping("/sitemap.xml")` 에서 공개 화면 + 전체 공개 공지(`target_cd='ALL' AND del_yn='N'`)를 내보낸다. 규칙은 `scripts/seo-files.mjs` 와 같게.
 5. **검색 등록**: 운영 오픈 후 Google Search Console, 네이버 서치어드바이저, Bing 웹마스터 도구에 사이트 등록·sitemap 제출(사이트 소유 확인용 meta 태그 또는 파일은 그때 받아 넣는다).
 6. **운영 빌드에서 테스트 전용 코드 빼기**: 지금 번들에는 로컬 모드용 초기 데이터(`data/*.json`, 테스트 값)와 테스트 안내(`TestNote`, 하단 테스트 막대)가 들어 있다. `rest` 모드에서는 테스트 안내가 자동으로 숨겨지지만, 초기 데이터는 운영 빌드에서 빼도록 저장소 선택 코드를 나눈다(이관 작업 항목).

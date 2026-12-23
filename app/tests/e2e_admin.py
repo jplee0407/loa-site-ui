@@ -77,7 +77,7 @@ async def main():
 
         # 공지: 회원 대상 팝업 등록 → 비회원 목록엔 없음, 회원은 팝업
         await pg.goto(U + 'admin/notices'); await W(pg); await pg.click('#new'); await W(pg, 400)
-        await pg.fill('#n-title', '[테스트] 회원 전용 팝업 공지'); await pg.fill('#n-content', '회원에게만 보이는 공지입니다.'); await pg.select_option('#n-target', 'MEMBER'); await pg.check('#npop'); await pg.click('#n-save'); await W(pg, 1200)
+        await pg.fill('#n-title', '[테스트] 회원 전용 팝업 공지'); await pg.fill('#n-content', '회원에게만 보이는 공지입니다.'); await pg.select_option('#n-target', 'MEMBER'); await pg.check('#npop'); await pg.set_input_files('#nfiles', [{'name': '팝업 첨부 안내문.pdf', 'mimeType': 'application/pdf', 'buffer': b'%PDF-1.4 notice'}, {'name': '두 번째 첨부.pdf', 'mimeType': 'application/pdf', 'buffer': b'%PDF-1.4 second'}]); await pg.click('#n-save'); await W(pg, 1200)
         ok('TC-A-07 공지 등록', '회원 전용 팝업' in await pg.inner_text('#g'))
 
         # 견적서 양식: 담당자 이름 바꾸기 → 견적서 반영 (판매자 정보 수정 포함)
@@ -172,6 +172,12 @@ async def main():
         txt = await detail(pg, '7440-02-0'); ok('반영: 관리자 가격 → 구매자 상세 (협의체 참조권 합계에 포함)', ',567' in txt, txt[:300].replace('\n', ' '))
         await pg.goto(U + 'search?q=108-88-3'); await W(pg); ok('반영: 판매중지 상품은 검색 안 됨', len(await pg.query_selector_all('#results tbody tr .btn')) == 0)
         await pg.goto(U + ''); await W(pg, 1200); ok('반영: 회원 전용 팝업 공지', '회원 전용 팝업' in await pg.inner_text('body'))
+        pop = pg.locator('#notice-layer .notice', has_text='회원 전용 팝업'); links = await pop.locator('.att a').all_inner_texts()
+        async with pg.expect_download() as dl: await pop.locator('.att a').first.click()
+        got = open(await (await dl.value).path(), 'rb').read()
+        ok('TC-A7-02 공지 팝업에서 첨부파일 내려받기, 첨부 없는 팝업에는 표시 없음 (FR-08)', links == ['📎 팝업 첨부 안내문.pdf', '📎 두 번째 첨부.pdf'] and got == b'%PDF-1.4 notice' and await pg.locator('#notice-layer .att').count() == 1, (links, got))
+        if os.environ.get('SHOT'):
+            await pg.screenshot(path=os.environ['SHOT'] + '/pop-pc.png'); vs = pg.viewport_size; await pg.set_viewport_size({'width': 390, 'height': 800}); await pop.scroll_into_view_if_needed(); await pg.screenshot(path=os.environ['SHOT'] + '/pop-m.png'); await pg.set_viewport_size(vs)
         await pg.goto(U + 'terms'); await W(pg); ok('반영: 판매자 전화번호(바닥글)', '02-9999-0000' in await pg.inner_text('footer'))
         await pg.evaluate("sessionStorage.removeItem('loa.session'); sessionStorage.removeItem('loa.session.last')"); await pg.goto(U + 'notices'); await W(pg); ok('반영: 비회원은 회원 공지 안 보임', '회원 전용 팝업' not in await pg.inner_text('main'))
         # 새로 추가한 관리자 로그인

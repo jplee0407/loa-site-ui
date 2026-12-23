@@ -8,11 +8,11 @@
 화면(views, components) ──api.기능()──▶ api/index.js ──▶ api/service/*.js (업무 로직: 권한·검증·번호·금액)
                                                          │
                                                          ├─ domain/*.js   (순수 규칙 함수: 금액·번호·CAS·사업자번호…, 시험 값 rules/*.json)
-                                                         └─ store/*       (저장: 테스트 = GitHub 파일·브라우저 / 운영 = rest.js → 서버)
+                                                         └─ store/*       (저장: 테스트 = GitHub 파일·브라우저 / 운영은 store 대신 api/rest.js → 서버)
 ```
 
 - 화면은 **반드시 `api.기능()`만** 부른다. 데이터 파일을 직접 만지지 않는다.
-- 운영 이관 때 `api/service` + `domain` 이 서버(Spring Boot 또는 Node.js)로 옮겨 가고, 화면은 `store/rest`로 바꿔 끼운다. 기능 ↔ 서버 주소 대응은 `api/routes.js`.
+- 운영 이관 때 `api/service` + `domain` 이 서버(Spring Boot 또는 Node.js)로 옮겨 가고, 화면은 `api/rest.js`로 바꿔 끼운다. 기능 ↔ 서버 주소 대응은 `api/routes.js`.
 
 ## 2. 읽는 순서 (처음 하루)
 
@@ -20,7 +20,7 @@
 2. `app/src/router/index.js` — 화면 주소 목록. 주소 → 화면 파일을 찾는 지도.
 3. `app/src/api/index.js` → `api/service/*.js` — 기능 목록과 업무 규칙.
 4. `app/src/domain/*.js` + `rules/*.json` — 계산 규칙과 그 시험 값(입력 → 정답).
-5. `db/schema.sql` — 테이블 31개.
+5. `db/schema.sql` — 테이블 33개(설명은 `docs/dev/data-model.md`).
 
 ## 3. 폴더별 역할
 

@@ -51,7 +51,7 @@ CREATE TABLE tb_seller_hist (
   reg_admin_id  bigint
 );
 
--- CFG-11 환율 (입력·자동 갱신마다 새 행 = 이력, 현재 값 = 고시일이 가장 늦은 행, FR-75)
+-- CFG-12 환율 (입력·자동 갱신마다 새 행 = 이력, 현재 값 = 고시일이 가장 늦은 행, FR-75)
 CREATE TABLE tb_fx_rate (
   fx_id         bigint        PRIMARY KEY,
   notice_dt     date          NOT NULL,          -- 고시일 (한국수출입은행 매매기준율)

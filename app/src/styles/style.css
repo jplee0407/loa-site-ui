@@ -750,6 +750,16 @@ a {
 .att small {
   color: var(--muted);
 }
+/* 공지 팝업의 첨부: 본문이 길어도 늘 보이게 아래 고정, 여러 개면 이 안에서 스크롤 */
+.notice .att {
+  flex: none;
+  margin: 0;
+  padding: 6px 16px;
+  max-height: 58px;
+  overflow: auto;
+  border-width: 1px 0 0;
+  border-radius: 0;
+}
 .cart-ico {
   flex: none;
 }

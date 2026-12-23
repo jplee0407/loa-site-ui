@@ -55,7 +55,7 @@ python tests/run_all.py --only buyer,admin   # 화면 테스트는 영향 범위
 | `AGENTS.md`(이 파일) | 늘 지킬 규칙 | 매번 자동(Claude는 CLAUDE.md로 불러옴) | 규칙이 바뀔 때만. 100줄 넘으면 자세한 건 docs/로 |
 | `docs/status.md` | 지금 상태·기다리는 것·다음 할 일·태그 | 작업 시작할 때 | **일을 마칠 때마다** |
 | `docs/decisions.md` | 결정·이유·결정한 사람 | 비슷한 일을 다시 할 때 | 사용자가 무언가를 **정할 때마다** 한 줄(지우지 않음) |
-| `docs/requirements.md`, `screen-list.md`, `screens/SCR-*.md` | 무엇을 만드나(FR·NFR) | 기능을 고치기 전 | 요구사항이 바뀔 때 **앱보다 먼저** + README 변경 목록 한 줄 |
+| `docs/requirements.md`, `screen-list.md`, `screens/SCR-*.md`(관리자 5개만) | 무엇을 만드나(FR·NFR) | 기능을 고치기 전 | 요구사항이 바뀔 때 **앱보다 먼저** + README 변경 목록 한 줄 |
 | `docs/dev/code-guide.md` | 코드 읽는 법 | 처음 맡을 때 | 폴더 구조가 바뀔 때 |
 | `docs/dev/notes.md` | 부품 쓰는 법·주의점·작업 방법 | 그 부품·기능을 고칠 때 | 함정을 새로 찾았거나 공용 부품을 만들 때 |
 | `docs/dev/test-cases.md` | 테스트 케이스·결과 | 테스트를 더할 때 | 테스트를 더하거나 전체 결과가 나올 때 |

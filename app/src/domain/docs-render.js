@@ -147,7 +147,7 @@ export function createDocs(ctx) {
   function qmName(o) {
     return esc(o.name) + (o.title && o.name.indexOf(o.title) < 0 ? ' ' + esc(o.title) : '');
   }
-  // ── 통일 견적서 (2026-12-19 샘플 quotesample/견적서_통일샘플.html): 위·아래는 물질별·통합이 같고 가운데 금액 표만 다름 ──
+  // ── 통일 견적서 (2026-12-19): 위·아래는 물질별·통합이 같고 가운데 금액 표만 다름 ──
   // 고정 문구(요구사항 FR-17): 슬로건 · 하단 문구 · 발급 사이트 이름 · 문의 메일 설명
   var QFIX = {
     slogan: '“사람을 먼저 생각하고, 기술에 도전하는 기업”',

@@ -1,6 +1,6 @@
 {
   // 코드 형태 자동 검사 (2026-12-21, 이관 준비 8-2 #2): 파일은 .js 그대로, JSDoc 주석으로 자료 형태를 적고 TypeScript가 검사만 한다(만드는 파일 없음)
-  // 실행: npm run check:types   · 범위는 업무 규칙(src/domain)부터 시작해 넓혀 간다 — docs/dev/dev-requirements.md 'D-00-15'
+  // 실행: npm run check:types   · 범위는 업무 규칙(src/domain)부터 시작해 넓혀 간다 — docs/dev-plan.md 8-2 #2
   "compilerOptions": {
     "allowJs": true,
     "checkJs": true,
