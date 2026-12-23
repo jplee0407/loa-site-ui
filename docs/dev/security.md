@@ -98,7 +98,7 @@ pbkdf2_sha256$<반복 횟수>$<base64 솔트 16바이트>$<base64 해시 32바�
 
 ## 6. Spring Boot 구현 예
 
-백엔드는 아직 정하지 않았다(Spring Boot 3 또는 Node.js). 아래 코드는 형식을 보여 주는 예시이며 Spring Boot 2.7 기준으로 적었다. Spring Boot 3(Java 17)에서는 `javax.*` 패키지를 `jakarta.*`로 바꾼다.
+백엔드는 Spring Boot + MyBatis로 정했다(12-24). 아래 코드는 형식을 보여 주는 예시이며 Spring Boot 2.7 기준으로 적었다. Spring Boot 3(Java 17)에서는 `javax.*` 패키지를 `jakarta.*`로 바꾼다.
 
 ### 6-1. 암호화·지문
 

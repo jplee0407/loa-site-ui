@@ -15,7 +15,7 @@ import {
   SYSTEM_MAIL
 } from './common';
 import { storeFile } from './files';
-import { syncCompany, pwOk } from './member';
+import { COMPANY_KEYS, syncCompany, pwOk } from './member';
 const noSecret = ({ pwd_hash, email_bidx, ...rest }) => rest; // 화면으로 비밀번호 해시·검색용 지문을 보내지 않는다
 import { loadDocData } from './context';
 import { FORM_CDS, calcDoc, orderOfSt } from '@/domain/docs-v2';
@@ -322,6 +322,7 @@ export async function saveMember(input) {
   let f = null;
   if (input.biz_file) f = await storeFile(input.biz_file, 'doc');
   const changed = [];
+  const changedKeys = [];
   let prevBiz = null;
   await mutate(
     'tb_member',
@@ -335,6 +336,7 @@ export async function saveMember(input) {
           const v = String(input[k] ?? '').trim();
           if (v !== String(x[k] ?? '')) {
             changed.push(MEMBER_LABEL[k]);
+            changedKeys.push(k);
             x[k] = v;
           }
         }
@@ -347,14 +349,13 @@ export async function saveMember(input) {
     'admin member save'
   );
   const me = (await rows('tb_member')).find(y => y.member_id === +input.member_id);
-  const others = (await rows('tb_member')).filter(
-    m => m.biz_no === me.biz_no && m.status_cd === 'ACTIVE' && m.member_id !== me.member_id
-  ).length;
-  // 사업자번호가 그대로면 같은 회사 회원 모두에게 회사 정보 일괄 반영. 사업자번호를 바꾼 경우(회사 이동)는 이 회원만 바꿈
-  const synced =
-    others && me.status_cd === 'ACTIVE' && prevBiz === me.biz_no
-      ? (await syncCompany(me.biz_no, me, f ? f.file_id : null, '관리자 회원 수정')).count - 1
-      : 0;
+  // 사업자번호가 그대로면 같은 회사 회원 모두에게 이번에 고친 항목만 반영(회원마다 회사 정보가 다를 수 있음, 12-24).
+  // 사업자번호를 바꾼 경우(회사 이동)는 이 회원만 바꿈
+  const coKeys = changedKeys.filter(k => COMPANY_KEYS.includes(k));
+  const spread = (coKeys.length || f) && me.status_cd === 'ACTIVE' && prevBiz === me.biz_no;
+  const synced = spread
+    ? (await syncCompany(me.biz_no, me, f ? f.file_id : null, '관리자 회원 수정', coKeys)).count - 1
+    : 0;
   await audit('UPDATE', '회원 ' + input.member_id + (changed.length ? ': ' + changed.join(', ') : ''));
   return { ok: true, changed, synced };
 }

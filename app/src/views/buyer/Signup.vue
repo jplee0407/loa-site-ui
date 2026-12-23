@@ -113,8 +113,8 @@
               >
             </div>
             <p v-if="bizMode === 'edit'" class="muted" style="font-size: 13px; margin: 6px 0 0; color: #b45309">
-              고친 회사 정보와 새 사업자등록증은
-              <b>같은 사업자등록번호로 가입한 다른 담당자 모두에게 함께 반영</b>됩니다.
+              고친 회사 정보와 새 사업자등록증은 <b>본인에게만 적용</b>되며, 같은 회사의 다른 담당자 정보는
+              그대로입니다.
             </p>
           </div>
           <template v-if="showCo">
@@ -128,7 +128,7 @@
                 :class="{ invalid: tried[1] && !editMode && !bizFile }"
                 @change="bizFile = $event.target.files[0]"
               /><small v-if="editMode" class="muted" style="display: block"
-                >새 파일을 고르면 회사의 사업자등록증이 바뀝니다. 고르지 않으면 등록된 파일을 그대로 씁니다.</small
+                >새 파일을 고르면 본인의 사업자등록증으로 등록됩니다. 고르지 않으면 등록된 파일을 그대로 씁니다.</small
               >
             </div>
             <label class="req">업체명</label

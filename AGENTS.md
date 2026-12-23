@@ -10,7 +10,7 @@
 - 오류는 원인과 해결을 쉬운 말로.
 
 ## 2. 프로젝트 한 줄
-화평법 공동제출 등록신청자료 참조권(LOA)을 온라인으로 견적·구매신청하는 사이트(AX-10, 도메인 **loahub.net**). 지금은 **테스트 버전**(서버 없이 GitHub 저장소를 파일 DB로 사용) → 백엔드(Spring Boot 3 또는 Node.js, **미정**) + PostgreSQL + Linux 컨테이너로 **이관** 예정. 프런트는 Vue 3 + Vite 8.
+화평법 공동제출 등록신청자료 참조권(LOA)을 온라인으로 견적·구매신청하는 사이트(AX-10, 도메인 **loahub.net**). 지금은 **테스트 버전**(서버 없이 GitHub 저장소를 파일 DB로 사용) → 백엔드(**Spring Boot + MyBatis**) + PostgreSQL + Linux 컨테이너로 **이관** 예정. 프런트는 Vue 3 + Vite 8.
 
 | 무엇 | 위치 |
 |---|---|
@@ -62,7 +62,7 @@ python tests/run_all.py --only buyer,admin   # 화면 테스트는 영향 범위
 | `docs/dev/notes.md` | 부품 쓰는 법·주의점·작업 방법 | 그 부품·기능을 고칠 때 | 함정을 새로 찾았거나 공용 부품을 만들 때 |
 | `docs/dev/test-cases.md` | 테스트 케이스·결과 | 테스트를 더할 때 | 테스트를 더하거나 전체 결과가 나올 때 |
 | `docs/dev/data-model.md`, `security.md`, `seo.md`, `api-spec.md` | 데이터·보안·검색·API | 그 분야를 고칠 때 | 그 분야가 바뀔 때 |
-| `docs/dev-plan.md` | 이관 계획 | 백엔드 작업 때 | 계획이 바뀔 때 |
+| `docs/dev-plan.md` | 기술 스택과 용도(1-1), 이관 계획 | 백엔드 작업 때 | 계획이 바뀔 때 |
 | `rules/*.json` | 업무 규칙 시험 값 | 규칙 함수를 고칠 때 | 규칙이 바뀔 때 함께 |
 | `docs/review/` | 독립 코드 검토 결과 | 고칠 것을 고를 때 | 검토를 할 때마다 새 파일 |
 | `docs/meeting/` | 현업에 물을 것·회의 | 회의 전후 | 회의 준비할 때(원본 회의록은 고치지 않음) |

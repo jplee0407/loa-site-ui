@@ -12,7 +12,7 @@
 ```
 
 - 화면은 **반드시 `api.기능()`만** 부른다. 데이터 파일을 직접 만지지 않는다.
-- 운영 이관 때 `api/service` + `domain` 이 서버(Spring Boot 또는 Node.js)로 옮겨 가고, 화면은 `api/rest.js`로 바꿔 끼운다. 기능 ↔ 서버 주소 대응은 `api/routes.js`.
+- 운영 이관 때 `api/service` + `domain` 이 서버(Spring Boot + MyBatis)로 옮겨 가고, 화면은 `api/rest.js`로 바꿔 끼운다. 기능 ↔ 서버 주소 대응은 `api/routes.js`.
 
 ## 2. 읽는 순서 (처음 하루)
 

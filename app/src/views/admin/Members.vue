@@ -149,7 +149,7 @@
       <div style="grid-column: 1/-1; border-top: 1px solid var(--line); margin: 6px 0 2px; padding-top: 8px">
         <b>회사 정보</b>
         <small class="muted"
-          >회사가 바뀌면 사업자등록번호·회사 정보·사업자등록증을 함께 고쳐 주세요. 같은 회사 회원 모두에게
+          >회사가 바뀌면 사업자등록번호·회사 정보·사업자등록증을 함께 고쳐 주세요. 고친 항목은 같은 회사 회원 모두에게
           반영됩니다.</small
         >
       </div>

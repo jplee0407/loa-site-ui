@@ -78,7 +78,7 @@ export async function verifyCode({ purpose = 'SIGNUP', email, code }) {
   return { ok: true, code_id: c.code_id };
 }
 // 같은 회사 가입 확인 (FR-10): 사업자등록번호로 이미 가입한 회사인지 확인하고 회사 정보만 돌려준다(회원 개인 정보는 주지 않음)
-const COMPANY_KEYS = [
+export const COMPANY_KEYS = [
   'company_nm',
   'ceo_nm',
   'company_size_cd',
@@ -88,11 +88,12 @@ const COMPANY_KEYS = [
   'company_tel_no',
   'homepage_url'
 ];
+// 가장 먼저 가입한 회원의 회사 정보를 기준으로 쓴다. 나중에 가입한 사람이 고친 내용이 다음 가입자에게 보이지 않게 (12-24)
 async function companyMember(biz_no) {
   return (
     (await rows('tb_member'))
       .filter(m => m.biz_no === biz_no && m.status_cd === 'ACTIVE')
-      .sort((a, b) => b.member_id - a.member_id)[0] || null
+      .sort((a, b) => a.member_id - b.member_id)[0] || null
   );
 }
 // 가입 확인: 모양 → 이미 가입한 회사면 그대로 통과(예전 자료) → 새 회사면 확인 숫자까지 (FR-09, 12-22)
@@ -111,7 +112,7 @@ export async function checkBizNo({ biz_no }) {
   const f = m.biz_file_id ? (await rows('tb_file')).find(x => x.file_id === m.biz_file_id) : null;
   return { exists: true, company, biz_file: f ? { file_nm: f.file_nm, reg_dt: f.reg_dt } : null };
 }
-// 회사 정보는 사업자등록번호 단위로 하나: 같은 사업자등록번호의 정상 회원 모두에게 회사 정보(·새 사업자등록증)를 반영 (FR-10, FR-46)
+// 관리자가 고친 회사 정보 항목(keys)과 새 사업자등록증만 같은 사업자등록번호의 정상 회원 모두에게 반영 (FR-46)
 const CO_LABEL = {
   company_nm: '업체명',
   ceo_nm: '대표자',
@@ -122,7 +123,7 @@ const CO_LABEL = {
   company_tel_no: '회사 대표전화',
   homepage_url: '회사 홈페이지'
 };
-export async function syncCompany(biz_no, src, file_id, by) {
+export async function syncCompany(biz_no, src, file_id, by, keys) {
   const changed = new Set();
   let n = 0;
   await mutate(
@@ -130,7 +131,7 @@ export async function syncCompany(biz_no, src, file_id, by) {
     r => {
       r.filter(m => m.biz_no === biz_no && m.status_cd === 'ACTIVE').forEach(m => {
         n++;
-        COMPANY_KEYS.forEach(k => {
+        COMPANY_KEYS.filter(k => keys.includes(k)).forEach(k => {
           const v = String(src[k] ?? '').trim();
           if (v !== String(m[k] ?? '')) {
             changed.add(CO_LABEL[k]);
@@ -146,12 +147,7 @@ export async function syncCompany(biz_no, src, file_id, by) {
     'company sync ' + biz_no
   );
   if (changed.size)
-    await audit(
-      'UPDATE',
-      '회사 정보 ' + biz_no + ' (' + n + '명 반영): ' + [...changed].join(', ') + (by ? ' · ' + by : ''),
-      'OK',
-      by && by.startsWith('signup') ? { type: 'MEMBER', login_id: by.slice(7) } : undefined
-    );
+    await audit('UPDATE', '회사 정보 ' + biz_no + ' (' + n + '명 반영): ' + [...changed].join(', ') + ' · ' + by);
   return { count: n, changed: [...changed] };
 }
 export async function signup(input) {
@@ -173,7 +169,7 @@ export async function signup(input) {
   if (!input.agree_terms || !input.agree_privacy) throw new BizError('필수 약관에 모두 동의해 주세요.');
   if (bizNoCheck(input.biz_no) === 'format') throw new BizError(BIZNO_MSG.format);
   const cm = await companyMember(input.biz_no);
-  if (!cm && bizNoCheck(input.biz_no) !== 'ok') throw new BizError(BIZNO_MSG.digit); // 이미 가입한 회사: 기존 회사 정보·사업자등록증을 그대로 쓰거나(확인), 가입자가 직접 고침(company_edit → 같은 회사 회원 모두 반영)
+  if (!cm && bizNoCheck(input.biz_no) !== 'ok') throw new BizError(BIZNO_MSG.digit); // 이미 가입한 회사: 기존 회사 정보·사업자등록증을 그대로 쓰거나(확인), 가입자가 직접 고침(company_edit → 가입한 본인에게만 반영, 12-24)
   const coEdit = !!(cm && input.company_edit);
   if (cm && !coEdit) {
     COMPANY_KEYS.forEach(k => {
@@ -220,7 +216,6 @@ export async function signup(input) {
     },
     'signup ' + input.login_id
   );
-  if (coEdit) await syncCompany(input.biz_no, input, biz ? biz.file_id : null, 'signup ' + input.login_id);
   await mutate(
     'tb_auth_code',
     c => {
@@ -229,7 +224,10 @@ export async function signup(input) {
     },
     'auth code used'
   );
-  await audit('CREATE', '회원가입 ' + input.login_id, 'OK', { type: 'MEMBER', login_id: input.login_id });
+  await audit('CREATE', '회원가입 ' + input.login_id + (coEdit ? ' · 회사 정보 직접 수정(본인만)' : ''), 'OK', {
+    type: 'MEMBER',
+    login_id: input.login_id
+  });
   return { member_id: id };
 }
 // 아이디 찾기·비밀번호 재설정 (FR-12): 메일 발송 기록. 비밀번호는 임시 비밀번호로 바꾸고 메일로 안내

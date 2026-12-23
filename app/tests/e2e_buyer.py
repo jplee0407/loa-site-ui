@@ -60,10 +60,10 @@ async def main():
         await pg.click('#code-send'); await W(pg, 800); code2 = (await pg.inner_text('#ecode-test .tcode')).strip(); await pg.fill('#ecode', code2); await pg.click('#code-ok'); await W(pg, 500); await pg.click('.step >> nth=2 >> .btn.primary'); await W(pg, 1500)
         mm = {m['login_id']: m for m in json.loads(await pg.evaluate("localStorage.getItem('loadb:tb_member')"))['rows']}
         ok('TC-M2-05 기존 회사 정보·사업자등록증으로 가입', 'same02' in mm and mm['same02']['company_nm'] == mm['hong01']['company_nm'] and mm['same02']['biz_file_id'] == mm['hong01']['biz_file_id'] and mm['same02']['biz_file_id'] is not None, {k: mm.get('same02', {}).get(k) for k in ('company_nm', 'biz_file_id')})
-        # 같은 회사 세 번째 가입: 회사 정보가 바뀌어 가입자가 직접 수정 → 같은 사업자번호 회원 모두에게 반영 (FR-10)
+        # 같은 회사 세 번째 가입: 회사 정보가 바뀌어 가입자가 직접 수정 → 가입한 본인에게만 반영 (FR-10, 12-24)
         await pg.goto(U + ''); await W(pg, 300); await pg.goto(U + 'signup'); await W(pg); await pg.check('#agree-all'); await pg.click('.step >> nth=0 >> .btn.primary'); await W(pg, 300)
         await pg.fill('#bizno', '123-45-67890'); await pg.click('#biz-check'); await W(pg, 600); await pg.check('#biz-edit'); await W(pg, 300)
-        ok('TC-M2-08 직접 수정 선택: 기존 값이 채워진 입력 칸·일괄 반영 안내', await pg.input_value('#company') == '예시화학(주)' and await pg.input_value('#ceo') == '김대표' and '모두에게 함께 반영' in await pg.inner_text('#biz-exist'))
+        ok('TC-M2-08 직접 수정 선택: 기존 값이 채워진 입력 칸·본인만 적용 안내', await pg.input_value('#company') == '예시화학(주)' and await pg.input_value('#ceo') == '김대표' and '본인에게만 적용' in await pg.inner_text('#biz-exist'))
         await pg.fill('#ceo', '박대표'); await pg.fill('#curl', 'www.example-new.com')
         await pg.set_input_files('#bizfile', {'name': 'biz-new.png', 'mimeType': 'image/png', 'buffer': b'\x89PNG test'})
         await pg.click('.step >> nth=1 >> .btn.primary'); await W(pg, 300)
@@ -71,7 +71,12 @@ async def main():
         await pg.click('#code-send'); await W(pg, 800); code3 = (await pg.inner_text('#ecode-test .tcode')).strip(); await pg.fill('#ecode', code3); await pg.click('#code-ok'); await W(pg, 500); await pg.click('.step >> nth=2 >> .btn.primary'); await W(pg, 1500)
         mm = {m['login_id']: m for m in json.loads(await pg.evaluate("localStorage.getItem('loadb:tb_member')"))['rows']}
         same = [m for m in mm.values() if m['biz_no'] == '123-45-67890']
-        ok('TC-M2-08 고친 회사 정보·새 사업자등록증이 같은 회사 회원 모두에게 반영', 'same03' in mm and len(same) >= 3 and all(m['ceo_nm'] == '박대표' and m['homepage_url'] == 'www.example-new.com' and m['biz_file_id'] == mm['same03']['biz_file_id'] for m in same) and mm['same03']['biz_file_id'] != mm['same02'].get('_old', -1), [(m['login_id'], m['ceo_nm'], m['biz_file_id']) for m in same])
+        me3 = mm.get('same03', {}); others = [m for m in same if m['login_id'] != 'same03']
+        ok('TC-M2-08 고친 회사 정보·새 사업자등록증은 가입한 본인에게만', me3.get('ceo_nm') == '박대표' and me3.get('homepage_url') == 'www.example-new.com' and me3.get('biz_file_id') is not None and me3['biz_file_id'] != mm['hong01']['biz_file_id'], me3.get('biz_file_id'))
+        ok('TC-M2-08 같은 회사의 다른 회원은 그대로', len(others) >= 2 and all(m['ceo_nm'] == '김대표' and m['homepage_url'] != 'www.example-new.com' and m['biz_file_id'] != me3['biz_file_id'] for m in others), [(m['login_id'], m['ceo_nm'], m['biz_file_id']) for m in others])
+        await pg.goto(U + ''); await W(pg, 300); await pg.goto(U + 'signup'); await W(pg); await pg.check('#agree-all'); await pg.click('.step >> nth=0 >> .btn.primary'); await W(pg, 300)
+        await pg.fill('#bizno', '123-45-67890'); await pg.click('#biz-check'); await W(pg, 600); ex = await pg.inner_text('#biz-exist')
+        ok('TC-M2-10 다음 가입자에게는 처음 가입한 회원의 회사 정보를 보여 줌', '김대표' in ex and '박대표' not in ex)
         # 로그인 → 검색 → 카트
         await pg.goto(U + 'login'); await W(pg, 400); await pg.fill('#uid', 'tester9'); await pg.fill('#pw', 'testpass12!'); await pg.click('#login-form .btn.primary'); await W(pg, 900)
         ok('신규 회원 로그인', '시험자' in await pg.inner_text('.head-nav'))

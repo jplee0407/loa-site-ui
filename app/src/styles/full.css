@@ -3065,10 +3065,13 @@ body.svc-body-bg {
   padding: 4px 14px;
   line-height: 1.5;
 }
+/* 신청서 글꼴은 원본과 같게(12-24 상무): 본문 HY신명조, 제목 한컴바탕.
+   크롬은 HY신명조를 'HYSinMyeongJo Medium'(띄어쓰기)으로만 찾으므로 이 이름을 지우지 않는다 */
 .a4doc.v2 {
   padding: 24mm 20mm;
   font-family:
-    'HY신명조', 'HYSinMyeongJo-Medium', 'HYSMyeongJo-Medium', '바탕', Batang, 'Nanum Myeongjo', 'Noto Serif KR', serif;
+    'HY신명조', 'HYSinMyeongJo Medium', 'HYSinMyeongJo-Medium', 'HYSMyeongJo-Medium', '바탕', Batang, 'Nanum Myeongjo',
+    'Noto Serif KR', serif;
   font-size: 13pt;
   line-height: 17.5pt;
   color: #000;
@@ -3115,6 +3118,7 @@ body.svc-body-bg {
   display: none;
 }
 .a4doc.v2 .ftitle {
+  font-family: '한컴바탕', 'Haansoft Batang', '함초롬바탕', 'HCR Batang', '바탕', Batang, serif; /* 원본 제목 글꼴 */
   font-size: 16pt;
   line-height: 24pt;
   margin: 0 0 17.5pt;

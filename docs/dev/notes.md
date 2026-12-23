@@ -104,7 +104,7 @@ python tests/tools/check_pc.py after before  # 고친 뒤 다시 찍어 전과 �
 `db/schema.sql`, `data/*.json`, 데이터 저장소(`../loa-site-data`)를 같이 고치고 `npm run check:schema`로 확인한다. `docs/dev/data-model.md`도 맞춘다.
 
 ### 2-5. 운영 이관을 위한 원칙
-- 화면은 `api.*`만 부른다. 업무 규칙(권한·검증·번호 매기기·스냅샷)은 `src/api/service`에 둔다 → 운영 서버(Spring Boot 또는 Node.js, 미정) 서비스로 그대로 옮긴다.
+- 화면은 `api.*`만 부른다. 업무 규칙(권한·검증·번호 매기기·스냅샷)은 `src/api/service`에 둔다 → 운영 서버(Spring Boot + MyBatis) 서비스로 그대로 옮긴다.
 - 권한 검사는 화면 버튼 잠금 + 서비스 내부 검사(`requireAdmin(true)` = 본부장/팀장 전용) 둘 다.
 - 발급 문서(견적서·신청서)는 발급 당시 값을 `snapshot_json`에 저장한다(NFR-09).
 - 메일은 테스트에서 실제로 보내지 않고 `tb_mail_log`에 기록·인증코드를 화면에 표시한다. 운영에서는 실제 발송.
@@ -142,5 +142,6 @@ python tests/tools/check_pc.py after before  # 고친 뒤 다시 찍어 전과 �
 - **신청서 PDF 마지막 장(12-23)**: 워터마크는 쪽마다 되풀이하는 배경이라 문서 높이가 쪽 중간에서 끝나면 잘린다. `savePdf`가 v2 신청서 높이를 249mm 단위로 채운다.
 - **상품 엑셀 등록(12-23)**: 가격 칸은 머리글에 있는 항목만 읽는다. 없는 칸을 빈 값으로 읽으면 기존 가격이 지워진다.
 
+- **신청서 글꼴 이름(12-24)**: 크롬은 HY신명조를 `HYSinMyeongJo Medium`(띄어쓰기)으로만 찾는다. 이 이름을 빼면 조용히 바탕체로 바뀐다. 실제로 쓰인 글꼴은 개발자 도구 Computed 탭 맨 아래(Rendered Fonts)에서 본다. 글꼴이 없는 휴대폰은 기기의 명조체로 나온다.
 - **신청서 미리보기 글꼴(12-23)**: Windows '바탕'은 작은 크기에서 점 글꼴로 그려져 PDF와 달라 보인다. `.a4doc.v2:not(.pdfmode)`를 0.04도 기울이면 윤곽선 글꼴로 그려진다(0.03도 미만은 효과 없음). 지우면 다시 달라진다.
 - **가격 항목을 더할 때(12-23)**: `tb_price_item`에 넣고 `domain/priceGroups.js` 묶음에도 넣는다. 빠지면 단위 테스트가 알려 준다.
