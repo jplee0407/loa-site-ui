@@ -1,6 +1,6 @@
 // 견적 카트·견적서·참조권 구매신청서·날인본·문의 (FR-14~29, FR-59, FR-70, FR-71)
 import { rows, mutate, now } from '../store/db';
-import { BizError, session, requireMember, requireAdmin, audit, mail, siteLink, yn } from './common';
+import { BizError, session, requireMember, audit, mail, siteLink, yn } from './common';
 import { loadDocData } from './context';
 import { storeFile } from './files';
 import { quoteValidUntil } from '@/domain/docs';
@@ -151,7 +151,6 @@ export async function issueQuote({ items, kind }) {
   }
   const snap = {
     v: data.v,
-    rev: data.rev,
     ITEMS: data.ITEMS,
     products: data.products.filter(p => used.includes(p.id)),
     QSET: data.QSET,
@@ -462,7 +461,6 @@ export async function issueApplicationDoc({ app_id }) {
   const fk = formKey(m.kcia, ao.reg);
   const snap = {
     v: data.v,
-    rev: data.rev,
     ITEMS: data.ITEMS,
     products: [m],
     COMMONAPP: data.COMMONAPP,
@@ -491,7 +489,7 @@ export async function issueApplicationDoc({ app_id }) {
   } // 새 견적을 받은 뒤면 기준 견적·금액을 바꿈
   if (prev) {
     const ps = JSON.parse(prev.snapshot_json);
-    const same = x => JSON.stringify({ ...x, no: '', rev: undefined }); // 모양 개정만 다르면 예전 문서 그대로
+    const same = x => JSON.stringify({ ...x, no: '' });
     if (same(ps) === same(snap)) {
       await audit('DOWNLOAD', '신청서 ' + prev.doc_no);
       return { doc_no: prev.doc_no, snapshot: ps };

@@ -429,7 +429,6 @@ const pk = {
   tb_application_doc: null
 };
 for (const [name, rows] of Object.entries(tables)) {
-  const idCol = Object.keys(rows[0] || {})[0];
   const isSeq = !(name in pk);
   const next = isSeq ? rows.reduce((m, r) => Math.max(m, +r[Object.keys(r)[0]] || 0), 0) + 1 : null;
   fs.writeFileSync(

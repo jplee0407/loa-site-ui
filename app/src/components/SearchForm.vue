@@ -23,7 +23,7 @@
 <script setup>
 import { ref, watch } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
-const props = defineProps({ inPage: Boolean });
+defineProps({ inPage: Boolean });
 const router = useRouter(),
   route = useRoute();
 const q = ref(route.query.q || ''),

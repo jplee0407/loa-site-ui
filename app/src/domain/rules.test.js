@@ -6,7 +6,7 @@ import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { calcQuote, bandOk } from './pricing';
+import { bandOk } from './pricing';
 import { calcOrder, orderError } from './order';
 import { quoteValidUntil } from './docs';
 import { nextQuoteNo, nextAppDocNo } from './numbering';
@@ -21,19 +21,6 @@ import { inquiryKinds, defaultInquiryKind, checkInquiry } from './inquiry';
 const DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../rules');
 
 const RUN = {
-  calcQuote: (i, f) => {
-    const items = f.items.map(([c, g, b]) => ({ item_cd: c, item_grp: g, item_nm: c, band_no: b }));
-    const r = calcQuote({
-      product: f.product,
-      prices: { ...f.prices, ...(i.prices || {}) },
-      items,
-      band: i.band,
-      opt: i.opt || {},
-      fx: i.fx || f.fx,
-      stampFee: i.stampFee ?? null
-    });
-    return { lines: r.lines.map(l => [l.item_cd, l.krw]), krw: r.krw, alpha: r.alpha, foreign: r.foreign };
-  },
   canEditPrice: i => canEditPrice(i.role, i.edit),
   calcOrder: (i, f) => {
     const { prices, ...p } = f.order.products[i.p];

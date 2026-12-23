@@ -31,8 +31,8 @@ app/                     테스트 앱 (Vue 3 + Vite 8)
   src/domain/types.js    자료 모양 정의(JSDoc) — 코드 형태 검사·OpenAPI의 바탕
   src/domain/rules.test.js  rules/*.json 실행기
   src/domain/order.js    금액 규칙(후발등록·변경등록) — 화면·서비스·문서가 모두 이것만 쓴다
-  src/domain/docs-v2.js  새 견적서·신청서 렌더러 (화면 미리보기·PDF 공용, 아래 2-3)
-  src/domain/docs-render.js  예전에 발급한 문서를 다시 그리는 렌더러 (고치지 않음)
+  src/domain/docs-render.js  견적서·신청서 그리기의 입구(createDocs, 화면 미리보기·PDF 공용, 아래 2-3)
+  src/domain/docs-v2.js  견적서·신청서 본문 / quoteFrame.js 견적서 위·아래 / quotePaginate.js 견적서 쪽 나누기 / docText.js 글자 도구
   src/styles/style.css, full.css  화면 디자인 원본 (목업에서 옮겨 옴)
   public/img/            로고 이미지
   src/views/buyer, admin 화면
@@ -50,6 +50,7 @@ npm run dev     # http://localhost:5173/loa-site-ui/app/
 
 ### 2-1-1. 코드 모양 (2026-12-22)
 - 코드는 **Prettier**로 정리한다(한 줄 120자, 설정 `app/.prettierrc.json`). 고친 뒤 `npm run format`, 배포 검사 `npm run check:format`이 어긋나면 배포가 멈춘다.
+- 안 쓰는 코드·없는 이름은 **ESLint**(`npm run lint`, 설정 `app/eslint.config.mjs`)가 잡는다(12-23). 규칙을 끄는 주석(`eslint-disable`)은 쓰지 않는다.
 - 한 줄에 여러 일을 몰아 쓰지 않는다. 이름은 뜻이 드러나게. 처음 보는 사람을 위한 안내는 `docs/dev/code-guide.md`.
 
 ### 2-2. 빌드·테스트 (고친 뒤 항상 — 화면 테스트는 **영향 범위 묶음만**. 전체 `run_all.py`는 AGENTS.md 5장 조건: 사용자가 요청할 때, 또는 공통 부품·저장소·라우터를 고쳤을 때 묻고 나서)
@@ -59,6 +60,7 @@ npm run build          # 반드시 npm run 으로 실행 (npx vite build 는 목
 npm test               # 단위 테스트 (업무 규칙 시험 값 표 rules/ 포함)
 npm run check:types    # 코드 형태 검사 (src/domain, JSDoc + TypeScript)
 npm run check:schema   # DDL ↔ 데이터 파일 구조 일치
+npm run lint           # 코드 검사(ESLint): 오류 = 배포 멈춤, 경고 = 긴·복잡한 함수(배포는 됨)
 npm run format         # 코드 모양 자동 정리(고친 뒤 실행 — 파일을 바꿈)
 npm run check:format   # 모양이 맞는지 검사만(배포 검사가 이것을 씀 — 어긋나면 npm run format)
 npx vite preview --port 4173      # 다른 창에서 띄워 둔 채로
@@ -82,7 +84,8 @@ python tests/run_all.py           # 위 화면 테스트 전부를 차례로 실
 - **날짜에 따라 결과가 바뀌는 테스트 금지**: 공지 팝업·견적 만료처럼 오늘 날짜에 기대는 확인은 `page.clock.set_fixed_time(...)`으로 날짜를 고정하거나 시험 중에 날짜를 만들어 쓴다(12-22 TC-P-10이 날짜가 지나 실패한 일).
 
 ### 2-3. 견적서·신청서 문서를 고칠 때
-1. 새 문서는 `app/src/domain/docs-v2.js`(로직)와 `app/src/styles/full.css`(모양)를 고친다. `docs-render.js`는 예전에 발급한 문서를 그대로 보여 주는 코드라 고치지 않는다. 모양을 바꿀 때는 스냅숏의 `rev`를 올려 이미 발급한 문서가 바뀌지 않게 한다(`docs/dev/data-model.md` 문서 버전).
+1. 본문은 `app/src/domain/docs-v2.js`, 견적서 위·아래는 `quoteFrame.js`, 쪽 나누기는 `quotePaginate.js`, 모양은 `app/src/styles/full.css`를 고친다. 지금은 발급 문서도 지금 코드로 다시 그리므로 고치면 이미 발급한 테스트 문서도 바뀐다. 운영을 시작한 뒤에는 문서 버전 `v`를 올린다(`docs/dev/data-model.md`).
+   - 모양을 바꾸지 않는 정리라면 고치기 전후의 HTML과 PDF를 비교해 똑같은지 확인한다.
 2. 견적서는 **구매자(견적 카트)와 관리자(견적발급 이력 재출력)** 양쪽에서, **화면 미리보기와 PDF** 둘 다 확인한다. 신청서도 미리보기와 PDF를 둘 다 확인한다.
 
 ### 2-4. 데이터 구조를 바꿀 때
@@ -99,7 +102,7 @@ python tests/run_all.py           # 위 화면 테스트 전부를 차례로 실
 
 - **GitHub 저장 직후 읽기 지연**: 저장 직후 몇 초간 GitHub가 이전 내용을 돌려줄 수 있다. `githubStore.js`가 이 브라우저가 방금 저장한 내용을 우선 쓰도록 처리돼 있다. 저장 관련 코드를 고치면 `GH_LAG=3`으로 관리자 테스트를 돌려 확인한다.
 - **배포 중 열린 화면**: 배포하면 이전에 열린 화면이 옛 파일을 찾다 실패할 수 있어 자동 새로고침이 들어 있다. 사용자에게는 배포 후 **Ctrl+F5**를 안내한다. 사용자가 테스트 중일 때는 배포 전에 알린다.
-- **워터마크**: `domain/docs.js`의 `wmPage`가 로고를 쪽 가운데에 한 번 넣는다. 진한 로고(화산협)는 `wash()`로 원본 Word의 '희미하게'와 같은 색(208,221,243)으로 바꾸고, 옅은 로고(티오이십일)는 94%로 원본(208,228,241)에 맞춘다. `rev`가 없는 예전 발급본은 예전 색 그대로.
+- **워터마크**: `domain/docs.js`의 `wmPage`가 로고를 쪽 가운데에 한 번 넣는다. 진한 로고(화산협)는 `wash()`로 원본 Word의 '희미하게'와 같은 색(208,221,243)으로 바꾸고, 옅은 로고(티오이십일)는 94%로 원본(208,228,241)에 맞춘다.
 - **신청서 저장 테스트**: 견적서와 조건이 다르면 확인 창이 뜨므로 화면 테스트에서는 `#save`를 직접 누르지 말고 `conf.py`의 `save_app(pg)`를 쓴다.
 - **목록 기간 조회(12-20, FR-32)**: (아래 `MockGrid` 설명은 관리자 목록 `AgList`에도 똑같이 적용 — 두 부품은 속성·슬롯이 같다) 날짜 칸이 있는 목록은 화면마다 날짜 칸을 따로 만들지 말고 `MockGrid`(관리자는 `AgList`)에 `date-key`를 준다(여럿이면 `[{ key, label }]`로 기준 선택). 엑셀 내려받기는 `ref`의 `visible`(화면에 걸러진 줄)을 쓴다. 빠른 버튼은 1개월·3개월·전체(12-21). 날짜가 빈 줄도 늘 보여야 하면 `date-keep-empty`(예: 구매요청의 날인본 대기).
 - **보고서 형식 엑셀(12-21)**: 정산 보고서·상품 목록처럼 꾸민 엑셀은 `src/composables/report.js`(ExcelJS, 필요할 때만 불러옴)의 `downloadListReport`/`downloadSettlement`를 쓴다. 단순 목록 엑셀은 지금처럼 `xlsx.js`. 정산 금액·환율은 서비스 `settlementRows`가 날인본으로 올라온 신청서 저장본에서 계산한다(다시 계산 금지).

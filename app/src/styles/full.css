@@ -1204,31 +1204,6 @@ body.admin {
   padding: 8px;
   letter-spacing: 12px;
 }
-.qhead {
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
-  align-items: flex-start;
-  margin: 10px 0;
-}
-.qhead .to {
-  font-size: 15px;
-  margin: 0 0 18px;
-}
-.qdoc .qsup {
-  width: auto;
-  min-width: 330px;
-  margin: 0;
-}
-.qdoc .qsup th {
-  width: auto;
-  font-weight: 600;
-  text-align: center;
-}
-.qdoc .qsup .vt {
-  width: 26px;
-  line-height: 1.3;
-}
 .qdoc .seal {
   color: #dc2626;
   font-weight: 700;
@@ -1354,9 +1329,6 @@ body.admin {
   font-size: 14px;
 }
 @media (max-width: 760px) {
-  .qhead {
-    flex-direction: column;
-  }
   .qinfo {
     grid-template-columns: 1fr;
   }
@@ -1449,10 +1421,6 @@ body.admin {
 }
 .a4doc .right {
   text-align: right;
-}
-.a4doc .fsum {
-  font-weight: 700;
-  margin: 8px 0;
 }
 .a4doc .seal {
   color: #dc2626;
@@ -1962,95 +1930,7 @@ body:not(.admin) .subpanel > .seg.tabs {
 .qdoc .nw {
   white-space: nowrap;
 }
-.qdoc .qtitle {
-  text-align: center;
-  font-size: 26px;
-  font-weight: 800;
-  letter-spacing: 0;
-  margin: 0 0 14px;
-  padding: 10px 0;
-  border: 0;
-}
-.qdoc .qtitle.box {
-  border: 1.5px solid #111827;
-}
-.q2 .qtitle {
-  border-bottom: 3px double #111827;
-  padding-bottom: 8px;
-}
 /* 물질별 */
-.q1 .qhead {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 18px;
-  margin: 0 0 14px;
-}
-.q1 .qto {
-  flex: 1;
-  padding-top: 4px;
-}
-.q1 .qto p {
-  margin: 0;
-}
-.q1 .qto .co {
-  font-size: 14px;
-  font-weight: 700;
-}
-.q1 .qto .nm {
-  font-size: 14px;
-  font-weight: 700;
-  margin-top: 4px;
-}
-.q1 .qto .lead {
-  margin-top: 28px;
-  font-weight: 700;
-}
-.qdoc .qnotop {
-  text-align: right;
-  font-size: 11px;
-  color: #64748b;
-  margin: 0 0 4px;
-  line-height: 1.4;
-}
-.q1 .qto .qno {
-  margin-top: 4px;
-  font-size: 11px;
-  color: #64748b;
-}
-.qsupw {
-  width: 50%;
-  flex: none;
-}
-.qdoc .qsup {
-  min-width: 0;
-  margin: 0;
-  border: 1.5px solid #111827;
-}
-.qdoc .qsup th,
-.qdoc .qsup td {
-  border: 1px solid #475569;
-  padding: 4px 6px;
-  font-size: 11.5px;
-  line-height: 1.35;
-  height: 24px;
-  text-align: center;
-  font-weight: 400;
-  background: #fff;
-}
-.qdoc .qsup th {
-  background: #f1f5f9;
-  white-space: nowrap;
-}
-.qdoc .qsup .vt {
-  font-weight: 700;
-  line-height: 1.6;
-  background: #f1f5f9;
-}
-.qdoc .qsup small {
-  color: #475569;
-  font-size: 10.5px;
-}
 .qdoc .sealcell {
   position: relative;
 }
@@ -2139,39 +2019,6 @@ body:not(.admin) .subpanel > .seg.tabs {
   font-size: 13px;
 }
 /* 통합 */
-.q2head {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 24px;
-  margin: 4px 0 10px;
-}
-.q2l .dt {
-  font-size: 15px;
-  font-weight: 800;
-  margin: 0 0 6px;
-}
-.q2l .co {
-  font-size: 13px;
-  font-weight: 700;
-  margin: 0 0 8px;
-  padding-bottom: 4px;
-  border-bottom: 1.5px solid #111827;
-}
-.q2co {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 0 0 6px;
-  height: 34px;
-}
-.q2co img {
-  height: 30px;
-}
-.q2co .nm {
-  font-size: 17px;
-  font-weight: 800;
-  letter-spacing: 4px;
-}
 .qdoc .qkv {
   width: 100%;
 }
@@ -2189,22 +2036,6 @@ body:not(.admin) .subpanel > .seg.tabs {
   width: 76px;
   color: #334155;
   white-space: nowrap;
-}
-.q2r .qkv tr:last-child td {
-  position: relative;
-}
-.qdoc .q2seal {
-  right: auto;
-  left: 92px;
-  top: -6px;
-  transform: none;
-  height: 16mm;
-}
-.q2lead {
-  text-align: center;
-  font-weight: 700;
-  letter-spacing: 1px;
-  margin: 16px 0 2px;
 }
 .qdoc .unit {
   text-align: right;
@@ -2260,15 +2091,6 @@ body:not(.admin) .subpanel > .seg.tabs {
   color: #334155;
 }
 @media (max-width: 760px) {
-  .q1 .qhead {
-    flex-direction: column;
-  }
-  .qsupw {
-    width: 100%;
-  }
-  .q2head {
-    grid-template-columns: 1fr;
-  }
 }
 
 /* 물질별 견적서 목록 팝업 */
@@ -2284,16 +2106,7 @@ body:not(.admin) .subpanel > .seg.tabs {
   letter-spacing: -0.3px;
   white-space: nowrap;
 }
-.q2co img {
-  height: 34px;
-}
 /* 견적서 배치 보정 */
-.qdoc .qsup {
-  width: 100%;
-}
-.q1 .qhead {
-  margin-bottom: 0;
-}
 .qdoc .qinfo {
   margin-top: 22px;
 }
@@ -2321,32 +2134,7 @@ body:not(.admin) .subpanel > .seg.tabs {
 .qdoc .qtag {
   font-size: 11.5px;
 }
-.q2lead {
-  font-size: 15px;
-  margin: 30px 0 4px;
-  letter-spacing: 2px;
-}
-.q2head {
-  margin-bottom: 4px;
-}
-.q1 .qhead {
-  justify-content: space-between;
-}
-.q1 .qto {
-  min-width: 0;
-}
-.qsupw {
-  width: 92mm;
-  margin-left: auto;
-}
-.qdoc .qsup {
-  width: 92mm;
-}
 @media (max-width: 760px) {
-  .qsupw,
-  .qdoc .qsup {
-    width: 100%;
-  }
 }
 .qdoc .qinfo {
   margin-top: 30px;
@@ -2422,21 +2210,6 @@ label.btn.disabled {
   pointer-events: none;
 }
 /* 통합 견적서: 직인을 (印) 위에 */
-.qdoc .sealat {
-  position: relative;
-  display: inline-block;
-}
-.qdoc .q2seal {
-  left: 50%;
-  right: auto;
-  top: 50%;
-  transform: translate(-42%, -50%);
-  height: 16mm;
-}
-.qdoc .q2seal {
-  transform: translate(-30%, -28%);
-  height: 15mm;
-}
 /* ── 통일 견적서 (2026-12-19): 물질별·통합 공통 머리·[비고]·바닥글 ── */
 .qdoc.qn {
   padding: 12mm 14mm 10mm;
@@ -2680,9 +2453,6 @@ label.btn.disabled {
   white-space: normal;
   word-break: keep-all;
 } /* 통합 견적서: 금액 아래 한 줄. 아주 길면 띄어쓰기 자리에서만 줄바꿈 (글자 중간·옆 칸 넘침 없음) */
-.qdoc.qn .qtab td.nwb {
-  white-space: nowrap;
-}
 .qdoc.qn .qsm {
   font-size: 10.5px;
   color: #475569;
@@ -3087,10 +2857,6 @@ table.grid .fz-last {
   padding-top: 10px;
 }
 /* 통합 견적서 총계: 길면 '+ α'만 다음 줄로 (칸 밖으로 넘치지 않게, 12-20) */
-.qdoc .q2tab th.q2sum {
-  white-space: normal;
-  line-height: 1.35;
-}
 
 /* 엑셀 내려받기 범위 창 (정산 보고서·상품 목록, 12-21): 라디오 선택 상자 */
 .xl-lead {

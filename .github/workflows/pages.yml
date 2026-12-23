@@ -28,6 +28,7 @@ jobs:
         run: |
           npm ci
           npm run check:format   # 코드 모양 규칙(Prettier, 2026-12-22) — 어긋나면 배포 멈춤. 고치기: npm run format
+          npm run lint           # 코드 검사(ESLint, 2026-12-23) — 안 쓰는 코드 등 오류가 있으면 배포 멈춤. 긴 함수·복잡한 함수는 경고만
           npm run check:schema
           npm run check:types
           npm test

@@ -15,7 +15,7 @@
 </template>
 <script setup>
 import { docFileName, quoteFirst, docCompany } from '@/domain/format';
-import { ref, onMounted, nextTick } from 'vue';
+import { ref, onMounted } from 'vue';
 import Modal from './Modal.vue';
 import { docsFor } from '@/composables/docs';
 import { savePdf } from '@/domain/docs';

@@ -1,10 +1,9 @@
-// 견적서·신청서 그리기: DB 값 → 목업과 같은 모양(docs-render.js)으로 변환. 발급 문서는 snapshot 으로 다시 그린다 (NFR-09)
+// 견적서·신청서 그리기: DB 값 → 문서용 값으로 바꿔 docs-render.js 에 넘긴다. 발급 문서는 snapshot 으로 다시 그린다 (NFR-09)
 import { createDocs } from './docs-render';
 import { FORM_CDS } from './docs-v2';
-import { BANDS, SIZE_NM } from './format';
+import { SIZE_NM } from './format';
 const NEED_NM = { REQUIRED: '필수', AUTO_10T: '10톤 이상 자동', OPTIONAL: '선택', OPTIONAL_ALPHA: '선택, α' };
 const MODE = { INHERIT: 'inh', CUSTOM: 'cus', HIDE: 'hide' };
-export const GROUPS = { 1: '협의체 참조권 구매', 2: '물질 등록 컨설팅', 3: '전자수입인지(행정수수료)' };
 const J = s => {
   try {
     return JSON.parse(s);
@@ -209,10 +208,9 @@ function wash(c) {
 }
 /** 신청서 워터마크(원본 양식과 같게): 쪽 가운데에 로고 하나, 기울임 없음. 쪽 본문 크기(210×249mm)의 그림 한 장을 쪽마다 되풀이한다 */
 const wmPageCache = {};
-export async function wmPage(dataUrl, washout = true) {
+export async function wmPage(dataUrl) {
   if (!dataUrl || typeof document === 'undefined') return dataUrl || '';
-  const key = (washout ? 'w' : '') + dataUrl;
-  if (wmPageCache[key]) return wmPageCache[key];
+  if (wmPageCache[dataUrl]) return wmPageCache[dataUrl];
   const { w, h, c0, maxA, lum } = cutLogo(await loadImg(dataUrl));
   const PX = 6; // 1mm = 6px
   const T = document.createElement('canvas');
@@ -221,33 +219,32 @@ export async function wmPage(dataUrl, washout = true) {
   const g = T.getContext('2d');
   const k = Math.min((128.9 * PX) / w, (66.3 * PX) / h); // 원본 크기: 화산협 365×170pt, 티오이십일 207×188pt
   const pale = maxA <= 90 || lum > 0.8; // 이미 옅은 로고는 그대로
-  if (washout && !pale) wash(c0);
-  else g.globalAlpha = !pale ? 0.3 : washout ? 0.94 : 1; // 옅은 로고(티오이십일)는 원본 색에 맞춰 살짝만. 12-23 이전 발급본: 진한 로고 30%, 옅은 로고 그대로
+  if (pale)
+    g.globalAlpha = 0.94; // 옅은 로고(티오이십일)는 원본 색에 맞춰 살짝만
+  else wash(c0);
   g.drawImage(c0, (T.width - w * k) / 2, (T.height - h * k) / 2, w * k, h * k);
-  return (wmPageCache[key] = T.toDataURL('image/png'));
-}
-// 워터마크 정리(2026-12-22까지의 신청서): 관리자가 올린 로고(원색·흰 배경 등)를 흐린 기울임 타일로 바꾼다. 이미 흐린 타일(최대 불투명도 낮음)이면 그대로.
-const wmCache = {};
-export async function wmTile(dataUrl) {
-  if (!dataUrl || typeof document === 'undefined') return dataUrl || '';
-  if (wmCache[dataUrl]) return wmCache[dataUrl];
-  const img = await loadImg(dataUrl);
-  const { w, h, c0, maxA } = cutLogo(img);
-  if (maxA <= 90) return (wmCache[dataUrl] = dataUrl); // 이미 워터마크용 타일
-  const T = document.createElement('canvas');
-  T.width = 464;
-  T.height = 446;
-  const g = T.getContext('2d');
-  const sc = Math.min(270 / w, 150 / h);
-  g.translate(232, 223);
-  g.rotate(-Math.PI / 6);
-  g.globalAlpha = 0.12;
-  g.drawImage(c0, (-w * sc) / 2, (-h * sc) / 2, w * sc, h * sc);
-  return (wmCache[dataUrl] = T.toDataURL('image/png'));
+  return (wmPageCache[dataUrl] = T.toDataURL('image/png'));
 }
 // data: { ITEMS, products, COMMONAPP, ALPHA, QSET, ME, FX, today, WMIMG, APPFORMS }
 export function docs(data) {
-  return createDocs({ BANDS, GROUPS, QM: { name: '', title: '', tel: '', email: '' }, ...data });
+  return createDocs(data);
+}
+/** 신청서 PDF의 쪽마다 원본 양식과 같은 두 겹 테두리와 문서번호를 그린다 */
+function drawAppFrame(pdf, { frame, no }) {
+  const thin = frame === 'thin',
+    [left, top] = thin ? [14.78, 20.18] : [13.83, 17.84],
+    gap = thin ? 0.36 : 0.97; // 원본 양식의 테두리 자리·두께(mm)
+  const pages = pdf.internal.getNumberOfPages();
+  for (let i = 1; i <= pages; i++) {
+    pdf.setPage(i);
+    pdf.setLineWidth(thin ? 0.12 : 0.485); // 쪽마다 다시 정해야 함
+    [0, gap].forEach(d => pdf.rect(left + d, top + d, 210 - 2 * (left + d), 297 - 2 * (top + d)));
+    if (!no) continue;
+    // 문서번호는 원본 양식을 건드리지 않게 테두리 바깥에
+    pdf.setFontSize(8);
+    pdf.setTextColor(100, 116, 139);
+    pdf.text(no, 196, 14, { align: 'right' });
+  }
 }
 // A4 PDF (목업 savePdf 와 같은 설정)
 export async function savePdf(el, name, frame) {
@@ -276,10 +273,9 @@ export async function savePdf(el, name, frame) {
   }
   target.classList.add('pdfmode');
   const q = target.classList.contains('qdoc');
-  const v2 = !q && target.classList.contains('v2'); // 새 신청서: 원본 양식의 여백(위아래 24mm)과 이중 테두리
   let w = html2pdf()
     .set({
-      margin: v2 ? [24, 0, 24, 0] : [14, 0, 14, 0],
+      margin: q ? [14, 0, 14, 0] : [24, 0, 24, 0], // 신청서: 원본 양식의 여백(위아래 24mm)
       filename: name,
       image: { type: 'jpeg', quality: 0.95 },
       html2canvas: { scale: 2, useCORS: true, scrollX: 0, scrollY: 0, x: 0, y: 0, foreignObjectRendering: true },
@@ -287,14 +283,12 @@ export async function savePdf(el, name, frame) {
       pagebreak: {
         mode: ['css', 'legacy'],
         before: '.pbreak',
-        avoid: q
-          ? ['.keep', 'tr', 'p', 'h3', '.qhead', '.qinfo', '.q2head', '.qfootw', '.q2lead']
-          : ['.keep', 'table', 'p', 'h3', '.qhead', '.qinfo']
+        avoid: q ? ['.keep', 'tr', 'p', 'h3', '.qfootw'] : ['.keep', 'table', 'p', 'h3']
       }
     })
     .from(target)
     .toContainer();
-  if (v2)
+  if (!q)
     // 마지막 쪽도 워터마크가 다 보이도록 문서 높이를 쪽(본문 249mm) 단위로 채움
     w = w.get('container').then(c => {
       const d = c.querySelector('.a4doc'),
@@ -303,40 +297,10 @@ export async function savePdf(el, name, frame) {
         d.style.minHeight = Math.ceil(d.getBoundingClientRect().height / mm / 249 - 0.002) * 249 - 0.6 + 'mm';
     });
   w = w.toPdf();
-  if (frame)
-    w = w.get('pdf').then(pdf => {
-      const n = pdf.internal.getNumberOfPages();
-      pdf.setDrawColor(40, 40, 40);
-      pdf.setLineWidth(0.4);
-      for (let i = 1; i <= n; i++) {
-        pdf.setPage(i);
-        if (v2) {
-          const thin = target.dataset.frame === 'thin',
-            lw = thin ? 0.12 : 0.485,
-            box = thin ? [14.78, 20.18] : [13.83, 17.84],
-            gap = thin ? 0.36 : 0.97; // 원본 양식의 테두리 자리·두께(mm)
-          pdf.setLineWidth(lw);
-          [0, gap].forEach(d => {
-            const x = box[0] + d,
-              y = box[1] + d;
-            pdf.rect(x, y, 210 - 2 * x, 297 - 2 * y);
-          });
-          if (target.dataset.no) {
-            // 문서번호는 원본 양식을 건드리지 않게 테두리 바깥에
-            pdf.setFontSize(8);
-            pdf.setTextColor(100, 116, 139);
-            pdf.text(target.dataset.no, 196, 14, { align: 'right' });
-          }
-        } else pdf.rect(9, 9, 192, 279);
-      }
-    });
+  if (frame) w = w.get('pdf').then(pdf => drawAppFrame(pdf, target.dataset));
   await w.save();
   target.classList.remove('pdfmode');
   if (box) setTimeout(() => box.remove(), 1000);
-}
-// 가격 비교용 값: 항목별 원래 통화 금액·α 여부·수입인지 (환율 제외 → 환율만 바뀌면 같음, FR-17)
-export function priceSig(c) {
-  return c.lines.map(l => [l.k, l.v ?? '', l.cur, l.alpha ? 'a' : ''].join(':')).join('|');
 }
 // 견적유효기간 마지막 날 → domain/quoteValid.js (12-21, 달 끝은 그달 마지막 날)
 export { quoteValidUntil } from './quoteValid';

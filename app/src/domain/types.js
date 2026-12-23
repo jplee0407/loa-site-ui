@@ -45,32 +45,6 @@
  * @typedef {Partial<Record<'EUR'|'USD', number>>} FxMap
  */
 
-/** 견적 선택 사항
- * @typedef {object} QuoteOpt
- * @property {boolean} [doc] 물질 등록 서류 대행(DOC)
- * @property {boolean} [exp] 노출 시나리오(EXP)
- * @property {boolean} [risk] 위해성 자료(10톤 이상 자동, false 면 뺌)
- */
-
-/** 견적 금액 한 줄
- * @typedef {object} QuoteLine
- * @property {string} item_cd
- * @property {number} grp
- * @property {string} name
- * @property {number | null} amt 원래 통화 금액
- * @property {Currency} cur
- * @property {boolean} alpha 금액 없는 선택 항목(α, 합계 제외)
- * @property {number} krw 원화 금액(반올림)
- */
-
-/** 견적 금액 계산 결과
- * @typedef {object} QuoteCalc
- * @property {QuoteLine[]} lines
- * @property {number} krw 원화 합계
- * @property {boolean} foreign 외화 항목이 있음(환율 줄 표시)
- * @property {boolean} alpha α 항목이 있음
- */
-
 /** 서비스 중지 안내 (tb_service_notice)
  * @typedef {object} ServiceNotice
  * @property {'Y'|'N'} use_yn

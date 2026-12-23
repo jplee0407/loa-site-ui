@@ -72,7 +72,7 @@
           </button>
           <div class="a-sub">
             <router-link
-              v-for="[path, id, t] in g.items"
+              v-for="[path, , t] in g.items"
               :key="path"
               :to="'/admin/' + path"
               :class="{ on: $route.path === '/admin/' + path || $route.meta.parent === path }"

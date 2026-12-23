@@ -27,6 +27,7 @@
 5. **범위**: 1차 오픈 범위가 정해진 뒤에는 새 요청이 1차인지 2차인지 먼저 묻는다.
 6. **되돌리기 어려운 일은 먼저 묻는다**: push, 데이터 삭제, 이력 정리, 태그 교체. 사용자가 "테스트 후 GitHub까지"라고 미리 말한 작업은 그대로 진행.
 7. 목업(`site/`)은 보관용이라 고치지 않는다. **요구사항의 기준은 MD 하나**다. Word 요구사항 분석서는 따로 고치지 않고, 사용자가 요청하면 그때의 MD로 새로 만든다.
+8. **읽기 쉬운 코드**: 새로 짜거나 고치는 코드는 뜻이 드러나는 이름을 쓰고, 한 함수는 한 가지 일만(80줄·갈림길 20개 이하). `npm run lint`의 오류는 0건, 경고는 늘리지 않는다. 기준은 `docs/dev/code-guide.md` 4장.
 
 ## 4. 보안·데이터 규칙
 - 두 저장소 모두 **공개**. 가격은 **테스트(더미) 값만**, **실제 고객 데이터 금지**.
@@ -41,12 +42,12 @@
 ## 5. 고친 뒤 확인 (자세히: `docs/dev/notes.md` 2장)
 ```powershell
 cd app
-npm run format; npm test; npm run check:types; npm run check:schema; npm run build
+npm run format; npm run lint; npm test; npm run check:types; npm run check:schema; npm run build
 npx vite preview --port 4173          # 다른 창에 띄워 둔 채로
 python tests/run_all.py --only buyer,admin   # 화면 테스트는 영향 범위 묶음만
 ```
 - 화면 테스트 **전체**(`run_all.py`, 약 17분)는 사용자가 요청할 때나 공통 부품·저장소·라우터를 고쳤을 때(묻고 나서).
-- main에 push하면 GitHub Actions가 모양·schema·형태·단위 검사 → 빌드 → 배포(2~3분). 배포 뒤 사용자에게 **Ctrl+F5** 안내.
+- main에 push하면 GitHub Actions가 모양·코드(ESLint)·schema·형태·단위 검사 → 빌드 → 배포(2~3분). 배포 뒤 사용자에게 **Ctrl+F5** 안내.
 - 버전 태그는 `vX.Y-YYYY-MM-DD`, 앱·데이터 두 저장소에 같은 이름(목록: `docs/status.md`).
 
 ## 6. 문서 규칙 — 언제 읽고, 언제 고치나

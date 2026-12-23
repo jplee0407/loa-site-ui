@@ -106,7 +106,7 @@ import Modal from '@/components/Modal.vue';
 import UploadDone from '@/components/UploadDone.vue';
 import AfterSteps from '@/components/AfterSteps.vue';
 import { api, fileUrl } from '@/api';
-import { run, toast, errMsg } from '@/composables/ui';
+import { run, errMsg } from '@/composables/ui';
 import { readFile } from '@/composables/file';
 import { bandText, cuText, regFullNm } from '@/domain/order';
 import { num, ymdhm, BUY_ST_NM as ST, buyStCls as stCls } from '@/domain/format';

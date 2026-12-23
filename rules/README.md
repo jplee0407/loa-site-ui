@@ -26,7 +26,7 @@
 
 | 파일 | 규칙 | 원본 |
 |---|---|---|
-| pricing.json | 견적 금액 계산(후발등록·변경등록)·판매 톤수 | domain/order.js (예전 문서용 계산은 domain/pricing.js) |
+| pricing.json | 견적 금액 계산(후발등록·변경등록)·판매 톤수 | domain/order.js, domain/pricing.js(판매 톤수) |
 | quote-valid.json | 견적 유효기간 마지막 날 | domain/quoteValid.js |
 | numbering.json | 견적번호·신청서 문서번호 | domain/numbering.js |
 | permission.json | 로그인·관리자·본부장·자료 주인 권한, 가격 입력 권한 | domain/permission.js |

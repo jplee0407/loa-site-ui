@@ -1,6 +1,5 @@
 // 구매 신청 1건의 금액 규칙 (FR-83, FR-84, 2026-12-23): 후발등록 / 변경등록(톤수 상향·용도 추가)
 // 화면·서비스·견적서가 모두 이 파일 하나로 계산한다. 운영 서버도 같은 규칙. 시험 값: rules/pricing.json (calcOrder)
-// 예전에 발급한 견적서·신청서(snapshot에 v 없음)는 docs-render.js 의 예전 calc 로 다시 그린다 — 이 파일을 쓰지 않는다
 import { BANDS } from './format';
 import { INQUIRY_BAND, bandOk, toKRW } from './pricing';
 

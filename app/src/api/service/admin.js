@@ -18,7 +18,6 @@ import { storeFile } from './files';
 import { syncCompany, pwOk } from './member';
 const noSecret = ({ pwd_hash, email_bidx, ...rest }) => rest; // 화면으로 비밀번호 해시·검색용 지문을 보내지 않는다
 import { loadDocData } from './context';
-import { docs } from '@/domain/docs';
 import { FORM_CDS, calcDoc, orderOfSt } from '@/domain/docs-v2';
 import { bandText, regNm, regFullNm, cuText } from '@/domain/order';
 import { canEditPrice, DENY } from '@/domain/permission';
@@ -143,37 +142,20 @@ export async function changeOwner({ app_id, admin_id }) {
 }
 // 정산 엑셀: 항목별 원래 통화·원화 (FR-37)
 // 정산 보고서 (FR-37, 2026-12-20): 금액·환율은 모두 '날인본으로 올라온 신청서'(업로드할 때의 문서번호 저장본) 그대로 — 내려받는 시점의 환율로 다시 계산하지 않는다
-// 저장본의 항목별 금액. 12-23 전 신청서(v 없음)는 예전 계산식, 그 뒤는 새 금액 규칙(FR-84, 견적서와 같은 원화 금액)
+// 저장본의 항목별 금액 (FR-84, 견적서와 같은 원화 금액)
 function settleLines(s, m) {
-  if (+s.v >= 2) {
-    const o = orderOfSt(s.st),
-      c = calcDoc(s, m, o);
-    const cds = [...new Set(c.lines.flatMap(l => (l.krw == null ? [] : l.raw.match(/EUR|USD/g) || [])))];
-    return {
-      lines: c.lines
-        .filter(l => l.krw != null)
-        .map(l => ({
-          name: l.name + (l.cnt > 1 ? ' × ' + l.cnt : ''),
-          value: l.krw,
-          cur: 'KRW',
-          krw: l.krw,
-          alpha: false
-        })),
-      total: c.krw,
-      used: cds
-    };
-  }
-  const c = docs(s).calc(m, s.st.band, { ...s.st.opt, noStamp: true });
+  const c = calcDoc(s, m, orderOfSt(s.st)),
+    lines = c.lines.filter(l => l.krw != null);
   return {
-    lines: c.lines.map(l => ({
-      name: l.n,
-      value: l.v == null ? null : l.v,
-      cur: l.cur,
-      krw: l.alpha ? null : l.krw,
-      alpha: !!l.alpha
+    lines: lines.map(l => ({
+      name: l.name + (l.cnt > 1 ? ' × ' + l.cnt : ''),
+      value: l.krw,
+      cur: 'KRW',
+      krw: l.krw,
+      alpha: false
     })),
     total: c.krw,
-    used: [...new Set(c.lines.filter(l => l.cur && l.cur !== 'KRW' && l.v != null).map(l => l.cur))]
+    used: [...new Set(lines.flatMap(l => l.raw.match(/EUR|USD/g) || []))]
   };
 }
 export async function settlementRows({ from, to, include_cancel }) {

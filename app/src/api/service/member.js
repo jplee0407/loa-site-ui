@@ -2,18 +2,7 @@
 import { bizNoCheck, BIZNO_MSG } from '@/domain/bizno';
 import { SIZE_NM } from '@/domain/format';
 import { rows, mutate, now, bidx } from '../store/db';
-import {
-  BizError,
-  session,
-  setSession,
-  requireMember,
-  hashPwd,
-  checkPwd,
-  authCode,
-  tempPassword,
-  audit,
-  mail
-} from './common';
+import { BizError, setSession, requireMember, hashPwd, checkPwd, authCode, tempPassword, audit, mail } from './common';
 import { storeFile } from './files';
 const CODE_MIN = 5;
 const exp = mins => {
@@ -22,7 +11,7 @@ const exp = mins => {
   return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())}`;
 };
 // 비밀번호 규칙 (FR-54, KISA 권고): 영문·숫자·특수문자 3종류 모두, 8~20자, 공백 없음, 아이디 포함 금지
-export const PW_SPECIAL = /[!-\/:-@\[-`{-~]/; // 키보드 특수문자 (ASCII 구두점)
+export const PW_SPECIAL = /[!-/:-@[-`{-~]/; // 키보드 특수문자 (ASCII 구두점)
 export function pwRules(pw, id) {
   return {
     len: pw.length >= 8 && pw.length <= 20,

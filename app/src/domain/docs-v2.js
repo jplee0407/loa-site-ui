@@ -1,8 +1,8 @@
-// 2026-12-23 이후 견적서·신청서 그리기 (FR-83~87). snapshot 의 v 가 2 인 문서만 이 파일로 그린다
-// 그 전에 발급한 문서(v 없음)는 docs-render.js 가 예전 모양·금액 그대로 그린다 (문서 버전 표시로 하위 호환)
+// 견적서·신청서의 본문 그리기 (FR-83~87). 발급 문서의 snapshot 에는 문서 버전 v: 2 를 함께 저장한다
 // 신청서는 현업 원본(화산협·티오이십일, 후발·변경 4종)의 표·문구 구조를 따른다 — 임의로 바꾸지 않는다
-/* eslint-disable */
 import { BANDS, SIZE_NM } from './format';
+import { esc, num, fitW, nobr, fill } from './docText';
+import { quoteHead, quoteFoot } from './quoteFrame';
 import { calcOrder, bandText, regFullNm, regNm, cuText, expItem, riskDue, ORDER_GROUPS } from './order';
 
 export const TON_LONG = ['1톤 이상-10톤 미만', '10톤 이상-100톤 미만', '100톤 이상-1,000톤 미만', '1,000톤 이상'];
@@ -76,7 +76,7 @@ export const orderOfSt = st => ({
 });
 
 export function createV2(ctx, h) {
-  const { esc, num, quoteHead, quoteFoot, fitW, fill, nobr, textW, resolveApp, itemName } = h;
+  const { resolveApp, itemName } = h;
   const mOf = id => ctx.products.find(p => p.id === +id);
 
   // ───────── 견적서 ─────────
@@ -184,7 +184,7 @@ export function createV2(ctx, h) {
       .join('');
     return (
       '<div class="doc qdoc qn q1 v2">' +
-      quoteHead(no, it.krw, false, m.qm) +
+      quoteHead(ctx, no, it.krw, m.qm) +
       '<table class="cbox"><tr><th>대상 물질</th><td><b>' +
       esc(fitW(m.en || m.name, 430, 12, true)) +
       '</b> (CAS No. ' +
@@ -202,7 +202,7 @@ export function createV2(ctx, h) {
       num(it.krw) +
       '</th></tr></tfoot></table>' +
       notes([it], it.foreign) +
-      quoteFoot(no) +
+      quoteFoot(ctx, no) +
       '</div>'
     );
   }
@@ -239,7 +239,7 @@ export function createV2(ctx, h) {
     }).join('');
     return (
       '<div class="doc qdoc qn q2 v2">' +
-      quoteHead(no, tot, false, mOf(S[0].mid).qm) +
+      quoteHead(ctx, no, tot, mOf(S[0].mid).qm) +
       '<table class="qtab q2tab m12"><colgroup>' +
       w.map(x => '<col style="width:' + x + '%">').join('') +
       '</colgroup><thead><tr><th rowspan="2">물질명<br>CAS No.</th><th rowspan="2">등록 구분<br>톤수·용도</th><th colspan="4">1. 참조권 비용</th><th>2. 행정<br>수수료</th><th colspan="3">3. 컨설팅 비용</th><th rowspan="2">금액</th></tr><tr><th>협의체<br>참조권</th><th>판매<br>행정비용</th><th>유해성<br>파트</th><th>별도<br>시험</th><th>수입인지</th><th>노출평가</th><th>서류<br>작성</th><th>별지<br>26호</th></tr></thead><tbody>' +
@@ -251,7 +251,7 @@ export function createV2(ctx, h) {
         S,
         S.some(i => i.foreign)
       ) +
-      quoteFoot(no) +
+      quoteFoot(ctx, no) +
       '</div>'
     );
   }
@@ -473,7 +473,7 @@ export function createV2(ctx, h) {
     }
     return out;
   }
-  // vo: 양식관리 편집 미리보기 전용 (docs-render.js 의 fullApp 과 같은 뜻), vo.fk 로 양식을 직접 고를 수 있음
+  // vo: 양식관리 편집 미리보기 전용 { blk: 문단마다 data-blk="묶음:번호", auto: 프로그램이 만드는 부분을 점선으로, fk: 양식을 직접 고름 } — 발급 문서·PDF에는 쓰지 않는다
   function fullApp(m, st, no, hl, vo) {
     vo = vo || {};
     st = { reg: 'NEW', from: null, uses: 1, party: 'NONPARTY', ...st };
@@ -548,5 +548,5 @@ export function createV2(ctx, h) {
       '</div>'
     );
   }
-  return { quoteDoc, fullApp, noteBlock, calc: (m, o) => calcDoc(ctx, m, o) };
+  return { quoteDoc, fullApp, calc: (m, o) => calcDoc(ctx, m, o) };
 }
