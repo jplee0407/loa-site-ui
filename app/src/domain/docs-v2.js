@@ -396,19 +396,21 @@ export function createV2(ctx, h) {
       b = st.b,
       party = fk.length === 3 && st.party === 'PARTY';
     // 원본 순서: 티오이십일 변경등록만 <참조권 구매자>가 위, 나머지는 아래 (12-23)
+    // 빈칸 n개. &nbsp; 는 신청서 글꼴에 없는 글자라 파이어폭스에서 네모로 찍힘 (12-24)
+    const blank = n => '<span style="white-space:pre">' + ' '.repeat(n) + '</span>';
     const tag = '<b>&lt;참조권 구매자&gt;</b>',
       nm = party ? pn : pn + '가<br>아닌 공동제출의무자';
-    const who = fk === 'toc' ? tag + '<br>' + (party ? '&nbsp;&nbsp;' : '') + nm : nm + '<br>' + tag;
+    const who = fk === 'toc' ? tag + '<br>' + (party ? blank(2) : '') + nm : nm + '<br>' + tag;
     const no = esc(b.no || '');
     const L =
       fk === 'to'
-        ? ['업 체명 : ' + esc(b.co), '주&nbsp;&nbsp;&nbsp;소 : ' + esc(b.addr)]
+        ? ['업 체명 : ' + esc(b.co), '주' + blank(3) + '소 : ' + esc(b.addr)]
         : [
             '업체명 : ' + esc(b.co),
             fk === 'kc'
               ? '선임번호(해당 시) : ' + no
               : fk === 'kcc'
-                ? '<small>(선임번호 기재: ' + (no || '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;') + ')</small>'
+                ? '<small>(선임번호 기재: ' + (no || blank(6)) + ')</small>'
                 : '선임번호: ' + no,
             '주 소 : ' + esc(b.addr)
           ];

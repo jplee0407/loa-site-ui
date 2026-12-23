@@ -2524,7 +2524,19 @@ label.btn.disabled {
   font-weight: 600;
   margin: 6px 0 0;
 }
-/* 휴대폰에서도 A4 폭으로 그린 뒤 통째로 줄여 보여 준다 (QuoteModal.vue 의 zoom) */
+/* 아이폰이 넓은 문서의 글자를 멋대로 키우지 않게 (12-24) */
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+/* 휴대폰에서도 A4 폭으로 그린 뒤 통째로 줄여 보여 준다 (QuoteModal.vue 의 transform) */
+.a4-frame {
+  overflow: hidden;
+}
+.a4-fit.shrunk {
+  width: 210mm;
+  transform-origin: 0 0;
+}
 .a4-fit .qdoc {
   max-width: none;
 }
@@ -3299,5 +3311,50 @@ textarea.locked {
     font-size: 10pt;
     line-height: 1.6;
     overflow-wrap: anywhere;
+  }
+}
+/* 이름표 칸 너비를 화면에 직접 적은 곳(내 정보 등)도 좁은 화면에서는 한 칸으로 */
+@media (max-width: 860px) {
+  body:not(.admin) .form {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+/* ── 휴대폰 입력 화면 (12-24): 아이폰은 입력칸 기본 폭이 넓어 카드 밖으로 밀려남 → 칸이 줄어들게 하고, 버튼이 안 들어가면 아랫줄로 ── */
+@media (max-width: 600px) {
+  body:not(.admin) .form > *,
+  body:not(.admin) .addr,
+  body:not(.admin) .inline .field,
+  body:not(.admin) .grid-tools .field {
+    min-width: 0;
+    max-width: 100%;
+  }
+  /* 글자가 16px보다 작은 칸을 누르면 아이폰이 화면을 확대해 옆으로 밀린다 */
+  body:not(.admin) input,
+  body:not(.admin) select,
+  body:not(.admin) textarea {
+    font-size: 16px !important;
+  }
+  body:not(.admin) .form .addr {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  body:not(.admin) .form .addr > * {
+    min-width: 0;
+  }
+  body:not(.admin) .form .inline {
+    flex-wrap: wrap;
+  }
+  body:not(.admin) .form .inline .field {
+    flex: 1 1 170px;
+  }
+  body:not(.admin) .form .inline .btn {
+    flex: none;
+    white-space: nowrap;
+  }
+  .site-foot .foot-links {
+    flex-wrap: wrap;
+    gap: 4px 16px;
+  }
+  .site-foot .foot-links a {
+    white-space: nowrap;
   }
 }

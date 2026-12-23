@@ -5,8 +5,15 @@
       이 견적서는 유효기간({{ expired }}까지)이 지났습니다. 금액이 바뀌었을 수 있으니 견적 카트에서 다시 발급해 주세요.
       <router-link to="/cart">견적 카트로 가기</router-link>
     </div>
-    <div ref="frameEl">
-      <div v-if="html" ref="docEl" class="a4-fit" :style="{ zoom: scale }" v-html="html"></div>
+    <div ref="frameEl" class="a4-frame" :style="{ height: frameHeight }">
+      <div
+        v-if="html"
+        ref="docEl"
+        class="a4-fit"
+        :class="{ shrunk: scale < 1 }"
+        :style="scale < 1 ? { transform: `scale(${scale})` } : null"
+        v-html="html"
+      ></div>
       <p v-else class="muted">불러오는 중…</p>
     </div>
     <template #foot
@@ -17,7 +24,7 @@
 </template>
 <script setup>
 import { docFileName, quoteFirst, docCompany } from '@/domain/format';
-import { ref, onMounted, onUnmounted } from 'vue';
+import { ref, nextTick, onMounted, onUnmounted } from 'vue';
 import Modal from './Modal.vue';
 import { docsFor } from '@/composables/docs';
 import { savePdf } from '@/domain/docs';
@@ -32,16 +39,25 @@ defineEmits(['close']);
 const html = ref(''),
   docEl = ref(null),
   frameEl = ref(null),
-  scale = ref(1);
-// 좁은 화면(휴대폰)에서는 A4 모양 그대로 통째로 줄여 보여 준다. PDF는 줄이지 않은 A4 크기로 만든다
+  scale = ref(1),
+  frameHeight = ref('');
+// 좁은 화면(휴대폰)에서는 A4 모양 그대로 통째로 줄여 보여 준다. PDF는 줄이지 않은 A4 크기로 만든다.
+// zoom 은 아이폰에서 글자와 칸이 따로 줄어 겹치므로(12-24) 다 그린 그림을 줄이는 transform 을 쓴다
 const A4_WIDTH = (210 / 25.4) * 96; // 210mm → px
-const fitWidth = new ResizeObserver(([frame]) => (scale.value = Math.min(1, frame.contentRect.width / A4_WIDTH)));
+function fit() {
+  scale.value = Math.min(1, frameEl.value.clientWidth / A4_WIDTH);
+  // transform 은 차지하는 자리를 줄이지 않으므로 틀의 높이를 줄어든 만큼으로 맞춘다
+  frameHeight.value = scale.value < 1 && docEl.value ? docEl.value.offsetHeight * scale.value + 'px' : '';
+}
+const fitWidth = new ResizeObserver(() => requestAnimationFrame(() => frameEl.value && fit()));
 onMounted(() => fitWidth.observe(frameEl.value));
 onUnmounted(() => fitWidth.disconnect());
 let D = null;
 onMounted(async () => {
   D = await docsFor(props.snapshot);
   html.value = D.quoteDoc(props.snapshot.items, props.snapshot.no, props.snapshot.kind);
+  await nextTick();
+  fitWidth.observe(docEl.value); // 글꼴이 늦게 와서 높이가 바뀌어도 다시 맞춤
 });
 async function pdf() {
   const el = docEl.value.querySelector('.qdoc');

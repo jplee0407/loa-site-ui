@@ -44,6 +44,11 @@ async def main():
         ok('TC-M2-07 주소 저장: 주소1 = 도로명, 주소2 = 상세주소 + 참고항목', t9['addr1'] == '서울특별시 서초구 서초대로 350' and t9['addr2'] == '5층 (서초동, 동아빌라트)', (t9['addr1'], t9['addr2']))
         order2 = await pg.evaluate("() => { const f = [...document.querySelectorAll('.step')[2].querySelectorAll('input')].map(e => e.id); return [f.indexOf('ecode'), f.indexOf('mpos')]; }")
         ok('TC-M2-06 담당자 정보: 직책(선택)은 필수 항목 뒤', order2[0] >= 0 and order2[1] > order2[0], order2)
+        # 휴대폰(아이폰처럼 입력칸 기본 폭이 넓은 조건): 입력칸·버튼이 카드 밖으로 나가지 않음 (12-24)
+        size = pg.viewport_size; await pg.set_viewport_size({'width': 390, 'height': 844}); await W(pg, 300)
+        wide = await pg.evaluate("""() => { const s = document.querySelectorAll('.step')[2], t = [...s.querySelectorAll('input,button')], r = s.getBoundingClientRect().right; t.forEach(e => { if (e.tagName === 'INPUT') e.size = 45; });
+          const bad = t.filter(e => e.getBoundingClientRect().right > r + 1).map(e => e.id); t.forEach(e => e.removeAttribute('size')); return bad.concat(document.documentElement.scrollWidth > innerWidth ? ['옆 넘침'] : []); }""")
+        ok('TC-M2-09 휴대폰 회원가입: 입력칸·버튼이 카드 안에 있음', not wide, wide); await pg.set_viewport_size(size); await W(pg, 200)
         # 같은 회사 두 번째 가입: 기존 정보 확인만 하고 진행 (FR-10)
         await pg.goto(U + ''); await W(pg, 300); await pg.goto(U + 'signup'); await W(pg); await pg.check('#agree-all'); await pg.click('.step >> nth=0 >> .btn.primary'); await W(pg, 300)
         await pg.fill('#bizno', '123-45-67890'); await pg.click('#biz-check'); await W(pg, 600)

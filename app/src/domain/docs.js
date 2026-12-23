@@ -2,6 +2,7 @@
 import { createDocs } from './docs-render';
 import { FORM_CDS } from './docs-v2';
 import { SIZE_NM } from './format';
+import { breakPages, boxPages, cutHeight, markLayout, restoreLayout, canvasScale } from './pdfLayout';
 const NEED_NM = { REQUIRED: '필수', AUTO_10T: '10톤 이상 자동', OPTIONAL: '선택', OPTIONAL_ALPHA: '선택, α' };
 const MODE = { INHERIT: 'inh', CUSTOM: 'cus', HIDE: 'hide' };
 const J = s => {
@@ -278,24 +279,29 @@ export async function savePdf(el, name, frame) {
       margin: q ? [14, 0, 14, 0] : [24, 0, 24, 0], // 신청서: 원본 양식의 여백(위아래 24mm)
       filename: name,
       image: { type: 'jpeg', quality: 0.95 },
-      html2canvas: { scale: 2, useCORS: true, scrollX: 0, scrollY: 0, x: 0, y: 0, foreignObjectRendering: true },
+      html2canvas: {
+        scale: 2,
+        useCORS: true,
+        scrollX: 0,
+        scrollY: 0,
+        x: 0,
+        y: 0,
+        foreignObjectRendering: true,
+        onclone: restoreLayout
+      },
       jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
-      pagebreak: {
-        mode: ['css', 'legacy'],
-        before: '.pbreak',
-        avoid: q ? ['.keep', 'tr', 'p', 'h3', '.qfootw'] : ['.keep', 'table', 'p', 'h3']
-      }
+      pagebreak: { mode: [] } // 쪽 나누기는 아래 breakPages 가 함
     })
     .from(target)
     .toContainer();
-  if (!q)
-    // 마지막 쪽도 워터마크가 다 보이도록 문서 높이를 쪽(본문 249mm) 단위로 채움
-    w = w.get('container').then(c => {
-      const d = c.querySelector('.a4doc'),
-        mm = c.getBoundingClientRect().width / 210;
-      if (d && mm)
-        d.style.minHeight = Math.ceil(d.getBoundingClientRect().height / mm / 249 - 0.002) * 249 - 0.6 + 'mm';
-    });
+  w = w.get('container').then(function (c) {
+    const { inner } = this.prop.pageSize,
+      pageH = inner.px.height;
+    breakPages(c, pageH, q ? ['.keep', 'tr', 'p', 'h3', '.qfootw'] : ['.keep', 'table', 'p', 'h3']);
+    const scale = (this.opt.html2canvas.scale = canvasScale(c));
+    if (!q) boxPages(c.querySelector('.a4doc'), pageH, cutHeight(c, inner.ratio, scale));
+    markLayout(c);
+  });
   w = w.toPdf();
   if (frame) w = w.get('pdf').then(pdf => drawAppFrame(pdf, target.dataset));
   await w.save();

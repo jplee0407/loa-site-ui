@@ -88,7 +88,9 @@ python tests/run_all.py           # 위 화면 테스트 전부를 차례로 실
 
 **점검 도구**(`app/tests/tools`, `run_all.py`에는 들어 있지 않음. 필요할 때만 실행, 사진은 PC 임시 폴더 `loa-check`에 남음)
 ```powershell
-python tests/tools/check_phone.py            # 휴대폰(360·390px) 구매자 화면 24개: 글자 겹침·옆 넘침 찾기 (약 1분)
+python tests/tools/check_phone.py            # 휴대폰 대표 화면 5개(샘플). 전체 30개 × 2폭은 --full: 글자 겹침·옆 넘침·카드 밖 입력칸 찾기 (약 1분)
+python tests/tools/check_phone.py webkit     # 같은 점검을 아이폰 사파리와 같은 엔진으로
+python tests/tools/check_pdf.py              # 견적서·신청서 PDF 2개(샘플). 10개 전부는 --full: 쪽수, 쪽 사이에서 잘린 글자 (webkit · firefox 도 가능)
 python tests/tools/check_pc.py before        # PC 화면 사진(고치기 전 판을 띄워 두고)
 python tests/tools/check_pc.py after before  # 고친 뒤 다시 찍어 전과 비교 — 휴대폰용 수정이 PC에 영향 없는지
 ```
@@ -111,6 +113,13 @@ python tests/tools/check_pc.py after before  # 고친 뒤 다시 찍어 전과 �
 ## 3. 알려진 주의점
 
 - **오늘 날짜(12-24)**: `new Date().toISOString()`은 세계 표준시라 한국 시간 오전 9시 전에는 전날이 된다. 오늘 날짜·일시는 `domain/format.js`의 `localYmd`·`localDt`를 쓴다.
+- **휴대폰 점검은 샘플만(12-24 상무 결정)**: 평소에는 `--full` 없이 돌리고 고친 화면이 샘플에 없으면 그 화면만 따로 본다. 상무가 "full test"라고 할 때 `--full`과 `run_all.py` 전체를 돌린다.
+- **브라우저마다 다른 점(12-24)**: 크롬만 보면 아이폰 문제를 놓친다. 휴대폰·PDF를 고치면 `webkit`으로도 점검한다(처음 한 번 `python -m playwright install webkit firefox`). 파이어폭스 점검은 다른 검사와 동시에 돌리면 브라우저가 죽을 수 있어 혼자 돌린다. 이 도구로도 아이폰의 글자 자동 확대·화면 밀림은 그대로 재현되지 않으므로 실제 기기 확인이 필요하다.
+  - 문서를 줄여 보일 때 CSS `zoom`을 쓰지 않고 `transform: scale`을 쓴다(아이폰에서 글자와 칸이 따로 줄어 겹침).
+  - PDF 쪽 나누기는 `domain/pdfLayout.js`가 한다. 위치는 화면이 아니라 문서 맨 위를 기준으로 잰다(화면이 밀려 있으면 빈 쪽이 생김). 신청서는 쪽마다 정확한 높이의 상자에 담는다(오차가 쌓이면 제목이 두 쪽에 걸쳐 잘림).
+  - 신청서 글꼴에는 `&nbsp;` 글자가 없어 파이어폭스에서 네모로 찍힌다. 빈칸은 `white-space: pre`로 넣는다.
+  - 휴대폰 입력칸 글자는 16px 이상(작으면 아이폰이 화면을 확대해 옆으로 밀림).
+- **아이폰 입력칸(12-24)**: 아이폰 사파리는 입력칸 기본 폭이 PC 크롬보다 넓어, PC에서 휴대폰 크기로 볼 때는 멀쩡해도 실제로는 넘칠 수 있다. 입력칸이 든 가로 배치에는 `min-width: 0`을 준다. `check_phone.py`는 입력칸 폭을 일부러 넓혀 확인한다.
 - **휴대폰 모양(12-24)**: `table.grid` 칸은 줄바꿈이 꺼져 있어(`nowrap`) 휴대폰에서 화면이 옆으로 넘칠 수 있다. 화면이 넘치면 창(미리보기)도 밀려 버튼이 눌리지 않는다. 휴대폰용 모양은 `@media (max-width: 600px)` 안에만 쓰고, 신청서는 `:not(.pdfmode)`를 붙여 PDF가 바뀌지 않게 한다.
 - **GitHub 저장 직후 읽기 지연**: 저장 직후 몇 초간 GitHub가 이전 내용을 돌려줄 수 있다. `githubStore.js`가 이 브라우저가 방금 저장한 내용을 우선 쓰도록 처리돼 있다. 저장 관련 코드를 고치면 `GH_LAG=3`으로 관리자 테스트를 돌려 확인한다.
 - **배포 중 열린 화면**: 배포하면 이전에 열린 화면이 옛 파일을 찾다 실패할 수 있어 자동 새로고침이 들어 있다. 사용자에게는 배포 후 **Ctrl+F5**를 안내한다. 사용자가 테스트 중일 때는 배포 전에 알린다.
