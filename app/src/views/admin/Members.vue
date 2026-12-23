@@ -202,6 +202,22 @@
         >
       </div>
     </div>
+    <div v-if="ed.status_cd !== 'WITHDRAWN'" class="subpanel" id="me-temp">
+      <h3>임시 비밀번호 <small class="muted">로그인하지 못하는 회원을 돕는 비상용</small></h3>
+      <p class="muted" style="font-size: 13px; margin: 0 0 8px">
+        임시 비밀번호를 자동으로 만들어 회원의 등록된 이메일로 보냅니다. 잠긴 계정도 함께 풀립니다.
+      </p>
+      <button class="btn" type="button" id="me-temp-btn" @click="tempAsk = true">임시 비밀번호 메일 발송</button>
+      <template v-if="tempDone">
+        <p class="temp-ok" id="me-temp-ok" role="status">
+          {{ tempDone.email }} 로 보냈습니다.{{ tempDone.unlocked ? ' 계정 잠금도 풀렸습니다.' : '' }}
+        </p>
+        <TestNote v-if="tempDone.test_temp"
+          >메일을 실제로 보내지 않으므로 여기에 보여 드립니다. 임시 비밀번호:
+          <b id="me-temp-pw">{{ tempDone.test_temp }}</b></TestNote
+        >
+      </template>
+    </div>
     <p class="muted" style="font-size: 12px">
       아이디는 바꿀 수 없습니다. 이미 발급한 견적서·신청서와 구매건은 발급·신청 당시 정보를 그대로 둡니다.
     </p>
@@ -209,6 +225,16 @@
     <template #foot
       ><button class="btn ghost" @click="ed = null">취소</button
       ><button class="btn primary" id="me-save" :disabled="busy" @click="save">저장</button></template
+    ></Modal
+  >
+  <Modal v-if="tempAsk && ed" title="임시 비밀번호를 보낼까요?" @close="tempAsk = false"
+    ><p>
+      <b>{{ ed.login_id }}</b> 회원의 지금 비밀번호는 더 이상 쓸 수 없게 되고, 임시 비밀번호가 <b>{{ savedMail }}</b> 로
+      갑니다.
+    </p>
+    <template #foot
+      ><button class="btn ghost" @click="tempAsk = false">취소</button
+      ><button class="btn primary" id="me-temp-ok-btn" :disabled="busy" @click="sendTemp">메일 발송</button></template
     ></Modal
   >
   <AddrPopup
@@ -230,6 +256,7 @@ import { ref, computed, onMounted } from 'vue';
 import AgList from '@/components/AgList.vue';
 import Modal from '@/components/Modal.vue';
 import AddrPopup from '@/components/AddrPopup.vue';
+import TestNote from '@/components/TestNote.vue';
 import { api, fileUrl } from '@/api';
 import { toast, errMsg } from '@/composables/ui';
 import { readFile, openFile, downloadFile } from '@/composables/file';
@@ -273,6 +300,8 @@ const list = ref([]),
   view = ref('member'),
   co = ref(null),
   addr = ref(false),
+  tempAsk = ref(false),
+  tempDone = ref(null),
   newFile = ref(null),
   err = ref(''),
   busy = ref(false);
@@ -312,8 +341,26 @@ function down1(f, co) {
 }
 function edit(row) {
   ed.value = { ...row };
+  tempAsk.value = false;
+  tempDone.value = null;
   newFile.value = null;
   err.value = '';
+}
+// 임시 비밀번호 (FR-46): 아직 저장하지 않은 이메일이 아니라 등록된 이메일로 간다
+const savedMail = computed(() => (list.value.find(m => ed.value && m.member_id === ed.value.member_id) || {}).email);
+async function sendTemp() {
+  busy.value = true;
+  tempDone.value = null;
+  try {
+    tempDone.value = await api.issueMemberTempPassword({ member_id: ed.value.member_id });
+    if (tempDone.value.unlocked) ed.value.status_cd = 'ACTIVE';
+    await load();
+  } catch (e) {
+    toast(errMsg(e), true);
+  } finally {
+    tempAsk.value = false;
+    busy.value = false;
+  }
 }
 async function save() {
   err.value = '';
@@ -337,3 +384,13 @@ async function save() {
 }
 onMounted(load);
 </script>
+<style scoped>
+#me-temp {
+  margin-top: 14px;
+}
+.temp-ok {
+  margin: 8px 0;
+  color: #15803d;
+  font-weight: 600;
+}
+</style>

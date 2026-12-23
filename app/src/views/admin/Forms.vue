@@ -1,8 +1,25 @@
 <template>
   <h1>참조권 구매신청서 양식 관리</h1>
-  <div class="tabs" id="ftabs">
-    <button v-for="(fm, i) in forms" :key="fm.form_cd" :class="{ on: cur === i }" type="button" @click="pick(i)">
-      {{ fm.form_nm }}
+  <div class="tabs" id="fregs">
+    <button
+      v-for="g in REGS"
+      :key="g.t"
+      :class="{ on: isChg === g.chg }"
+      type="button"
+      @click="pickCd((isKc ? 'KCIA' : 'TO21') + (g.chg ? '_CHG' : ''))"
+    >
+      {{ g.t }}
+    </button>
+  </div>
+  <div class="seg tabs" id="ftabs">
+    <button
+      v-for="o in ORGS"
+      :key="o.cd"
+      :class="{ on: isKc === (o.cd === 'KCIA') }"
+      type="button"
+      @click="pickCd(o.cd + (isChg ? '_CHG' : ''))"
+    >
+      {{ o.t }}
     </button>
   </div>
   <template v-if="F">
@@ -453,8 +470,18 @@ function setForm(i) {
   sampleId.value = (list[0] || {}).id || null;
   renderLive();
 }
+// 위 탭 = 등록 구분, 아래 탭 = 화산협·티오이십일 (12-23)
+const REGS = [
+  { t: '후발등록', chg: false },
+  { t: '변경등록', chg: true }
+];
+const ORGS = [
+  { cd: 'KCIA', t: '화산협 양식' },
+  { cd: 'TO21', t: '티오이십일 양식' }
+];
+const pickCd = cd => pick(forms.value.findIndex(f => f.form_cd === cd));
 function pick(i) {
-  if (i === cur.value) return;
+  if (i < 0 || i === cur.value) return;
   if (dirty.value && !confirm(LEAVE_MSG)) return;
   setForm(i);
 }

@@ -28,6 +28,16 @@
         ><select id="p-max" v-model.number="p.max_band">
           <option v-for="(b, i) in BANDS" :key="i" :value="i">{{ b }}</option>
         </select>
+        <label>시험자료 구매</label>
+        <div>
+          <label class="check"
+            ><input type="checkbox" id="p-keco" true-value="Y" false-value="N" v-model="p.keco_yn" /> 환경공단 직접
+            구매</label
+          >
+          <small class="muted" style="display: block"
+            >구매자가 시험자료를 한국환경공단에서 직접 사야 하는 물질 · 후발등록 신청서 비고에 안내가 들어갑니다</small
+          >
+        </div>
         <label>실무 담당자</label>
         <div>
           <select id="p-owner" class="field" style="max-width: 200px" v-model.number="p.owner_admin_id">
@@ -95,56 +105,51 @@
         <p v-if="!lead" class="muted" id="price-lock" style="font-size: 13px; margin: 0 0 6px">
           잠긴 금액은 본부장·팀장만 고칠 수 있습니다.
         </p>
-        <table class="grid">
-          <thead>
-            <tr>
-              <th>구분</th>
-              <th>항목</th>
-              <th>등록 톤수구간</th>
-              <th style="width: 110px">통화</th>
-              <th style="width: 200px">금액</th>
-            </tr>
-          </thead>
-          <tbody>
-            <template v-for="(x, i) in priceRows" :key="x.item_cd">
-              <tr v-if="x.item_cd === 'RISK'" id="risk-none">
-                <td>{{ x.item_nm }}</td>
-                <td>1톤 이상-10톤 미만</td>
-                <td colspan="2" class="muted">받지 않음</td>
-              </tr>
-              <tr>
-                <td v-if="i === 0 || priceRows[i - 1].item_grp !== x.item_grp" :rowspan="grpSpan(x.item_grp)">
-                  {{ x.item_grp === 1 ? '참조권 비용' : '컨설팅 비용' }}
-                </td>
-                <td>{{ x.item_cd === 'EXP' ? '노출평가(비발암, 용도당)' : x.item_nm }}</td>
-                <td>{{ x.tonnage_txt }}</td>
-                <td>
-                  <select
-                    class="field"
-                    aria-label="통화"
-                    v-model="price[x.item_cd].currency_cd"
-                    :disabled="!canEditPrice(role, x.edit_cd)"
-                  >
-                    <option value="KRW">원</option>
-                    <option value="EUR">유로</option>
-                    <option value="USD">달러</option>
-                  </select>
-                </td>
-                <td>
-                  <input
-                    class="field right"
-                    :data-item="x.item_cd"
-                    v-model="price[x.item_cd].price_amt"
-                    inputmode="numeric"
-                    :disabled="!canEditPrice(role, x.edit_cd)"
-                    @input="price[x.item_cd].price_amt = comma($event.target.value)"
-                    placeholder="금액 없음"
-                  />
-                </td>
-              </tr>
-            </template>
-          </tbody>
-        </table>
+        <template v-for="top in PRICE_TOPS" :key="top">
+          <h3 class="pg-top">{{ top }}</h3>
+          <div class="pg-list">
+            <div
+              v-for="g in PRICE_GROUPS.filter(x => x.top === top)"
+              :key="g.key"
+              class="pg"
+              :class="{ wide: g.cols }"
+              :data-pg="g.key"
+            >
+              <h4>
+                {{ g.t }} <small v-if="g.note" class="muted">{{ g.note }}</small>
+              </h4>
+              <table>
+                <thead v-if="g.cols">
+                  <tr>
+                    <th></th>
+                    <th v-for="c in g.cols" :key="c">{{ c }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="r in g.rows" :key="r.n">
+                    <th>
+                      {{ r.n
+                      }}<small v-if="r.cds[0] === 'RISK'" class="muted" id="risk-none"
+                        >10톤 이상 · 10톤 미만은 받지 않음</small
+                      >
+                    </th>
+                    <td v-for="(cd, i) in r.cds" :key="cd">
+                      <PriceInput
+                        v-if="price[cd]"
+                        v-model:cur="price[cd].currency_cd"
+                        v-model:amt="price[cd].price_amt"
+                        :item="cd"
+                        :label="g.t + ' ' + priceRowName(g, r, i)"
+                        :format="comma"
+                        :disabled="!canEditPrice(role, editCd[cd])"
+                      />
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </template>
       </div>
       <p class="muted" style="font-size: 12px">
         시험자료 참조권에서 금액이 없는 구간은 판매하지 않는 구간으로 보고 구매자가 고를 수 없습니다(1,000톤 이상은 별도
@@ -289,12 +294,6 @@
               ></span
             >
           </div>
-          <label v-if="p.kcia_yn !== 'Y'" class="check" style="margin-bottom: 6px"
-            ><input type="checkbox" id="p-keco" true-value="Y" false-value="N" v-model="p.keco_yn" /> 환경공단 직접 구매
-            <small class="muted"
-              >시험자료를 한국환경공단에서 사야 하는 물질 · 후발등록 신청서 비고에 안내가 들어갑니다</small
-            ></label
-          >
           <textarea
             class="field"
             id="a-notes"
@@ -416,6 +415,8 @@ import { useRoute, useRouter } from 'vue-router';
 import { useTabTitle } from '@/composables/adminTabs';
 import Modal from '@/components/Modal.vue';
 import PriceHistView from '@/components/PriceHistView.vue';
+import PriceInput from '@/components/PriceInput.vue';
+import { PRICE_GROUPS, priceRowName } from '@/domain/priceGroups';
 import { api } from '@/api';
 import { short } from '@/domain/format';
 import { run, toast } from '@/composables/ui';
@@ -428,11 +429,9 @@ import { formKey, ALPHA_OPTS } from '@/domain/docs-v2';
 import { useAdmin } from '@/composables/admin';
 const { me, lead } = useAdmin();
 const role = computed(() => (me.value ? me.value.role : ''));
-// 가격 표 순서: 참조권 비용 → 컨설팅 비용. 유해성 파트의 10톤 미만은 '받지 않음' 줄로 고정 (FR-86)
-const priceRows = computed(() =>
-  items.value.slice().sort((a, b) => a.item_grp - b.item_grp || a.sort_ord - b.sort_ord)
-);
-const grpSpan = g => priceRows.value.filter(x => x.item_grp === g).length + (g === 1 ? 1 : 0);
+// 가격 묶음(FR-43): 순서·이름은 domain/priceGroups.js, 고칠 수 있는 사람은 항목의 edit_cd (FR-86)
+const PRICE_TOPS = [...new Set(PRICE_GROUPS.map(g => g.top))];
+const editCd = computed(() => Object.fromEntries(items.value.map(x => [x.item_cd, x.edit_cd])));
 const MODES = [
   ['inh', '공통 따름'],
   ['cus', '직접 입력'],
@@ -673,7 +672,7 @@ async function preview() {
 async function prevPdf() {
   const box = document.createElement('div');
   box.className = 'pdf-stage';
-  box.innerHTML = PD.fullApp(pm, pst, '미리보기', false);
+  box.innerHTML = PD.fullApp(pm, pst, '', false);
   document.body.appendChild(box);
   await savePdf(box.firstChild, '참조권 구매신청서_미리보기_' + pm.cas + '.pdf', true);
   box.remove();
@@ -691,6 +690,65 @@ async function del() {
 onMounted(load);
 </script>
 <style scoped>
+/* 가격 묶음 */
+.pg-top {
+  margin: 18px 0 8px;
+  font-size: 15px;
+  color: var(--navy);
+}
+.pg-list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.pg {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 14px 8px;
+  min-width: 0;
+}
+.pg.wide {
+  grid-column: 1 / -1;
+}
+.pg h4 {
+  margin: 0 0 6px;
+  font-size: 14px;
+}
+.pg h4 small {
+  font-weight: 400;
+  margin-left: 4px;
+}
+.pg table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+.pg th {
+  text-align: left;
+  font-weight: 500;
+  padding: 4px 10px 4px 0;
+}
+.pg th small {
+  display: block;
+  font-weight: 400;
+}
+.pg thead th {
+  color: var(--muted);
+  font-size: 12.5px;
+  padding-left: 4px;
+}
+.pg td {
+  padding: 4px;
+  width: 230px;
+}
+.pg.wide td {
+  width: 38%;
+}
+@media (max-width: 1000px) {
+  .pg-list {
+    grid-template-columns: 1fr;
+  }
+}
 /* 견적 담당자 직책·전화·메일: 관리자 계정에서 자동으로 들어오는 값이라 보기만 (클릭·선택 안 됨) */
 .field.ro {
   background: #f1f5f9;

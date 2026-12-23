@@ -74,6 +74,7 @@
 | listInquiries | GET /admin/inquiries | tb_inquiry, tb_member | FR-45 | ● |
 | listMyInquiries / getMyInquiryMail | GET /me/inquiries, GET /me/inquiries/{inquiry_id}/mail | tb_inquiry, tb_mail_log (회원 본인 문의만) | FR-81 | ● |
 | listMembers / saveMember | /admin/members | tb_member | FR-46, FR-47 | ● |
+| issueMemberTempPassword | POST /admin/members/{member_id}/temp-password | tb_member, tb_mail_log | FR-46, FR-50 | ● |
 | listMails | GET /admin/mails?group=BIZ\|SYS | tb_mail_log. 12-21: group = BIZ(업무메일 이력, SCR-A-09) / SYS(시스템 메일, SCR-A-09-1), 없으면 전체 | FR-50 | ● |
 | listAudit | GET /admin/audit (엑셀은 화면에 걸러진 목록으로 만듦) | tb_audit_log | FR-55 | ● |
 ## 테스트 범위 밖 (API 연동)

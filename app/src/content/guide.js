@@ -29,6 +29,8 @@ export const AFTER_STEPS = [
     when: '입금 확인 후 영업일 약 5일'
   }
 ];
+// 업로드 완료 안내의 다음 절차 한 줄 (FR-82)
+export const AFTER_NEXT = '영업일 1~2일 이내에 담당자가 전화드립니다.';
 export const AFTER_TOTAL = '접수부터 승인처리까지 보통 영업일 약 2주가 걸립니다(입금 시점에 따라 달라질 수 있습니다).';
 export const GUIDES = [
   {

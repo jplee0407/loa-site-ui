@@ -30,7 +30,7 @@ export const ALPHA_OPTS = [
   ['to', '티오이십일 · 비발암+발암'],
   ['toc', '티오이십일 · 변경등록']
 ];
-// 시험자료를 한국환경공단에서 직접 구매하는 물질의 비고 (티오이십일 원본의 3번 항목과 단서, FR-67)
+// 시험자료를 한국환경공단에서 직접 구매하는 물질의 비고 (화산협·티오이십일 후발등록, 문구는 티오이십일 원본의 3번 항목과 단서, FR-67)
 const KECO_NOTE = [
   '‘시험자료 참조권’ 비용은 구매자가 한국환경공단에 업체 단위로 직접 구매해야 하는 금액이며, 구매자는 한국환경공단으로부터 시험자료를 구매한 후 그 결과를 판매자에게 통보해야 한다.',
   '* 단, 한국환경공단에 업체 단위로 직접 구매해야 하는 시험자료 중 ‘100톤 이상-1,000톤 미만’ 및 ‘1,000톤 이상’ 구매비용은 예상비용(부가세 및 수수료 별도)으로 구매 시 변동될 수 있음'
@@ -395,11 +395,10 @@ export function createV2(ctx, h) {
       pn = kc ? '규약당사자' : '협약당사자',
       b = st.b,
       party = fk.length === 3 && st.party === 'PARTY';
-    const who = party
-      ? kc
-        ? pn + '<br><b>&lt;참조권 구매자&gt;</b>'
-        : '<b>&lt;참조권 구매자&gt;</b><br>&nbsp;&nbsp;' + pn
-      : pn + '가<br>아닌 공동제출의무자<br><b>&lt;참조권 구매자&gt;</b>';
+    // 원본 순서: 티오이십일 변경등록만 <참조권 구매자>가 위, 나머지는 아래 (12-23)
+    const tag = '<b>&lt;참조권 구매자&gt;</b>',
+      nm = party ? pn : pn + '가<br>아닌 공동제출의무자';
+    const who = fk === 'toc' ? tag + '<br>' + (party ? '&nbsp;&nbsp;' : '') + nm : nm + '<br>' + tag;
     const no = esc(b.no || '');
     const L =
       fk === 'to'
@@ -458,7 +457,7 @@ export function createV2(ctx, h) {
           A.map(x => '<div' + (/^\s*\*/.test(x) ? ' class="st"' : '') + '>' + esc(x) + '</div>').join('') +
           '</td></tr></table>'
         : '';
-    const N = fk === 'to' && m.keco && r.notes.v ? withKeco(r.notes.v) : r.notes.v || [],
+    const N = fk.length === 2 && m.keco && r.notes.v ? withKeco(r.notes.v) : r.notes.v || [],
       at = N.findIndex(t => t.includes('(α)')); // α 상자는 (α)를 설명하는 비고 바로 아래, 없으면 맨 끝
     N.forEach((t, i) => {
       out += '<p class="' + pCls(t) + mark(r.notes.src) + '">' + esc(t) + '</p>' + (i === at ? box : '');

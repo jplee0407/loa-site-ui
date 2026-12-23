@@ -69,7 +69,7 @@
 - 신청 조건 칸: `reg_cd`(NEW 후발등록 / UP 톤수 상향 / ADD 용도 추가), `from_band_no`(상향의 기등록 구간), `use_cnt`, `cu_yn`, `opt_f26_yn`, `opt_stamp_yn`. 비어 있는 예전 행은 후발등록·용도 1개로 본다.
 - `tb_price_item.edit_cd`: LEAD 본부장·팀장만 / ALL 실무 담당자도. `form_yn`: N이면 신청서 표에 나오지 않음.
 - 데이터 전환은 `app/scripts/migrate-2026-12-23.mjs <데이터 폴더>`(여러 번 실행해도 결과가 같음), 이어서 `migrate-2026-12-23b.mjs`.
-- `tb_product.keco_yn`: Y면 티오이십일 후발등록 신청서 비고 3번에 환경공단 안내를 넣는다(`withKeco`).
+- `tb_product.keco_yn`: Y면 후발등록 신청서(화산협·티오이십일) 비고 3번에 환경공단 안내를 넣는다(`withKeco`).
 
 ## 신청서 양식 본문 형식 (tb_app_form_version.body_json, 2026-12-20)
 

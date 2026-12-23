@@ -194,7 +194,7 @@ let data = null;
 async function load() {
   data = await api.loadDocData({});
   D = docs(data);
-  items.value = await api.listCart();
+  items.value = (await api.listCart()).sort((a, b) => b.cart_item_id - a.cart_item_id); // 최근에 담은 것이 위 (12-23)
   sel.value = loaded.value
     ? sel.value.filter(id => quotable.value.some(i => i.cart_item_id === id))
     : quotable.value.map(i => i.cart_item_id);
@@ -202,7 +202,8 @@ async function load() {
 }
 const selected = () => items.value.filter(i => sel.value.includes(i.cart_item_id));
 // 발급: 화면에 보이는 금액(환율 뺀 비교값)을 같이 보내고, 관리자가 가격을 바꿨으면 서버가 멈추고 알려 줌 (FR-17)
-async function issue(l, kind) {
+async function issue(list, kind) {
+  const l = [...list].sort((a, b) => a.cart_item_id - b.cart_item_id); // 견적서에는 담은 순서대로
   if (!l.length) {
     toast('견적서를 발급할 물질을 선택해 주세요.');
     return;

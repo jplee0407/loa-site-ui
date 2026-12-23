@@ -72,15 +72,42 @@
                 </tr>
               </thead>
               <tbody>
+                <tr class="g-cu">
+                  <td rowspan="2"><b>등록 조건</b></td>
+                  <td class="nm">용도 수</td>
+                  <td colspan="3" class="left">
+                    <input
+                      id="ag-uses"
+                      class="field"
+                      type="number"
+                      min="1"
+                      :max="USES_MAX"
+                      v-model="st.uses"
+                      aria-label="용도 수"
+                    />
+                    개 <small class="muted">노출평가와 별지 26호에만 곱합니다.</small>
+                  </td>
+                </tr>
+                <tr class="g-cu">
+                  <td class="nm">소비자 용도 (필수)</td>
+                  <td colspan="3" class="left">
+                    <span class="cu-pick"
+                      ><label class="check"><input type="radio" name="ag-cu" value="O" v-model="st.cu" /> 있음</label
+                      ><label class="check"
+                        ><input type="radio" name="ag-cu" value="X" v-model="st.cu" /> 없음</label
+                      ></span
+                    >
+                  </td>
+                </tr>
                 <tr
                   v-for="(x, i) in agree"
                   :key="x.k"
-                  :class="[x.g ? 'g-con' : 'g-ref', { 'g-start': i > 0 && agree[i - 1].g !== x.g }]"
+                  :class="[x.g ? 'g-con' : 'g-ref', { 'g-start': i === 0 || agree[i - 1].g !== x.g }]"
                 >
                   <td v-if="i === 0 || agree[i - 1].g !== x.g" :rowspan="agree.filter(y => y.g === x.g).length">
                     {{ x.g ? '컨설팅 비용' : '참조권 비용' }}
                   </td>
-                  <td>{{ x.n }}</td>
+                  <td v-if="x.span !== 0" class="nm" :rowspan="x.span > 1 ? x.span : null">{{ x.n }}</td>
                   <td>{{ x.t }}</td>
                   <td class="right">{{ num(x.krw) }}</td>
                   <td class="center">
@@ -96,32 +123,6 @@
                       동의</label
                     >
                     <span v-else>-</span>
-                  </td>
-                </tr>
-                <tr class="g-cu g-start">
-                  <td colspan="2"><b>용도 수</b></td>
-                  <td colspan="3">
-                    <input
-                      id="ag-uses"
-                      class="field"
-                      type="number"
-                      min="1"
-                      :max="USES_MAX"
-                      v-model="st.uses"
-                      aria-label="용도 수"
-                    />
-                    개 <small class="muted">노출평가와 별지 26호에만 곱합니다.</small>
-                  </td>
-                </tr>
-                <tr class="g-cu">
-                  <td colspan="2"><b>소비자 용도 (필수)</b></td>
-                  <td colspan="3">
-                    <span class="cu-pick"
-                      ><label class="check"><input type="radio" name="ag-cu" value="O" v-model="st.cu" /> 있음</label
-                      ><label class="check"
-                        ><input type="radio" name="ag-cu" value="X" v-model="st.cu" /> 없음</label
-                      ></span
-                    >
                   </td>
                 </tr>
               </tbody>
@@ -155,9 +156,10 @@
           <table class="grid buyer" style="margin-top: 12px">
             <tr>
               <th style="width: 26%">
-                <template v-if="st.party === 'PARTY'">{{ partyNm }}</template><template v-else
-                  >{{ partyNm }}가 아닌<br />공동제출의무자</template
-                ><br />&lt;참조권 구매자&gt;
+                <template v-if="buyerFirst">&lt;참조권 구매자&gt;<br /></template
+                ><template v-if="st.party === 'PARTY'">{{ partyNm }}</template
+                ><template v-else>{{ partyNm }}가 아닌<br />공동제출의무자</template
+                ><template v-if="!buyerFirst"><br />&lt;참조권 구매자&gt;</template>
               </th>
               <td>
                 <div class="bline">
@@ -396,6 +398,7 @@ async function openPreview() {
   }
 }
 const partyNm = computed(() => (m.value && m.value.kcia ? '규약당사자' : '협약당사자'));
+const buyerFirst = computed(() => !!m.value && !m.value.kcia && st.reg !== 'NEW'); // 원본: 티오이십일 변경등록만 <참조권 구매자>가 위
 const tplNm = computed(() => D.value.template(m.value) + (st.reg === 'NEW' ? '' : '(변경등록)'));
 const order = computed(() => orderOfSt({ ...st, uses: st.uses === '' ? NaN : Number(st.uses) }));
 const orderErr = computed(() =>
@@ -433,6 +436,7 @@ const agree = computed(() => {
           k: 't' + b,
           g: 0,
           n: '협의체 참조권 (구간 1개 선택)',
+          span: 0,
           t: BANDS[b],
           krw: s === 'OK' ? line('REF', { ...o, band: b }) : null,
           ctl: s === 'OK' ? 'band' : 'ask',
@@ -469,7 +473,10 @@ const agree = computed(() => {
   opt('exp', 'EXP', '위해성에 관한 자료(노출평가) (선택)', '10톤 이상');
   opt('doc', 'DOC', o.reg === 'NEW' ? '개별등록서류 작성 대행(선택)' : '변경등록 서류 작성 대행(선택)', '-');
   opt('f26', 'F26', '별지 26호 서식 작성(선택)', '-');
-  return R;
+  // 톤수 구간 줄은 이름 칸 하나로 묶고, 해당 없는 줄은 뺀다 (12-23)
+  const bandN = R.filter(x => x.span === 0).length;
+  if (bandN) R[0].span = bandN;
+  return R.filter(x => x.ctl || x.krw != null);
 });
 watch(
   () => [st.band, st.uses, st.cu, st.party, { ...st.opt }],
@@ -604,8 +611,15 @@ async function download() {
 }
 </script>
 <style scoped>
+#agree td.nm,
+#agree td.left {
+  text-align: left;
+}
 #ag-uses {
-  width: 80px;
+  width: 72px;
+  height: 32px;
+  min-height: 0;
+  padding: 2px 8px;
   text-align: right;
 }
 .cu-pick {

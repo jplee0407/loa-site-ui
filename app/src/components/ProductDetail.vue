@@ -89,6 +89,7 @@
             <label class="check"><input type="radio" name="cu" :value="false" v-model="cu" /> 없음</label></span
           >
         </div>
+        <p class="og">컨설팅 비용 <small class="muted">필요한 것만 고르세요</small></p>
         <label class="check" :class="{ off: !can.exp }"
           ><input type="checkbox" name="o-exp" v-model="opt.exp" :disabled="!can.exp" />
           {{
@@ -105,6 +106,7 @@
         <label class="check" :class="{ off: !can.f26 }"
           ><input type="checkbox" name="o-f26" v-model="opt.f26" :disabled="!can.f26" /> 별지 26호 서식 작성</label
         >
+        <p class="og">행정수수료</p>
         <label class="check"><input type="checkbox" name="o-stamp" v-model="opt.stamp" /> 정부수입인지 구매대행</label>
       </div>
       <p v-if="amt && amt.error" class="err" id="order-err" role="alert">{{ amt.error.msg }}</p>
@@ -310,8 +312,20 @@ async function add(confirm) {
   align-items: center;
   gap: 6px 8px;
 }
+.og {
+  margin: 8px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--navy);
+}
+.og small {
+  font-weight: 400;
+}
 .uses .field {
-  width: 76px;
+  width: 68px;
+  height: 32px;
+  min-height: 0;
+  padding: 2px 8px;
   text-align: right;
 }
 .uses .cu {

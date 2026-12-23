@@ -18,12 +18,17 @@
           </tr>
         </thead>
         <tbody>
-          <template v-for="g in groups" :key="g.grp"
-            ><tr class="phv-grp">
-              <th :colspan="data.cols.length + 1">{{ g.t }}</th>
+          <template v-for="(g, gi) in groups" :key="g.key"
+            ><tr v-if="gi === 0 || groups[gi - 1].top !== g.top" class="phv-top">
+              <th :colspan="data.cols.length + 1">{{ g.top }}</th>
+            </tr>
+            <tr class="phv-grp">
+              <th :colspan="data.cols.length + 1">
+                {{ g.t }} <small v-if="g.note">{{ g.note }}</small>
+              </th>
             </tr>
             <tr v-for="it in g.items" :key="it.item_cd" :data-item="it.item_cd">
-              <th class="phv-item">{{ it.item_nm }}</th>
+              <th class="phv-item" :title="it.item_nm">{{ it.label }}</th>
               <td
                 v-for="(x, i) in it.cells"
                 :key="i"
@@ -71,13 +76,18 @@
 import { computed } from 'vue';
 import MockGrid from './MockGrid.vue';
 import { money, ymd, ymdhm } from '@/domain/format';
+import { PRICE_GROUPS, priceRowName } from '@/domain/priceGroups';
 const props = defineProps({ data: Object });
-const GRP = { 1: '참조권 구매비용', 2: '컨설팅 비용' };
-const groups = computed(() =>
-  [1, 2]
-    .map(g => ({ grp: g, t: GRP[g], items: (props.data?.items || []).filter(i => i.grp === g) }))
-    .filter(g => g.items.length)
-);
+// 가격 등록 화면과 같은 묶음 (domain/priceGroups.js). 금액이 한 번도 없던 항목은 나오지 않음
+const groups = computed(() => {
+  const by = Object.fromEntries((props.data?.items || []).map(i => [i.item_cd, i]));
+  return PRICE_GROUPS.map(g => ({
+    ...g,
+    items: g.rows.flatMap(r =>
+      r.cds.map((cd, i) => by[cd] && { ...by[cd], label: priceRowName(g, r, i) }).filter(Boolean)
+    )
+  })).filter(g => g.items.length);
+});
 const cols = [
   { key: 'reg_dt', label: '변경일' },
   { key: 'item_nm', label: '항목' },
@@ -155,10 +165,23 @@ const cols = [
   background: #f1f5fb;
   z-index: 2;
 }
+.phv-top th {
+  background: #e3ecff;
+  color: var(--navy);
+  text-align: left;
+  font-weight: 700;
+}
+.phv-grp th small {
+  font-weight: 400;
+}
+.phv-grp ~ tr .phv-item {
+  padding-left: 22px;
+  font-weight: 500;
+}
 .phv-grp th {
   background: #f8fafc;
-  color: var(--muted);
-  font-size: 12px;
+  color: var(--ink);
+  font-size: 12.5px;
   text-align: left;
   font-weight: 600;
   position: sticky;

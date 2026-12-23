@@ -170,7 +170,7 @@ CREATE TABLE tb_product (
   simple_yn     char(1)      NOT NULL DEFAULT 'N', -- 간소화 등록 물질 Y: 10톤 이상이어도 위해성 자료 없음 (FR-84)
   quote_note_chg text,                           -- 견적서 비고(변경등록용) (FR-85). quote_note 는 후발등록용
   note_same_yn  char(1)      NOT NULL DEFAULT 'N', -- Y = 후발등록 비고를 변경등록에서도 사용
-  keco_yn       char(1)      NOT NULL DEFAULT 'N'  -- 시험자료를 한국환경공단에서 직접 구매하는 물질 Y: 티오이십일 후발등록 신청서에 안내 비고 (FR-67)
+  keco_yn       char(1)      NOT NULL DEFAULT 'N'  -- 시험자료를 한국환경공단에서 직접 구매하는 물질 Y: 후발등록 신청서에 안내 비고 (FR-67)
 );
 
 -- CFG-05 상품 가격 ([별지 2] 항목별)
@@ -397,7 +397,7 @@ CREATE TABLE tb_inquiry (
 -- 알림 메일 (테스트 단계: 발송 대신 기록만, 수신메일 조회 화면에서 확인)
 CREATE TABLE tb_mail_log (
   mail_id       bigint       PRIMARY KEY,
-  mail_kind_cd  varchar(30)  NOT NULL,           -- INQUIRY / UPLOAD / CANCEL / OWNER_CHANGE / AUTH_CODE / ...
+  mail_kind_cd  varchar(30)  NOT NULL,           -- INQUIRY / UPLOAD / CANCEL / OWNER_CHANGE / AUTH_CODE / TEMP_PWD(관리자가 회원에게 임시 비밀번호 발행) / ...
   req_type_cd   varchar(10),                     -- 요청자 구분: MEMBER / ADMIN / SYSTEM(인증코드·계정 안내) (FR-50, 2026-12-20)
   req_id        bigint,                          -- 요청자 member_id 또는 admin_id (SYSTEM이면 비움)
   to_addr       text         NOT NULL,           -- 암호문 enc:v1 (AES-256-GCM, db/crypto-columns.json)

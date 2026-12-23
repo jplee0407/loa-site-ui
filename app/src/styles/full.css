@@ -3208,7 +3208,7 @@ body.svc-body-bg {
 .qdoc.v2 .cbox {
   width: 100%;
   border-collapse: collapse;
-  margin: 6px 0 0;
+  margin: 6px 0 10px;
 }
 .qdoc.v2 .cbox th,
 .qdoc.v2 .cbox td {
@@ -3235,6 +3235,11 @@ body.svc-body-bg {
 .qdoc.qn.v2 .qsum {
   margin: 6px 0 4px;
 }
+.qdoc.qn.v2 .qsum .amt,
+.qdoc.qn.v2 .qsum .unit,
+.qdoc.qn.v2 .qtab tfoot th {
+  white-space: nowrap;
+} /* '(VAT 별도)'가 두 줄로 나뉘지 않게 */
 .qdoc.qn.v2 .m12 {
   table-layout: fixed;
 }
@@ -3297,6 +3302,16 @@ body.svc-body-bg {
   font-size: 12.9pt;
   line-height: 20.8pt;
   outline: 3px double #777;
+}
+/* 미리보기 글꼴 = PDF 글꼴: '바탕'은 작은 크기에서 화면용 점 글꼴로 그려지는데, 눈에 안 보일 만큼(0.04도) 기울이면
+   브라우저가 PDF와 같은 윤곽선 글꼴로 그린다 (0.03도 미만은 효과 없음, 12-23) */
+.a4doc.v2:not(.pdfmode) {
+  transform: rotate(0.04deg);
+}
+@media print {
+  .a4doc.v2:not(.pdfmode) {
+    transform: none;
+  }
 }
 .a4doc.v2.pdfmode {
   padding: 0 20mm;

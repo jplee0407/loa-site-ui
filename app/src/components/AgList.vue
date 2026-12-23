@@ -406,6 +406,22 @@ defineExpose({
 .ag-cell-wrap-text .slot-cell {
   white-space: normal;
 }
+/* 오른쪽 정렬(금액) 머리글도 글자 → 정렬 → 필터 순서로: AG Grid 기본은 필터가 글자 왼쪽 (12-23) */
+.ag-header-cell.ag-right-aligned-header .ag-cell-label-container {
+  flex-direction: row-reverse;
+}
+.ag-header-cell.ag-right-aligned-header .ag-header-cell-label {
+  flex-direction: row;
+  justify-content: flex-end;
+}
+.ag-header-cell.ag-right-aligned-header .ag-sort-indicator-icon {
+  padding-left: var(--ag-spacing, 6px);
+  padding-right: 0;
+}
+.ag-header-cell.ag-right-aligned-header .ag-header-cell-filter-button {
+  margin-left: var(--ag-spacing, 6px);
+  margin-right: 0;
+}
 </style>
 <style scoped>
 .ag-box {

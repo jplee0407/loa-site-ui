@@ -110,6 +110,7 @@ async def main():
         fz = await pg.evaluate("[...document.querySelectorAll('#cart thead th')].map(t => t.classList.contains('fz-last'))")
         ok('TC-M5-28 담은 일시·CAS까지 틀 고정', fz.index(True) == 2 if True in fz else False, fz)
         ok('TC-M5-25 아래 [개별 견적서] 버튼 없음(줄마다 있음)', await pg.locator('[data-quote=each]').count() == 0 and await pg.locator('#cart tbody [data-quote-one]').count() == await pg.locator('#cart tbody tr').count())
+        await pg.locator('.modal:has(.qdoc) footer .btn.ghost').click(); await W(pg, 300); await pg.locator('#cart tbody tr:has-text("7440-02-0") [data-quote-one]').first.click(); await W(pg, 2000)
         ok('TC-M5-10 원화만인 물질은 환율 문구 없음', '한국수출입은행' not in await pg.inner_text('.modal .qnotes'))
         await pg.goto(U + ''); await W(pg, 300); await pg.goto(U + 'cart'); await W(pg, 1200); await pg.click('#cart tbody tr >> nth=0 >> a.btn'); await W(pg, 1500)
         await pg.click('#save'); await W(pg, 800); ok('TC-M6-01 소비자 용도는 기본 없음으로 저장됨 (FR-83)', await pg.is_checked('input[name=ag-cu][value=X]') and not (await pg.inner_text('#app-msg')).strip())
@@ -132,11 +133,13 @@ async def main():
         await pg.click('[data-act=upnow]'); await W(pg, 500)
         await pg.set_input_files('#upf', {'name': 'signed.pdf', 'mimeType': 'application/pdf', 'buffer': b'%PDF-1.4 signed'}); await pg.click('.modal footer .btn.primary'); await W(pg, 1500)
         ok('TC-M7-01 날인본 업로드', '업로드 완료' in await pg.inner_text('body'))
-        md = await pg.inner_text('.modal'); await pg.screenshot(path=os.path.join(os.environ.get('SHOT_DIR', os.path.dirname(os.path.abspath(__file__))), 'shot_upload_done.png')) if os.environ.get('SHOT_DIR') else None
+        md0 = await pg.inner_text('.modal .mbody'); ok('TC-M7-22 업로드 완료 창은 간결하게(접수·다음 절차·합계, 자세한 절차는 접힘)', '구매신청이 접수되었습니다' in md0 and '다음 절차' in md0 and '합계 금액' in md0 and '세금계산서' not in md0, md0.replace('\n', ' '))
+        await pg.click('.modal .after-steps summary'); md = await pg.inner_text('.modal'); await pg.screenshot(path=os.path.join(os.environ.get('SHOT_DIR', os.path.dirname(os.path.abspath(__file__))), 'shot_upload_done.png')) if os.environ.get('SHOT_DIR') else None
         ok('TC-M7-20 업로드 완료 창: 이후 절차(확인 전화 → 세금계산서 → 입금 → 승인처리)·예상 기간·비용(부가세·합계) (FR-82)', all(t in md for t in ('담당자 확인 전화', '세금계산서 발행', '대금 입금', '승인처리', '예상 기간', '부가세', '합계')) and md.index('담당자 확인 전화') < md.index('세금계산서 발행'), md[-300:].replace('\n', ' '))
         await pg.goto(U + 'cart'); await W(pg, 1200); ok('카트 신청 완료 표시', '신청 완료' in await pg.inner_text('#cart'))
         await pg.goto(U + 'mypage'); await W(pg, 1200); ok('마이페이지 구매 이력', '접수완료' in await pg.inner_text('#buy'))
         await pg.click('#buy tbody a.btn:has-text("자세히") >> nth=0'); await W(pg, 1200)
+        await pg.click('#after-panel summary')
         ap = await pg.inner_text('#after-panel') if await pg.locator('#after-panel').count() else ''
         if os.environ.get('SHOT_DIR'): await pg.screenshot(path=os.path.join(os.environ['SHOT_DIR'], 'shot_purchase_detail.png'), full_page=True)
         ok('TC-M7-21 접수완료 건 자세히 보기에 이후 절차·비용(참고) (FR-82)', '담당자 확인 전화' in ap and '합계' in ap, ap[-200:].replace('\n', ' '))
@@ -145,7 +148,7 @@ async def main():
         ok('TC-M7-13 문서번호는 글자(링크 아님), 상세는 [자세히]', await pg.locator('#buy tbody td:nth-child(9) a').count() == 0 and await pg.locator('#buy tbody a.btn:has-text("자세히")').count() > 0)
         ok('TC-M7-12 구매 이력 엑셀 다운로드 버튼 없음', await pg.locator('#buy button:has-text("엑셀")').count() == 0)
         ok('TC-M7-10 구매 이력 칸 순서(신청일·CAS·물질명·등록 구분과 톤수·용도·견적금액·상태·날인본·문서번호·자세히)', bh[:9] == ['신청일', 'CAS', '물질명', '등록 구분·톤수', '용도', '견적금액', '상태', '날인본', '문서번호'], bh)
-        await pg.click('.seg button >> nth=1'); await W(pg, 300); q = len(await pg.query_selector_all('#quo tbody tr')); ok('견적 이력 2건', q == 2, q)
+        await pg.click('.seg button >> nth=1'); await W(pg, 300); q = len(await pg.query_selector_all('#quo tbody tr')); ok('견적 이력 3건', q == 3, q)
         hd = [h.strip() for h in await pg.eval_on_selector_all('#quo thead th', 'e => e.map(x => x.textContent)')]
         ok('견적 이력 칸 순서(발행일·CAS·물질명·등록 구분과 톤수·용도·견적금액·견적번호·구분), 다시 보기 버튼 없음', [h.rstrip('▲▼↕ ') for h in hd][:8] == ['발행일', 'CAS', '물질명', '등록 구분·톤수', '용도', '견적금액', '견적번호', '구분'] and await pg.query_selector('#quo [data-qv]') is None, hd)
         rs = await pg.eval_on_selector_all('#quo tbody tr', 'e => e.map(r => [...r.cells].map(c => c.textContent.trim()))')

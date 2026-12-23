@@ -376,6 +376,57 @@ export async function saveMember(input) {
   await audit('UPDATE', '회원 ' + input.member_id + (changed.length ? ': ' + changed.join(', ') : ''));
   return { ok: true, changed, synced };
 }
+// 회원 임시 비밀번호 발행 (FR-46, 비상용): 모든 관리자. 등록된 이메일로만 보내고 잠금도 푼다. 기록의 비밀번호는 가림
+// 계정 도용 방지: 관리자가 이메일을 바꾼 지 24시간이 안 됐으면 본부장·팀장만. 바꾼 때는 감사로그(saveMember 가 남긴 '회원 N: …이메일…')로 확인
+const MAIL_HOLD_MS = 24 * 60 * 60 * 1000;
+export async function issueMemberTempPassword({ member_id }) {
+  const s = requireAdmin();
+  const m = (await rows('tb_member')).find(x => x.member_id === +member_id);
+  if (!m) throw new BizError('회원 정보를 찾을 수 없습니다.');
+  if (m.status_cd === 'WITHDRAWN') throw new BizError('탈퇴한 회원에게는 임시 비밀번호를 보낼 수 없습니다.');
+  if (s.role !== 'LEAD') {
+    const pre = '회원 ' + m.member_id + ': ';
+    const recent = (await rows('tb_audit_log')).some(
+      l =>
+        l.actor_type_cd === 'ADMIN' &&
+        l.action_cd === 'UPDATE' &&
+        String(l.target).startsWith(pre) &&
+        l.target.slice(pre.length).split(', ').includes(MEMBER_LABEL.email) &&
+        Date.now() - new Date(l.reg_dt).getTime() < MAIL_HOLD_MS
+    );
+    if (recent)
+      throw new BizError(
+        '이메일을 바꾼 지 24시간이 지나지 않아 본부장·팀장만 임시 비밀번호를 보낼 수 있습니다.',
+        'FORBIDDEN'
+      );
+  }
+  const temp = tempPassword(),
+    h = await hashPwd(temp),
+    locked = m.status_cd === 'LOCKED';
+  await mutate(
+    'tb_member',
+    r => {
+      const x = r.find(y => y.member_id === m.member_id);
+      x.pwd_hash = h;
+      x.fail_cnt = 0;
+      if (x.status_cd === 'LOCKED') x.status_cd = 'ACTIVE';
+    },
+    'member temp pwd'
+  );
+  await mail(
+    'TEMP_PWD',
+    m.email,
+    '[LOAHUB] 임시 비밀번호 안내',
+    '담당자가 회원님의 임시 비밀번호를 발행했습니다.\n\n아이디: ' +
+      m.login_id +
+      '\n임시 비밀번호: ' +
+      temp +
+      '\n\n로그인 후 [내 정보]에서 비밀번호를 변경해 주세요. 요청하신 적이 없다면 담당자에게 알려 주세요.',
+    temp
+  );
+  await audit('UPDATE', '회원 ' + m.member_id + ' 임시비번발행' + (locked ? ' · 잠금 해제' : ''));
+  return { sent: true, email: m.email, unlocked: locked, test_temp: temp };
+}
 // ---- 메일·감사로그 (FR-50, FR-55)
 // 수신메일 (FR-50): 요청자 이름을 붙이고 업무 메일(BIZ)·시스템 메일(SYS)로 나눈다. 요청자 정보는 id만 저장하고 이름은 여기서 붙임(개인정보 중복 저장 안 함)
 // 12-21: 화면이 둘로 나뉨 — group 'BIZ' = 업무메일 이력(SCR-A-09), 'SYS' = 시스템 메일(SCR-A-09-1), 없으면 전체
@@ -959,7 +1010,8 @@ export async function saveProduct({ section = 'ALL', product, prices, app_texts 
           max_band: +product.max_band,
           sale_yn: product.sale_yn,
           kcia_yn: product.kcia_yn,
-          owner_admin_id: +product.owner_admin_id || null
+          owner_admin_id: +product.owner_admin_id || null,
+          ...('keco_yn' in product ? { keco_yn: yn(product.keco_yn === 'Y') } : {}) // 환경공단 직접 구매 (FR-67)
         });
       if (section === 'ALL' || section === 'QUOTE')
         Object.assign(x, {
@@ -968,7 +1020,6 @@ export async function saveProduct({ section = 'ALL', product, prices, app_texts 
           ...('quote_note_chg' in product ? { quote_note_chg: product.quote_note_chg || '' } : {}), // 변경등록용 (FR-85)
           ...('note_same_yn' in product ? { note_same_yn: yn(product.note_same_yn === 'Y') } : {})
         });
-      if ((section === 'ALL' || section === 'APP') && 'keco_yn' in product) x.keco_yn = yn(product.keco_yn === 'Y');
       if (flags) ['carc_yn', 'simple_yn'].forEach(k => k in product && (x[k] = yn(product[k] === 'Y')));
       x.upd_dt = now();
       x.upd_admin_id = s.id;

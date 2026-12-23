@@ -75,6 +75,7 @@
             <p id="upmsg" class="err">{{ upmsg }}</p>
           </div>
           <div v-if="a.status_cd === 'RECEIVED'" class="panel" id="after-panel">
+            <h2>이후 절차</h2>
             <AfterSteps :amount="a.amount_krw" />
           </div>
           <div class="panel">

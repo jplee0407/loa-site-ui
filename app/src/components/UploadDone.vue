@@ -2,7 +2,7 @@
   <Modal title="업로드 완료" @close="$emit('close')">
     <div class="center-msg">
       <div class="big">✅</div>
-      <p>날인본이 담당자에게 전달되었으며,<br />담당자가 전화 또는 메일로 연락드릴 예정입니다.</p>
+      <p><b>구매신청이 접수되었습니다.</b></p>
     </div>
     <AfterSteps :amount="amount" />
     <template #foot

@@ -3,7 +3,7 @@
   <p class="muted" style="margin: -8px 0 12px; font-size: 14px" id="mail-help">
     {{
       SYS
-        ? 'LOAHUB 시스템이 보낸 인증코드·계정 잠금·아이디 찾기·비밀번호 재설정 메일입니다. 업무 메일은 구매·견적 > 업무메일 이력에서 봅니다.'
+        ? 'LOAHUB 시스템이 보낸 인증코드·계정 잠금·아이디 찾기·비밀번호 재설정·임시비번발행 메일입니다. 업무 메일은 구매·견적 > 업무메일 이력에서 봅니다.'
         : '구매자 문의·날인본 업로드·취소·담당자 지정 때 보낸 업무 메일입니다. 인증코드 같은 시스템 메일은 보안 > 시스템 메일에서 봅니다.'
     }}
   </p>
@@ -79,11 +79,12 @@ const KIND = {
   AUTH_CODE: '인증코드',
   ACCOUNT_LOCK: '계정 잠금',
   FIND_ID: '아이디 찾기',
-  RESET_PWD: '비밀번호 재설정'
+  RESET_PWD: '비밀번호 재설정',
+  TEMP_PWD: '임시비번발행'
 };
 const SYS = useRoute().path.endsWith('/sys-mails'); // 탭마다 화면을 따로 보관하므로 처음 열린 주소로 정함
 const BIZ_K = ['INQUIRY', 'UPLOAD', 'CANCEL', 'OWNER_CHANGE'],
-  SYS_K = ['AUTH_CODE', 'ACCOUNT_LOCK', 'FIND_ID', 'RESET_PWD'];
+  SYS_K = ['AUTH_CODE', 'ACCOUNT_LOCK', 'FIND_ID', 'RESET_PWD', 'TEMP_PWD'];
 // 칸 순서 (12-21): 보낸 일시, 구분, 요청자, 받는 사람, 제목
 const cols = [
   { key: 'reg_dt', label: '보낸 일시' },

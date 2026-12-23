@@ -69,6 +69,7 @@ export const ROUTES = {
   getMemberDetail: ['GET', '/admin/members/{member_id}'],
   listMembers: ['GET', '/admin/members'],
   saveMember: ['PUT', '/admin/members/{member_id}'],
+  issueMemberTempPassword: ['POST', '/admin/members/{member_id}/temp-password'], // 비상용 (FR-46)
   listMails: ['GET', '/admin/mails'],
   listAudit: ['GET', '/admin/audit'],
   logMenu: ['POST', '/admin/audit/menu'],
