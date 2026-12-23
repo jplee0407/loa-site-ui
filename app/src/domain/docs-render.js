@@ -346,10 +346,21 @@ export function createDocs(ctx) {
         ? '<p class="nl fxnote">※ 환율: 한국수출입은행 매매기준율(영업일 11시 고시, 이전·휴일은 직전 영업일) · ' +
           esc(FX.date) +
           ' USD ' +
-          num(FX.USD) +
+          num(FX.base ? FX.base.USD : FX.USD) +
           '원, EUR ' +
-          num(FX.EUR) +
-          '원</p><p class="nl">※ 외화 금액의 원화 환산액은 참고용이며, 실제 청구 금액은 세금계산서 발행일의 환율로 다시 계산합니다.</p>'
+          num(FX.base ? FX.base.EUR : FX.EUR) +
+          '원</p>' +
+          // 적용 환율 (FR-75, 12-23). base 가 없는 예전 견적서는 저장된 환율 그대로 표시
+          (FX.base
+            ? '<p class="nl">※ 적용 환율: USD ' +
+              num(FX.USD) +
+              '원, EUR ' +
+              num(FX.EUR) +
+              '원 (위 환율의 1의 자리를 올린 뒤 ' +
+              num(FX.margin) +
+              '원을 더한 금액)</p>'
+            : '') +
+          '<p class="nl">※ 외화 금액의 원화 환산액은 참고용이며, 실제 청구 금액은 세금계산서 발행일의 환율로 다시 계산합니다.</p>'
         : '') +
       '</div>'
     );
@@ -654,13 +665,16 @@ export function createDocs(ctx) {
           var name = x.n + (x.need === '필수' ? '(필수)' : x.need === '선택' || x.need === '선택, α' ? '(선택)' : '');
           if (!withCtl) ctl = '<b>' + (on[x.k] ? 'O' : '-') + '</b>';
           else if (x.band != null)
-            ctl = bandOk(m, x.band)
-              ? '<label class="check"><input type="radio" name="ag-band" value="' +
-                x.band +
-                '"' +
-                (x.band === st.band ? ' checked' : '') +
-                '> 동의</label>'
-              : '<span class="muted">판매 안 함</span>';
+            ctl =
+              x.band >= 3 && x.band <= m.max
+                ? '<span class="muted">별도 문의</span>' // 1,000톤 이상 (FR-16, 12-23)
+                : bandOk(m, x.band)
+                  ? '<label class="check"><input type="radio" name="ag-band" value="' +
+                    x.band +
+                    '"' +
+                    (x.band === st.band ? ' checked' : '') +
+                    '> 동의</label>'
+                  : '<span class="muted">판매 안 함</span>';
           else if (x.need === '필수')
             ctl =
               '<label class="check" title="필수 항목은 바꿀 수 없습니다"><input type="checkbox" checked disabled> 동의 <small class="muted">(필수)</small></label>';

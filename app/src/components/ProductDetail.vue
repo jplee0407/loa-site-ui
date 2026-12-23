@@ -12,7 +12,7 @@
       ></template
     >
   </Modal>
-  <Modal v-else-if="d && !added && !asked && !dup" title="물질 상세" :wide="d.sale_yn === 'Y'" @close="$emit('close')">
+  <Modal v-else-if="d && !added && !asking && !dup" title="물질 상세" :wide="d.sale_yn === 'Y'" @close="$emit('close')">
     <dl class="kv">
       <dt>화학물질명</dt>
       <dd>
@@ -34,12 +34,16 @@
           ><input type="radio" name="band" :value="b.band" v-model="band" :disabled="!b.ok" /> {{ BANDS[b.band] }}</span
         >
         <template v-if="d.sale_yn === 'Y'"
-          ><span v-if="b.ok" class="price">{{ money(b.price.price_amt, b.price.currency_cd) }}</span
+          ><span v-if="b.inquiry" class="price">별도 문의</span
+          ><span v-else-if="b.ok" class="price">{{ money(b.price.price_amt, b.price.currency_cd) }}</span
           ><span v-else class="muted" style="font-size: 12px">판매하지 않는 구간</span></template
         ></label
       >
     </div>
-    <template v-if="d.sale_yn === 'Y'">
+    <p v-if="bulk" class="note" id="bulk-note">
+      1,000톤 이상은 별도 문의로 진행합니다. [문의하기]를 누르면 담당자가 연락드립니다.
+    </p>
+    <template v-else-if="d.sale_yn === 'Y'">
       <p style="font-weight: 700; margin: 14px 0 6px">선택 항목</p>
       <div class="opts">
         <label class="check"
@@ -87,9 +91,18 @@
     <p v-else class="note">이 물질은 문의로 진행합니다. 톤수를 고르고 [문의하기]를 누르면 담당자가 연락드립니다.</p>
     <template #foot
       ><button class="btn ghost" @click="$emit('close')">닫기</button
-      ><button v-if="d.sale_yn === 'Y'" class="btn primary" data-act="add" :disabled="busy" @click="add(false)">
-        견적 카트에 담기</button
-      ><button v-else class="btn primary" data-act="ask" @click="ask">문의하기</button></template
+      ><button class="btn" :class="{ primary: d.sale_yn !== 'Y' || bulk }" data-act="ask" @click="asking = true">
+        문의하기</button
+      ><button
+        v-if="d.sale_yn === 'Y'"
+        class="btn"
+        :class="{ primary: !bulk }"
+        data-act="add"
+        :disabled="busy"
+        @click="add(false)"
+      >
+        견적 카트에 담기
+      </button></template
     >
   </Modal>
   <Modal v-if="dup" title="이미 견적 카트에 있는 물질입니다" @close="dup = null"
@@ -132,31 +145,20 @@
       ><router-link class="btn primary" to="/cart">견적 카트 보기</router-link></template
     ></Modal
   >
-  <Modal v-if="asked" title="문의가 접수되었습니다" @close="$emit('close')"
-    ><div class="center-msg">
-      <div class="big">✉️</div>
-      <p>
-        <b
-          ><span class="nm1" style="--nmw: 60%" :title="d.name_ko">{{ d.name_ko }}</span> ({{ d.cas_no }}) ·
-          {{ BANDS[band] }}</b
-        >
-      </p>
-      <p>담당자가 연락드리겠습니다.</p>
-      <p class="muted" style="font-size: 13px">문의 내용은 K-REACH 대표 메일로 전달되었습니다.</p>
-    </div>
-    <template #foot><button class="btn primary" @click="$emit('close')">확인</button></template></Modal
-  >
+  <InquiryForm v-if="asking" :product="d" :band="band" @close="$emit('close')" />
 </template>
 <script setup>
 import { ref, reactive, computed, watch, onMounted } from 'vue';
 import Modal from './Modal.vue';
+import InquiryForm from './InquiryForm.vue';
 import { api } from '@/api';
 import { run } from '@/composables/ui';
 import { BANDS, money, num, ymd } from '@/domain/format';
+import { INQUIRY_BAND } from '@/domain/pricing';
 const props = defineProps({ productId: Number });
 defineEmits(['close']);
 const added = ref(false),
-  asked = ref(false),
+  asking = ref(false),
   dup = ref(null),
   busy = ref(false);
 const d = ref(null),
@@ -166,8 +168,10 @@ const d = ref(null),
 const bandList = computed(
   () => d.value.bands || [0, 1, 2, 3].filter(b => b <= d.value.max_band).map(b => ({ band: b, ok: true }))
 );
+// 판매물질의 1,000톤 이상: 금액 없이 별도 문의 (FR-16, 12-23)
+const bulk = computed(() => !!(d.value && d.value.sale_yn === 'Y' && band.value >= INQUIRY_BAND));
 async function calc() {
-  if (!d.value || d.value.sale_yn !== 'Y' || d.value.locked) return;
+  if (!d.value || d.value.sale_yn !== 'Y' || d.value.locked || bulk.value) return;
   amt.value = await api.previewAmount({ product_id: d.value.product_id, band: band.value, opt: { ...opt } });
 }
 onMounted(async () => {
@@ -194,10 +198,6 @@ async function add(confirm) {
   } finally {
     busy.value = false;
   }
-}
-async function ask() {
-  await run(() => api.inquire({ product_id: d.value.product_id, band: band.value }));
-  asked.value = true;
 }
 </script>
 <style scoped>

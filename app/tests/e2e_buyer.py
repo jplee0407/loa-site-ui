@@ -83,10 +83,10 @@ async def main():
         ok('견적 카트 중복: 하나 지우면 1줄', await pg.locator('#cart tbody tr:has-text("7440-02-0")').count() == 1)
 
         await pg.goto(U + 'search?q=108-88-3'); await W(pg); await pg.click('#results tbody tr >> nth=0 >> .btn'); await W(pg, 900); await pg.click('.modal [data-act=add]'); await W(pg, 900)
-        await pg.goto(U + 'search?q=71-43-2'); await W(pg); await pg.click('#results tbody tr >> nth=0 >> .btn'); await W(pg, 900); await pg.click('.modal [data-act=ask]'); await W(pg, 900); ok('TC-M9-01 비판매 문의', '접수되었습니다' in await pg.inner_text('.modal'))
+        await pg.goto(U + 'search?q=71-43-2'); await W(pg); await pg.click('#results tbody tr >> nth=0 >> .btn'); await W(pg, 900); await pg.click('.modal [data-act=ask]'); await W(pg, 300); await pg.click('.modal [data-act=ask-send]'); await W(pg, 900); ok('TC-M9-01 비판매 문의', '접수되었습니다' in await pg.inner_text('.modal'))
         await pg.goto(U + 'myinquiries'); await W(pg, 1200); ih = [h.rstrip('▲▼↕ ').strip() for h in await pg.eval_on_selector_all('#inq thead th', 'e => e.map(x => x.textContent)')]
         ir = await pg.eval_on_selector_all('#inq tbody tr', 'e => e.map(r => [...r.cells].map(c => c.innerText.trim()))')
-        ok('TC-M9-02 문의 목록: 마이페이지 탭(구매목록·문의 목록·내 정보), 칸 순서 문의일·CAS·물질명·톤수·제목', ih[:5] == ['문의일', 'CAS', '물질명', '톤수', '제목'] and [t.strip() for t in await pg.eval_on_selector_all('.tabs a', 'e => e.map(x => x.textContent)')][:3] == ['구매목록', '문의 목록', '내 정보'] and any(r[1] == '71-43-2' for r in ir), (ih, ir[:1]))
+        ok('TC-M9-02 문의 목록: 마이페이지 탭(구매목록·문의 목록·내 정보), 칸 순서 문의일·CAS·물질명·톤수·문의 구분·제목', ih[:6] == ['문의일', 'CAS', '물질명', '톤수', '문의 구분', '제목'] and [t.strip() for t in await pg.eval_on_selector_all('.tabs a', 'e => e.map(x => x.textContent)')][:3] == ['구매목록', '문의 목록', '내 정보'] and any(r[1] == '71-43-2' for r in ir), (ih, ir[:1]))
         await pg.click('#inq tbody tr >> nth=0 >> [data-inq]'); await W(pg, 900); mv = await pg.inner_text('#inq-mail') if await pg.locator('#inq-mail').count() else ''
         ok('TC-M9-03 제목을 누르면 보낸 문의 메일(보낸 일시·제목·본문)', '보낸 일시' in mv and '판매문의' in mv and '비판매' not in mv and '발신 전용' in mv and '/admin' not in mv and '관리자 로그인' not in mv and '71-43-2' in mv, mv[:160]); await pg.click('.modal footer .btn.primary'); await W(pg, 300)
         await pg.goto(U + 'cart'); await W(pg, 1200); await pg.uncheck('#chk-all'); n0 = len(await pg.query_selector_all('#cart tbody .chk:checked')); await pg.check('#chk-all'); n2 = len(await pg.query_selector_all('#cart tbody .chk:checked')); ok('TC-M5-18 견적 카트 전체 선택·해제', n0 == 0 and n2 == 2, (n0, n2)); rows = len(await pg.query_selector_all('#cart tbody tr')); ok('TC-M5 카트 2건·카운트', rows == 2 and '2' in await pg.inner_text('.cart-count'), rows)
@@ -104,7 +104,7 @@ async def main():
         cas0 = (await pg.inner_text('#cart tbody tr >> nth=0')).split('\t')[2].strip(); await pg.click('#cart tbody tr >> nth=0 >> [data-quote-one]'); await W(pg, 2000)
         ok('TC-M5-24 줄의 [물질별 견적서] = 그 줄 물질 견적서 1장', await pg.query_selector('.modal .qdoc.q1') is not None and await pg.locator('.modal .qdoc').count() == 1 and cas0 in await pg.inner_text('.modal .qdoc'), cas0)
         ch = [h.rstrip('▲▼↕ ').strip() for h in await pg.eval_on_selector_all('#cart thead th', 'e => e.map(x => x.textContent)')]
-        ok('TC-M5-26 견적 카트 칸 순서(담은 일시·CAS·물질명·등록 톤수·선택 항목·견적금액·양식)', ch[1:8] == ['담은 일시', 'CAS', '물질명', '등록 톤수', '선택 항목', '견적금액', '양식'], ch)
+        ok('TC-M5-26 견적 카트 칸 순서(담은 일시·CAS·물질명·등록 톤수·선택 항목·견적금액, 양식 칸 없음 12-23)', ch[1:7] == ['담은 일시', 'CAS', '물질명', '등록 톤수', '선택 항목', '견적금액'] and '양식' not in ch, ch)
         b1 = pg.locator('#cart tbody tr >> nth=0 >> [data-quote-one]'); amts = await pg.eval_on_selector_all('#cart tbody tr', 'e => e.map(r => r.cells[6].innerText.trim())')
         ok('TC-M5-27 [개별 견적서] 이름·파란 테두리 버튼, 견적금액에 \'약\' 없음', (await b1.inner_text()).strip() == '개별 견적서' and 'btn-quote' in (await b1.get_attribute('class')) and amts and all(not x.startswith('약') and x.endswith(('원', 'α')) for x in amts), amts)
         fz = await pg.evaluate("[...document.querySelectorAll('#cart thead th')].map(t => t.classList.contains('fz-last'))")

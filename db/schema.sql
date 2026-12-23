@@ -63,6 +63,14 @@ CREATE TABLE tb_fx_rate (
   reg_admin_id  bigint                           -- 입력한 관리자 (API면 NULL)
 );
 CREATE INDEX ix_fx_rate_notice ON tb_fx_rate (notice_dt DESC, fx_id DESC);
+-- 환율에 더하는 금액 (FR-75, 2026-12-23): 바꿀 때마다 새 행 = 이력, 현재 값 = 마지막 행. 적용 환율 = 실제 환율의 1의 자리 올림 + margin_amt
+CREATE TABLE tb_fx_margin (
+  margin_id     bigint        PRIMARY KEY,
+  margin_amt    integer       NOT NULL,          -- 더하는 금액(원, 0~500). USD·EUR 같이 적용
+  memo          varchar(200),
+  reg_dt        timestamp     NOT NULL,
+  reg_admin_id  bigint
+);
 
 -- CFG-02 견적 조건 (1행)
 CREATE TABLE tb_quote_setting (
@@ -345,6 +353,10 @@ CREATE TABLE tb_inquiry (
   product_id    bigint       NOT NULL REFERENCES tb_product(product_id),
   band_no       integer      NOT NULL,
   reg_dt        timestamp    NOT NULL,
+  kind_cd       varchar(10),                     -- 문의 구분: SALE 판매문의 / BULK 1,000톤 이상 / UPGRADE 등록톤수 상향 / ETC 기타 (FR-19, 2026-12-23). 비어 있으면 SALE
+  from_band_no  integer,                         -- 등록톤수 상향: 기존 등록 톤수
+  buy_from_nm   varchar(100),                    -- 등록톤수 상향: 참조권을 구매한 회사
+  content       text,                            -- 문의 내용(1,000자) -- 암호문 enc:v1 (AES-256-GCM, db/crypto-columns.json)
   mail_id       bigint                           -- 이때 보낸 문의 메일 (tb_mail_log, 회원 문의 목록에서 내용 보기, FR-81, 2026-12-21). 예전 문의는 비어 있을 수 있음
 );
 

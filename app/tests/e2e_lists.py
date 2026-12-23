@@ -33,7 +33,7 @@ async def main():
         # 준비: 비판매물질(71-43-2) 이름을 아주 길게 → 회원이 문의(업무 메일)
         await pg.goto(U + 'admin/products/3'); await W(pg, 1500); await pg.fill('#p-name', LONG); await pg.click('#c-prod .sec-save'); await W(pg, 1500)
         await member_login(pg)
-        await pg.goto(U + 'search?q=71-43-2'); await W(pg); await pg.click('#results tbody tr >> nth=0 >> .btn'); await W(pg, 900); await pg.click('.modal [data-act=ask]'); await W(pg, 1200)
+        await pg.goto(U + 'search?q=71-43-2'); await W(pg); await pg.click('#results tbody tr >> nth=0 >> .btn'); await W(pg, 900); await pg.click('.modal [data-act=ask]'); await W(pg, 300); await pg.click('.modal [data-act=ask-send]'); await W(pg, 1200)
         await admin_login(pg, 'lead')
 
         # 4. 메일 이력 (12-21): 업무메일 이력(구매·견적 맨 아래) / 시스템 메일(보안, 감사로그 아래)로 나눔
@@ -283,7 +283,7 @@ async def main():
         # 견적발급·문의 [내 담당만]: 담당자 = 물질(상품)의 담당자. 상품 목록에서 담당자별 CAS를 읽어 기대 건수를 셈. 이담당 물질(67-56-1)로 문의 1건을 더 만듦
         await pg.goto(U + 'admin/products'); await W(pg, 1200); ph, pr = await grid(); own_cas = {}
         for r in pr: own_cas.setdefault(r[ph.index('담당자')], set()).add(r[ph.index('CAS No.')])
-        await member_login(pg); await pg.goto(U + 'search?q=67-56-1'); await W(pg); await pg.click('#results tbody tr >> nth=0 >> .btn'); await W(pg, 900); await pg.click('.modal [data-act=ask]'); await W(pg, 1200)
+        await member_login(pg); await pg.goto(U + 'search?q=67-56-1'); await W(pg); await pg.click('#results tbody tr >> nth=0 >> .btn'); await W(pg, 900); await pg.click('.modal [data-act=ask]'); await W(pg, 300); await pg.click('.modal [data-act=ask-send]'); await W(pg, 1200)
         res = {'quotes': [], 'inquiries': []}
         for uid, nm in (('kim', '김담당'), ('lee', '이담당')):
             await admin_login(pg, uid)

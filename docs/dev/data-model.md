@@ -32,6 +32,7 @@
 | tb_file | 파일 (로고·직인·워터마크·사업자등록증·날인본·공지 첨부) | | FR-27, FR-48 |
 | tb_seller, tb_seller_hist | 판매자 정보, 변경 이력 | CFG-01 | FR-73 |
 | tb_fx_rate | 환율(고시일·USD·EUR). 입력·자동 갱신마다 새 행 = 이력. 출처 src_cd: API(서버 자동, reg_admin_id 없음) / MANUAL(관리자 입력). 현재 값 = 고시일이 가장 늦은 행(같으면 마지막 입력) | CFG-11 | FR-17, FR-75 |
+| tb_fx_margin | 환율에 더하는 금액(원). 바꿀 때마다 새 행 = 이력, 현재 값 = 마지막 행. 적용 환율 = 실제 환율의 1의 자리 올림 + 이 금액 (12-23) | CFG-11 | FR-75 |
 | tb_quote_setting | 견적 조건 (용역기간, 지불조건, 유효기간 'N개월'(기본 1개월, 견적서에는 날짜로 표시), 공통 비고) | CFG-02 | FR-64 |
 | tb_stamp_fee | 기업 구분별 전자수입인지 금액 | CFG-03 | FR-66 |
 | tb_price_item | [별지 2] 구매항목 (코드성) | | FR-41 |
@@ -51,7 +52,7 @@
 | tb_application | 참조권 구매신청서 (물질 1건). quote_no = 금액 기준 견적번호(유효기간 안의 최근 견적) | | FR-21~28, FR-70 |
 | tb_application_doc | 신청서 발급본(문서번호 A-처음 발급일-그날 순번-v버전)과 당시 내용. 내용이 바뀐 뒤 받을 때만 새 행(v+1) | | FR-25 |
 | tb_application_upload | 날인본 업로드·취소 | | FR-27, FR-28, FR-33 |
-| tb_inquiry | 비판매물질 문의. mail_id = 이때 보낸 메일(tb_mail_log, 12-21) | | FR-19, FR-20, FR-45, FR-81 |
+| tb_inquiry | 문의. kind_cd = 문의 구분(SALE 판매문의 / BULK 1,000톤 이상 / UPGRADE 등록톤수 상향 / ETC 기타, 12-23, 비어 있으면 SALE), from_band_no·buy_from_nm = 상향 문의의 기존 톤수·구매한 회사, content = 문의 내용(암호화). mail_id = 이때 보낸 메일(tb_mail_log, 12-21) | | FR-19, FR-20, FR-45, FR-81 |
 | tb_mail_log | 알림 메일 (테스트: 발송 대신 기록). req_type_cd·req_id = 요청자(MEMBER / ADMIN / SYSTEM, 12-20) — 이름은 저장하지 않고 조회 때 붙임 | | FR-50 |
 | tb_audit_log | 감사로그 | | FR-55 |
 

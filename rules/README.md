@@ -31,5 +31,6 @@
 | numbering.json | 견적번호·신청서 문서번호 | domain/numbering.js |
 | permission.json | 로그인·관리자·본부장·자료 주인 권한 | domain/permission.js |
 | cas.json | CAS 번호 모양·확인 숫자·검색어 나누기 | domain/search.js |
-| fx.json | 환율 기준일·갱신 안 됨·자동 갱신 시각·API 응답 읽기 | domain/fx.js |
+| inquiry.json | 문의 구분·입력 검사 | domain/inquiry.js |
+| fx.json | 적용 환율·환율 기준일·갱신 안 됨·자동 갱신 시각·API 응답 읽기 | domain/fx.js |
 | service-notice.json | 서비스 중지 안내 상태 | domain/serviceNotice.js |

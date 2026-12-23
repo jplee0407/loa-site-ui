@@ -1,7 +1,7 @@
 // 상품 검색·상세 (FR-01~07, FR-14) — 판매중지 상품은 검색에서 제외
 import { rows } from '../store/db';
 import { session, BizError } from './common';
-import { priceMap, bandOk, calcQuote } from '@/domain/pricing';
+import { priceMap, bandOk, calcQuote, INQUIRY_BAND } from '@/domain/pricing';
 import { SIZE_NM } from '@/domain/format';
 import { matchSearch } from '@/domain/search';
 import { loadFx } from './fx'; // 저장된 최신 환율 (FR-75)
@@ -39,7 +39,12 @@ export async function getProductDetail({ product_id }) {
     items = await rows('tb_price_item');
   const bands = [0, 1, 2, 3]
     .filter(b => b <= p.max_band)
-    .map(b => ({ band: b, ok: bandOk(p, prices, b), price: prices['T' + b] || null }));
+    .map(b =>
+      b >= INQUIRY_BAND
+        ? { band: b, ok: true, inquiry: true, price: null } // 1,000톤 이상: 금액 없이 별도 문의 (12-23)
+        : { band: b, ok: bandOk(p, prices, b), price: prices['T' + b] || null }
+    );
+  if (prices['T' + INQUIRY_BAND]) delete prices['T' + INQUIRY_BAND]; // 관리자가 넣어 둔 금액이 있어도 구매자에게 보내지 않음
   const hide = (await rows('tb_product_app_text')).find(
     r => r.product_id === p.product_id && r.field_cd === 'HIDE_ITEMS'
   );
@@ -58,6 +63,7 @@ export async function previewAmount({ product_id, band, opt }) {
   if (!s || s.type !== 'MEMBER') throw new BizError('로그인 후 이용해 주세요.', 'AUTH');
   const p = (await rows('tb_product')).find(x => x.product_id === +product_id && x.del_yn === 'N' && x.sale_yn === 'Y');
   if (!p) throw new BizError('현재 판매하지 않는 물질입니다.');
+  if (+band >= INQUIRY_BAND) throw new BizError('1,000톤 이상은 별도 문의로 진행합니다.', 'INQUIRY_BAND');
   const prices = priceMap(await rows('tb_product_price'), p.product_id),
     items = await rows('tb_price_item');
   let fee = null,

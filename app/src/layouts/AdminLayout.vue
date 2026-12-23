@@ -12,8 +12,8 @@
     >
       <template v-if="fx.none">⚠ 환율 미입력</template
       ><template v-else
-        >{{ fx.stale ? '⚠ ' : '' }}환율 {{ fx.notice_dt.slice(5)
-        }}<span class="fx-num"> · USD {{ num(fx.usd_rate) }} · EUR {{ num(fx.eur_rate) }}</span
+        >{{ fx.stale ? '⚠ ' : '' }}적용 환율 {{ fx.notice_dt.slice(5)
+        }}<span class="fx-num"> · USD {{ num(fx.usd_applied) }} · EUR {{ num(fx.eur_applied) }}</span
         ><span v-if="fx.stale" class="fx-num"> · 갱신 안 됨</span></template
       ></router-link
     >
@@ -158,14 +158,20 @@ const ICON = {
 const user = ref(null),
   router = useRouter(),
   route = useRoute();
-// 맨 위 환율 표시 (FR-75): 현재 적용 환율·고시일, 갱신 안 됨(주황)·미입력(빨강)
+// 맨 위 환율 표시 (FR-75): 현재 적용 환율(마우스를 올리면 실제 환율)·고시일, 갱신 안 됨(주황)·미입력(빨강)
 const fx = ref(null);
 const fxTip = computed(() => {
   const f = fx.value;
   if (!f) return '';
   if (f.none) return '저장된 환율이 없습니다. 눌러서 환율을 입력해 주세요.';
   return (
-    '고시일 ' +
+    '실제 환율 USD ' +
+    num(f.usd_rate) +
+    ' · EUR ' +
+    num(f.eur_rate) +
+    ' (1의 자리 올림 + ' +
+    f.margin +
+    '원 = 적용 환율) · 고시일 ' +
     f.notice_dt +
     ' · 출처: ' +
     f.src_nm +

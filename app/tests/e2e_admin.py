@@ -31,7 +31,7 @@ async def main():
         # ── 준비: 회원이 구매신청(날인본 업로드)까지 진행 + 비판매 문의
         await member_login(pg)
         await detail(pg, '7440-02-0'); await pg.click('.modal [data-act=add]'); await W(pg, 900)
-        await detail(pg, '71-43-2'); await pg.click('.modal [data-act=ask]'); await W(pg, 900)
+        await detail(pg, '71-43-2'); await pg.click('.modal [data-act=ask]'); await W(pg, 300); await pg.click('.modal [data-act=ask-send]'); await W(pg, 900)
         await pg.goto(U + 'cart'); await W(pg, 1200); await pg.click('[data-quote=all]'); await W(pg, 2000); await pg.click('.modal footer .btn.ghost'); await W(pg, 300)
         await pg.click('#cart tbody tr >> nth=0 >> a.btn'); await W(pg, 1500)
         await pg.check('input[name=ag-cu][value=O]'); await pg.click('#save'); await W(pg, 1200)
@@ -49,7 +49,7 @@ async def main():
         ok('TC-A-14 맨 위 환율 표시', '환율 ' in await pg.inner_text('#fx-chip') and 'USD' in await pg.inner_text('#fx-chip'), await pg.inner_text('#fx-chip'))
         await pg.click('#fx-chip'); await W(pg); await pg.fill('#fx-in-usd', '1388.5'); await pg.fill('#fx-memo', '자동 시험'); await pg.click('#fx-save'); await W(pg, 1500)
         h0 = await pg.eval_on_selector('#fx-hist .ag-row >> nth=0', ROW_JS)
-        ok('TC-A-14 STAFF 환율 입력 · 이력에 입력자', '1,388.5' in await pg.inner_text('#fx-chip') and '김담당' in h0 and '자동 시험' in h0, h0.replace('\t', ' | '))
+        ok('TC-A-14 STAFF 환율 입력 · 이력에 입력자', 'USD 1,439' in await pg.inner_text('#fx-chip') and '1,388.5' in h0 and '김담당' in h0 and '자동 시험' in h0, h0.replace('\t', ' | '))
         await pg.fill('#fx-in-usd', '1350'); await pg.fill('#fx-memo', ''); await pg.click('#fx-save'); await W(pg, 1500)  # 원래 값으로 (뒤 시험의 금액 유지)
         await pg.goto(U + 'admin/seller'); await W(pg); ok('TC-A-13 STAFF 판매자 정보 저장 불가', await pg.is_disabled('#sform .btn.primary'))
         await pg.goto(U + 'admin/admins'); await W(pg); ok('TC-A-10 STAFF 계정 추가 불가', await pg.is_disabled('#new') and await pg.query_selector('#lead-note') is not None)

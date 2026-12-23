@@ -42,6 +42,15 @@ export function fxLagDays(noticeDt, nowIso, holidays = []) {
 /** @param {string} noticeDt @param {string} nowIso @param {string[]} [holidays] @returns {boolean} */
 export const fxStale = (noticeDt, nowIso, holidays = []) => fxLagDays(noticeDt, nowIso, holidays) >= FX_STALE_DAYS;
 
+/** 실제 환율에 더하는 금액의 기본값(원)과 넣을 수 있는 범위 (FR-75, 2026-12-23) */
+export const FX_MARGIN_DEFAULT = 50;
+export const FX_MARGIN_RANGE = [0, 500];
+/** 적용 환율: 실제 환율의 소수점 아래를 1의 자리로 올린 뒤(1원 단위) 더하는 금액을 더함. 예) 1494.18 → 1495 → 1545, 1450 → 1450 → 1500
+ * @param {number} rate 실제 환율 @param {number} margin 더하는 금액(원) @returns {number} */
+export function appliedRate(rate, margin) {
+  return Math.ceil(Math.round(rate * 100) / 100) + margin; // 소수 오차를 없애려고 전(0.01원) 단위로 맞춘 뒤 올림
+}
+
 // ---- 환율 자동 갱신 작업 (운영 서버 전용, 2026-12-21 규칙 확정 — dev-plan 8-2 #7) ----
 // 서버 예약 작업이 영업일 FX_FETCH_TIMES 에 깨어나 ① shouldFetchFx 로 부를지 정하고 ② 한국수출입은행 API(현재환율 AP01)를 부른 뒤
 // ③ decideFxSave 로 저장할지 정한다. 실패·빈 응답이면 저장하지 않고 다음 시각에 다시 한다. 구매자 화면은 저장된 최신 환율만 쓴다.

@@ -11,10 +11,11 @@ import { quoteValidUntil } from './docs';
 import { nextQuoteNo, nextAppDocNo } from './numbering';
 import { accessCheck } from './permission';
 import { parseCas, looksCas, splitTerms } from './search';
-import { expectedNoticeDay, fxStale, shouldFetchFx, parseEximRates, decideFxSave } from './fx';
+import { expectedNoticeDay, fxStale, shouldFetchFx, parseEximRates, decideFxSave, appliedRate } from './fx';
 import { noticeState } from './serviceNotice';
 import { bizNoCheck, formatBizNo, bizNoWithCheck } from './bizno';
 import { formatTel, formatMobile } from './tel';
+import { inquiryKinds, defaultInquiryKind, checkInquiry } from './inquiry';
 
 const DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../rules');
 
@@ -45,6 +46,10 @@ const RUN = {
   shouldFetchFx: (i, f) => shouldFetchFx(i.now, i.latest, i.useHolidays ? f.holidays : []),
   parseEximRates: i => parseEximRates(i.body),
   decideFxSave: i => decideFxSave(i.now, i.parsed),
+  appliedRate: i => appliedRate(i.rate, i.margin),
+  inquiryKinds: i => inquiryKinds(i),
+  defaultInquiryKind: i => defaultInquiryKind(i),
+  checkInquiry: i => checkInquiry(i),
   bizNoCheck: i => bizNoCheck(i.s),
   formatBizNo: i => formatBizNo(i.s),
   formatTel: i => formatTel(i.s),

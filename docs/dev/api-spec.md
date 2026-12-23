@@ -32,6 +32,7 @@
 | getFxCurrent | GET /admin/fx/current | 관리자 | tb_fx_rate (현재 환율·갱신 안 됨 여부) | CFG-11 | ● |
 | getFxHist | GET /admin/fx | 관리자 | tb_fx_rate (입력·갱신 이력, 입력자) | CFG-11 | ● |
 | saveFxRate | POST /admin/fx | 관리자(누구나) | tb_fx_rate, tb_audit_log | CFG-11 | ● |
+| getFxMarginHist / saveFxMargin | GET·POST /admin/fx/margin | 관리자(누구나) | tb_fx_margin, tb_audit_log (더하는 금액 이력·변경) | CFG-11 | ● |
 | (서버 작업) 환율 자동 갱신 | 영업일 11:10·11:40·13:00·15:00 수출입은행 API → tb_fx_rate (src_cd=API) | 서버 | tb_fx_rate | CFG-11 | 운영 |
 | uploadSellerImage | POST /admin/settings/seller/image | 본부장/팀장 | tb_file, tb_seller | CFG-01 | ● |
 | getQuoteSetting, getStampFees | GET /settings/quote, GET /settings/stamp-fees | 누구나 | tb_quote_setting, tb_stamp_fee | CFG-02, 03 | ● |

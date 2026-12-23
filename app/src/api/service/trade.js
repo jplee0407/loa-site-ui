@@ -5,11 +5,18 @@ import { loadDocData } from './context';
 import { storeFile } from './files';
 import { docs, priceSig, quoteValidUntil } from '@/domain/docs';
 import { BANDS, short } from '@/domain/format'; // 메일 제목의 물질명은 30자까지(…), 본문은 전체 (12-20)
+import { INQUIRY_BAND } from '@/domain/pricing';
+import { INQ_KINDS, inqKindNm, checkInquiry } from '@/domain/inquiry';
 import { nextQuoteNo, nextAppDocNo } from '@/domain/numbering'; // 번호 규칙 (rules/numbering.json)
 async function product(id) {
   const p = (await rows('tb_product')).find(x => x.product_id === +id && x.del_yn === 'N');
   if (!p) throw new BizError('요청하신 상품을 찾을 수 없습니다.');
   return p;
+}
+// 1,000톤 이상은 견적·신청서 없이 별도 문의 (FR-16, 2026-12-23). 카트에는 담을 수 있음
+function requireQuotable(band) {
+  if (+band >= INQUIRY_BAND)
+    throw new BizError('1,000톤 이상은 별도 문의로 진행합니다. [문의하기]를 이용해 주세요.', 'INQUIRY_BAND');
 }
 // ---- 견적 카트
 // open_app_id: 이 카트 줄로 작성 중인(날인본을 올리기 전) 신청서. 있으면 [참조권 구매신청서 작성]이 새로 만들지 않고 그 신청서를 연다 (FR-26, 12-20)
@@ -47,7 +54,8 @@ export async function addCart({ product_id, band, opt = {}, confirm = false }) {
   }
   if (p.status_cd !== 'ON_SALE' || p.sale_yn !== 'Y') throw new BizError('현재 판매하지 않는 물질입니다.');
   const pr = (await rows('tb_product_price')).find(r => r.product_id === p.product_id && r.item_cd === 'T' + band);
-  if (band > p.max_band || !pr || pr.price_amt == null) throw new BizError('선택하신 톤수 구간은 판매하지 않습니다.');
+  const noPrice = +band < INQUIRY_BAND && (!pr || pr.price_amt == null);
+  if (band > p.max_band || noPrice) throw new BizError('선택하신 톤수 구간은 판매하지 않습니다.');
   let id;
   await mutate(
     'tb_cart_item',
@@ -84,6 +92,7 @@ export async function removeCart({ cart_item_ids }) {
 export async function issueQuote({ items, kind }) {
   const s = requireMember();
   if (!items || !items.length) throw new BizError('견적서를 발급할 물질을 선택해 주세요.');
+  items.forEach(i => requireQuotable(i.band));
   const data = await loadDocData();
   const used = [...new Set(items.map(i => +i.product_id))];
   const snap = {
@@ -280,6 +289,7 @@ export async function loadApplicationData({ product_id }) {
 export async function saveApplication(input) {
   const s = requireMember();
   const p = await product(input.product_id);
+  requireQuotable(input.band);
   if (!input.cu || !['O', 'X'].includes(input.cu)) throw new BizError('소비자용도 유무(O/X)를 선택해 주세요.');
   const b = input.buyer || {};
   if (['co', 'addr', 'ceo', 'date'].some(k => !String(b[k] || '').trim()))
@@ -587,28 +597,45 @@ async function notify(a, kind) {
     body
   );
 }
-// ---- 판매문의 (판매하지 않는 물질, FR-19, FR-20). 화면·메일에는 '판매문의'로만 쓴다 (12-21)
-export async function inquire({ product_id, band }) {
+// ---- 문의 (FR-19, FR-20). 구분: 판매문의(판매하지 않는 물질)·1,000톤 이상·등록톤수 상향(타 회사 구매)·기타 (12-23)
+// 회원에게 보이는 화면·메일에는 '비판매'라는 말을 쓰지 않는다 (12-21)
+export async function inquire({ product_id, band, kind, from_band = null, buy_from = '', content = '' }) {
   const s = requireMember();
   const p = await product(product_id);
+  const sale = p.sale_yn === 'Y',
+    k = kind || (sale ? '' : 'SALE'),
+    fromBand = from_band == null || from_band === '' ? null : +from_band,
+    buyFrom = String(buy_from || '').trim(),
+    text = String(content || '').trim();
+  const bad = checkInquiry({ kind: k, sale, maxBand: p.max_band, band: +band, fromBand, buyFrom, content: text });
+  if (bad) throw new BizError(bad);
+  const up = k === 'UPGRADE'; // 기존 톤수·구매한 회사는 등록톤수 상향일 때만 남김
   const m = (await rows('tb_member')).find(x => x.member_id === s.id);
   const seller = (await rows('tb_seller'))[0];
   const mailId = await mail(
     'INQUIRY',
     seller.email,
-    `[LOAHUB] 판매문의 – ${m.company_nm} / ${short(p.name_ko)} (${p.cas_no})`,
+    `[LOAHUB] ${INQ_KINDS[k].mail} – ${m.company_nm} / ${short(p.name_ko)} (${p.cas_no})`,
     [
-      `${m.company_nm}에서 아래 물질의 참조권 구매를 문의했습니다. 확인 후 연락해 주세요.`,
+      k === 'SALE'
+        ? `${m.company_nm}에서 아래 물질의 참조권 구매를 문의했습니다. 확인 후 연락해 주세요.`
+        : `${m.company_nm}에서 아래 물질에 대해 문의했습니다. 확인 후 연락해 주세요.`,
       '',
+      '문의 구분 : ' + INQ_KINDS[k].nm + (up ? ' (타 회사에서 참조권을 구매한 경우)' : ''),
       '구매업체 : ' + m.company_nm,
       '담당자 : ' + who(m),
       '물질 : ' + p.name_ko + ' (CAS ' + p.cas_no + ')',
-      '톤수 : ' + BANDS[band],
+      up ? '기존 등록 톤수 : ' + BANDS[fromBand] : null,
+      (up ? '올릴 등록 톤수 : ' : '톤수 : ') + BANDS[band],
+      up ? '참조권을 구매한 회사 : ' + (buyFrom || '-') : null,
       '문의 일시 : ' + when(),
+      ...(text ? ['', '문의 내용', text] : []),
       '',
       '문의 이력 바로 가기 (관리자 로그인 필요)',
       siteLink('/admin/inquiries')
-    ].join('\n')
+    ]
+      .filter(x => x != null)
+      .join('\n')
   );
   await mutate(
     'tb_inquiry',
@@ -619,12 +646,16 @@ export async function inquire({ product_id, band }) {
         product_id: p.product_id,
         band_no: +band,
         reg_dt: now(),
+        kind_cd: k,
+        from_band_no: up ? fromBand : null,
+        buy_from_nm: up ? buyFrom || null : null,
+        content: text || null,
         mail_id: mailId
       });
     },
     'inquiry'
   );
-  await audit('CREATE', '문의 ' + p.cas_no);
+  await audit('CREATE', '문의(' + INQ_KINDS[k].nm + ') ' + p.cas_no);
   return { ok: true };
 }
 // ---- 회원 문의 목록 (FR-81, 2026-12-21): 본인 문의만. 제목 = 그때 보낸 메일 제목
@@ -655,6 +686,7 @@ export async function listMyInquiries() {
         cas_no: p.cas_no || '',
         name_ko: p.name_ko || '',
         band_no: i.band_no,
+        kind_nm: inqKindNm(i.kind_cd),
         subject: m ? m.subject : '판매문의' + (p.name_ko || '')
       };
     })

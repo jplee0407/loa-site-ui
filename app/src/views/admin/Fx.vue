@@ -2,12 +2,13 @@
 <template>
   <h1>환율 관리</h1>
   <p class="muted" style="margin: -8px 0 14px; font-size: 14px">
-    견적서·금액 표시에 쓰는 환율입니다. 저장된 최신 값을 쓰며, 이미 발급한 견적서는 발급 당시 환율을 유지합니다.
+    견적서·금액 표시에는 <b>적용 환율</b>(실제 환율의 1의 자리를 올린 뒤 더하는 금액을 더한 값)을 씁니다. 이미 발급한
+    견적서는 발급 당시 환율을 유지합니다.
   </p>
   <TestNote>테스트 버전에는 API 자동 갱신이 없어 관리자가 입력한 환율만 씁니다.</TestNote>
   <div class="two">
     <div class="panel" id="fx-cur">
-      <h2>현재 적용 환율</h2>
+      <h2>현재 환율</h2>
       <p v-if="cur && cur.none" class="err">
         저장된 환율이 없습니다. 오른쪽에서 환율을 입력해 주세요. (외화 상품의 금액을 보여 줄 수 없습니다)
       </p>
@@ -16,10 +17,35 @@
         <dd>
           <b>{{ cur.notice_dt }}</b>
         </dd>
-        <dt>USD</dt>
-        <dd id="fx-usd">{{ num(cur.usd_rate) }}원</dd>
-        <dt>EUR</dt>
-        <dd id="fx-eur">{{ num(cur.eur_rate) }}원</dd>
+        <dt>환율</dt>
+        <dd>
+          <table class="grid mini" id="fx-table">
+            <thead>
+              <tr>
+                <th>통화</th>
+                <th class="right">실제 환율</th>
+                <th class="right">적용 환율 (견적서)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>USD</td>
+                <td class="right" id="fx-usd">{{ num(cur.usd_rate) }}원</td>
+                <td class="right" id="fx-usd-ap">
+                  <b>{{ num(cur.usd_applied) }}원</b>
+                </td>
+              </tr>
+              <tr>
+                <td>EUR</td>
+                <td class="right" id="fx-eur">{{ num(cur.eur_rate) }}원</td>
+                <td class="right" id="fx-eur-ap">
+                  <b>{{ num(cur.eur_applied) }}원</b>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          <small class="muted">적용 환율 = 실제 환율의 1의 자리 올림 + {{ num(cur.margin) }}원</small>
+        </dd>
         <dt>출처</dt>
         <dd>
           {{ cur.src_nm }}<template v-if="cur.reg_admin_nm"> · {{ cur.reg_admin_nm }}</template> ·
@@ -34,7 +60,7 @@
       </dl>
     </div>
     <form class="panel" id="fx-form" @submit.prevent="save">
-      <h2>직접 입력</h2>
+      <h2>실제 환율 직접 입력</h2>
       <div class="form" style="grid-template-columns: 110px 1fr">
         <label class="req">고시일</label
         ><input id="fx-dt" class="field" type="date" v-model="f.notice_dt" :max="today" style="max-width: 180px" />
@@ -63,8 +89,40 @@
       </div>
     </form>
   </div>
+  <form class="panel" id="fx-margin" style="margin-top: 12px" @submit.prevent="saveMargin">
+    <h2>더하는 금액</h2>
+    <div class="fx-mrow">
+      <label for="fx-mg" class="req">금액</label>
+      <input id="fx-mg" class="field" type="number" min="0" max="500" step="1" v-model="mg.margin" /> 원
+      <label for="fx-mg-memo">메모</label>
+      <input id="fx-mg-memo" class="field memo" v-model="mg.memo" maxlength="200" placeholder="바꾸는 이유 (선택)" />
+      <button class="btn primary" id="fx-mg-save" :disabled="busy">저장</button>
+    </div>
+    <p class="muted" style="font-size: 13px; margin: 8px 0">
+      달러·유로에 같이 더합니다. 저장하면 다음에 보는 금액·발급하는 견적서부터 적용되고, 이미 발급한 견적서는 바뀌지
+      않습니다.
+    </p>
+    <table class="grid mini" id="fx-mg-hist">
+      <thead>
+        <tr>
+          <th>변경 일시</th>
+          <th class="right">더하는 금액</th>
+          <th>변경자</th>
+          <th>메모</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr v-for="r in mgHist" :key="r.margin_id">
+          <td>{{ ymdhm(r.reg_dt) }}</td>
+          <td class="right">{{ num(r.margin_amt) }}원</td>
+          <td>{{ r.reg_admin_nm || '-' }}</td>
+          <td>{{ r.memo || '-' }}</td>
+        </tr>
+      </tbody>
+    </table>
+  </form>
   <div class="panel" style="margin-top: 12px">
-    <h2>입력·갱신 이력</h2>
+    <h2>실제 환율 입력·갱신 이력</h2>
     <div id="fx-hist">
       <AgList
         :cols="cols"
@@ -103,10 +161,14 @@ const cur = ref(null),
   hist = ref([]),
   busy = ref(false),
   today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+const mg = reactive({ margin: '', memo: '' }),
+  mgHist = ref([]);
 const f = reactive({ notice_dt: '', usd: '', eur: '', memo: '' });
 async function load() {
   cur.value = await api.getFxCurrent();
   hist.value = await api.getFxHist();
+  mgHist.value = await api.getFxMarginHist();
+  Object.assign(mg, { margin: cur.value.margin, memo: '' });
   const c = cur.value;
   Object.assign(f, {
     notice_dt: c.expected_dt,
@@ -127,5 +189,31 @@ async function save() {
     busy.value = false;
   }
 }
+async function saveMargin() {
+  busy.value = true;
+  try {
+    await run(() => api.saveFxMargin({ ...mg }), '더하는 금액을 저장했습니다. 다음에 발급하는 견적서부터 적용됩니다.');
+    window.dispatchEvent(new Event('fx-changed'));
+    await load();
+  } catch (e) {
+    /* run이 알림 */
+  } finally {
+    busy.value = false;
+  }
+}
 onMounted(load);
 </script>
+<style scoped>
+.fx-mrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.fx-mrow #fx-mg {
+  width: 110px;
+}
+.fx-mrow .memo {
+  flex: 1 1 220px;
+}
+</style>

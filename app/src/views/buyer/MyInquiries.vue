@@ -15,7 +15,7 @@
           row-key="inquiry_id"
           date-key="reg_dt"
           find-ph="물질명·CAS 번호로 찾기"
-          empty-text="문의 내역이 없습니다. 판매하지 않는 물질은 물질 상세에서 [문의하기]로 담당자에게 문의할 수 있습니다."
+          empty-text="문의 내역이 없습니다. 물질 상세에서 [문의하기]로 담당자에게 문의할 수 있습니다."
         >
           <template #c0="{ row }">{{ ymd(row.reg_dt) }}</template>
           <template #c1="{ row }"
@@ -25,7 +25,7 @@
             ><span class="nm1" :title="row.name_ko">{{ row.name_ko }}</span></template
           >
           <template #c3="{ row }">{{ BANDS[row.band_no] }}</template>
-          <template #c4="{ row }"
+          <template #c5="{ row }"
             ><a href="#" class="subj" :data-inq="row.inquiry_id" title="보낸 메일 보기" @click.prevent="open(row)">{{
               row.subject
             }}</a></template
@@ -51,7 +51,7 @@
   </Modal>
 </template>
 <script setup>
-// SCR-M-09 문의 목록 (FR-81, 2026-12-21): 판매문의 → 제목을 누르면 그때 보낸 메일
+// SCR-M-09 문의 목록 (FR-81, 2026-12-21): 보낸 문의 → 제목을 누르면 그때 보낸 메일
 import { ref, onMounted } from 'vue';
 import MockGrid from '@/components/MockGrid.vue';
 import Modal from '@/components/Modal.vue';
@@ -63,6 +63,7 @@ const cols = [
   { key: 'cas_no', label: 'CAS' },
   { key: 'name_ko', label: '물질명' },
   { key: 'band_no', label: '톤수' },
+  { key: 'kind_nm', label: '문의 구분' },
   { key: 'subject', label: '제목' }
 ];
 const list = ref([]),

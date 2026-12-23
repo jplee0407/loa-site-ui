@@ -2,19 +2,28 @@
 // 운영: 서버 작업이 영업일 11:10·11:40·13:00·15:00에 수출입은행 API → src_cd 'API' 행 추가 (docs/dev-plan.md 8-2)
 import { rows, mutate, now } from '../store/db';
 import { BizError, requireAdmin, audit } from './common';
-import { expectedNoticeDay, fxLagDays, fxStale } from '@/domain/fx';
+import { expectedNoticeDay, fxLagDays, fxStale, appliedRate, FX_MARGIN_DEFAULT, FX_MARGIN_RANGE } from '@/domain/fx';
 const SRC = { API: '수출입은행 API 자동', MANUAL: '관리자 입력' };
 const latest = R =>
   R.slice().sort((a, b) => (a.notice_dt === b.notice_dt ? b.fx_id - a.fx_id : a.notice_dt < b.notice_dt ? 1 : -1))[0];
-// 견적·금액 계산용 환율 { USD, EUR, date(고시일), source } — 화면을 열 때 API를 부르지 않음
+// 실제 환율에 더하는 금액(원): 마지막 행이 현재 값
+async function currentMargin() {
+  const r = (await rows('tb_fx_margin')).slice().sort((a, b) => b.margin_id - a.margin_id)[0];
+  return r ? Number(r.margin_amt) : FX_MARGIN_DEFAULT;
+}
+// 견적·금액 계산용 환율: USD·EUR = 적용 환율(1의 자리 올림 + 더하는 금액), base = 실제 환율, date = 고시일 — 화면을 열 때 API를 부르지 않음
 export async function loadFx() {
   const r = latest(await rows('tb_fx_rate'));
   if (!r) throw new BizError('환율 정보가 아직 등록되지 않았습니다. 잠시 후 다시 시도해 주세요.', 'FX_NONE');
+  const margin = await currentMargin(),
+    base = { USD: Number(r.usd_rate), EUR: Number(r.eur_rate) };
   return {
-    USD: Number(r.usd_rate),
-    EUR: Number(r.eur_rate),
+    USD: appliedRate(base.USD, margin),
+    EUR: appliedRate(base.EUR, margin),
+    base,
+    margin,
     date: r.notice_dt,
-    source: '한국수출입은행 매매기준율(' + r.notice_dt + ' 고시)'
+    source: '적용 환율(한국수출입은행 매매기준율 ' + r.notice_dt + ' 고시 기준)'
   };
 }
 async function withNames(list) {
@@ -29,10 +38,19 @@ async function withNames(list) {
 export async function getFxCurrent() {
   requireAdmin();
   const r = latest(await rows('tb_fx_rate'));
-  const t = now();
-  if (!r) return { none: true, expected_dt: expectedNoticeDay(t) };
+  const t = now(),
+    margin = await currentMargin();
+  if (!r) return { none: true, margin, expected_dt: expectedNoticeDay(t) };
   const [x] = await withNames([r]);
-  return { ...x, lag: fxLagDays(r.notice_dt, t), stale: fxStale(r.notice_dt, t), expected_dt: expectedNoticeDay(t) };
+  return {
+    ...x,
+    margin,
+    usd_applied: appliedRate(Number(r.usd_rate), margin),
+    eur_applied: appliedRate(Number(r.eur_rate), margin),
+    lag: fxLagDays(r.notice_dt, t),
+    stale: fxStale(r.notice_dt, t),
+    expected_dt: expectedNoticeDay(t)
+  };
 }
 export async function getFxHist() {
   requireAdmin();
@@ -75,4 +93,31 @@ export async function saveFxRate({ notice_dt, usd, eur, memo }) {
   );
   await audit('UPDATE', '환율 직접 입력: 고시일 ' + notice_dt + ' USD ' + u + ' EUR ' + e);
   return { fx_id: id };
+}
+// 더하는 금액 (FR-75, 2026-12-23): 바꿀 때마다 새 행 = 이력. 환율 입력과 같이 관리자 누구나
+export async function getFxMarginHist() {
+  requireAdmin();
+  return withNames((await rows('tb_fx_margin')).slice().sort((a, b) => b.margin_id - a.margin_id));
+}
+export async function saveFxMargin({ margin, memo }) {
+  const s = requireAdmin();
+  const v = String(margin ?? '').trim() === '' ? NaN : Number(margin),
+    [lo, hi] = FX_MARGIN_RANGE;
+  if (!Number.isInteger(v) || v < lo || v > hi)
+    throw new BizError('더하는 금액을 ' + lo + '~' + hi + '원 사이 정수로 입력해 주세요.');
+  const m = String(memo || '').trim();
+  if (m.length > 200) throw new BizError('메모는 200자 이내로 입력해 주세요.');
+  const before = await currentMargin();
+  if (before === v) throw new BizError('지금 적용 중인 금액과 같습니다.');
+  let id;
+  await mutate(
+    'tb_fx_margin',
+    (r, nextId) => {
+      id = nextId();
+      r.push({ margin_id: id, margin_amt: v, memo: m || null, reg_dt: now(), reg_admin_id: s.id });
+    },
+    'fx margin ' + v
+  );
+  await audit('UPDATE', '환율에 더하는 금액 ' + before + '원 → ' + v + '원');
+  return { margin_id: id };
 }

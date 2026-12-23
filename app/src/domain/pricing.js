@@ -1,5 +1,7 @@
 // 견적 금액 계산 (FR-14, FR-62, FR-63, FR-66). 화면·서버(운영) 공통 규칙 — 운영에서 Java 로 옮길 때 이 파일과 테스트를 기준으로 한다
 import { BANDS } from './format';
+/** 이 구간(1,000톤 이상)부터는 판매물질도 금액·견적 없이 별도 문의 (FR-16, 2026-12-23) */
+export const INQUIRY_BAND = 3;
 // product: tb_product 행 + prices: {ITEM_CD: {currency_cd, price_amt}}, items: tb_price_item 행들
 /** 이 톤수를 팔 수 있는지 (금액이 있고 최대 톤수 이하, FR-62)
  * @param {Pick<import('./types').Product, 'max_band'>} product @param {import('./types').PriceMap} prices @param {number} band @returns {boolean} */

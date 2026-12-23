@@ -6,6 +6,7 @@
         <li>여러 물질을 골라 <b>[통합 견적서]</b>로 한 장에, 또는 줄마다 <b>[개별 견적서]</b>로 받을 수 있습니다.</li>
         <li>참조권 구매신청서는 물질별로 작성하며, 같은 물질도 다시 신청할 수 있습니다.</li>
         <li>견적금액은 원화·부가세 별도입니다. 신청을 마친 품목은 <b>신청 완료</b>로 표시됩니다.</li>
+        <li><b>1,000톤 이상</b>은 견적서 대신 <b>[문의하기]</b>로 진행합니다.</li>
       </ul>
       <div id="cart">
         <div v-if="loaded && !items.length" class="empty">
@@ -26,14 +27,20 @@
               type="checkbox"
               class="chk"
               id="chk-all"
-              :checked="items.length > 0 && sel.length === items.length"
-              :indeterminate.prop="sel.length > 0 && sel.length < items.length"
+              :checked="quotable.length > 0 && sel.length === quotable.length"
+              :indeterminate.prop="sel.length > 0 && sel.length < quotable.length"
               aria-label="전체 선택"
               title="전체 선택"
-              @change="sel = $event.target.checked ? items.map(i => i.cart_item_id) : []"
+              @change="sel = $event.target.checked ? quotable.map(i => i.cart_item_id) : []"
           /></template>
           <template #c0="{ row }"
-            ><input type="checkbox" class="chk" :value="row.cart_item_id" v-model="sel" aria-label="선택"
+            ><input
+              v-if="!bulk(row)"
+              type="checkbox"
+              class="chk"
+              :value="row.cart_item_id"
+              v-model="sel"
+              aria-label="선택"
           /></template>
           <template #c1="{ row }">{{ ymdhm(row.reg_dt) }}</template>
           <template #c2="{ row }"
@@ -55,10 +62,10 @@
             ><b>{{ amtTxt(row) }}</b></template
           >
           <template #c7="{ row }"
-            ><span class="tag">{{ row.product.kcia_yn === 'Y' ? '화산협 양식' : '티오이십일 양식' }}</span></template
-          >
-          <template #c8="{ row }"
+            ><button v-if="bulk(row)" class="btn sm" type="button" :data-ask="row.cart_item_id" @click="asking = row">
+              문의하기</button
             ><button
+              v-else
               class="btn sm btn-quote"
               type="button"
               :data-quote-one="row.cart_item_id"
@@ -79,14 +86,15 @@
               >개별 견적서
             </button></template
           >
-          <template #c9="{ row }"
+          <template #c8="{ row }"
             ><router-link
+              v-if="!bulk(row)"
               class="btn sm"
               :to="row.open_app_id ? '/application?app=' + row.open_app_id : '/application?cart=' + row.cart_item_id"
               >참조권 구매신청서 작성</router-link
             ></template
           >
-          <template #c10="{ row }"><button class="btn sm ghost" @click="del(row)">삭제</button></template>
+          <template #c9="{ row }"><button class="btn sm ghost" @click="del(row)">삭제</button></template>
         </MockGrid>
       </div>
       <div class="btns end" style="margin-top: 14px">
@@ -129,17 +137,20 @@
       ><button class="btn primary" id="price-accept" @click="acceptChange">바뀐 금액으로 발급</button></template
     >
   </Modal>
+  <InquiryForm v-if="asking" :product="asking.product" :band="asking.band_no" @close="asking = null" />
   <QuoteModal v-if="quote" :snapshot="quote" @close="quote = null" />
 </template>
 <script setup>
-import { ref, onMounted } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 import MockGrid from '@/components/MockGrid.vue';
 import Modal from '@/components/Modal.vue';
+import InquiryForm from '@/components/InquiryForm.vue';
 import QuoteModal from '@/components/QuoteModal.vue';
 import { api } from '@/api';
 import { run, toast, errMsg } from '@/composables/ui';
 import { docs, priceSig } from '@/domain/docs';
 import { BANDS, num, ymdhm } from '@/domain/format';
+import { INQUIRY_BAND } from '@/domain/pricing';
 const cols = [
   { label: '', nosort: true },
   { key: 'reg_dt', label: '담은 일시' },
@@ -147,8 +158,7 @@ const cols = [
   { label: '물질명', v: r => r.product.name_ko },
   { key: 'band_no', label: '등록 톤수' },
   { label: '선택 항목', v: r => optTxt(r) },
-  { label: '견적금액', cls: 'right', v: r => amt(r).krw },
-  { label: '양식', v: r => r.product.kcia_yn },
+  { label: '견적금액', cls: 'right', v: r => (bulk(r) ? null : amt(r).krw) },
   { label: '', nosort: true },
   { label: '', nosort: true },
   { label: '', nosort: true }
@@ -157,8 +167,12 @@ const items = ref([]),
   sel = ref([]),
   loaded = ref(false),
   quote = ref(null),
+  asking = ref(null),
   changed = ref(null);
 let D = null;
+// 1,000톤 이상은 금액·견적서·신청서 없이 별도 문의 (FR-16, 12-23)
+const bulk = r => r.band_no >= INQUIRY_BAND;
+const quotable = computed(() => items.value.filter(i => !bulk(i)));
 const optTxt = r =>
   [r.opt_doc_yn === 'Y' && '개별서류 대행', r.opt_exp_yn === 'Y' && '노출 시나리오'].filter(Boolean).join(', ') || '-';
 const amt = r => D.calc(D_m(r.product_id), r.band_no, { doc: r.opt_doc_yn === 'Y', exp: r.opt_exp_yn === 'Y' }); // 관리자 가격·수입인지·저장된 환율 기준 (견적서 발급 금액과 같아 '약'을 붙이지 않음, 12-21)
@@ -166,6 +180,7 @@ function D_m(id) {
   return data.products.find(p => p.id === id);
 }
 const amtTxt = r => {
+  if (bulk(r)) return '별도 문의';
   const c = amt(r);
   return num(c.krw) + '원' + (c.alpha ? ' + α' : '');
 };
@@ -175,8 +190,8 @@ async function load() {
   D = docs(data);
   items.value = await api.listCart();
   sel.value = loaded.value
-    ? sel.value.filter(id => items.value.some(i => i.cart_item_id === id))
-    : items.value.map(i => i.cart_item_id);
+    ? sel.value.filter(id => quotable.value.some(i => i.cart_item_id === id))
+    : quotable.value.map(i => i.cart_item_id);
   loaded.value = true;
 }
 const selected = () => items.value.filter(i => sel.value.includes(i.cart_item_id));

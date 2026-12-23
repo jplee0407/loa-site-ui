@@ -13,6 +13,8 @@ export const ROUTES = {
   getFxCurrent: ['GET', '/admin/fx/current'],
   getFxHist: ['GET', '/admin/fx'],
   saveFxRate: ['POST', '/admin/fx'],
+  getFxMarginHist: ['GET', '/admin/fx/margin'],
+  saveFxMargin: ['POST', '/admin/fx/margin'],
   saveSeller: ['PUT', '/admin/settings/seller'],
   getQuoteSetting: ['GET', '/settings/quote'],
   getStampFees: ['GET', '/settings/stamp-fees'],

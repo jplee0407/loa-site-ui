@@ -33,7 +33,7 @@ async def main():
         # ── 준비: 견적 발급 + 문의 + 구매신청 접수(7440-02-0, 실무 담당자 김담당)
         await member_login(pg)
         await detail(pg, '7440-02-0'); await pg.click('.modal [data-act=add]'); await W(pg, 900)
-        await detail(pg, '71-43-2'); await pg.click('.modal [data-act=ask]'); await W(pg, 900)
+        await detail(pg, '71-43-2'); await pg.click('.modal [data-act=ask]'); await W(pg, 300); await pg.click('.modal [data-act=ask-send]'); await W(pg, 900)
         await pg.goto(U + 'cart'); await W(pg, 1200); await pg.click('[data-quote=all]'); await W(pg, 2000); await pg.click('.modal footer .btn.ghost'); await W(pg, 300)
         await pg.click('#cart tbody tr >> nth=0 >> a.btn'); await W(pg, 1500)
         await pg.check('input[name=ag-cu][value=O]'); await pg.click('#save'); await W(pg, 1200)

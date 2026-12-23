@@ -155,6 +155,15 @@ T('tb_fx_rate', [
     reg_admin_id: 1
   }
 ]);
+T('tb_fx_margin', [
+  {
+    margin_id: 1,
+    margin_amt: 50,
+    memo: '최초 값 (2026-12-23 현업 회의)',
+    reg_dt: '2026-12-23T09:00:00',
+    reg_admin_id: 1
+  }
+]);
 T('tb_seller_hist', [
   {
     hist_id: 1,

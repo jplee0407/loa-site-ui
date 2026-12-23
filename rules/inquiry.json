@@ -1,0 +1,22 @@
+{
+  "title": "문의 구분",
+  "ref": "FR-19, FR-20 · app/src/domain/inquiry.js",
+  "note": "판매문의 = 비판매물질, 1,000톤 이상 = 그 구간까지 파는 판매물질, 등록톤수 상향 = 타 회사에서 구매한 경우(기존 톤수 필수, 올릴 톤수보다 작아야 함), 기타 = 내용 필수. checkInquiry 결과 null = 통과.",
+  "fixtures": {},
+  "cases": [
+    { "fn": "inquiryKinds", "name": "비판매물질", "in": { "sale": false, "maxBand": 3 }, "out": ["SALE", "UPGRADE", "ETC"] },
+    { "fn": "inquiryKinds", "name": "판매물질(1,000톤 이상까지)", "in": { "sale": true, "maxBand": 3 }, "out": ["BULK", "UPGRADE", "ETC"] },
+    { "fn": "inquiryKinds", "name": "판매물질(최대 100~1,000톤)", "in": { "sale": true, "maxBand": 2 }, "out": ["UPGRADE", "ETC"] },
+    { "fn": "defaultInquiryKind", "name": "비판매물질 → 판매문의", "in": { "sale": false, "maxBand": 3, "band": 3 }, "out": "SALE" },
+    { "fn": "defaultInquiryKind", "name": "판매물질 1,000톤 이상", "in": { "sale": true, "maxBand": 3, "band": 3 }, "out": "BULK" },
+    { "fn": "defaultInquiryKind", "name": "판매물질 낮은 구간 → 기타", "in": { "sale": true, "maxBand": 3, "band": 1 }, "out": "ETC" },
+    { "fn": "checkInquiry", "name": "판매문의는 내용 없이 통과", "in": { "kind": "SALE", "sale": false, "maxBand": 2, "band": 0 }, "out": null },
+    { "fn": "checkInquiry", "name": "판매물질에 판매문의는 안 됨", "in": { "kind": "SALE", "sale": true, "maxBand": 2, "band": 0 }, "out": "문의 구분을 선택해 주세요." },
+    { "fn": "checkInquiry", "name": "상향: 기존 톤수 없음", "in": { "kind": "UPGRADE", "sale": true, "maxBand": 3, "band": 2 }, "out": "기존 등록 톤수를 선택해 주세요." },
+    { "fn": "checkInquiry", "name": "상향: 같은 톤수", "in": { "kind": "UPGRADE", "sale": true, "maxBand": 3, "band": 1, "fromBand": 1 }, "out": "올릴 등록 톤수는 기존 등록 톤수보다 커야 합니다." },
+    { "fn": "checkInquiry", "name": "상향: 1~10톤 → 100~1,000톤", "in": { "kind": "UPGRADE", "sale": true, "maxBand": 3, "band": 2, "fromBand": 0 }, "out": null },
+    { "fn": "checkInquiry", "name": "기타: 빈 내용(공백만)", "in": { "kind": "ETC", "sale": true, "maxBand": 3, "band": 0, "content": "  " }, "out": "문의 내용을 입력해 주세요." },
+    { "fn": "checkInquiry", "name": "기타: 내용 있음", "in": { "kind": "ETC", "sale": true, "maxBand": 3, "band": 0, "content": "용도 추가 문의" }, "out": null },
+    { "fn": "checkInquiry", "name": "최대 톤수를 넘는 구간", "in": { "kind": "ETC", "sale": true, "maxBand": 1, "band": 2, "content": "문의" }, "out": "등록 톤수를 선택해 주세요." }
+  ]
+}

@@ -7,7 +7,7 @@
 | 항목 | 결정 | 테스트 앱 구현 위치 |
 |---|---|---|
 | 비밀번호 | 단방향 **PBKDF2-HMAC-SHA256**, 60만 회 반복, 솔트 16바이트(보안 난수) | `app/src/api/secure/crypto.js` |
-| 개인정보 | 칸 단위 **AES-256-GCM**: 회원 이름·이메일·휴대폰, 관리자 이메일·전화, 메일 기록(받는 주소·본문), 인증코드의 이메일 | `db/crypto-columns.json`, `secure/fieldCrypto.js`, `store/db.js` |
+| 개인정보 | 칸 단위 **AES-256-GCM**: 회원 이름·이메일·휴대폰, 관리자 이메일·전화, 메일 기록(받는 주소·본문), 문의 내용(12-23), 인증코드의 이메일 | `db/crypto-columns.json`, `secure/fieldCrypto.js`, `store/db.js` |
 | 가격(회사 기밀) | 같은 방식: 상품 가격·가격 변경 이력, 견적·신청 금액, 발급 문서 저장본(snapshot) | 같음 |
 | 이메일 검색 | **검색용 지문(블라인드 인덱스)** HMAC-SHA256 → `*_bidx` 칸 | 같음 |
 | 비밀번호 규칙 | 영문·숫자·특수문자 모두, 8~20자, 공백 없음, 아이디 포함 금지 (KISA 권고, 관리자도 같음) | `service/member.js` `pwRules` |
@@ -71,6 +71,7 @@ pbkdf2_sha256$<반복 횟수>$<base64 솔트 16바이트>$<base64 해시 32바�
 | tb_admin | email, tel_no | email_bidx |
 | tb_auth_code | target_email | target_email_bidx |
 | tb_mail_log | to_addr, body | |
+| tb_inquiry | content (12-23) | |
 | tb_product_price | price_amt (숫자) | |
 | tb_product_price_hist | before_amt, after_amt (숫자) | |
 | tb_quote | total_krw (숫자), snapshot_json | |

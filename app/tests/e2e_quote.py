@@ -62,7 +62,7 @@ async def main():
         await pg.goto(U + 'cart'); await W(pg, 1200); await pg.click('[data-quote=all]'); await W(pg, 2200)
         n = await pg.inner_text('.modal .qnotes'); ok('TC-M5-17 외화 상품: 환율 줄 다음에 세금계산서 발행일 환율 안내', n.find('※ 환율') < n.find('세금계산서 발행일의 환율') and '견적일 환율' not in n, n.replace('\n', ' / ')[-160:])
         q2 = await pg.inner_text('.modal .q2tab'); ok('TC-M5-20 통합 견적서 외화 표시(× 환율원 포함, 2줄)', '원 포함' in q2 and '× ' in q2 and '= ' not in q2, [x for x in q2.split('\n') if '포함' in x][:2])
-        ok('TC-M5-19 견적서 환율 줄 = 저장된 환율의 고시일·값(FR-75)', '2026-12-18' in n and 'USD 1,350' in n and 'EUR 1,450' in n, n[n.find('※ 환율'):][:90])
+        ok('TC-M5-19 견적서 환율 줄 = 저장된 환율의 고시일·값(FR-75)', '2026-12-18' in n and 'USD 1,350' in n and 'EUR 1,450' in n and '적용 환율: USD 1,400원, EUR 1,500원' in n, n[n.find('※ 환율'):][:90])
         await pg.locator('.modal:has(.qdoc) footer .btn.ghost').click(); await W(pg, 300)
         # 물질별 견적서 단가 칸: 위에 원화, 아래 '€ … × 환율원 포함' (통합 견적서와 같은 모양)
         await pg.locator('#cart tbody tr:has-text("108-88-3") [data-quote-one]').click(); await W(pg, 2200)
