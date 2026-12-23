@@ -367,7 +367,7 @@ import { run, toast } from '@/composables/ui';
 import { readFile } from '@/composables/file';
 import { docsFor } from '@/composables/docs';
 import { savePdf } from '@/domain/docs';
-import { ymd } from '@/domain/format';
+import { ymd, localYmd } from '@/domain/format';
 const SECS = [
   ['head', '머리말·약관'],
   ['b1', '[별지 1]'],
@@ -538,7 +538,7 @@ function sampleDoc() {
         no: '',
         addr: '서울시 ○○구 ○○로 123',
         ceo: '김대표',
-        date: new Date().toISOString().slice(0, 10)
+        date: localYmd(new Date())
       }
     }
   };

@@ -21,11 +21,12 @@
 </template>
 <script setup>
 import { ref, computed, onMounted, onUnmounted } from 'vue';
+import { localYmd } from '@/domain/format';
 import { api, fileUrl } from '@/api';
 const MAX = 8;
 const pops = ref([]);
 const files = ref({}); // 공지 번호 → 첨부파일 목록 (첨부가 있는 팝업만)
-const today = new Date().toISOString().slice(0, 10);
+const today = localYmd(new Date());
 const key = n => 'loa.notice.hide.' + n.notice_id;
 // 이번 방문(브라우저 탭)에서 이미 본 팝업은 로그인하거나 메인으로 돌아와도 다시 띄우지 않음 (FR-08, 12-23)
 const SEEN = 'loa.notice.seen';

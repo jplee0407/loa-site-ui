@@ -5,7 +5,7 @@ export const num = n => Number(n).toLocaleString('ko-KR');
 
 let measureCtx = null; // 글자 폭을 재는 캔버스 (한 번만 만듦)
 /** 글자 폭(px). 화면이 없는 곳(단위 테스트)에서는 글자 종류로 어림한다 */
-function textWidth(text, px, bold) {
+export function textWidth(text, px, bold) {
   try {
     measureCtx ||= document.createElement('canvas').getContext('2d');
     const family = getComputedStyle(document.body).fontFamily || 'sans-serif';

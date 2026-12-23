@@ -2300,6 +2300,10 @@ label.btn.disabled {
 .qdoc.qn .qparty td.who b {
   font-size: 13px;
 }
+/* 담당자: 이메일이 다음 줄로 가면 전화번호 첫 숫자에 맞춤 (domain/quoteFrame.js personLine) */
+.qdoc.qn .qparty .person {
+  display: flex;
+}
 .qdoc.qn .qparty .sep {
   color: #334155;
   margin: 0 6px;
@@ -2520,10 +2524,9 @@ label.btn.disabled {
   font-weight: 600;
   margin: 6px 0 0;
 }
-@media (max-width: 760px) {
-  .qdoc.qn .qcond {
-    grid-template-columns: 1fr;
-  }
+/* 휴대폰에서도 A4 폭으로 그린 뒤 통째로 줄여 보여 준다 (QuoteModal.vue 의 zoom) */
+.a4-fit .qdoc {
+  max-width: none;
 }
 .qdoc.qn table {
   margin: 0;
@@ -3260,4 +3263,41 @@ textarea.locked {
   background: #f1f5f9;
   color: #475569;
   cursor: not-allowed;
+}
+/* ── 휴대폰 신청서 미리보기 (12-24): 여백과 글자를 줄이고, 겹칠 글자는 아랫줄로. PDF(.pdfmode)와 PC에는 적용되지 않음 ── */
+@media (max-width: 600px) {
+  .modal.a4m .mbody {
+    padding: 10px;
+  }
+  .a4doc.v2:not(.pdfmode) {
+    padding: 28px 20px;
+    font-size: 11pt;
+    line-height: 1.6;
+    outline-offset: -10px;
+    background-size: 100% auto;
+    background-position: 0 0;
+  }
+  .modal .a4doc.v2:not(.pdfmode) .pbreak {
+    margin-left: -20px;
+    margin-right: -20px;
+  }
+  .a4doc.v2:not(.pdfmode) .ftitle {
+    font-size: 14pt;
+    line-height: 1.5;
+  }
+  .a4doc.v2:not(.pdfmode) .ftab th,
+  .a4doc.v2:not(.pdfmode) .ftab td {
+    padding: 4px 3px;
+    font-size: 9.5pt;
+    line-height: 1.45;
+  }
+  .a4doc.v2:not(.pdfmode) .ftab .nw {
+    white-space: normal;
+    letter-spacing: 0;
+  }
+  .a4doc.v2:not(.pdfmode) .fbuyer td {
+    font-size: 10pt;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+  }
 }

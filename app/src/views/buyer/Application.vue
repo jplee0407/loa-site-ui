@@ -382,7 +382,7 @@ import { savePdf } from '@/domain/docs';
 import { orderOfSt, orderProduct, pricesOf } from '@/domain/docs-v2';
 import { bandState, bandText, cuText, optAvail, orderError, regFullNm, riskDue, USES_MAX } from '@/domain/order';
 import { docsFor } from '@/composables/docs';
-import { BANDS, num, ymdhm, docFileName, docCompany } from '@/domain/format';
+import { BANDS, num, ymdhm, docFileName, docCompany, localYmd, localDt } from '@/domain/format';
 const route = useRoute();
 const qinfo = ref(null),
   newQuote = ref(null);
@@ -423,7 +423,7 @@ const m = ref(null),
     cu: 'X',
     party: 'NONPARTY',
     opt: { doc: false, exp: false, f26: false, risk: true },
-    b: { co: '', no: '', addr: '', ceo: '', date: new Date().toISOString().slice(0, 10) }
+    b: { co: '', no: '', addr: '', ceo: '', date: localYmd(new Date()) }
   });
 const router = useRouter(),
   canceled = ref(false);
@@ -702,7 +702,7 @@ async function download() {
     );
     setTimeout(() => box.remove(), 3000);
     if (!issued.value.some(x => x.doc_no === r.doc_no))
-      issued.value.unshift({ doc_no: r.doc_no, issue_dt: new Date().toISOString() });
+      issued.value.unshift({ doc_no: r.doc_no, issue_dt: localDt(new Date()) });
     dlDone.value = r.doc_no;
     window.dispatchEvent(new Event('apps-changed')); // 내용이 같으면 같은 번호 · 머리글 업로드 대기 다시 셈라 목록에 다시 넣지 않음
   } catch (e) {
@@ -882,6 +882,28 @@ async function download() {
   font-size: 13px;
 }
 @media (max-width: 600px) {
+  /* 휴대폰: 구매자 정보는 이름표 아랫줄에 입력칸 — 옆으로 넘치거나 겹치지 않게 */
+  .buyer,
+  .buyer tbody,
+  .buyer tr,
+  .buyer th,
+  .buyer td {
+    display: block;
+    width: auto !important;
+    white-space: normal !important;
+  }
+  .buyer .bline {
+    display: flex !important;
+    flex-wrap: wrap;
+    gap: 2px 8px;
+  }
+  .buyer .bline .field,
+  .buyer .bline .field.wide {
+    flex: 1 1 calc(100% - 48px) !important;
+    width: auto !important;
+    min-width: 0;
+    max-width: none !important;
+  }
   .app-guide li {
     gap: 8px;
     font-size: 14px;

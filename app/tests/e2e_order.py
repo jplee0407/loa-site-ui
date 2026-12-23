@@ -12,12 +12,12 @@ async def page(b, errs):
     pg = await c.new_page(); pg.set_default_timeout(12000); pg.on('pageerror', lambda e: errs.append(str(e))); return pg
 async def out(pg): await pg.evaluate("sessionStorage.removeItem('loa.session'); sessionStorage.removeItem('loa.session.last')")
 async def member(pg):
-    await pg.goto(U + 'login'); await W(pg, 500); await out(pg); await pg.goto(U + 'login'); await W(pg, 500); await pg.fill('#uid', 'hong01'); await pg.fill('#pw', 'test1234!'); await pg.click('#login-form .btn.primary'); await W(pg, 1000)
+    await pg.goto(U + 'login'); await W(pg, 500); await out(pg); await pg.goto(U + 'login'); await W(pg, 500); await pg.fill('#uid', 'hong01'); await pg.fill('#pw', 'test1234!'); await pg.click('#login-form .btn.primary'); await pg.wait_for_function("sessionStorage.getItem('loa.session')"); await W(pg, 700)  # PC가 바빠도 로그인이 끝난 뒤 다음으로
 async def admin(pg, uid):
     await pg.goto(U + 'admin/login'); await W(pg, 400); await out(pg); await pg.goto(U + 'admin/login'); await W(pg, 500)
-    await pg.fill('#alogin input[autocomplete=username]', uid); await pg.fill('#apw', 'test1234!'); await pg.click('#alogin .btn.primary'); await W(pg, 800)
+    await pg.fill('#alogin input[autocomplete=username]', uid); await pg.fill('#apw', 'test1234!'); await pg.click('#alogin .btn.primary'); await pg.wait_for_function("sessionStorage.getItem('loa.session') || document.querySelector('.tcode')"); await W(pg, 400)
     if await pg.query_selector('.tcode'):
-        code = (await pg.inner_text('.tcode')).strip(); await pg.fill('#acodev', code); await pg.click('#acode .btn.primary'); await W(pg, 1000)
+        code = (await pg.inner_text('.tcode')).strip(); await pg.fill('#acodev', code); await pg.click('#acode .btn.primary'); await pg.wait_for_function("sessionStorage.getItem('loa.session')"); await W(pg, 700)
 async def detail(pg, cas):
     await pg.goto(U + 'search?q=' + cas); await W(pg); await pg.click('#results tbody tr >> nth=0 >> .btn'); await W(pg, 900)
 async def amts(pg):  # {항목: 금액}, 해당 없는 항목은 화면에 줄이 없음(12-23) → '-'
@@ -51,6 +51,9 @@ async def buyer(b):
         await pg.goto(U + 'cart'); await W(pg, 1200); await pg.locator(f'#cart tbody tr:has-text("{cas}"):has-text("변경등록") a.btn').click(); await W(pg, 1500)
         await save_app(pg); await W(pg, 1100); await pg.click('#preview'); await W(pg, 1300); d = pg.locator('.modal .a4doc'); t = await d.inner_text()
         ok(f'TC-ORD-10 변경등록 신청서 양식 {cls}, 소비자용도 O/X 줄은 티오이십일만', cls in await d.get_attribute('class') and ('소비자용도 유무' in t) == cu and '아닌 공동제출의무자' in t, await d.get_attribute('class'))
+        vs = pg.viewport_size; await pg.set_viewport_size({'width': 390, 'height': 844}); await W(pg, 500)  # 휴대폰: 칸 글자가 옆 칸을 넘지 않고, 화면·창이 옆으로 넘치지 않음
+        f = await pg.evaluate("""() => { const b = document.querySelector('.modal .mbody'), c = [...b.querySelectorAll('.a4doc td, .a4doc th')].filter(e => { const g = document.createRange(); g.selectNodeContents(e); return g.getBoundingClientRect().right > e.getBoundingClientRect().right + 1; }); return { cell: c.map(e => e.innerText), box: b.scrollWidth - b.clientWidth, page: document.documentElement.scrollWidth - innerWidth }; }""")
+        ok(f'TC-ORD-82 휴대폰 신청서 {cls}: 겹침·옆 넘침 없음', not f['cell'] and f['box'] <= 0 and f['page'] <= 0, f); await pg.set_viewport_size(vs); await W(pg, 300)
         if not cu: ok('TC-ORD-11 톤수 상향 계산식은 외화 그대로', '€ 7,300 = € 14,200' in t)
         await pg.locator('.modal footer .btn.ghost').click(); await pg.check('input[name=party][value=PARTY]'); await W(pg, 200); dis = await pg.is_disabled('#preview'); await save_app(pg); await W(pg, 1100); await pg.click('#preview'); await W(pg, 1300); t = await pg.inner_text('.modal .fbuyer')
         ok('TC-ORD-12 구매자 구분을 당사자로 바꾸면 다시 저장해야 하고 구매자 칸이 바뀜', dis and '아닌' not in t and '당사자' in t, t[:50].replace('\n', ' '))
@@ -59,6 +62,11 @@ async def buyer(b):
     await pg.click('[data-quote=all]'); await W(pg, 1800); ok('TC-ORD-14 새 견적서는 새 모양(v2)', await pg.locator('.modal .qdoc.v2').count() == 1); await close(pg)
     await pg.goto(U + 'mypage'); await W(pg, 1200); m = await pg.inner_text('#buy tbody'); ok('TC-ORD-15 구매 이력에 등록 구분·톤수·용도', '변경등록(톤수 상향)' in m and '10~100톤 → 100~1,000톤' in m and '소비자 없음' in m, m[:120].replace('\n', ' '))
     ok('구매자 화면 오류 없음', not errs, errs[:3])
+async def midnight(b):  # 한국 시간 자정~오전 9시: 계약일이 전날로 채워지지 않음 (12-24)
+    c = await b.new_context(viewport={'width': 1400, 'height': 1000}, timezone_id='Asia/Seoul'); await c.add_init_script("localStorage.setItem('loa.datamode','local')")
+    pg = await c.new_page(); pg.set_default_timeout(12000); await pg.clock.set_fixed_time('2027-03-05T00:30:00+09:00'); await member(pg); await detail(pg, '108-88-3'); await pg.click('.modal [data-act=add]'); await W(pg, 900)
+    await pg.goto(U + 'cart'); await W(pg, 1200); await pg.click('[data-quote-one]'); await W(pg, 1500); q = await pg.inner_text('.modal .qdoc'); await close(pg); await pg.locator('#cart a.btn:has-text("신청서")').first.click(); await W(pg, 1500)
+    d = await pg.input_value('[data-k=date]'); ok('TC-ORD-83 자정 직후에도 견적일자·계약일은 한국 날짜', d == '2027-03-05' and '2027년 03월 05일' in q, d)
 async def staff(b):
     errs = []; pg = await page(b, errs); await admin(pg, 'kim')
     await pg.goto(U + 'admin/products/2'); await W(pg, 1500)
@@ -148,11 +156,17 @@ async def fixes2(b):
     await detail(pg, '108-88-3'); ok('TC-ORD-62 별지 26호 문구', '(화학물질안전정보(위해성정보) 자료)' in await pg.inner_text('#opts'))
     await pg.check('input[name=band][value="1"]'); await pg.check('input[name=o-exp]'); await W(pg, 500); await pg.click('.modal [data-act=add]'); await W(pg, 900); a = await pg.inner_text('#cart-added'); await S('added')
     ok('TC-ORD-63 담은 뒤 안내: 등록 구분·톤수·용도·선택 항목·금액', all(x in a for x in ('후발등록', '10~100톤', '1개 · 소비자 용도 없음', '노출평가', '견적금액', '원')), a.replace('\n', ' ')[:120])
-    # 긴 이메일: 견적서 담당자 줄 (rev 1)
+    # 견적서 담당자 줄 (FR-17): 이메일은 전화번호와 한 줄, 안 들어가면 다음 줄에 전화번호 첫 숫자에 맞춤
+    MAIL = """() => { const t = document.querySelector('.modal .qparty .co td.who'), a = t.querySelector('.nw').getBoundingClientRect(), m = t.querySelector('.qmail').getBoundingClientRect(); return { same: Math.abs(a.top - m.top) < 6, dx: Math.abs(a.left - m.left) }; }"""
+    await pg.goto(U + 'cart'); await W(pg, 1200); await pg.click('[data-quote-one]'); await W(pg, 1800); s = await pg.evaluate(MAIL); ok('TC-ORD-79 짧은 이메일은 전화번호와 한 줄', s['same'], s); await close(pg)
     await pg.goto(U + 'myinfo'); await W(pg, 900); await pg.fill('#mi-email', 'very.long.manager.name2026@samhwa-chemical.co.kr'); await pg.click('form.save .btn.primary >> nth=0'); await W(pg, 900)
     await pg.goto(U + 'cart'); await W(pg, 1200); await pg.click('[data-quote-one]'); await W(pg, 1800)
     q = await pg.evaluate("""() => { const p = document.querySelector('.modal .qparty'), L = e => e.getClientRects().length, m = [...p.querySelectorAll('.qmail')], w = [...p.querySelectorAll('.nw')]; return { mails: m.length, one: w.every(e => L(e) === 1), inside: m.every(e => e.getBoundingClientRect().right <= e.closest('td').getBoundingClientRect().right + 1), tel: p.innerText.includes('전화번호'), rows: p.rows.length, h: p.getBoundingClientRect().height }; }""")
     if shot: await pg.locator('.modal .qdoc').screenshot(path=_o.path.join(shot, 'quote.png'))
+    vs = pg.viewport_size; await pg.set_viewport_size({'width': 390, 'height': 844}); await W(pg, 500)
+    f = await pg.evaluate("""() => { const d = document.querySelector('.modal .qdoc'), b = d.closest('.mbody'), k = d.querySelector('.qparty td.k .lbl'), v = k.closest('td').nextElementSibling.firstChild; return { w: Math.round(d.getBoundingClientRect().width), over: b.scrollWidth - b.clientWidth, apart: k.getBoundingClientRect().right <= v.getBoundingClientRect().left + 1 }; }""")
+    ok('TC-ORD-81 휴대폰: A4 모양 그대로 줄여 보임, 이름표와 내용이 안 겹침', 250 < f['w'] < 390 and f['over'] <= 0 and f['apart'], f); await pg.set_viewport_size(vs); await W(pg, 400)
+    s = await pg.evaluate(MAIL); ok('TC-ORD-80 긴 이메일은 다음 줄, 전화번호 첫 숫자에 맞춤', not s['same'] and s['dx'] < 1, s)
     ok('TC-ORD-64 견적서 담당자: 이메일 한 줄, 번호 안 끊김, 칸 안에 들어감, 대표 전화는 사업자번호 옆', q['mails'] == 2 and q['one'] and q['inside'] and not q['tel'], q); await close(pg)
     # 신청서 작성
     await pg.locator('#cart a.btn:has-text("신청서")').first.click(); await W(pg, 1500); bar = await pg.inner_text('#reg-bar'); await S('app')
@@ -202,7 +216,7 @@ async def popups(b):
     p2 = await c.new_page(); await p2.goto(U); await W(p2, 1200); f = await p2.eval_on_selector_all('#notice-layer .notice h2', T); ok('TC-ORD-78 본 팝업은 로그인 뒤 다시 안 뜸(새로고침은 그대로), 새 방문에는 다시 뜸', len(a) >= 1 and r == a and not set(a) & set(d) and set(a) <= set(f), (a, d, f)); await c.close()
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(); r = await asyncio.gather(buyer(b), staff(b), fixes(b), fixes2(b), popups(b), return_exceptions=True); await b.close()
+        b = await p.chromium.launch(); r = await asyncio.gather(buyer(b), staff(b), fixes(b), fixes2(b), popups(b), return_exceptions=True); r += await asyncio.gather(midnight(b), return_exceptions=True); await b.close()
         for x in r:
             if isinstance(x, Exception): ok('중간에 멈춤', False, repr(x)[:300])
     n = sum(1 for _, x in R if x); print(f'결과: {n} / {len(R)} 통과'); sys.exit(0 if n == len(R) else 1)

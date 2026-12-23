@@ -1,6 +1,7 @@
 // 견적서의 위(견적번호·로고·구매자/판매자·조건·견적금액)와 아래(발급 안내). 물질별·통합 견적서가 같이 쓴다 (FR-17)
 import { quoteValidUntil } from './quoteValid';
-import { esc, num } from './docText';
+import { localYmd } from './format';
+import { esc, num, textWidth } from './docText';
 
 // 고정 문구 (FR-17)
 const SLOGAN = '“사람을 먼저 생각하고, 기술에 도전하는 기업”';
@@ -9,7 +10,8 @@ const SITE = 'LOAHUB 참조권 구매사이트';
 const MAIL_NM = 'K-REACH 대표 메일';
 const SEP = '<span class="sep">|</span>';
 const GAP = '<td class="gap"></td>';
-const MAIL_FULL_LEN = 38; // 이 글자 수까지는 12.5px 그대로, 더 길면 한 줄에 들어가게 줄인다
+// 담당자 줄: 칸 너비와 글자 크기(px). full.css 의 .qparty td.who 와 같아야 한다
+const PERSON = { width: 320, namePx: 13, textPx: 12.5, minPx: 7, sepWidth: 16 };
 
 const dash = v => (v != null && String(v).trim() ? esc(v) : '-');
 const nowrap = html => '<span class="nw">' + html + '</span>';
@@ -30,15 +32,30 @@ function addressLines(o) {
   const line1 = o.addr1 ?? (o.addr || '');
   return [(o.zip ? '(' + esc(o.zip) + ') ' : '') + dash(line1), o.addr1 != null ? esc(o.addr2 || '') : ''];
 }
-/** 이메일은 한 줄을 다 쓴다 — 긴 주소가 줄 중간에서 끊기지 않게 */
-function mailLine(email) {
-  const len = String(email || '').length;
+/** 담당자 줄: 이름 | 전화 | 이메일. 한 줄에 안 들어가면 이메일을 다음 줄에, 전화번호 첫 숫자에 맞춰 쓴다 (FR-17) */
+function personLine(name, tel, email) {
+  const { width, namePx, textPx, minPx, sepWidth } = PERSON;
+  const room = width - textWidth(name, namePx, true) - sepWidth, // 이름 오른쪽에 남는 너비
+    mailWidth = textWidth(email || '-', textPx);
+  const nameHtml = '<b>' + esc(name) + '</b>' + SEP,
+    telHtml = nowrap(dash(tel));
+  if (textWidth(tel || '-', textPx) + sepWidth + mailWidth <= room)
+    return nameHtml + telHtml + SEP + '<span class="nw qmail">' + dash(email) + '</span>';
   const small =
-    len > MAIL_FULL_LEN ? ' style="font-size:' + Math.max(7, (12.5 * MAIL_FULL_LEN) / len).toFixed(1) + 'px"' : '';
-  return '<br><span class="nw qmail"' + small + '>' + dash(email) + '</span>';
+    mailWidth > room ? ' style="font-size:' + Math.max(minPx, (textPx * room) / mailWidth).toFixed(1) + 'px"' : '';
+  return (
+    '<div class="person">' +
+    nameHtml +
+    '<div>' +
+    telHtml +
+    '<br><span class="nw qmail"' +
+    small +
+    '>' +
+    dash(email) +
+    '</span></div></div>'
+  );
 }
 const bizNoAndTel = o => nowrap(dash(o.bizno)) + SEP + nowrap('전화 ' + dash(o.tel));
-const managerName = a => esc(a.name) + (a.title && a.name.indexOf(a.title) < 0 ? ' ' + esc(a.title) : '');
 
 const whoCells = (left, right) =>
   '<td class="who" colspan="2">' + left + '</td>' + GAP + '<td class="who" colspan="2">' + right + '</td>';
@@ -64,9 +81,9 @@ function partyTable(ctx, manager) {
     buyer = ctx.ME;
   const [buyerAddr1, buyerAddr2] = addressLines(buyer),
     [sellerAddr1, sellerAddr2] = addressLines(seller);
-  const buyerNm = dash(buyer.name) + (buyer.title ? ' ' + esc(buyer.title) : '');
+  const buyerNm = [buyer.name || '-', buyer.title].filter(Boolean).join(' '),
+    managerNm = manager.name + (manager.title && !manager.name.includes(manager.title) ? ' ' + manager.title : '');
   const company = (nm, url) => '<b>' + dash(nm) + '</b>' + SEP + dash(url);
-  const person = (nm, tel, email) => '<b>' + nm + '</b>' + SEP + nowrap(dash(tel)) + mailLine(email);
   const sealed = dash(seller.ceo) + '<span class="in">(인)' + sealImg(ctx) + '</span>';
   return (
     '<table class="qparty"><colgroup><col style="width:12%"><col style="width:35%"><col style="width:6%"><col style="width:12%"><col style="width:35%"></colgroup>' +
@@ -74,7 +91,7 @@ function partyTable(ctx, manager) {
     '<tr>' +
     whoCells(company(buyer.company, buyer.url), company(seller.co, seller.url)) +
     '</tr><tr class="co">' +
-    whoCells(person(buyerNm, buyer.phone, buyer.email), person(managerName(manager), manager.tel, manager.email)) +
+    whoCells(personLine(buyerNm, buyer.phone, buyer.email), personLine(managerNm, manager.tel, manager.email)) +
     '</tr><tr>' +
     kvCells('사업자번호', bizNoAndTel(buyer), bizNoAndTel(seller)) +
     '</tr><tr>' +
@@ -88,7 +105,7 @@ function partyTable(ctx, manager) {
 }
 
 const two = n => String(n).padStart(2, '0');
-const todayOf = ctx => ctx.today || new Date().toISOString().slice(0, 10);
+const todayOf = ctx => ctx.today || localYmd(new Date());
 const quoteDay = ctx => ctx.date || todayOf(ctx);
 function koreanDay(day) {
   const [y, m, d] = day.split('-');

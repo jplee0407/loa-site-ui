@@ -5,8 +5,10 @@
       이 견적서는 유효기간({{ expired }}까지)이 지났습니다. 금액이 바뀌었을 수 있으니 견적 카트에서 다시 발급해 주세요.
       <router-link to="/cart">견적 카트로 가기</router-link>
     </div>
-    <div v-if="html" ref="docEl" v-html="html"></div>
-    <p v-else class="muted">불러오는 중…</p>
+    <div ref="frameEl">
+      <div v-if="html" ref="docEl" class="a4-fit" :style="{ zoom: scale }" v-html="html"></div>
+      <p v-else class="muted">불러오는 중…</p>
+    </div>
     <template #foot
       ><button class="btn ghost" @click="$emit('close')">닫기</button
       ><button v-if="!viewOnly" class="btn primary" :disabled="!html" @click="pdf">PDF 다운로드</button></template
@@ -15,7 +17,7 @@
 </template>
 <script setup>
 import { docFileName, quoteFirst, docCompany } from '@/domain/format';
-import { ref, onMounted } from 'vue';
+import { ref, onMounted, onUnmounted } from 'vue';
 import Modal from './Modal.vue';
 import { docsFor } from '@/composables/docs';
 import { savePdf } from '@/domain/docs';
@@ -28,7 +30,14 @@ const props = defineProps({
 });
 defineEmits(['close']);
 const html = ref(''),
-  docEl = ref(null);
+  docEl = ref(null),
+  frameEl = ref(null),
+  scale = ref(1);
+// 좁은 화면(휴대폰)에서는 A4 모양 그대로 통째로 줄여 보여 준다. PDF는 줄이지 않은 A4 크기로 만든다
+const A4_WIDTH = (210 / 25.4) * 96; // 210mm → px
+const fitWidth = new ResizeObserver(([frame]) => (scale.value = Math.min(1, frame.contentRect.width / A4_WIDTH)));
+onMounted(() => fitWidth.observe(frameEl.value));
+onUnmounted(() => fitWidth.disconnect());
 let D = null;
 onMounted(async () => {
   D = await docsFor(props.snapshot);

@@ -442,7 +442,7 @@ import { run, toast } from '@/composables/ui';
 import { docsFor } from '@/composables/docs';
 import { mockAdmin } from '@/domain/docs';
 import { savePdf } from '@/domain/docs';
-import { BANDS } from '@/domain/format';
+import { BANDS, localYmd } from '@/domain/format';
 import { canEditPrice } from '@/domain/permission';
 import { formKey, ALPHA_OPTS } from '@/domain/docs-v2';
 import { useAdmin } from '@/composables/admin';
@@ -684,7 +684,7 @@ async function preview() {
       no: '',
       addr: '(구매자 주소)',
       ceo: '(대표이사)',
-      date: new Date().toISOString().slice(0, 10)
+      date: localYmd(new Date())
     }
   };
   prev.value = PD.fullApp(pm, pst, '', true);
