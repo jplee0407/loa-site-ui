@@ -3489,3 +3489,9 @@ body.svc-body-bg {
 .a4doc.v2.pdfmode .pbreak + h3 {
   margin-top: 0;
 }
+/* 고칠 수 없지만 내용은 읽는 칸 (후발등록 비고를 변경등록에서도 사용) */
+textarea.locked {
+  background: #f1f5f9;
+  color: #475569;
+  cursor: not-allowed;
+}

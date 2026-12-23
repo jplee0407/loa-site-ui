@@ -38,8 +38,10 @@ export async function getProductDetail({ product_id }) {
   if (!s || s.type !== 'MEMBER') return { ...base, locked: true };
   if (p.sale_yn !== 'Y') return base;
   const prices = priceMap(await rows('tb_product_price'), p.product_id);
-  // state: OK 견적 / INQUIRY 별도 문의(1,000톤 이상인데 가격 없음) / OFF 판매하지 않음 (FR-16)
-  const bands = [0, 1, 2, 3].filter(b => b <= p.max_band).map(b => ({ band: b, state: bandState(p, prices, b) }));
+  // state: OK 견적 / INQUIRY 별도 문의(1,000톤 이상인데 가격 없음, 최대 톤수가 작아도 보여 줌) / OFF 판매하지 않음 (FR-16)
+  const bands = [0, 1, 2, 3]
+    .map(b => ({ band: b, state: bandState(p, prices, b) }))
+    .filter(b => b.band <= p.max_band || b.state === 'INQUIRY');
   const hide = (await rows('tb_product_app_text')).find(
     r => r.product_id === p.product_id && r.field_cd === 'HIDE_ITEMS'
   );

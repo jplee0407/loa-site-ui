@@ -93,7 +93,27 @@
         <label for="q-notes"><b>후발등록</b></label>
         <textarea class="field" id="q-notes" v-model="s.common_note" style="min-height: 120px"></textarea>
         <label for="q-notes-chg"><b>변경등록</b></label>
-        <textarea class="field" id="q-notes-chg" v-model="s.common_note_chg" style="min-height: 120px"></textarea>
+        <label class="check" style="margin: 2px 0 6px"
+          ><input
+            type="checkbox"
+            id="q-notes-same"
+            true-value="Y"
+            false-value="N"
+            v-model="s.common_same_yn"
+            @change="s.common_note_chg = s.common_note"
+          />
+          후발등록 내용을 변경등록에서도 사용
+          <small class="muted">체크하면 후발등록 내용이 복사되고 여기서는 고칠 수 없습니다</small></label
+        >
+        <textarea
+          class="field"
+          id="q-notes-chg"
+          :value="s.common_same_yn === 'Y' ? s.common_note : s.common_note_chg"
+          :readonly="s.common_same_yn === 'Y'"
+          :class="{ locked: s.common_same_yn === 'Y' }"
+          style="min-height: 120px"
+          @input="s.common_note_chg = $event.target.value"
+        ></textarea>
         <p class="muted" style="font-size: 12px; margin: 4px 0 0">
           <code v-pre>{{별지26호 단가}}</code>, <code v-pre>{{소비자용도 추가금액}}</code>을 적으면 상품에 등록한
           금액으로 바뀌어 표시됩니다.

@@ -40,33 +40,74 @@
           <div class="btns end" style="margin-top: 12px"><button class="btn primary">변경</button></div>
         </form>
       </div>
-      <div v-if="me" class="panel">
+      <form v-if="me" class="panel save" id="coform" @submit.prevent="saveCo">
         <h2>기업 정보</h2>
-        <dl class="kv">
-          <dt>업체명</dt>
-          <dd>{{ me.company_nm }}</dd>
-          <dt>사업자등록번호</dt>
-          <dd>{{ me.biz_no }}</dd>
-          <dt>대표자</dt>
-          <dd>{{ me.ceo_nm }}</dd>
-          <dt>기업 구분</dt>
-          <dd>{{ SIZE_NM[me.company_size_cd] }}</dd>
-          <dt>사업장 주소</dt>
-          <dd>{{ me.zip_cd }} {{ me.addr1 }} {{ me.addr2 }}</dd>
-          <dt>사업자등록증</dt>
-          <dd>
-            <a v-if="biz" :href="fileUrl(biz)" target="_blank">{{ biz.file_nm }}</a><span v-else class="muted"
-              >없음</span
-            >
-          </dd>
-        </dl>
-        <p class="muted" style="font-size: 13px">기업 정보 변경은 담당자에게 요청해 주세요.</p>
-      </div>
+        <div class="form" style="grid-template-columns: 130px 1fr">
+          <label class="req" for="mc-bizno">사업자등록번호</label
+          ><input v-bizno id="mc-bizno" v-model="co.biz_no" :disabled="busy" /><label class="req" for="mc-name"
+            >업체명</label
+          ><input id="mc-name" v-model="co.company_nm" /><label class="req" for="mc-ceo">대표자</label
+          ><input id="mc-ceo" v-model="co.ceo_nm" /><label class="req" for="mc-size">기업 구분</label>
+          <select id="mc-size" v-model="co.company_size_cd">
+            <option v-for="(nm, cd) in SIZE_NM" :key="cd" :value="cd">{{ nm }}</option>
+          </select>
+          <span class="hint">견적서의 정부수입인지(행정수수료) 금액을 정하는 기준입니다.</span>
+          <label class="req" for="mc-addr1">사업장 주소</label>
+          <div class="addr">
+            <div class="inline">
+              <input
+                class="field"
+                id="mc-zip"
+                :value="co.zip_cd"
+                readonly
+                aria-label="우편번호"
+                style="max-width: 140px"
+                @click="addr = true"
+              /><button class="btn sm" id="mc-addr-btn" type="button" @click="addr = true">주소 검색</button>
+            </div>
+            <input class="field" id="mc-addr1" :value="co.addr1" readonly @click="addr = true" />
+            <input
+              class="field"
+              id="mc-addr2"
+              v-model="co.addr2"
+              placeholder="상세주소 (동·층·호)"
+              aria-label="상세주소"
+            />
+          </div>
+          <label :class="{ req: bizChanged }" for="mc-file">사업자등록증</label>
+          <div>
+            <p style="margin: 0 0 6px">
+              <a v-if="biz" :href="fileUrl(biz)" target="_blank">{{ biz.file_nm }}</a><span v-else class="muted"
+                >등록된 파일 없음</span
+              >
+            </p>
+            <input
+              :key="fileKey"
+              type="file"
+              v-file
+              id="mc-file"
+              accept=".pdf,.jpg,.png"
+              @change="bizFile = $event.target.files[0]"
+            /><small class="muted" style="display: block">{{
+              bizChanged
+                ? '사업자등록번호를 바꾸면 새 사업자등록증이 필요합니다.'
+                : '새 파일을 고르면 교체됩니다. 고르지 않으면 지금 파일을 그대로 씁니다.'
+            }}</small>
+          </div>
+        </div>
+        <p class="muted" style="font-size: 13px; margin: 10px 0 0">
+          내 회원 정보만 바뀌며, 같은 회사의 다른 회원 정보는 그대로입니다. 다음에 받는 견적서와 새로 작성하는
+          신청서부터 적용됩니다.
+        </p>
+        <p class="err" id="coerr" role="alert">{{ coErr }}</p>
+        <div class="btns end"><button class="btn primary" id="mc-save" :disabled="busy">기업 정보 저장</button></div>
+      </form>
       <div class="btns end">
         <button class="btn danger" id="withdraw" type="button" @click="wd = true">회원 탈퇴</button>
       </div>
     </div>
   </section>
+  <AddrPopup v-if="addr" @close="addr = false" @pick="pick" />
   <Modal v-if="wd" title="회원 탈퇴" @close="wd = false"
     ><p>탈퇴하면 로그인할 수 없으며 이름·이메일·휴대폰 번호가 바로 삭제됩니다. 신청 기록은 법령에 따라 보관됩니다.</p>
     <label class="check"><input type="checkbox" id="wd-ok" v-model="wdOk" /> 위 내용을 확인했습니다.</label>
@@ -77,13 +118,15 @@
   >
 </template>
 <script setup>
-import { ref, onMounted } from 'vue';
+import { ref, reactive, computed, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import Modal from '@/components/Modal.vue';
+import AddrPopup from '@/components/AddrPopup.vue';
 import PwRules from '@/components/PwRules.vue';
 import { api, fileUrl } from '@/api';
 import { pwRules } from '@/api/service/member';
 import { run, toast, errMsg } from '@/composables/ui';
+import { readFile } from '@/composables/file';
 import { refreshSession } from '@/composables/session';
 import { SIZE_NM } from '@/domain/format';
 const router = useRouter();
@@ -95,10 +138,43 @@ const me = ref(null),
   pwerr = ref(''),
   wd = ref(false),
   wdOk = ref(false);
-onMounted(async () => {
-  me.value = await api.getMyInfo();
-  if (me.value.biz_file_id) biz.value = await api.getFile({ file_id: me.value.biz_file_id });
-});
+// 기업 정보: 본인 것만 고침 (FR-88)
+const CO = ['biz_no', 'company_nm', 'ceo_nm', 'company_size_cd', 'zip_cd', 'addr1', 'addr2'];
+const co = reactive({}),
+  bizFile = ref(null),
+  fileKey = ref(0),
+  addr = ref(false),
+  coErr = ref(''),
+  busy = ref(false);
+const bizChanged = computed(() => !!me.value && String(co.biz_no || '').trim() !== me.value.biz_no);
+async function loadCo() {
+  const m = await api.getMyInfo();
+  if (!me.value) me.value = m;
+  else CO.concat('biz_file_id').forEach(k => (me.value[k] = m[k])); // 위 담당자 정보에 입력 중인 값은 그대로
+  CO.forEach(k => (co[k] = m[k] || ''));
+  biz.value = m.biz_file_id ? await api.getFile({ file_id: m.biz_file_id }) : null;
+}
+onMounted(loadCo);
+function pick(a) {
+  Object.assign(co, { zip_cd: a.zip, addr1: a.road, addr2: a.ref || '' });
+  addr.value = false;
+}
+async function saveCo() {
+  coErr.value = '';
+  busy.value = true;
+  try {
+    await api.updateMyInfo({ ...co, biz_file: bizFile.value ? await readFile(bizFile.value) : null });
+    bizFile.value = null;
+    fileKey.value++;
+    await loadCo();
+    refreshSession();
+    toast('기업 정보를 저장했습니다.');
+  } catch (e) {
+    coErr.value = errMsg(e);
+  } finally {
+    busy.value = false;
+  }
+}
 async function save() {
   await run(
     () =>

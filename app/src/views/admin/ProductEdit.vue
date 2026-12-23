@@ -232,13 +232,23 @@
         <label>견적서 비고<br /><small class="muted">변경등록</small></label>
         <div>
           <label class="check" style="margin-bottom: 6px"
-            ><input type="checkbox" id="p-note-same" true-value="Y" false-value="N" v-model="p.note_same_yn" /> 후발등록
-            내용을 변경등록에서도 사용</label
+            ><input
+              type="checkbox"
+              id="p-note-same"
+              true-value="Y"
+              false-value="N"
+              v-model="p.note_same_yn"
+              @change="p.quote_note_chg = p.quote_note"
+            />
+            후발등록 내용을 변경등록에서도 사용
+            <small class="muted">체크하면 후발등록 내용이 복사되고 여기서는 고칠 수 없습니다</small></label
           >
           <textarea
             id="p-memo-chg"
-            v-model="p.quote_note_chg"
-            :disabled="p.note_same_yn === 'Y'"
+            :value="p.note_same_yn === 'Y' ? p.quote_note : p.quote_note_chg"
+            :readonly="p.note_same_yn === 'Y'"
+            :class="{ locked: p.note_same_yn === 'Y' }"
+            @input="p.quote_note_chg = $event.target.value"
             placeholder="변경등록 견적서에 들어갈 물질별 안내 문구"
             style="min-height: 90px; width: 100%"
           ></textarea>
@@ -340,6 +350,10 @@
           <div class="tri-h">
             <b>표에서 뺄 항목</b> <small class="muted">기본은 '-'로 표시. 원본에서 줄을 뺀 물질만 체크</small>
           </div>
+          <p class="muted" style="font-size: 12px; margin: 0 0 6px">
+            체크한 줄은 신청서의 <b>'구매 동의사항' 표와 [별지 2] 비용 표</b>에서 함께 빠집니다. 견적서와 등록한 가격은
+            그대로입니다. 단, '노출 시나리오'를 빼면 구매자가 노출평가를 선택할 수 없습니다.
+          </p>
           <div id="a-hide" class="hide-list">
             <label
               v-for="x in items.filter(i => i.need_cd !== 'REQUIRED' && i.form_yn !== 'N')"
@@ -378,8 +392,13 @@
     </div>
   </form>
   <div v-if="pid" class="panel">
-    <h2>가격 변동 이력</h2>
-    <div id="ph"><PriceHistView :data="hist" /></div>
+    <h2>
+      현재 가격
+      <button class="btn sm" type="button" id="ph-more" style="float: right" @click="histAll = !histAll">
+        {{ histAll ? '현재 가격만 보기' : '세부 변경이력 보기' }}
+      </button>
+    </h2>
+    <div id="ph"><PriceHistView :data="hist" :brief="!histAll" /></div>
   </div>
   <Modal
     v-if="prev"
@@ -636,6 +655,7 @@ function draftMock() {
     }
   };
 }
+const histAll = ref(false); // 가격 이력: 처음에는 현재 가격만 (FR-43)
 const prevReg = ref('NEW');
 let PD = null,
   pm = null,

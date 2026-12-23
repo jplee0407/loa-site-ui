@@ -151,6 +151,7 @@ export async function issueQuote({ items, kind }) {
   }
   const snap = {
     v: data.v,
+    rev: data.rev,
     ITEMS: data.ITEMS,
     products: data.products.filter(p => used.includes(p.id)),
     QSET: data.QSET,
@@ -332,10 +333,20 @@ function applyQuote(data, snap, pid) {
     FX: snap.FX
   };
 }
-function quoteMeta(lq) {
-  return lq.none
-    ? { none: true }
-    : { quote_no: lq.quote_no, issue_dt: lq.issue_dt, valid: lq.valid, until: lq.until, expired: lq.expired };
+function quoteMeta(lq, pid, o) {
+  if (lq.none) return { none: true };
+  // 견적서에서 고른 조건: 신청서에서 바꾼 내용을 알려 줄 때 비교 (FR-24)
+  const conds = lq.snap.items
+    .filter(i => i.mid === +pid && (i.reg || 'NEW') === o.reg)
+    .map(i => ({ ...orderOf(i), opt: { exp: false, doc: false, f26: false, ...i.opt } }));
+  return {
+    quote_no: lq.quote_no,
+    issue_dt: lq.issue_dt,
+    valid: lq.valid,
+    until: lq.until,
+    expired: lq.expired,
+    conds
+  };
 }
 function requireValidQuote(lq) {
   if (lq.none)
@@ -350,8 +361,12 @@ function requireValidQuote(lq) {
 export async function loadApplicationData({ product_id, ...input }) {
   const s = requireMember();
   const data = await loadDocData();
-  const lq = await latestQuote(s.id, product_id, orderOf(input));
-  return { data: lq.none || lq.expired ? data : applyQuote(data, lq.snap, product_id), quote: quoteMeta(lq) };
+  const o = orderOf(input),
+    lq = await latestQuote(s.id, product_id, o);
+  return {
+    data: lq.none || lq.expired ? data : applyQuote(data, lq.snap, product_id),
+    quote: quoteMeta(lq, product_id, o)
+  };
 }
 export async function saveApplication(input) {
   const s = requireMember();
@@ -447,6 +462,7 @@ export async function issueApplicationDoc({ app_id }) {
   const fk = formKey(m.kcia, ao.reg);
   const snap = {
     v: data.v,
+    rev: data.rev,
     ITEMS: data.ITEMS,
     products: [m],
     COMMONAPP: data.COMMONAPP,
@@ -475,7 +491,8 @@ export async function issueApplicationDoc({ app_id }) {
   } // 새 견적을 받은 뒤면 기준 견적·금액을 바꿈
   if (prev) {
     const ps = JSON.parse(prev.snapshot_json);
-    if (JSON.stringify({ ...ps, no: '' }) === JSON.stringify({ ...snap, no: '' })) {
+    const same = x => JSON.stringify({ ...x, no: '', rev: undefined }); // 모양 개정만 다르면 예전 문서 그대로
+    if (same(ps) === same(snap)) {
       await audit('DOWNLOAD', '신청서 ' + prev.doc_no);
       return { doc_no: prev.doc_no, snapshot: ps };
     }

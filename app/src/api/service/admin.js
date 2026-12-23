@@ -1018,7 +1018,8 @@ export async function saveProduct({ section = 'ALL', product, prices, app_texts 
           quote_admin_id: +product.quote_admin_id,
           quote_note: product.quote_note || '',
           ...('quote_note_chg' in product ? { quote_note_chg: product.quote_note_chg || '' } : {}), // 변경등록용 (FR-85)
-          ...('note_same_yn' in product ? { note_same_yn: yn(product.note_same_yn === 'Y') } : {})
+          ...('note_same_yn' in product ? { note_same_yn: yn(product.note_same_yn === 'Y') } : {}),
+          ...(product.note_same_yn === 'Y' ? { quote_note_chg: product.quote_note || '' } : {}) // 후발등록 내용을 복사해 둔다
         });
       if (flags) ['carc_yn', 'simple_yn'].forEach(k => k in product && (x[k] = yn(product[k] === 'Y')));
       x.upd_dt = now();

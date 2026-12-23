@@ -25,26 +25,31 @@ export const INQ_BUYFROM_MAX = 100;
  * @param {string | null | undefined} k @returns {string} */
 export const inqKindNm = k => (INQ_KINDS[/** @type {InquiryKind} */ (k)] || INQ_KINDS.SALE).nm;
 
-/** 이 물질에서 고를 수 있는 문의 구분 (판매문의는 비판매물질, 1,000톤 이상은 그 구간까지 파는 판매물질)
- * @param {{sale: boolean, maxBand: number}} a @returns {InquiryKind[]} */
-export function inquiryKinds({ sale, maxBand }) {
+/** 이 물질에서 고를 수 있는 문의 구분 (판매문의는 비판매물질, 1,000톤 이상은 모든 판매물질)
+ * @param {{sale: boolean}} a @returns {InquiryKind[]} */
+export function inquiryKinds({ sale }) {
   if (!sale) return ['SALE', 'UPGRADE', 'ETC'];
-  return maxBand >= INQUIRY_BAND ? ['BULK', 'UPGRADE', 'ETC'] : ['UPGRADE', 'ETC'];
+  return ['BULK', 'UPGRADE', 'ETC'];
 }
 
 /** 처음에 선택해 둘 구분
- * @param {{sale: boolean, maxBand: number, band: number}} a @returns {InquiryKind} */
-export function defaultInquiryKind({ sale, maxBand, band }) {
+ * @param {{sale: boolean, band: number}} a @returns {InquiryKind} */
+export function defaultInquiryKind({ sale, band }) {
   if (!sale) return 'SALE';
-  return band >= INQUIRY_BAND && maxBand >= INQUIRY_BAND ? 'BULK' : 'ETC';
+  return band >= INQUIRY_BAND ? 'BULK' : 'ETC';
 }
+
+/** 문의할 수 있는 톤수: 최대 톤수까지 + 판매물질은 1,000톤 이상도
+ * @param {{sale: boolean, maxBand: number}} a @returns {number[]} */
+export const inquiryBands = ({ sale, maxBand }) =>
+  [0, 1, 2, 3].filter(b => b <= maxBand || (sale && b === INQUIRY_BAND));
 
 /** 입력 검사: 문제가 있으면 안내 문구, 없으면 null
  * @param {{kind: string, sale: boolean, maxBand: number, band: number, fromBand?: number | null, buyFrom?: string, content?: string}} a
  * @returns {string | null} */
 export function checkInquiry({ kind, sale, maxBand, band, fromBand = null, buyFrom = '', content = '' }) {
-  if (!inquiryKinds({ sale, maxBand }).some(k => k === kind)) return '문의 구분을 선택해 주세요.';
-  if (!Number.isInteger(band) || band < 0 || band > maxBand) return '등록 톤수를 선택해 주세요.';
+  if (!inquiryKinds({ sale }).some(k => k === kind)) return '문의 구분을 선택해 주세요.';
+  if (!inquiryBands({ sale, maxBand }).includes(band)) return '등록 톤수를 선택해 주세요.';
   if (kind === 'BULK' && band < INQUIRY_BAND) return '1,000톤 이상 문의는 등록 톤수를 1,000톤 이상으로 선택해 주세요.';
   if (kind === 'UPGRADE') {
     if (fromBand == null || !Number.isInteger(fromBand) || fromBand < 0) return '기존 등록 톤수를 선택해 주세요.';

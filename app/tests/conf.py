@@ -23,3 +23,9 @@ def target():
 ROW_JS = "x => [...x.querySelectorAll('.ag-cell')].map(c => c.innerText.trim()).join('\\t')"
 ROWS_JS = "e => e.map(" + ROW_JS + ")"
 HEADS_JS = "e => e.map(x => x.innerText.trim())"
+
+
+# 신청서 저장: 견적서와 조건이 다르면 뜨는 확인 창(FR-24, 12-23)에서 [계속 진행]까지
+async def save_app(pg):
+    await pg.click('#save'); await pg.wait_for_timeout(250)
+    if await pg.locator('#q-diff-ok').count(): await pg.click('#q-diff-ok')

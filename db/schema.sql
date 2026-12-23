@@ -90,7 +90,8 @@ CREATE TABLE tb_quote_setting (
   common_note   text,                            -- 공통 비고, 후발등록용 (줄바꿈 구분)
   upd_dt        timestamp,
   upd_admin_id  bigint,
-  common_note_chg text                           -- 공통 비고, 변경등록용 (FR-85, 2026-12-23)
+  common_note_chg text,                          -- 공통 비고, 변경등록용 (FR-85, 2026-12-23)
+  common_same_yn char(1)     NOT NULL DEFAULT 'N' -- Y = 후발등록 공통 비고를 변경등록에서도 사용(내용을 복사해 둠, 2026-12-23)
 );
 
 -- CFG-11 서비스 중지 안내 (1행, FR-80, 2026-12-21): 중지 기간에는 구매자·공개 화면 대신 안내 화면, 관리자 화면은 그대로

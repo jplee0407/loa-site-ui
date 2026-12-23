@@ -2,7 +2,7 @@
 # 실행: npx vite preview --port 4173 를 띄운 뒤  python tests/e2e_quote.py
 import asyncio, json, os, sys
 from playwright.async_api import async_playwright
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from conf import target
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from conf import target, save_app
 U = target(); R = []  # 대상 주소: 명령 뒤 주소 > APP_URL > localhost:4173 (conf.py)
 DATA = os.path.join(os.path.dirname(__file__), '..', '..', 'data')
 def ok(tc, cond, info=''): R.append((tc, bool(cond))); print(('PASS ' if cond else 'FAIL ') + tc, info)
@@ -33,7 +33,7 @@ async def main():
         await patch(pg, 'tb_product_price', "t.rows.find(r => r.product_id === 1 && r.item_cd === 'OP').price_amt = 10800000")  # 저장소에는 암호문이 있으므로 평문 값으로 덮어씀(평문도 읽힘)
         await pg.goto(U + ''); await W(pg, 300); await pg.goto(U + 'cart'); await W(pg, 1200); await pg.click('#cart tbody tr >> nth=0 >> a.btn'); await W(pg, 1500)
         sum2 = await pg.inner_text('#agree tfoot'); ok('TC-M6-07 유효기간 안: 가격이 바뀌어도 견적 금액 유지', sum1 == sum2, (sum1.strip()[-30:], sum2.strip()[-30:]))
-        await pg.check('input[name=ag-cu][value=O]'); await pg.click('#save'); await W(pg, 1200)
+        await pg.check('input[name=ag-cu][value=O]'); await save_app(pg); await W(pg, 1200)
         app = json.loads(await pg.evaluate("localStorage.getItem('loadb:tb_application')"))['rows'][-1]
         ok('TC-M6-07 저장된 신청서에 기준 견적번호', (app.get('quote_no') or '').startswith('Q-'), app.get('quote_no'))
 

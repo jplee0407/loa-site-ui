@@ -2,7 +2,7 @@
 import asyncio, sys, os
 GH = os.environ.get('GH_LAG')  # 값이 있으면 GitHub 저장소 흉내(읽기 지연 초)로 실행
 from playwright.async_api import async_playwright
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from conf import target, ROW_JS, ROWS_JS, HEADS_JS
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from conf import target, ROW_JS, ROWS_JS, HEADS_JS, save_app
 U = target()  # 대상 주소: 명령 뒤 주소 > APP_URL > localhost:4173 (conf.py)
 R = []
 def ok(tc, cond, info=''): R.append((tc, bool(cond))); print(('PASS ' if cond else 'FAIL ') + tc, info)
@@ -34,7 +34,7 @@ async def main():
         await detail(pg, '71-43-2'); await pg.click('.modal [data-act=ask]'); await W(pg, 300); await pg.click('.modal [data-act=ask-send]'); await W(pg, 900)
         await pg.goto(U + 'cart'); await W(pg, 1200); await pg.click('[data-quote=all]'); await W(pg, 2000); await pg.click('.modal footer .btn.ghost'); await W(pg, 300)
         await pg.click('#cart tbody tr >> nth=0 >> a.btn'); await W(pg, 1500)
-        await pg.check('input[name=ag-cu][value=O]'); await pg.click('#save'); await W(pg, 1200)
+        await pg.check('input[name=ag-cu][value=O]'); await save_app(pg); await W(pg, 1200)
         async with pg.expect_download(timeout=90000) as d: await pg.click('#pdf')
         await d.value; await W(pg, 800); await pg.click('[data-act=upnow]'); await W(pg, 500)
         await pg.set_input_files('#upf', {'name': 'signed.pdf', 'mimeType': 'application/pdf', 'buffer': b'%PDF-1.4 signed'}); await pg.click('.modal footer .btn.primary'); await W(pg, 1500)

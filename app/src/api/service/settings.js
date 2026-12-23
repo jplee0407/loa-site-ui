@@ -91,6 +91,7 @@ export async function saveQuoteSetting({ setting, fees }) {
   const vm = validMonths(setting.valid_period); // 견적유효기간 = 발급일로부터 N개월 (12-21)
   if (!(vm >= 1 && vm <= VALID_MONTHS_MAX) || String(setting.valid_period).trim() !== validPeriodText(vm))
     throw new BizError('견적유효기간은 1~' + VALID_MONTHS_MAX + '개월 사이로 입력해 주세요.');
+  const same = setting.common_same_yn === 'Y';
   const FEE = ['fee_amt', 'chg_fee_amt']; // 후발등록·변경등록 (FR-66)
   if (fees.some(f => FEE.some(k => f[k] === '' || f[k] == null)))
     throw new BizError('정부수입인지 금액을 모두 입력해 주세요.');
@@ -104,7 +105,8 @@ export async function saveQuoteSetting({ setting, fees }) {
         payment_terms: setting.payment_terms,
         valid_period: setting.valid_period,
         common_note: setting.common_note,
-        common_note_chg: setting.common_note_chg, // 변경등록용 (FR-85)
+        common_same_yn: same ? 'Y' : 'N', // 후발등록 내용을 변경등록에서도 사용: 내용을 복사해 둔다 (FR-85)
+        common_note_chg: same ? setting.common_note : setting.common_note_chg,
         upd_dt: now(),
         upd_admin_id: s.id
       });

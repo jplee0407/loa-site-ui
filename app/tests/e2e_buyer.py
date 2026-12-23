@@ -1,7 +1,7 @@
 # 구매자 화면 자동 테스트 (로컬 데이터 모드)
 import asyncio, json, sys, os
 from playwright.async_api import async_playwright
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from conf import target
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from conf import target, save_app
 U = target()  # 대상 주소: 명령 뒤 주소 > APP_URL > localhost:4173 (conf.py)
 R = []
 def ok(tc, cond, info=''): R.append((tc, bool(cond))); print(('PASS ' if cond else 'FAIL ') + tc, info)
@@ -113,8 +113,8 @@ async def main():
         await pg.locator('.modal:has(.qdoc) footer .btn.ghost').click(); await W(pg, 300); await pg.locator('#cart tbody tr:has-text("7440-02-0") [data-quote-one]').first.click(); await W(pg, 2000)
         ok('TC-M5-10 원화만인 물질은 환율 문구 없음', '한국수출입은행' not in await pg.inner_text('.modal .qnotes'))
         await pg.goto(U + ''); await W(pg, 300); await pg.goto(U + 'cart'); await W(pg, 1200); await pg.click('#cart tbody tr >> nth=0 >> a.btn'); await W(pg, 1500)
-        await pg.click('#save'); await W(pg, 800); ok('TC-M6-01 소비자 용도는 기본 없음으로 저장됨 (FR-83)', await pg.is_checked('input[name=ag-cu][value=X]') and not (await pg.inner_text('#app-msg')).strip())
-        await pg.check('input[name=ag-cu][value=O]'); await pg.click('#save'); await W(pg, 1200); ok('신청서 저장', not await pg.is_disabled('#pdf'))
+        await save_app(pg); await W(pg, 800); ok('TC-M6-01 소비자 용도는 기본 없음으로 저장됨 (FR-83)', await pg.is_checked('input[name=ag-cu][value=X]') and not (await pg.inner_text('#app-msg')).strip())
+        await pg.check('input[name=ag-cu][value=O]'); await save_app(pg); await W(pg, 1200); ok('신청서 저장', not await pg.is_disabled('#pdf'))
         await pg.click('#preview'); await W(pg, 900); ok('신청서 미리보기', await pg.query_selector('.modal .a4doc') is not None); await pg.click('.modal footer .btn.ghost')
         async with pg.expect_download(timeout=90000) as d: await pg.click('#pdf')
         fn = (await d.value).suggested_filename; ok('TC-M6-02 신청서 PDF v1 (참조권 구매신청서_회사명_CAS_A-날짜-순번3자리-v1)', __import__('re').search(r'^참조권 구매신청서_[^_]*화학\(주\)_\d+-\d+-\d_A-\d{8}-\d{3}-v1\.pdf$', fn) is not None, fn); await W(pg, 800)
@@ -122,12 +122,12 @@ async def main():
         await pg.click('.modal footer .btn.ghost'); await W(pg, 300)
         async with pg.expect_download(timeout=90000) as d: await pg.click('#pdf')
         fn2 = (await d.value).suggested_filename; ok('신청서: 바꾸지 않고 다시 받으면 같은 번호', fn2 == fn, fn2); await W(pg, 800); await pg.click('.modal footer .btn.ghost'); await W(pg, 300)
-        await pg.fill('[data-k=ceo]', '홍대표'); await pg.click('#save'); await W(pg, 1200)
+        await pg.fill('[data-k=ceo]', '홍대표'); await save_app(pg); await W(pg, 1200)
         async with pg.expect_download(timeout=90000) as d: await pg.click('#pdf')
         fn3 = (await d.value).suggested_filename; ok('신청서: 고친 뒤 받으면 v2 (앞부분 같음)', fn3 == fn.replace('-v1.pdf', '-v2.pdf'), fn3); await W(pg, 800)
         nt = await pg.inner_text('#next-todo')
         if os.environ.get('SHOT_DIR'): await pg.screenshot(path=os.path.join(os.environ['SHOT_DIR'], 'shot_pdf_done.png'))
-        ok('TC-M6-30 PDF 내려받은 뒤: 바로 올리기 대신 다음 할 일(사내 품의 → 날인 → 마이페이지 구매 이력에서 [날인본 업로드])과 올릴 위치 안내 (FR-27)', all(t in nt for t in ('사내 품의', '날인', '마이페이지', '구매 이력', '[날인본 업로드]', '지금 올리기')) and await pg.locator('.modal footer a.btn.primary:has-text("마이페이지")').count() == 1, nt.replace('\n', ' ')[:200])
+        ok('TC-M6-30 PDF 내려받은 뒤: 바로 올리기 대신 다음 할 일(사내 품의 → 날인 → 마이페이지 구매 이력에서 [날인본 업로드])과 올릴 위치 안내 (FR-27)', all(t in nt for t in ('품의', '날인', '마이페이지', '구매 이력', '[날인본 업로드]', '지금 올리기')) and await pg.locator('.modal footer a.btn.primary:has-text("마이페이지")').count() == 1, nt.replace('\n', ' ')[:200])
         await W(pg, 600); ub = await pg.inner_text('#up-badge') if await pg.locator('#up-badge').count() else ''
         ok('TC-M6-31 머리글 [마이페이지] 옆 업로드 대기 표시 (FR-27)', ub.startswith('업로드 대기'), ub)
         await pg.click('[data-act=upnow]'); await W(pg, 500)

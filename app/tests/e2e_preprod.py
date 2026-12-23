@@ -4,7 +4,7 @@
 import asyncio, base64, json, os, sys, datetime
 from playwright.async_api import async_playwright
 sys.path.insert(0, os.path.dirname(__file__)); from fakegh import FakeGH
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from conf import target, ROW_JS, ROWS_JS, HEADS_JS
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from conf import target, ROW_JS, ROWS_JS, HEADS_JS, save_app
 U = target(); R = []
 def until(n):  # 오늘 + n개월, 달 끝은 그달 마지막 날 (domain/quoteValid.js 와 같은 규칙)
     import calendar; t = datetime.date.today(); y, m = t.year + (t.month - 1 + n) // 12, (t.month - 1 + n) % 12 + 1
@@ -119,13 +119,13 @@ async def local_part(b):
     await add_cart(pg, '1330-20-7'); await pg.goto(U + 'cart'); await W(pg, 1200)
     await pg.click('#cart tbody tr:has-text("1330-20-7") [data-quote-one]'); await W(pg, 2200); await close_modals(pg)
     await pg.click('#cart tbody tr:has-text("1330-20-7") a.btn'); await W(pg, 1500)
-    tpl = await pg.inner_text('#tpl'); await pg.check('input[name=ag-cu][value=O]'); await pg.click('#save'); await W(pg, 1200)
+    tpl = await pg.inner_text('#tpl'); await pg.check('input[name=ag-cu][value=O]'); await save_app(pg); await W(pg, 1200)
     await pg.click('#preview'); await W(pg, 1500); pv = await pg.inner_text('.modal'); bg = await pg.eval_on_selector('.modal .a4doc', 'e => getComputedStyle(e).backgroundImage'); await close_modals(pg)
     ok('TC-M6-03 비화산협 신청서: 티오이십일 양식·워터마크 티오이십일', '티오이십일 양식' in tpl and '티오이십일(TO21)' in tpl and bg.startswith('url('), tpl)
     ok('TC-A4-05 구매자 신청서 미리보기에 개별 비고, 각주 없음', '개별비고-자동 첫째' in pv and all(f[:30] not in pv for f in feet))
     async with pg.expect_download(timeout=90000) as dl: await pg.click('#pdf')
-    await dl.value; await W(pg, 800); dm = await pg.inner_text('.modal'); await close_modals(pg)
-    ok('TC-M6-03 신청서 PDF: 양식 티오이십일·워터마크 티오이십일', '티오이십일 양식' in dm and '티오이십일(TO21)' in dm, dm.replace('\n', ' ')[:120])
+    await dl.value; await W(pg, 800); dm = await pg.inner_text('.modal'); await close_modals(pg); hist = await pg.inner_text('main')
+    ok('TC-M6-03 신청서 PDF: 안내에 문서번호, 발급 이력에 티오이십일 양식', '문서번호 A-' in dm and '다운로드 · 티오이십일 양식' in hist, dm.replace('\n', ' ')[:120])
 
     # ── TC-M5-05 물질 22개 통합 견적서 PDF: 행 단위로 쪽 나눔·머리글 반복
     P = seed('tb_product')['rows']; base = [p for p in P if p['product_id'] == 1][0]

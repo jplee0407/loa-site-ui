@@ -198,11 +198,21 @@ function cutLogo(img) {
   }
   return { w, h, c0, maxA, lum: n ? lum / n : 0 };
 }
+/** 진한 로고를 Word 의 '희미하게'와 같은 색으로: 원본 신청서를 PDF로 바꿔 잰 값 (색 × 0.3 + 205, 최대 255) */
+function wash(c) {
+  const g = c.getContext('2d'),
+    d = g.getImageData(0, 0, c.width, c.height),
+    px = d.data;
+  for (let i = 0; i < px.length; i += 4)
+    for (let k = 0; k < 3; k++) px[i + k] = Math.min(255, Math.round(px[i + k] * 0.3 + 205));
+  g.putImageData(d, 0, 0);
+}
 /** 신청서 워터마크(원본 양식과 같게): 쪽 가운데에 로고 하나, 기울임 없음. 쪽 본문 크기(210×249mm)의 그림 한 장을 쪽마다 되풀이한다 */
 const wmPageCache = {};
-export async function wmPage(dataUrl) {
+export async function wmPage(dataUrl, washout = true) {
   if (!dataUrl || typeof document === 'undefined') return dataUrl || '';
-  if (wmPageCache[dataUrl]) return wmPageCache[dataUrl];
+  const key = (washout ? 'w' : '') + dataUrl;
+  if (wmPageCache[key]) return wmPageCache[key];
   const { w, h, c0, maxA, lum } = cutLogo(await loadImg(dataUrl));
   const PX = 6; // 1mm = 6px
   const T = document.createElement('canvas');
@@ -210,9 +220,11 @@ export async function wmPage(dataUrl) {
   T.height = 249 * PX;
   const g = T.getContext('2d');
   const k = Math.min((128.9 * PX) / w, (66.3 * PX) / h); // 원본 크기: 화산협 365×170pt, 티오이십일 207×188pt
-  g.globalAlpha = maxA <= 90 || lum > 0.8 ? 1 : 0.3; // 이미 옅은 로고는 그대로, 진한 로고는 30%
+  const pale = maxA <= 90 || lum > 0.8; // 이미 옅은 로고는 그대로
+  if (washout && !pale) wash(c0);
+  else g.globalAlpha = !pale ? 0.3 : washout ? 0.94 : 1; // 옅은 로고(티오이십일)는 원본 색에 맞춰 살짝만. 12-23 이전 발급본: 진한 로고 30%, 옅은 로고 그대로
   g.drawImage(c0, (T.width - w * k) / 2, (T.height - h * k) / 2, w * k, h * k);
-  return (wmPageCache[dataUrl] = T.toDataURL('image/png'));
+  return (wmPageCache[key] = T.toDataURL('image/png'));
 }
 // 워터마크 정리(2026-12-22까지의 신청서): 관리자가 올린 로고(원색·흰 배경 등)를 흐린 기울임 타일로 바꾼다. 이미 흐린 타일(최대 불투명도 낮음)이면 그대로.
 const wmCache = {};

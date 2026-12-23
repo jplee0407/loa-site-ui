@@ -104,7 +104,8 @@
           {{ reg === 'NEW' ? '개별등록서류 작성 대행' : '변경등록 서류 작성 대행' }}</label
         >
         <label class="check" :class="{ off: !can.f26 }"
-          ><input type="checkbox" name="o-f26" v-model="opt.f26" :disabled="!can.f26" /> 별지 26호 서식 작성</label
+          ><input type="checkbox" name="o-f26" v-model="opt.f26" :disabled="!can.f26" /> 별지 26호 서식 작성
+          <small class="muted">(화학물질안전정보(위해성정보) 자료)</small></label
         >
         <p class="og">행정수수료</p>
         <label class="check"><input type="checkbox" name="o-stamp" v-model="opt.stamp" /> 정부수입인지 구매대행</label>
@@ -162,10 +163,32 @@
     ></Modal
   >
   <Modal v-if="added" title="견적 카트에 담았습니다" @close="$emit('close')"
-    ><p>
-      <span class="nm1" style="--nmw: 60%" :title="d.name_ko">{{ d.name_ko }}</span> · {{ regFullNm(reg) }} ·
-      {{ bandText(order) }}<template v-if="optText(order) !== '-'"> · {{ optText(order) }}</template>
-    </p>
+    ><div class="added" id="cart-added">
+      <p class="added-nm">
+        <span class="added-ok" aria-hidden="true">✓</span>
+        <span
+          ><b class="nm1" style="--nmw: 100%" :title="d.name_ko">{{ d.name_ko }}</b
+          ><small class="muted">CAS No. {{ d.cas_no }}</small></span
+        >
+      </p>
+      <dl>
+        <dt>등록 구분</dt>
+        <dd>{{ regFullNm(reg) }}</dd>
+        <dt>등록 톤수</dt>
+        <dd>{{ bandText(order) }}</dd>
+        <dt>용도</dt>
+        <dd>{{ order.uses }}개 · 소비자 용도 {{ cuText(order.cu) }}</dd>
+        <dt>선택 항목</dt>
+        <dd>{{ optText(order) === '-' ? '없음' : optText(order) }}</dd>
+        <template v-if="amt && amt.krw != null"
+          ><dt>견적금액</dt>
+          <dd>
+            <b class="added-amt">{{ num(amt.krw) }}원</b> <small class="muted">부가세 별도</small>
+          </dd></template
+        >
+      </dl>
+      <p class="muted added-next">다음 단계: 견적 카트에서 견적서를 받은 뒤 구매신청서를 작성합니다.</p>
+    </div>
     <template #foot
       ><button class="btn ghost" @click="$emit('close')">계속 검색</button
       ><router-link class="btn primary" to="/cart">견적 카트 보기</router-link></template
@@ -180,8 +203,8 @@ import InquiryForm from './InquiryForm.vue';
 import OrderLines from './OrderLines.vue';
 import { api } from '@/api';
 import { run } from '@/composables/ui';
-import { BANDS, ymd } from '@/domain/format';
-import { bandText, optText, regFullNm, USES_MAX } from '@/domain/order';
+import { BANDS, num, ymd } from '@/domain/format';
+import { bandText, cuText, optText, regFullNm, USES_MAX } from '@/domain/order';
 const props = defineProps({ productId: Number });
 defineEmits(['close']);
 const added = ref(false),
@@ -202,7 +225,10 @@ const reg = computed(() => (d.value && d.value.sale_yn === 'Y' && kind.value ===
 const bandList = computed(
   () => d.value.bands || [0, 1, 2, 3].filter(b => b <= d.value.max_band).map(b => ({ band: b, state: 'OK' }))
 );
-const fromList = computed(() => bandList.value.map(b => b.band).filter(b => b < d.value.max_band));
+const fromList = computed(() => {
+  const l = bandList.value.map(b => b.band);
+  return l.filter(b => b < Math.max(...l));
+});
 const off = b => b.state === 'OFF' || (reg.value === 'UP' && b.band <= from.value); // 톤수 상향은 기등록보다 큰 구간만
 const hide = computed(() => (d.value && d.value.hide_items) || []);
 const can = computed(() => {
@@ -273,6 +299,56 @@ async function add(confirm) {
 }
 </script>
 <style scoped>
+.added-nm {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin: 0 0 14px;
+}
+.added-nm > span:last-child {
+  min-width: 0;
+  flex: 1;
+}
+.added-nm b {
+  display: block;
+  font-size: 17px;
+}
+.added-ok {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #dcfce7;
+  color: #15803d;
+  font-weight: 800;
+  font-size: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.added dl {
+  display: grid;
+  grid-template-columns: 92px 1fr;
+  gap: 8px 12px;
+  margin: 0;
+  padding: 14px 16px;
+  background: var(--tint);
+  border-radius: 10px;
+}
+.added dt {
+  color: var(--muted);
+}
+.added dd {
+  margin: 0;
+}
+.added-amt {
+  color: var(--navy);
+  font-size: 17px;
+}
+.added-next {
+  font-size: 13px;
+  margin: 12px 0 0;
+}
 .sec {
   font-weight: 700;
   margin: 14px 0 6px;

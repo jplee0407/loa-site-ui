@@ -271,6 +271,12 @@
             }
           }
         },
+        "small": {
+          "max_band": 1,
+          "carc_yn": "N",
+          "simple_yn": "N",
+          "prices": {}
+        },
         "fo": {
           "max_band": 2,
           "carc_yn": "N",
@@ -1376,12 +1382,24 @@
     },
     {
       "fn": "orderError",
-      "name": "최대 톤수 넘음",
+      "name": "최대 톤수가 100~1,000톤인 물질의 1,000톤 이상 → 문의",
       "in": {
         "p": "fo",
         "order": {
           "reg": "NEW",
           "band": 3
+        }
+      },
+      "out": "INQUIRY"
+    },
+    {
+      "fn": "orderError",
+      "name": "최대 톤수 넘음(1,000톤 미만 구간)",
+      "in": {
+        "p": "small",
+        "order": {
+          "reg": "NEW",
+          "band": 2
         }
       },
       "out": "BAD"

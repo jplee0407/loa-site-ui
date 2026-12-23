@@ -9,7 +9,7 @@
     <p v-else class="muted">불러오는 중…</p>
     <template #foot
       ><button class="btn ghost" @click="$emit('close')">닫기</button
-      ><button class="btn primary" :disabled="!html" @click="pdf">PDF 다운로드</button></template
+      ><button v-if="!viewOnly" class="btn primary" :disabled="!html" @click="pdf">PDF 다운로드</button></template
     >
   </Modal>
 </template>
@@ -23,7 +23,8 @@ import { run } from '@/composables/ui';
 const props = defineProps({
   snapshot: Object,
   title: { type: String, default: '견적서 보기' },
-  expired: { type: String, default: '' }
+  expired: { type: String, default: '' },
+  viewOnly: { type: Boolean, default: false } // 화면으로만 보기 (신청서 작성 화면의 견적번호)
 });
 defineEmits(['close']);
 const html = ref(''),

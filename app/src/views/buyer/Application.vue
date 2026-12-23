@@ -22,7 +22,9 @@
       >
         <template v-if="qok"
           ><div class="qb-line">
-            <span class="qb-k">금액 기준 견적서</span><b id="qb-no">{{ qinfo.quote_no }}</b
+            <span class="qb-k">금액 기준 견적서</span
+            ><button type="button" class="qb-link" id="qb-no" title="견적서를 화면으로 봅니다" @click="viewQuote">
+              {{ qinfo.quote_no }}</button
             ><span class="qb-sep">발급 {{ qinfo.issue_dt.slice(0, 10) }}</span
             ><span class="qb-sep"
               >견적유효기간 <b>{{ qinfo.until }}까지</b></span
@@ -44,6 +46,11 @@
             ><router-link class="btn ghost" to="/cart">견적 카트로</router-link>
           </div></template
         >
+      </div>
+      <div v-if="m" class="regbar" id="reg-bar">
+        <span class="regbar-k">등록 구분</span>
+        <b class="regbar-v" :class="{ chg: st.reg !== 'NEW' }">{{ regFullNm(st.reg) }}</b>
+        <span>{{ bandText(st) }}</span>
       </div>
       <div id="app" @change="dirty = true" @input="dirty = true">
         <div v-if="m" class="panel">
@@ -139,10 +146,13 @@
             </table>
           </div>
           <p v-if="orderErr" class="err" id="ag-err" role="alert">{{ orderErr.msg }}</p>
-          <p class="muted" style="font-size: 12.5px; margin: 6px 0 0">
-            신청서 문서에는 양식에 있는 항목만 표시되며, 별지 26호·정부수입인지처럼 양식에 없는 항목은 견적서에
-            표시됩니다.
-          </p>
+          <div class="qonly" id="q-only">
+            <b>견적서와 신청서 금액이 다를 수 있습니다</b>
+            <p>신청서에는 정해진 양식의 항목만 들어갑니다. 아래 항목은 <b>견적서에만</b> 표시됩니다.</p>
+            <ul>
+              <li v-for="x in Q_ONLY" :key="x">{{ x }}</li>
+            </ul>
+          </div>
           <div v-if="st.reg !== 'NEW'" class="party" id="party">
             <b>구매자 구분</b>
             <label class="check"
@@ -204,7 +214,12 @@
                   계약일 :
                   <input class="field" type="date" data-req data-k="date" v-model="st.b.date" aria-label="계약일" />
                 </div>
-                <small class="muted">회원가입 정보로 미리 채워져 있으며 수정할 수 있습니다.</small>
+                <small class="muted">회원 정보로 미리 채웠습니다. 여기서 고친 내용은 이 신청서에만 적용됩니다.</small>
+                <p v-if="coDiff" class="co-diff" id="co-diff" role="status">
+                  <b>{{ coDiff }}</b> 회원 정보와 다릅니다. 회사 정보가 바뀌었다면
+                  <router-link v-if="!dirty" to="/myinfo">[마이페이지] → [내 정보]</router-link
+                  ><b v-else>[마이페이지] → [내 정보]</b>에서도 수정해 주세요.
+                </p>
               </td>
             </tr>
           </table>
@@ -217,7 +232,7 @@
       <p id="app-msg" class="err" style="margin-top: 10px">{{ msg }}</p>
       <div class="btns end" style="margin-top: 10px">
         <router-link class="btn ghost" to="/cart">견적 카트</router-link
-        ><button class="btn primary" id="save" :disabled="busy || !qok" @click="save">저장</button
+        ><button class="btn primary" id="save" :disabled="busy || !qok" @click="askSave">저장</button
         ><button class="btn" id="preview" :disabled="dirty || !qok" @click="openPreview">미리보기</button
         ><button class="btn" id="pdf" :disabled="dirty || busy || !qok" @click="download">PDF 다운로드</button>
       </div>
@@ -262,24 +277,19 @@
     ></Modal
   >
   <Modal v-if="dlDone" title="신청서가 준비되었습니다" @close="dlDone = null"
-    ><p>
-      참조권 구매신청서(문서번호 <b>{{ dlDone }}</b>)를 내려받았습니다.
-      <span class="muted">양식: {{ tplNm }}, 워터마크: {{ D.watermark(m) }}</span>
-    </p>
-    <div class="next-todo" id="next-todo">
-      <b>다음 할 일</b>
-      <ol>
-        <li>사내 품의(결재)를 받습니다.</li>
-        <li>신청서를 출력해 날인(도장)합니다.</li>
-        <li>
-          날인본을 스캔해 <b>LOAHUB 로그인 → [마이페이지] → 구매 이력</b>에서 이 건(문서번호 {{ dlDone }})의
-          <b>[날인본 업로드]</b>로 올립니다.
-        </li>
-      </ol>
-      <small
-        >올릴 때까지 화면 위쪽 [마이페이지] 옆에 '업로드 대기'로 표시됩니다. 같은 신청서를 다시 내려받으면 새 문서번호가
-        붙으니, 품의·날인한 문서번호 그대로 올려 주세요.</small
-      >
+    ><div class="next-todo" id="next-todo">
+      <p class="nt-lead">사내 품의와 날인을 마친 뒤, 스캔한 날인본을 올려 주세요.</p>
+      <div class="nt-main">
+        <small>올리는 곳 (로그인 후)</small>
+        <p class="nt-path">
+          <b>[마이페이지]</b><span aria-hidden="true">›</span><b>구매 이력</b><span aria-hidden="true">›</span
+          ><b class="nt-btn">[날인본 업로드]</b>
+        </p>
+        <p class="nt-doc">
+          문서번호 <b>{{ dlDone }}</b>
+        </p>
+      </div>
+      <small class="muted">날인한 신청서와 문서번호가 같은 건에 올려 주세요.</small>
       <p class="upnow">
         날인본이 이미 준비되었다면
         <a
@@ -298,6 +308,52 @@
       ><router-link class="btn primary" to="/mypage">마이페이지 구매 이력</router-link></template
     ></Modal
   >
+  <Modal v-if="diff" title="견적서와 내용이 다릅니다" @close="diff = null"
+    ><div id="q-diff">
+      <p style="margin-top: 0">견적서({{ qinfo.quote_no }})에서 고른 내용과 아래 항목이 다릅니다.</p>
+      <table class="grid">
+        <thead>
+          <tr>
+            <th>항목</th>
+            <th>견적서</th>
+            <th>이번 신청서</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="x in diff.rows" :key="x.n">
+            <td>{{ x.n }}</td>
+            <td>{{ x.a }}</td>
+            <td>
+              <b>{{ x.b }}</b>
+            </td>
+          </tr>
+        </tbody>
+        <tfoot>
+          <tr>
+            <th>금액</th>
+            <th>{{ num(diff.qAmt) }}원</th>
+            <th>{{ num(amt) }}원</th>
+          </tr>
+        </tfoot>
+      </table>
+      <p class="muted" style="font-size: 12.5px">정부수입인지를 뺀 금액 · 부가세 별도</p>
+      <p style="margin-bottom: 0"><b>이대로 계속 진행할까요?</b></p>
+    </div>
+    <template #foot
+      ><button class="btn ghost" @click="diff = null">취소</button
+      ><button
+        class="btn primary"
+        id="q-diff-ok"
+        @click="
+          diff = null;
+          save();
+        "
+      >
+        계속 진행
+      </button></template
+    ></Modal
+  >
+  <QuoteModal v-if="quoteView" :snapshot="quoteView" title="금액 기준 견적서" view-only @close="quoteView = null" />
   <UploadModal
     v-if="upOpen"
     :app-id="appId"
@@ -324,7 +380,7 @@ import { api } from '@/api';
 import { run, toast } from '@/composables/ui';
 import { savePdf } from '@/domain/docs';
 import { orderOfSt, orderProduct, pricesOf } from '@/domain/docs-v2';
-import { bandState, bandText, optAvail, orderError, riskDue, USES_MAX } from '@/domain/order';
+import { bandState, bandText, cuText, optAvail, orderError, regFullNm, riskDue, USES_MAX } from '@/domain/order';
 import { docsFor } from '@/composables/docs';
 import { BANDS, num, ymdhm, docFileName, docCompany } from '@/domain/format';
 const route = useRoute();
@@ -336,6 +392,7 @@ async function loadData(pid) {
   const r = await api.loadApplicationData({ product_id: pid, reg: st.reg, from: st.from, band: st.band });
   qinfo.value = r.quote;
   D.value = await docsFor(r.data);
+  me.value = r.data.ME;
   const f = r.data.products.find(p => p.id === pid);
   if (f) m.value = f;
   return r.data;
@@ -396,6 +453,51 @@ async function openPreview() {
   } finally {
     busy.value = false;
   }
+}
+// 양식에 없어 견적서에만 나오는 항목 (FR-87)
+const Q_ONLY = ['별지 26호 서식 작성', '정부수입인지', '정부생산자료 참조권', '별도 시험 비용', '노출평가 계산 금액'];
+const me = ref(null),
+  diff = ref(null),
+  quoteView = ref(null);
+// 업체명·대표이사가 회원 정보와 다르면 안내만 (주소는 비교하지 않음, 저장은 그대로 됨, 12-23)
+const coDiff = computed(() => {
+  const d = (a, b) => String(a || '').trim() !== String(b || '').trim();
+  if (!me.value) return '';
+  const l = [d(st.b.co, me.value.company) && '업체명', d(st.b.ceo, me.value.ceo) && '대표이사'].filter(Boolean);
+  return l.length ? l.join('·') + (l.length === 1 && l[0] === '업체명' ? '이' : '가') : '';
+});
+async function viewQuote() {
+  quoteView.value = (await run(() => api.getQuote({ quote_no: qinfo.value.quote_no }))).snapshot;
+}
+// 견적서에서 고른 조건과 비교: 다르면 두 금액을 보여 주고 물어본 뒤 저장 (FR-24, 12-23)
+function quoteDiff() {
+  const yn = v => (v ? '선택' : '선택 안 함'),
+    now = { ...order.value, opt: docSt().opt },
+    due = riskDue(orderProduct(m.value), now);
+  const one = c => {
+    const F = [
+      ['등록 톤수', bandText(c), bandText(now)],
+      ['용도 수', c.uses + '개', now.uses + '개'],
+      ['소비자 용도', cuText(c.cu), cuText(now.cu)],
+      ['유해성 파트', yn(due), yn(due && now.opt.risk)],
+      ['노출평가', yn(c.opt.exp), yn(now.opt.exp)],
+      ['서류 작성 대행', yn(c.opt.doc), yn(now.opt.doc)],
+      ['별지 26호', yn(c.opt.f26), yn(now.opt.f26)]
+    ];
+    const o = { ...c, opt: { ...c.opt, stamp: false } };
+    return {
+      rows: F.filter(x => x[1] !== x[2]).map(([n, a, b]) => ({ n, a, b })),
+      qAmt: D.value.calcOrder(m.value, o).krw
+    };
+  };
+  // 같은 물질이 견적서에 여러 줄이면 가장 비슷한 줄과 비교
+  const l = (qinfo.value.conds || []).map(one).sort((a, b) => a.rows.length - b.rows.length);
+  return l.length && (l[0].rows.length || l[0].qAmt !== amt.value) ? l[0] : null;
+}
+function askSave() {
+  if (!check()) return;
+  diff.value = quoteDiff();
+  if (!diff.value) save();
 }
 const partyNm = computed(() => (m.value && m.value.kcia ? '규약당사자' : '협약당사자'));
 const buyerFirst = computed(() => !!m.value && !m.value.kcia && st.reg !== 'NEW'); // 원본: 티오이십일 변경등록만 <참조권 구매자>가 위
@@ -472,7 +574,7 @@ const agree = computed(() => {
   };
   opt('exp', 'EXP', '위해성에 관한 자료(노출평가) (선택)', '10톤 이상');
   opt('doc', 'DOC', o.reg === 'NEW' ? '개별등록서류 작성 대행(선택)' : '변경등록 서류 작성 대행(선택)', '-');
-  opt('f26', 'F26', '별지 26호 서식 작성(선택)', '-');
+  opt('f26', 'F26', '별지 26호 서식 작성(화학물질안전정보(위해성정보) 자료) (선택)', '-');
   // 톤수 구간 줄은 이름 칸 하나로 묶고, 해당 없는 줄은 뺀다 (12-23)
   const bandN = R.filter(x => x.span === 0).length;
   if (bandN) R[0].span = bandN;
@@ -531,11 +633,11 @@ onMounted(async () => {
     return;
   }
   st.opt = { doc: !!opt.doc, exp: !!opt.exp, f26: !!opt.f26, risk: st.band < 1 || opt.risk !== false };
-  if (!route.query.app) {
-    const me = data.ME;
-    st.b.co = me.company;
-    st.b.addr = me.addr;
-    st.b.ceo = me.ceo;
+  if (!appQ) {
+    // 새 신청서만 회원 정보로 처음 채움. 그 뒤에는 신청서에 저장한 값 (12-23)
+    st.b.co = data.ME.company;
+    st.b.addr = data.ME.addr;
+    st.b.ceo = data.ME.ceo;
   }
   await nextTick();
   ready = true; // 이제부터 바뀐 것은 다시 저장해야 함
@@ -611,6 +713,106 @@ async function download() {
 }
 </script>
 <style scoped>
+.qb-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 700;
+  color: var(--navy);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.regbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin-bottom: 12px;
+  padding: 10px 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+}
+.regbar-k {
+  color: var(--muted);
+  font-size: 13.5px;
+}
+.regbar-v {
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: #e0ecff;
+  color: #1e3a8a;
+}
+.regbar-v.chg {
+  background: #fff1e0;
+  color: #b45309;
+}
+.qonly {
+  margin-top: 12px;
+  padding: 12px 16px;
+  border-left: 4px solid #f59e0b;
+  border-radius: 6px;
+  background: #fffbeb;
+  font-size: 14px;
+}
+.qonly p {
+  margin: 4px 0 8px;
+}
+.qonly ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.qonly li {
+  padding: 2px 10px;
+  border: 1px solid #fcd34d;
+  border-radius: 999px;
+  background: #fff;
+  font-size: 13px;
+}
+.co-diff {
+  margin: 8px 0 0;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: #fffbeb;
+  color: #92400e;
+  font-size: 13.5px;
+}
+.nt-lead {
+  margin: 0 0 12px;
+}
+.nt-main {
+  padding: 16px;
+  border: 2px solid var(--navy);
+  border-radius: 10px;
+  background: #fff;
+  text-align: center;
+}
+.nt-path {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 4px 10px;
+  margin: 6px 0;
+  font-size: 18px;
+}
+.nt-btn {
+  color: #1d4ed8;
+}
+.nt-doc {
+  margin: 0;
+  font-size: 15px;
+}
+.nt-main + small {
+  display: block;
+  margin-top: 10px;
+}
 #agree td.nm,
 #agree td.left {
   text-align: left;

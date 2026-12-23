@@ -2,7 +2,7 @@
      자료: api.getPriceHistory() → { cols, items, log } (상품 목록 팝업·상품 수정 화면 공용) -->
 <template>
   <div class="phv" v-if="data">
-    <p class="phv-help muted">
+    <p v-if="!brief" class="phv-help muted">
       단위: 항목마다 등록한 통화 · 부가세 별도 · <span class="phv-key">색칠한 칸</span>은 그 시점에 바뀐 가격(▲ 올림 · ▼
       내림)
     </p>
@@ -11,7 +11,7 @@
         <thead>
           <tr>
             <th class="phv-item">항목</th>
-            <th v-for="c in data.cols" :key="c.key" :class="{ cur: c.current }">
+            <th v-for="{ c } in shown" :key="c.key" :class="{ cur: c.current }">
               <b>{{ c.label }}</b><span v-if="c.current" class="phv-now">현재</span><small>{{ ymd(c.at) || '-' }}</small
               ><small v-if="c.admin_nm">{{ c.admin_nm }}</small>
             </th>
@@ -20,38 +20,42 @@
         <tbody>
           <template v-for="(g, gi) in groups" :key="g.key"
             ><tr v-if="gi === 0 || groups[gi - 1].top !== g.top" class="phv-top">
-              <th :colspan="data.cols.length + 1">{{ g.top }}</th>
+              <th :colspan="shown.length + 1">{{ g.top }}</th>
             </tr>
             <tr class="phv-grp">
-              <th :colspan="data.cols.length + 1">
+              <th :colspan="shown.length + 1">
                 {{ g.t }} <small v-if="g.note">{{ g.note }}</small>
               </th>
             </tr>
-            <tr v-for="it in g.items" :key="it.item_cd" :data-item="it.item_cd">
-              <th class="phv-item" :title="it.item_nm">{{ it.label }}</th>
-              <td
-                v-for="(x, i) in it.cells"
-                :key="i"
-                :class="{ chg: x.changed, up: x.delta > 0, down: x.delta < 0, cur: data.cols[i].current }"
-              >
-                {{ x.amt == null ? '-' : money(x.amt, x.cur)
-                }}<small v-if="x.changed && x.delta"
-                  >{{ x.delta > 0 ? '▲' : '▼' }} {{ money(Math.abs(x.delta), x.cur) }}</small
-                ><small v-else-if="x.changed">변경</small>
-              </td>
-            </tr></template
+            <template v-for="(it, ii) in g.items" :key="it.item_cd"
+              ><tr v-if="it.sub && (ii === 0 || g.items[ii - 1].sub !== it.sub)" class="phv-sub">
+                <th :colspan="shown.length + 1">{{ it.sub }}</th>
+              </tr>
+              <tr :data-item="it.item_cd">
+                <th class="phv-item" :class="{ deep: it.sub }" :title="it.item_nm">{{ it.label }}</th>
+                <td v-for="{ c, i } in shown" :key="i" :class="cellCls(it.cells[i], c)">
+                  {{ it.cells[i].amt == null ? '-' : money(it.cells[i].amt, it.cells[i].cur)
+                  }}<template v-if="!brief"
+                    ><small v-if="it.cells[i].changed && it.cells[i].delta"
+                      >{{ it.cells[i].delta > 0 ? '▲' : '▼' }}
+                      {{ money(Math.abs(it.cells[i].delta), it.cells[i].cur) }}</small
+                    ><small v-else-if="it.cells[i].changed">변경</small></template
+                  >
+                </td>
+              </tr></template
+            ></template
           >
           <tr v-if="!data.items.length">
-            <td :colspan="data.cols.length + 1" class="empty">등록된 가격이 없습니다.</td>
+            <td :colspan="shown.length + 1" class="empty">등록된 가격이 없습니다.</td>
           </tr>
         </tbody>
       </table>
     </div>
     <p v-if="data.cols.length === 1" class="muted phv-none">최초 등록 뒤 바뀐 가격이 없습니다.</p>
-    <h3 class="phv-h">
+    <h3 v-if="!brief" class="phv-h">
       변경 기록 <small class="muted">{{ data.log.length }}건</small>
     </h3>
-    <div id="ph-log">
+    <div v-if="!brief" id="ph-log">
       <MockGrid :cols="cols" :rows="data.log" no-find date-key="reg_dt" empty-text="가격 변동 이력이 없습니다.">
         <template #c0="{ row }">{{ ymdhm(row.reg_dt) }}</template><template #c2="{ row }">{{
           money(row.before_amt, row.currency_cd)
@@ -76,15 +80,22 @@
 import { computed } from 'vue';
 import MockGrid from './MockGrid.vue';
 import { money, ymd, ymdhm } from '@/domain/format';
-import { PRICE_GROUPS, priceRowName } from '@/domain/priceGroups';
-const props = defineProps({ data: Object });
+import { PRICE_GROUPS } from '@/domain/priceGroups';
+const props = defineProps({ data: Object, brief: { type: Boolean, default: false } }); // brief: 현재 가격만 (상품 수정 화면)
+const shown = computed(() =>
+  (props.data?.cols || []).map((c, i) => ({ c, i })).filter(x => !props.brief || x.c.current)
+);
+const cellCls = (x, c) => (props.brief ? {} : { chg: x.changed, up: x.delta > 0, down: x.delta < 0, cur: c.current });
 // 가격 등록 화면과 같은 묶음 (domain/priceGroups.js). 금액이 한 번도 없던 항목은 나오지 않음
 const groups = computed(() => {
   const by = Object.fromEntries((props.data?.items || []).map(i => [i.item_cd, i]));
   return PRICE_GROUPS.map(g => ({
     ...g,
     items: g.rows.flatMap(r =>
-      r.cds.map((cd, i) => by[cd] && { ...by[cd], label: priceRowName(g, r, i) }).filter(Boolean)
+      // 비발암·발암이 있는 항목(노출평가)은 신규 작성 / 용도 추가 / 재작성으로 한 번 더 묶음
+      r.cds
+        .map((cd, i) => by[cd] && { ...by[cd], sub: g.cols ? r.n : '', label: g.cols ? g.cols[i] : r.n })
+        .filter(Boolean)
     )
   })).filter(g => g.items.length);
 });
@@ -176,6 +187,17 @@ const cols = [
 }
 .phv-grp ~ tr .phv-item {
   padding-left: 22px;
+  font-weight: 500;
+}
+.phv-sub th {
+  text-align: left;
+  padding-left: 22px !important;
+  color: var(--navy);
+  font-weight: 600;
+  background: #fff;
+}
+.phv-t .phv-item.deep {
+  padding-left: 40px;
   font-weight: 500;
 }
 .phv-grp th {

@@ -18,7 +18,7 @@ export async function docsFor(data) {
   for (const k of v2 ? Object.values(WM_KEYS) : ['kcia', 'to21'])
     if (W[k]) {
       try {
-        W[k] = await (v2 ? wmPage : wmTile)(W[k]);
+        W[k] = await (v2 ? wmPage(W[k], !!data.rev) : wmTile(W[k]));
       } catch (e) {
         /* 그대로 */
       }

@@ -94,6 +94,7 @@ import {
   INQ_CONTENT_MAX,
   INQ_BUYFROM_MAX,
   inquiryKinds,
+  inquiryBands,
   defaultInquiryKind,
   checkInquiry
 } from '@/domain/inquiry';
@@ -101,9 +102,9 @@ const props = defineProps({ product: { type: Object, required: true }, band: { t
 defineEmits(['close']);
 const sale = props.product.sale_yn === 'Y',
   maxBand = props.product.max_band;
-const kinds = inquiryKinds({ sale, maxBand });
+const kinds = inquiryKinds({ sale });
 const f = reactive({
-  kind: defaultInquiryKind({ sale, maxBand, band: props.band }),
+  kind: defaultInquiryKind({ sale, band: props.band }),
   band: props.band,
   from_band: null,
   buy_from: '',
@@ -112,7 +113,7 @@ const f = reactive({
 const sent = ref(false),
   busy = ref(false),
   msg = ref('');
-const all = [0, 1, 2, 3].filter(b => b <= maxBand);
+const all = inquiryBands({ sale, maxBand }); // 판매물질은 1,000톤 이상도 문의할 수 있음
 const bands = computed(() => (f.kind === 'UPGRADE' ? all.filter(b => b > 0) : all)); // 상향은 10톤 이상으로만 올릴 수 있음
 const fromBands = computed(() => all.filter(b => b < f.band));
 watch(

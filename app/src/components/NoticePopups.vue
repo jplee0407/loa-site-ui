@@ -14,12 +14,21 @@
   </div>
 </template>
 <script setup>
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { api } from '@/api';
 const MAX = 8;
 const pops = ref([]);
 const today = new Date().toISOString().slice(0, 10);
 const key = n => 'loa.notice.hide.' + n.notice_id;
+// 이번 방문(브라우저 탭)에서 이미 본 팝업은 로그인하거나 메인으로 돌아와도 다시 띄우지 않음 (FR-08, 12-23)
+const SEEN = 'loa.notice.seen';
+const seen = () => {
+  try {
+    return JSON.parse(sessionStorage.getItem(SEEN) || '[]');
+  } catch (e) {
+    return [];
+  }
+};
 const cols = computed(() => {
   const n = pops.value.length;
   return n <= 4 ? Math.max(n, 1) : Math.ceil(n / 2);
@@ -27,14 +36,25 @@ const cols = computed(() => {
 onMounted(async () => {
   if (window.__PRERENDER__) return;
   try {
+    const old = seen();
     pops.value = (await api.listNotices({}))
-      .filter(n => n.popup_on && localStorage.getItem(key(n)) !== today)
+      .filter(n => n.popup_on && localStorage.getItem(key(n)) !== today && !old.includes(n.notice_id))
       .slice(0, MAX);
   } catch (e) {
     /* */
   }
 });
+// 닫거나 다른 화면으로 옮기면 '본 것'. 새로고침만 하면 아직 닫지 않은 팝업은 그대로 보임
+function markSeen(list) {
+  try {
+    sessionStorage.setItem(SEEN, JSON.stringify([...new Set([...seen(), ...list.map(n => n.notice_id)])]));
+  } catch (e) {
+    /* */
+  }
+}
+onUnmounted(() => markSeen(pops.value));
 function close(n) {
+  markSeen([n]);
   pops.value = pops.value.filter(x => x !== n);
 }
 function hideToday(n) {

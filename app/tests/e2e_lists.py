@@ -1,7 +1,7 @@
 # 목록 공통 기간 조회·수신메일·관리자 계정·구매요청 상태·로그인 안내 (2026-12-20 보완) 자동 테스트 (로컬 데이터 모드)
 import asyncio, sys, io, openpyxl, os
 from playwright.async_api import async_playwright
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from conf import target, ROW_JS, ROWS_JS, HEADS_JS
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from conf import target, ROW_JS, ROWS_JS, HEADS_JS, save_app
 U = target()  # 대상 주소: 명령 뒤 주소 > APP_URL > localhost:4173 (conf.py)
 R = []
 def ok(tc, cond, info=''): R.append((tc, bool(cond))); print(('PASS ' if cond else 'FAIL ') + tc, info)
@@ -132,13 +132,13 @@ async def main():
         await member_login(pg)
         await pg.goto(U + 'search?q=7440-02-0'); await W(pg); await pg.click('#results tbody tr >> nth=0 >> .btn'); await W(pg, 900); await pg.click('.modal [data-act=add]'); await W(pg, 900)
         await pg.goto(U + 'cart'); await W(pg, 1200); await pg.click('[data-quote=all]'); await W(pg, 2000); await pg.click('.modal footer .btn.ghost'); await W(pg, 300)
-        await pg.click('#cart tbody tr >> nth=0 >> a.btn'); await W(pg, 1500); await pg.check('input[name=ag-cu][value=O]'); await pg.click('#save'); await W(pg, 1200)
+        await pg.click('#cart tbody tr >> nth=0 >> a.btn'); await W(pg, 1500); await pg.check('input[name=ag-cu][value=O]'); await save_app(pg); await W(pg, 1200)
         d0 = await dash()
         ok('TC-A15-W0 신청서 저장만 하고 PDF를 안 받으면 구매요청 아님', d0[''] == 0, d0)
         # 카트에서 다시 [작성]: 작성 중인 신청서를 이어서 염(새로 만들지 않음)
         await member_login(pg); await pg.goto(U + 'cart'); await W(pg, 1200); btn = await pg.inner_text('#cart tbody tr >> nth=0 >> a.btn')
         await pg.click('#cart tbody tr >> nth=0 >> a.btn'); await W(pg, 1500); cont = pg.url
-        await pg.check('input[name=ag-cu][value=O]'); await pg.click('#save'); await W(pg, 1200)
+        await pg.check('input[name=ag-cu][value=O]'); await save_app(pg); await W(pg, 1200)
         await pg.goto(U + 'mypage'); await W(pg, 1200); nrow = await pg.locator('#buy tbody tr').count()
         ok('TC-M5-26 카트 버튼 이름은 그대로, 작성 중인 신청서가 있으면 같은 건을 엶(구매목록 1건)', btn.strip() == '참조권 구매신청서 작성' and 'app=' in cont and nrow == 1, [btn, cont[-12:], nrow])
         upb = await pg.locator('#buy tbody tr >> nth=0 >> [data-upl]').count()
@@ -172,7 +172,7 @@ async def main():
         # 다시 작성 → 새 구매건 → PDF → 업로드 → 취소: 이것만 '취소'로 셈
         await member_login(pg); await pg.goto(app_url); await W(pg, 1200); await pg.click('.btns a:has-text("새 구매건")'); await W(pg, 1500)
         note = await pg.locator('#canceled-note').count(); old_q = pg.url
-        await pg.check('input[name=ag-cu][value=O]'); await pg.click('#save'); await W(pg, 1500)
+        await pg.check('input[name=ag-cu][value=O]'); await save_app(pg); await W(pg, 1500)
         ok('TC-M7-RN 취소 건 다시 작성: 안내 후 저장하면 새 구매건(주소의 번호가 바뀜)', note == 1 and pg.url != old_q and 'app=' in pg.url, [old_q[-8:], pg.url[-8:]])
         app_url2 = U + 'mypage/' + pg.url.split('app=')[1]
         async with pg.expect_download(timeout=90000) as d: await pg.click('#pdf')
@@ -199,7 +199,7 @@ async def main():
         ok('TC-A9-C 업로드 뒤 취소는 취소 메일', '구매신청 취소' in await pg.inner_text('#g'))
         # 업로드 뒤 취소한 건을 다시 작성해도 예전 건은 '취소'로 남음
         await member_login(pg); await pg.goto(app_url2); await W(pg, 1200); await pg.click('.btns a:has-text("새 구매건")'); await W(pg, 1500)
-        await pg.check('input[name=ag-cu][value=O]'); await pg.click('#save'); await W(pg, 1500)
+        await pg.check('input[name=ag-cu][value=O]'); await save_app(pg); await W(pg, 1500)
         async with pg.expect_download(timeout=90000) as d: await pg.click('#pdf')
         await d.value; await W(pg, 800); await pg.click('.modal footer .btn.ghost'); await W(pg, 300)
         await pg.goto(U + 'mypage'); await W(pg, 1200); sts = await pg.eval_on_selector_all('#buy tbody tr td:nth-child(7)', 'e => e.map(x => x.innerText.trim())')

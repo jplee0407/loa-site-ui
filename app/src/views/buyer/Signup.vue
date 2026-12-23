@@ -141,9 +141,8 @@
               <option v-for="c in sizes" :key="c.code" :value="c.code">{{ c.code_nm }}</option>
             </select>
             <span class="hint"
-              >견적서의 전자수입인지(행정수수료) 금액 기준입니다. 물질 1개당
-              <template v-for="(fe, i) in feeText" :key="i">{{ i ? ', ' : '' }}{{ fe }}</template
-              >.</span
+              >견적서의 <b>정부수입인지(행정수수료)</b> 금액을 정하는 기준입니다. 사업자등록증의 회사에 맞게 선택해
+              주세요.</span
             >
             <label class="req">사업장 주소</label>
             <div class="addr">
@@ -338,7 +337,7 @@ import AddrPopup from '@/components/AddrPopup.vue';
 import { api } from '@/api';
 import { pwRules } from '@/api/service/member';
 import { readFile } from '@/composables/file';
-import { num, SIZE_NM, escHtml } from '@/domain/format';
+import { SIZE_NM, escHtml } from '@/domain/format';
 const step = ref(0),
   a1 = ref(false),
   a2 = ref(false),
@@ -376,8 +375,7 @@ const pw1 = ref(''),
   cool = ref(0),
   expire = ref(0),
   nowT = ref(Date.now());
-const sizes = ref([]),
-  fees = ref([]);
+const sizes = ref([]);
 const chk = ref(null),
   bizMode = ref(''),
   bizErr = ref(''),
@@ -434,11 +432,6 @@ async function checkBiz() {
     bizErr.value = errMsg(e);
   }
 }
-const feeText = computed(() =>
-  sizes.value.map(
-    s => s.code_nm + ' ' + num((fees.value.find(x => x.company_size_cd === s.code) || {}).fee_amt / 10000) + '만원'
-  )
-); // CFG-03
 const pwOk = computed(() => Object.values(pwRules(pw1.value, f.login_id)).every(Boolean));
 const inv = (s, v) => ({ invalid: tried[s] && !String(v || '').trim() });
 const timerTxt = computed(() => {
@@ -455,7 +448,6 @@ onMounted(async () => {
     cool.value = Math.max(0, Math.round((coolUntil - Date.now()) / 1000));
   }, 1000);
   sizes.value = await api.getCodes('COMPANY_SIZE');
-  fees.value = await api.getStampFees();
 });
 onUnmounted(() => clearInterval(tm));
 let coolUntil = 0;

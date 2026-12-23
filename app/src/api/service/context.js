@@ -54,6 +54,7 @@ export async function loadDocData({ member_id } = {}) {
   };
   const fks = Object.keys(FORM_CDS); // 양식 4종 (FR-49, FR-87)
   return {
+    rev: 1, // 모양 개정: 1 = 견적서 담당자 줄 배치·연한 워터마크 (12-23). 그 전에 발급한 문서의 snapshot 에는 없음
     v: 2, // 문서 버전: 2026-12-23부터의 견적서·신청서 (예전 발급본의 snapshot 에는 없음)
     ITEMS: mockItems(items),
     products: products.filter(p => p.del_yn === 'N').map(p => mockProduct(p, { prices, appTexts, admins })),

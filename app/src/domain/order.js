@@ -30,10 +30,10 @@ export const cuText = cu => (cu ? '있음' : '없음');
 
 const has = (prices, cd) => !!prices[cd] && prices[cd].price_amt != null;
 
-/** 이 물질·구간의 상태: OK 견적 가능 / INQUIRY 별도 문의(1,000톤 이상인데 가격 없음) / OFF 판매하지 않는 구간
+/** 이 물질·구간의 상태: OK 견적 가능 / INQUIRY 별도 문의(1,000톤 이상인데 가격 없음, 최대 톤수가 더 작은 물질도 같음) / OFF 판매하지 않는 구간
  * @param {OrderProduct} product @param {import('./types').PriceMap} prices @param {number} band @returns {'OK'|'INQUIRY'|'OFF'} */
 export function bandState(product, prices, band) {
-  if (band > product.max_band || band < 0) return 'OFF';
+  if (band < 0) return 'OFF';
   if (bandOk(/** @type {any} */ (product), prices, band)) return 'OK';
   return band >= INQUIRY_BAND ? 'INQUIRY' : 'OFF';
 }

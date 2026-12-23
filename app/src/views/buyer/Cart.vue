@@ -2,15 +2,35 @@
   <section class="page">
     <div class="wrap">
       <h1>견적 카트</h1>
-      <ul class="note note-list" id="cart-note">
+      <ul v-if="items.length" class="note note-list" id="cart-note">
         <li>여러 물질을 골라 <b>[통합 견적서]</b>로 한 장에, 또는 줄마다 <b>[개별 견적서]</b>로 받을 수 있습니다.</li>
         <li>참조권 구매신청서는 물질별로 작성하며, 같은 물질도 다시 신청할 수 있습니다.</li>
         <li>견적금액은 원화·부가세 별도입니다. 신청을 마친 품목은 <b>신청 완료</b>로 표시됩니다.</li>
         <li>금액이 <b>별도 문의</b>인 품목은 견적서 대신 <b>[문의하기]</b>로 진행합니다.</li>
       </ul>
       <div id="cart">
-        <div v-if="loaded && !items.length" class="empty">
-          견적 카트가 비어 있습니다. <router-link to="/search">물질 검색</router-link>
+        <div v-if="loaded && !items.length" class="cart-empty" id="cart-empty">
+          <svg
+            width="56"
+            height="56"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.4"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M3 4h2.2l2.3 11.2a1.6 1.6 0 0 0 1.6 1.3h8.3a1.6 1.6 0 0 0 1.6-1.2L21 8H6.1" />
+            <circle cx="9.6" cy="20" r="1.3" />
+            <circle cx="17" cy="20" r="1.3" />
+          </svg>
+          <h2>견적 카트가 비어 있습니다</h2>
+          <p>물질명이나 CAS 번호로 검색해 견적받을 물질을 담아 주세요.</p>
+          <div class="btns">
+            <router-link class="btn primary" to="/search">물질 검색하기</router-link
+            ><router-link class="btn ghost" to="/mypage">구매 이력 보기</router-link>
+          </div>
         </div>
         <MockGrid
           v-else-if="loaded"
@@ -102,10 +122,14 @@
               >참조권 구매신청서 작성</router-link
             ></template
           >
-          <template #c9="{ row }"><button class="btn sm ghost" @click="del(row)">삭제</button></template>
+          <template #c9="{ row }"
+            ><button class="btn sm ghost" @click="row.done_yn === 'Y' ? (delAsk = row) : del(row)">
+              삭제
+            </button></template
+          >
         </MockGrid>
       </div>
-      <div class="btns end" style="margin-top: 14px">
+      <div v-if="items.length" class="btns end" style="margin-top: 14px">
         <router-link class="btn ghost" to="/search">물질 더 찾기</router-link
         ><button class="btn primary" data-quote="all" @click="issue(selected(), 'COMBINED')">통합 견적서</button>
       </div>
@@ -145,6 +169,32 @@
       ><button class="btn primary" id="price-accept" @click="acceptChange">바뀐 금액으로 발급</button></template
     >
   </Modal>
+  <Modal v-if="delAsk" title="신청이 완료된 물질입니다" @close="delAsk = null"
+    ><div id="cart-del">
+      <p>
+        <b class="nm1" style="--nmw: 60%" :title="delAsk.product.name_ko">{{ delAsk.product.name_ko }}</b>
+        <span class="muted"> CAS No. {{ delAsk.product.cas_no }} · {{ bandText(delAsk.order) }}</span>
+      </p>
+      <p>날인한 구매신청서를 이미 올린 물질입니다. 견적 카트에서 삭제할까요?</p>
+      <p class="note">
+        카트에서만 지워지고 <b>신청은 취소되지 않습니다.</b> 신청 내용은 <b>[마이페이지] → 구매 이력</b>에서 확인할 수
+        있습니다.
+      </p>
+    </div>
+    <template #foot
+      ><button class="btn ghost" @click="delAsk = null">취소</button
+      ><button
+        class="btn danger"
+        id="cart-del-ok"
+        @click="
+          del(delAsk);
+          delAsk = null;
+        "
+      >
+        카트에서 삭제
+      </button></template
+    ></Modal
+  >
   <InquiryForm v-if="asking" :product="asking.product" :band="asking.band_no" @close="asking = null" />
   <QuoteModal v-if="quote" :snapshot="quote" @close="quote = null" />
 </template>
@@ -177,6 +227,7 @@ const items = ref([]),
   loaded = ref(false),
   quote = ref(null),
   asking = ref(null),
+  delAsk = ref(null), // 신청 완료한 물질 삭제 확인 (12-23)
   changed = ref(null);
 let D = null;
 // 가격이 없는 1,000톤 이상 등은 금액·견적서·신청서 없이 별도 문의 (FR-16)
@@ -254,6 +305,28 @@ async function del(r) {
 onMounted(load);
 </script>
 <style scoped>
+.cart-empty {
+  text-align: center;
+  padding: 56px 20px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: linear-gradient(180deg, var(--tint), #fff 70%);
+}
+.cart-empty svg {
+  color: var(--navy);
+  opacity: 0.75;
+}
+.cart-empty h2 {
+  margin: 12px 0 6px;
+  font-size: 20px;
+}
+.cart-empty p {
+  margin: 0 0 20px;
+  color: var(--muted);
+}
+.cart-empty .btns {
+  justify-content: center;
+}
 .nw {
   white-space: nowrap;
 }

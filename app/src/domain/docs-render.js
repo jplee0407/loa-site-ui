@@ -219,6 +219,25 @@ export function createDocs(ctx) {
         '</td>'
       );
     };
+    // 12-23(rev 1)부터: 이메일에 한 줄을 주고 대표 전화는 사업자번호 옆으로 — 긴 이메일·휴대폰이 줄 중간에서 끊기지 않고 전체 줄 수는 같음
+    var rev = !!ctx.rev,
+      nw = function (t) {
+        return rev ? '<span class="nw">' + t + '</span>' : t;
+      },
+      mailLine = function (e) {
+        var t = dash(e),
+          n = String(e || '').length;
+        return (
+          '<br><span class="nw qmail"' +
+          (n > 38 ? ' style="font-size:' + Math.max(7, (12.5 * 38) / n).toFixed(1) + 'px"' : '') +
+          '>' +
+          t +
+          '</span>'
+        );
+      },
+      bizTel = function (o) {
+        return rev ? nw(dash(o.bizno)) + wsep() + nw('전화 ' + dash(o.tel)) : dash(o.bizno);
+      };
     return (
       '<table class="qparty"><colgroup><col style="width:12%"><col style="width:35%"><col style="width:6%"><col style="width:12%"><col style="width:35%"></colgroup>' +
       '<tr class="hd"><th colspan="2"><span class="tt">공급받는자</span><span class="ts">(구매자)</span></th><th class="gap"></th><th colspan="2"><span class="tt">공급자</span><span class="ts">(판매자)</span></th></tr>' +
@@ -232,14 +251,13 @@ export function createDocs(ctx) {
           (b.title ? ' ' + esc(b.title) : '') +
           '</b>' +
           wsep() +
-          dash(b.phone) +
-          wsep() +
-          dash(b.email),
-        '<b>' + qmName(qm) + '</b>' + wsep() + dash(qm.tel) + wsep() + dash(qm.email)
+          nw(dash(b.phone)) +
+          (rev ? mailLine(b.email) : wsep() + dash(b.email)),
+        '<b>' + qmName(qm) + '</b>' + wsep() + nw(dash(qm.tel)) + (rev ? mailLine(qm.email) : wsep() + dash(qm.email))
       ) +
       '</tr>' +
       '<tr>' +
-      kvr('사업자번호', dash(b.bizno), dash(s.bizno)) +
+      kvr('사업자번호', bizTel(b), bizTel(s)) +
       '</tr>' +
       '<tr>' +
       kvr('대표자', dash(b.ceo), dash(s.ceo) + '<span class="in">(인)' + sealImg('qseal') + '</span>', 'sealcell') +
@@ -247,12 +265,14 @@ export function createDocs(ctx) {
       '<tr>' +
       kvr('주소', ab.a1, as.a1) +
       '</tr>' +
-      '<tr>' +
-      kvr('', ab.a2, as.a2) +
-      '</tr>' +
-      '<tr class="last">' +
-      kvr('전화번호', dash(b.tel), dash(s.tel)) +
-      '</tr></table>'
+      (rev
+        ? '<tr class="last">' + kvr('', ab.a2, as.a2) + '</tr></table>'
+        : '<tr>' +
+          kvr('', ab.a2, as.a2) +
+          '</tr>' +
+          '<tr class="last">' +
+          kvr('전화번호', dash(b.tel), dash(s.tel)) +
+          '</tr></table>')
     );
   }
   function quoteHead(no, total, alpha, qm) {
