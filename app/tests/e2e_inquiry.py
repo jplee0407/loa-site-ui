@@ -79,6 +79,9 @@ async def main():
         ok('TC-FXM-03 70원으로 변경 → 적용 환율·맨 위 표시·이력(변경자)', '1,420' in ap and 'USD 1,420' in await pg.inner_text('#fx-chip') and '70원' in h and '김담당' in h and '시험 변경' in h, h.replace('\t', ' | '))
         await pg.fill('#fx-in-usd', '1494.18'); await pg.fill('#fx-in-src', '하나은행'); await pg.click('#fx-save'); await W(pg, 1500)
         ok('TC-FXM-04 1의 자리 올림: 1,494.18 → 1,495 + 70', '1,565' in await pg.inner_text('#fx-usd-ap') and '1,494.18' in await pg.inner_text('#fx-usd'), await pg.inner_text('#fx-usd-ap'))
+        ok('TC-FXM-06 직접 입력은 은행명이 필수(저장 뒤 빈칸)', await pg.input_value('#fx-in-src') == '' and not await pg.eval_on_selector('#fx-in-src', 'e => e.checkValidity()'))
+        b0 = await pg.input_value('#fx-bk'); await pg.fill('#fx-bk', '신한은행'); await pg.fill('#fx-bk-memo', '연동 변경'); await pg.click('#fx-bk-save'); await W(pg, 1500); h = await pg.inner_text('#fx-bk-hist tbody tr >> nth=0')
+        ok('TC-FXM-07 API 연동 은행명 변경: 이력(변경자), 이미 저장된 환율의 은행명은 그대로', b0 == '한국수출입은행' and all(x in h for x in ('신한은행', '김담당', '연동 변경')) and await pg.inner_text('#fx-src') == '하나은행', h.replace('\t', ' | '))
         # ── 견적서에 적용 환율
         await member(pg); await detail(pg, '108-88-3'); await pg.click('.modal [data-act=add]'); await W(pg, 900); await pg.goto(U + 'cart'); await W(pg, 1200)
         await pg.locator('#cart tbody tr:has-text("108-88-3") [data-quote-one]').click(); await W(pg, 1800); n = await pg.inner_text('.modal .qnotes'); body = await pg.inner_text('.modal .qdoc'); await shot(pg, '9-quote')

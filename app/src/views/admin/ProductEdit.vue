@@ -289,6 +289,12 @@
               ></span
             >
           </div>
+          <label v-if="p.kcia_yn !== 'Y'" class="check" style="margin-bottom: 6px"
+            ><input type="checkbox" id="p-keco" true-value="Y" false-value="N" v-model="p.keco_yn" /> 환경공단 직접 구매
+            <small class="muted"
+              >시험자료를 한국환경공단에서 사야 하는 물질 · 후발등록 신청서 비고에 안내가 들어갑니다</small
+            ></label
+          >
           <textarea
             class="field"
             id="a-notes"
@@ -319,13 +325,12 @@
             :disabled="A.alpha.m !== 'cus'"
             style="max-width: 260px"
           >
-            <option value="nc">비발암만 (300만원)</option>
-            <option value="ncc">비발암+발암 (300만원 / 350만원)</option>
+            <option v-for="o in ALPHA_OPTS.filter(o => o[0] !== 'toc')" :key="o[0]" :value="o[0]">{{ o[1] }}</option>
           </select>
           <div class="inh" id="i-alpha">
             {{
               A.alpha.m === 'inh'
-                ? '공통 양식: ' + { nc: '비발암만', ncc: '비발암+발암', none: '없음' }[base.alpha]
+                ? '공통 양식: ' + ((ALPHA_OPTS.find(o => o[0] === base.alpha) || [])[1] || '없음')
                 : A.alpha.m === 'hide'
                   ? '이 상품 신청서에는 α 안내 박스를 넣지 않습니다.'
                   : ''
@@ -419,7 +424,7 @@ import { mockAdmin } from '@/domain/docs';
 import { savePdf } from '@/domain/docs';
 import { BANDS } from '@/domain/format';
 import { canEditPrice } from '@/domain/permission';
-import { formKey } from '@/domain/docs-v2';
+import { formKey, ALPHA_OPTS } from '@/domain/docs-v2';
 import { useAdmin } from '@/composables/admin';
 const { me, lead } = useAdmin();
 const role = computed(() => (me.value ? me.value.role : ''));
@@ -463,6 +468,7 @@ const p = reactive({
   note_same_yn: 'N',
   carc_yn: 'N',
   simple_yn: 'N',
+  keco_yn: 'N',
   status_cd: 'ON_SALE'
 });
 const price = reactive({});
@@ -615,6 +621,7 @@ function draftMock() {
     memo_same: p.note_same_yn === 'Y',
     carc: p.carc_yn === 'Y',
     simple: p.simple_yn === 'Y',
+    keco: p.keco_yn === 'Y',
     qm: mockAdmin(qa.value),
     app: {
       foot: { ...A.foot },

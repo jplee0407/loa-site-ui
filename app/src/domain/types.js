@@ -23,6 +23,7 @@
  * @property {'Y'|'N'} [note_same_yn] 후발등록 비고를 변경등록에서도 사용
  * @property {'Y'|'N'} [carc_yn] 발암물질 (노출평가 발암 금액)
  * @property {'Y'|'N'} [simple_yn] 간소화 등록 물질
+ * @property {'Y'|'N'} [keco_yn] 시험자료를 한국환경공단에서 직접 구매
  * @property {'Y'|'N'} del_yn
  */
 

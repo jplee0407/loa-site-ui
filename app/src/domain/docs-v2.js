@@ -23,6 +23,32 @@ export function pricesOf(m) {
   return o;
 }
 export const orderProduct = m => ({ max_band: m.max, carc_yn: m.carc ? 'Y' : 'N', simple_yn: m.simple ? 'Y' : 'N' });
+/** α 안내 상자 종류 (tb_app_alpha) */
+export const ALPHA_OPTS = [
+  ['nc', '화산협 · 비발암만'],
+  ['ncc', '화산협 · 비발암+발암'],
+  ['to', '티오이십일 · 비발암+발암'],
+  ['toc', '티오이십일 · 변경등록']
+];
+// 시험자료를 한국환경공단에서 직접 구매하는 물질의 비고 (티오이십일 원본의 3번 항목과 단서, FR-67)
+const KECO_NOTE = [
+  '‘시험자료 참조권’ 비용은 구매자가 한국환경공단에 업체 단위로 직접 구매해야 하는 금액이며, 구매자는 한국환경공단으로부터 시험자료를 구매한 후 그 결과를 판매자에게 통보해야 한다.',
+  '* 단, 한국환경공단에 업체 단위로 직접 구매해야 하는 시험자료 중 ‘100톤 이상-1,000톤 미만’ 및 ‘1,000톤 이상’ 구매비용은 예상비용(부가세 및 수수료 별도)으로 구매 시 변동될 수 있음'
+];
+/** 비고 목록의 3번 자리에 환경공단 안내를 넣고 뒤 번호를 하나씩 민다. 이미 적혀 있으면 그대로 */
+export function withKeco(notes) {
+  if (notes.some(t => t.includes('한국환경공단'))) return notes;
+  const no = t => +(/^(\d+)\./.exec(t) || [])[1] || 0;
+  let at = notes.findIndex(t => no(t) >= 3);
+  if (at < 0) at = notes.length;
+  const n = Math.min(3, Math.max(0, ...notes.map(no)) + 1);
+  return [
+    ...notes.slice(0, at),
+    n + '. ' + KECO_NOTE[0],
+    KECO_NOTE[1],
+    ...notes.slice(at).map(t => (no(t) ? t.replace(/^\d+/, d => String(+d + 1)) : t))
+  ];
+}
 /** 기업 구분과 등록 구분에 맞는 정부수입인지 금액 */
 export function stampFeeOf(q, size, reg) {
   const k = size === SIZE_NM.LARGE ? 'l' : size === SIZE_NM.SMALL ? 's' : 'm';
@@ -298,7 +324,8 @@ export function createV2(ctx, h) {
           ? '위해성에 관한 자료(선택)'
           : '위해성에 관한 자료<br>- 유해성 파트(공통)'
         : chg
-          ? '위해성에 관한 자료<br>' + (cost ? '(필수)' : '(10톤이상 필수)')
+          ? '위해성에 관한 자료<br>' +
+            (cost ? '(필수)' : m.simple ? '(소비자용도 있을 경우,<br>10톤이상 필수)' : '(10톤이상 필수)')
           : cost
             ? '위해성에 관한 자료(선택)'
             : '위해성에 관한 자료<br>(10톤 이상 필수)',
@@ -423,16 +450,15 @@ export function createV2(ctx, h) {
         '">' +
         String(r.foot.v).replace(/\r\n?/g, '\n').split('\n').map(esc).join('<br>') +
         '</p>';
-    const A = ctx.ALPHA || {},
-      box =
-        r.alpha.v && A[r.alpha.v]
-          ? '<table class="abox' +
-            mark(r.alpha.src) +
-            '"><tr><td>' +
-            A[r.alpha.v].map(x => '<div' + (/^\s*\*/.test(x) ? ' class="st"' : '') + '>' + esc(x) + '</div>').join('') +
-            '</td></tr></table>'
-          : '';
-    const N = r.notes.v || [],
+    const A = (ctx.ALPHA || {})[r.alpha.v] || [],
+      box = A.length
+        ? '<table class="abox' +
+          mark(r.alpha.src) +
+          '"><tr><td>' +
+          A.map(x => '<div' + (/^\s*\*/.test(x) ? ' class="st"' : '') + '>' + esc(x) + '</div>').join('') +
+          '</td></tr></table>'
+        : '';
+    const N = fk === 'to' && m.keco && r.notes.v ? withKeco(r.notes.v) : r.notes.v || [],
       at = N.findIndex(t => t.includes('(α)')); // α 상자는 (α)를 설명하는 비고 바로 아래, 없으면 맨 끝
     N.forEach((t, i) => {
       out += '<p class="' + pCls(t) + mark(r.notes.src) + '">' + esc(t) + '</p>' + (i === at ? box : '');

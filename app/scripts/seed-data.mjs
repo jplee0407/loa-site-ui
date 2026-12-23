@@ -1,3 +1,4 @@
+// 이 파일로 새로 만든 뒤에는 migrate-2026-12-23.mjs, migrate-2026-12-23b.mjs 를 차례로 실행한다
 // 목업(site/full)의 예시 데이터를 파일 DB(data/<테이블>.json) 초기값으로 옮긴다. 한 번만 실행 (다시 실행하면 data 덮어씀)
 import fs from 'node:fs';
 import path from 'node:path';

@@ -46,7 +46,7 @@
           </table>
           <small class="muted">적용 환율 = 실제 환율의 1의 자리 올림 + {{ num(cur.margin) }}원</small>
         </dd>
-        <dt>출처</dt>
+        <dt>은행명</dt>
         <dd>
           <span id="fx-src">{{ cur.src_nm }}</span> · {{ cur.how_nm
           }}<template v-if="cur.reg_admin_nm"> · {{ cur.reg_admin_nm }}</template> ·
@@ -73,10 +73,18 @@
         <div>
           <input id="fx-in-eur" class="field" type="number" step="0.01" v-model="f.eur" style="max-width: 180px" /> 원
         </div>
-        <label class="req">출처</label>
+        <label class="req">은행명</label>
         <div>
-          <input id="fx-in-src" class="field" v-model="f.src_nm" maxlength="50" style="max-width: 260px" />
-          <span class="hint">견적서 비고의 '적용 환율(출처)'에 그대로 표시됩니다.</span>
+          <input
+            id="fx-in-src"
+            class="field"
+            v-model="f.src_nm"
+            maxlength="50"
+            required
+            placeholder="예) 하나은행"
+            style="max-width: 260px"
+          />
+          <span class="hint">견적서 비고의 '적용 환율(은행명)'에 그대로 표시됩니다.</span>
         </div>
         <label>메모</label
         ><input
@@ -127,6 +135,38 @@
       </tbody>
     </table>
   </form>
+  <form class="panel" id="fx-bank" style="margin-top: 12px" @submit.prevent="saveBank">
+    <h2>API 연동 은행명</h2>
+    <div class="fx-mrow">
+      <label for="fx-bk" class="req">은행명</label>
+      <input id="fx-bk" class="field bank" v-model="bk.bank_nm" maxlength="50" required />
+      <label for="fx-bk-memo">메모</label>
+      <input id="fx-bk-memo" class="field memo" v-model="bk.memo" maxlength="200" placeholder="바꾸는 이유 (선택)" />
+      <button class="btn primary" id="fx-bk-save" :disabled="busy">저장</button>
+    </div>
+    <p class="muted" style="font-size: 13px; margin: 8px 0">
+      API로 자동 갱신한 환율에 이 이름이 붙고 견적서 비고에 표시됩니다. 바꾸면 다음 자동 갱신부터 적용되며, 이미 저장된
+      환율과 발급한 견적서의 은행명은 바뀌지 않습니다.
+    </p>
+    <table class="grid mini" id="fx-bk-hist">
+      <thead>
+        <tr>
+          <th>변경 일시</th>
+          <th>은행명</th>
+          <th>변경자</th>
+          <th>메모</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr v-for="r in bkHist" :key="r.bank_id">
+          <td>{{ ymdhm(r.reg_dt) }}</td>
+          <td>{{ r.bank_nm }}</td>
+          <td>{{ r.reg_admin_nm || '-' }}</td>
+          <td>{{ r.memo || '-' }}</td>
+        </tr>
+      </tbody>
+    </table>
+  </form>
   <div class="panel" style="margin-top: 12px">
     <h2>실제 환율 입력·갱신 이력</h2>
     <div id="fx-hist">
@@ -159,7 +199,7 @@ const cols = [
   { key: 'notice_dt', label: '고시일' },
   { key: 'usd_rate', label: 'USD(원)', cls: 'right' },
   { key: 'eur_rate', label: 'EUR(원)', cls: 'right' },
-  { key: 'src_nm', label: '출처' },
+  { key: 'src_nm', label: '은행명' },
   { key: 'how_nm', label: '입력 방법' },
   { key: 'reg_admin_nm', label: '입력자' },
   { key: 'memo', label: '메모', cls: 'wrap' }
@@ -170,18 +210,22 @@ const cur = ref(null),
   today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 const mg = reactive({ margin: '', memo: '' }),
   mgHist = ref([]);
+const bk = reactive({ bank_nm: '', memo: '' }),
+  bkHist = ref([]);
 const f = reactive({ notice_dt: '', usd: '', eur: '', src_nm: '', memo: '' });
 async function load() {
   cur.value = await api.getFxCurrent();
   hist.value = await api.getFxHist();
   mgHist.value = await api.getFxMarginHist();
+  bkHist.value = await api.getFxBankHist();
+  Object.assign(bk, { bank_nm: cur.value.api_bank, memo: '' });
   Object.assign(mg, { margin: cur.value.margin, memo: '' });
   const c = cur.value;
   Object.assign(f, {
     notice_dt: c.expected_dt,
     usd: c.none ? '' : c.usd_rate,
     eur: c.none ? '' : c.eur_rate,
-    src_nm: c.src_nm || '한국수출입은행',
+    src_nm: '', // 직접 입력할 때마다 은행명을 적게 함
     memo: ''
   });
 }
@@ -209,6 +253,17 @@ async function saveMargin() {
     busy.value = false;
   }
 }
+async function saveBank() {
+  busy.value = true;
+  try {
+    await run(() => api.saveFxBank({ ...bk }), 'API 연동 은행명을 저장했습니다. 다음 자동 갱신부터 적용됩니다.');
+    await load();
+  } catch (e) {
+    /* run이 알림 */
+  } finally {
+    busy.value = false;
+  }
+}
 onMounted(load);
 </script>
 <style scoped>
@@ -220,6 +275,9 @@ onMounted(load);
 }
 .fx-mrow #fx-mg {
   width: 110px;
+}
+.fx-mrow .bank {
+  width: 220px;
 }
 .fx-mrow .memo {
   flex: 1 1 220px;

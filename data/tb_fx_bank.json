@@ -1,0 +1,13 @@
+{
+ "table": "tb_fx_bank",
+ "next_id": 2,
+ "rows": [
+  {
+   "bank_id": 1,
+   "bank_nm": "한국수출입은행",
+   "memo": "최초 값",
+   "reg_dt": "2026-12-23T19:00:00",
+   "reg_admin_id": 1
+  }
+ ]
+}

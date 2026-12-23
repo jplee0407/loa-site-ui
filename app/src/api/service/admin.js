@@ -947,7 +947,7 @@ export async function saveProduct({ section = 'ALL', product, prices, app_texts 
       if (!x) {
         id = nextId();
         x = { product_id: id, status_cd: 'ON_SALE', del_yn: 'N', reg_dt: now(), quote_admin_id: 1, quote_note: '' };
-        Object.assign(x, { carc_yn: 'N', simple_yn: 'N', quote_note_chg: '', note_same_yn: 'N' });
+        Object.assign(x, { carc_yn: 'N', simple_yn: 'N', quote_note_chg: '', note_same_yn: 'N', keco_yn: 'N' });
         r.push(x);
       }
       if (section === 'ALL' || section === 'PRODUCT')
@@ -968,6 +968,7 @@ export async function saveProduct({ section = 'ALL', product, prices, app_texts 
           ...('quote_note_chg' in product ? { quote_note_chg: product.quote_note_chg || '' } : {}), // 변경등록용 (FR-85)
           ...('note_same_yn' in product ? { note_same_yn: yn(product.note_same_yn === 'Y') } : {})
         });
+      if ((section === 'ALL' || section === 'APP') && 'keco_yn' in product) x.keco_yn = yn(product.keco_yn === 'Y');
       if (flags) ['carc_yn', 'simple_yn'].forEach(k => k in product && (x[k] = yn(product[k] === 'Y')));
       x.upd_dt = now();
       x.upd_admin_id = s.id;

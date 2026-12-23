@@ -296,10 +296,7 @@
         <div>
           <select class="field" id="c-alpha" v-model="common.alpha" style="max-width: 280px">
             <option value="none">없음</option>
-            <option value="nc">화산협 · 비발암만</option>
-            <option value="ncc">화산협 · 비발암+발암</option>
-            <option value="to">티오이십일 · 비발암+발암</option>
-            <option value="toc">티오이십일 · 변경등록</option>
+            <option v-for="o in ALPHA_OPTS" :key="o[0]" :value="o[0]">{{ o[1] }}</option>
           </select>
         </div>
       </div>
@@ -342,7 +339,7 @@
 </template>
 <script setup>
 // 참조권 구매신청서 양식 관리 (SCR-A-08, FR-49). 본문은 문단 단위 편집 + 실시간 A4 미리보기. 원본 docx는 보관만(자동으로 읽지 않음)
-import { FORM_CDS } from '@/domain/docs-v2';
+import { FORM_CDS, ALPHA_OPTS } from '@/domain/docs-v2';
 import { ref, reactive, computed, watch, nextTick, onMounted, onUnmounted, onActivated } from 'vue';
 import { useDirty, useWindowEvent } from '@/composables/adminTabs';
 import AgList from '@/components/AgList.vue';

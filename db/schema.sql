@@ -61,13 +61,21 @@ CREATE TABLE tb_fx_rate (
   memo          varchar(200),
   reg_dt        timestamp     NOT NULL,
   reg_admin_id  bigint,                          -- 입력한 관리자 (API면 NULL)
-  src_nm        varchar(50)   NOT NULL DEFAULT '한국수출입은행' -- 출처 이름: 견적서 비고에 그대로 나옴 (FR-75, 2026-12-23)
+  src_nm        varchar(50)   NOT NULL -- 은행명(API면 tb_fx_bank 현재 값, 직접 입력이면 적은 값): 견적서 비고에 그대로 나옴 (FR-75, 2026-12-23)
 );
 CREATE INDEX ix_fx_rate_notice ON tb_fx_rate (notice_dt DESC, fx_id DESC);
 -- 환율에 더하는 금액 (FR-75, 2026-12-23): 바꿀 때마다 새 행 = 이력, 현재 값 = 마지막 행. 적용 환율 = 실제 환율의 1의 자리 올림 + margin_amt
 CREATE TABLE tb_fx_margin (
   margin_id     bigint        PRIMARY KEY,
   margin_amt    integer       NOT NULL,          -- 더하는 금액(원, 0~500). USD·EUR 같이 적용
+  memo          varchar(200),
+  reg_dt        timestamp     NOT NULL,
+  reg_admin_id  bigint
+);
+-- API 연동 은행명 (FR-75, 2026-12-23): 자동 갱신이 tb_fx_rate.src_nm 에 넣는 이름. 바꿀 때마다 새 행 = 이력, 현재 값 = 마지막 행
+CREATE TABLE tb_fx_bank (
+  bank_id       bigint        PRIMARY KEY,
+  bank_nm       varchar(50)   NOT NULL,
   memo          varchar(200),
   reg_dt        timestamp     NOT NULL,
   reg_admin_id  bigint
@@ -161,7 +169,8 @@ CREATE TABLE tb_product (
   carc_yn       char(1)      NOT NULL DEFAULT 'N', -- 발암물질 Y / 비발암 N: 노출평가·재작성·용도 추가 금액을 고름 (FR-84, 2026-12-23)
   simple_yn     char(1)      NOT NULL DEFAULT 'N', -- 간소화 등록 물질 Y: 10톤 이상이어도 위해성 자료 없음 (FR-84)
   quote_note_chg text,                           -- 견적서 비고(변경등록용) (FR-85). quote_note 는 후발등록용
-  note_same_yn  char(1)      NOT NULL DEFAULT 'N'  -- Y = 후발등록 비고를 변경등록에서도 사용
+  note_same_yn  char(1)      NOT NULL DEFAULT 'N', -- Y = 후발등록 비고를 변경등록에서도 사용
+  keco_yn       char(1)      NOT NULL DEFAULT 'N'  -- 시험자료를 한국환경공단에서 직접 구매하는 물질 Y: 티오이십일 후발등록 신청서에 안내 비고 (FR-67)
 );
 
 -- CFG-05 상품 가격 ([별지 2] 항목별)

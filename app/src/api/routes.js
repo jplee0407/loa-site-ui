@@ -15,6 +15,8 @@ export const ROUTES = {
   saveFxRate: ['POST', '/admin/fx'],
   getFxMarginHist: ['GET', '/admin/fx/margin'],
   saveFxMargin: ['POST', '/admin/fx/margin'],
+  getFxBankHist: ['GET', '/admin/fx/bank'],
+  saveFxBank: ['POST', '/admin/fx/bank'],
   saveSeller: ['PUT', '/admin/settings/seller'],
   getQuoteSetting: ['GET', '/settings/quote'],
   getStampFees: ['GET', '/settings/stamp-fees'],

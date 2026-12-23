@@ -69,6 +69,7 @@ export function mockProduct(p, { prices, appTexts, admins }) {
     memo_same: p.note_same_yn === 'Y',
     carc: p.carc_yn === 'Y',
     simple: p.simple_yn === 'Y',
+    keco: p.keco_yn === 'Y', // 시험자료 환경공단 직접 구매 (FR-67)
     qm: mockAdmin(admins.find(a => a.admin_id === p.quote_admin_id)),
     price,
     app

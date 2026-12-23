@@ -219,7 +219,7 @@
    "band_no": null,
    "need_cd": "OPTIONAL",
    "form_yn": "N",
-   "edit_cd": "LEAD",
+   "edit_cd": "ALL",
    "sort_ord": 20
   },
   {
