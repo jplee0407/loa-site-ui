@@ -52,3 +52,7 @@ npm run check:types     # 규칙 함수 형태 검사
 npm run build
 python tests/run_all.py --only buyer,admin   # 영향 받은 화면 테스트 묶음
 ```
+
+## 6. 금액·문서 코드 (2026-12-23)
+- `domain/order.js`: 신청 1건의 금액 규칙. 화면·서비스·문서가 모두 이것만 쓴다. 시험 값은 `rules/pricing.json`.
+- `domain/docs-v2.js`: 새 견적서·신청서. `domain/docs-render.js`·`domain/pricing.js`의 `calcQuote`: 예전에 발급한 문서를 다시 그릴 때만 쓰므로 고치지 않는다.

@@ -18,6 +18,10 @@ export const DENY = {
   LEAD: { code: 'FORBIDDEN', msg: '본부장·팀장 권한이 필요한 기능입니다.' }
 };
 
+/** 가격 항목을 고칠 수 있는지 (FR-86, 2026-12-23): 본부장·팀장은 모두, 실무 담당자는 edit_cd 가 ALL 인 항목만
+ * @param {string | undefined} role @param {string | undefined} editCd tb_price_item.edit_cd @returns {boolean} */
+export const canEditPrice = (role, editCd) => role === 'LEAD' || editCd === 'ALL';
+
 /** 허용이면 null, 거절이면 { code, msg }
  * OWNER 거절은 '없음'으로 답한다(남의 문서가 있는지조차 알려 주지 않음)
  * @param {Session} s 지금 로그인 정보 (없으면 null)

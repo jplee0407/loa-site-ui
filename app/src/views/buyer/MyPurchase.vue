@@ -18,7 +18,11 @@
                 }})
               </dd>
               <dt>등록 톤수</dt>
-              <dd>{{ BANDS[a.band_no] }}</dd>
+              <dd>
+                {{ regFullNm(a.reg_cd) }} · {{ bandText({ reg: a.reg_cd, from: a.from_band_no, band: a.band_no }) }}
+              </dd>
+              <dt>용도</dt>
+              <dd>{{ a.use_cnt || 1 }}개 · 소비자 용도 {{ cuText(a.cu_cd === 'O') }}</dd>
               <dt>금액</dt>
               <dd>{{ num(a.amount_krw) }}원</dd>
               <dt>상태</dt>
@@ -103,7 +107,8 @@ import AfterSteps from '@/components/AfterSteps.vue';
 import { api, fileUrl } from '@/api';
 import { run, toast, errMsg } from '@/composables/ui';
 import { readFile } from '@/composables/file';
-import { BANDS, num, ymdhm, BUY_ST_NM as ST, buyStCls as stCls } from '@/domain/format';
+import { bandText, cuText, regFullNm } from '@/domain/order';
+import { num, ymdhm, BUY_ST_NM as ST, buyStCls as stCls } from '@/domain/format';
 const route = useRoute();
 const a = ref(null),
   file = ref(null),

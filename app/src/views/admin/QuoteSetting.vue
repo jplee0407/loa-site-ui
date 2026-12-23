@@ -56,22 +56,31 @@
     </div>
     <div class="two">
       <div class="panel">
-        <h2>전자수입인지(행정수수료) <small class="muted">물질 1개당, 회원 기업 구분 기준</small></h2>
-        <div class="form" style="grid-template-columns: 140px 1fr">
-          <template v-for="fe in fees" :key="fe.company_size_cd"
-            ><label>{{ SIZE_NM[fe.company_size_cd] }}</label>
-            <div class="inline">
-              <input
-                :id="'q-st-' + fe.company_size_cd"
-                class="right"
-                :value="fmt(fe.fee_amt)"
-                inputmode="numeric"
-                style="max-width: 160px; text-align: right"
-                @input="onFee(fe, $event)"
-              /><span>원</span>
-            </div></template
-          >
-        </div>
+        <h2>정부수입인지(행정수수료) <small class="muted">물질 1개당, 회원 기업 구분 기준</small></h2>
+        <table class="grid mini" id="q-fees">
+          <thead>
+            <tr>
+              <th>기업 구분</th>
+              <th>후발등록 (원)</th>
+              <th>변경등록 (원)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="fe in fees" :key="fe.company_size_cd">
+              <td>{{ SIZE_NM[fe.company_size_cd] }}</td>
+              <td v-for="[k, id, l] in FEE" :key="k">
+                <input
+                  :id="id + fe.company_size_cd"
+                  class="field right"
+                  :value="fmt(fe[k])"
+                  inputmode="numeric"
+                  :aria-label="SIZE_NM[fe.company_size_cd] + ' ' + l"
+                  @input="onFee(fe, k, $event)"
+                />
+              </td>
+            </tr>
+          </tbody>
+        </table>
         <p class="muted" style="font-size: 12px; margin: 8px 0 0">
           금액이 바뀌면 여기서 고칩니다. 다음에 발급하는 견적서부터 적용됩니다.
         </p>
@@ -79,9 +88,16 @@
       <div class="panel">
         <h2>공통 비고</h2>
         <p class="muted" id="q-notes-help" style="font-size: 13px; margin: 0 0 6px">
-          아래 입력 텍스트는 모든 견적서의 비고에 포함됩니다.
+          등록 구분에 맞는 문구가 견적서 비고 맨 위에 들어가고, 그 아래에 물질별 비고와 적용 환율이 붙습니다.
         </p>
+        <label for="q-notes"><b>후발등록</b></label>
         <textarea class="field" id="q-notes" v-model="s.common_note" style="min-height: 120px"></textarea>
+        <label for="q-notes-chg"><b>변경등록</b></label>
+        <textarea class="field" id="q-notes-chg" v-model="s.common_note_chg" style="min-height: 120px"></textarea>
+        <p class="muted" style="font-size: 12px; margin: 4px 0 0">
+          <code v-pre>{{별지26호 단가}}</code>, <code v-pre>{{소비자용도 추가금액}}</code>을 적으면 상품에 등록한
+          금액으로 바뀌어 표시됩니다.
+        </p>
       </div>
     </div>
     <div class="btns end">
@@ -105,6 +121,10 @@ const sellerRows = [
   ['tel_no', '대표 전화'],
   ['fax_no', '팩스']
 ];
+const FEE = [
+  ['fee_amt', 'q-st-', '후발등록'],
+  ['chg_fee_amt', 'q-stc-', '변경등록']
+];
 const s = ref(null),
   fees = ref([]),
   seller = ref(null),
@@ -123,12 +143,12 @@ async function load() {
     .map(x => ({ ...x }))
     .sort((a, b) => o.indexOf(a.company_size_cd) - o.indexOf(b.company_size_cd));
 }
-// 전자수입인지 금액: 숫자만, 3자리 쉼표 (12-21). 저장 값은 숫자
+// 정부수입인지 금액: 숫자만, 3자리 쉼표 (12-21). 저장 값은 숫자
 const fmt = v => (v === '' || v == null ? '' : num(v));
-function onFee(fe, e) {
+function onFee(fe, k, e) {
   const d = e.target.value.replace(/[^0-9]/g, '').replace(/^0+(?=\d)/, '');
-  fe.fee_amt = d === '' ? '' : Number(d);
-  e.target.value = fmt(fe.fee_amt);
+  fe[k] = d === '' ? '' : Number(d);
+  e.target.value = fmt(fe[k]);
 }
 async function save() {
   busy.value = true;

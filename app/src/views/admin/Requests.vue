@@ -43,9 +43,7 @@
       <template #c0="{ row }">{{ row.upload_dt ? ymd(row.upload_dt) : '-' }}</template><template #c3="{ row }"
         ><span class="nm1" :title="row.product_nm">{{ row.product_nm }}</span></template
       >
-      <template #c4="{ row }">{{ BANDS[row.band_no] }}</template><template #c5="{ row }"
-        >{{ num(row.amount_krw) }}원</template
-      >
+      <template #c5="{ row }">{{ num(row.amount_krw) }}원</template>
       <template #c6="{ row }"
         ><span class="tag" :class="REQ_ST[row.status_cd].cls">{{ REQ_ST[row.status_cd].t }}</span></template
       >
@@ -114,15 +112,19 @@ import { api } from '@/api';
 import { run, toast } from '@/composables/ui';
 import { useAdmin, REQ_ST } from '@/composables/admin';
 import { downloadSettlement } from '@/composables/report';
-import { BANDS, num, ymd } from '@/domain/format';
+import { num, ymd } from '@/domain/format';
 const { me, lead } = useAdmin();
-// 칸 순서 (12-21): 업로드일, 구매업체, CAS, 물질명, 톤수, 금액, 상태, 실무 담당자, 문서번호
+// 칸 순서 (12-21): 업로드일, 구매업체, CAS, 물질명, 등록 구분·톤수·용도, 금액, 상태, 실무 담당자, 문서번호
 const cols = [
   { key: 'upload_dt', label: '업로드일' },
   { key: 'company', label: '구매업체' },
   { key: 'cas_no', label: 'CAS' },
   { key: 'product_nm', label: '물질명' },
-  { key: 'band_no', label: '톤수', v: r => BANDS[r.band_no] },
+  {
+    label: '등록 구분·톤수·용도',
+    nm: true,
+    v: r => r.reg_full + ' ' + r.band + ' · 용도 ' + r.use_cnt + '(소비자 ' + r.cu_txt + ')'
+  },
   { key: 'amount_krw', label: '금액', cls: 'right' },
   { key: 'status_cd', label: '상태', v: r => (REQ_ST[r.status_cd] || {}).t },
   { key: 'owner_nm', label: '실무 담당자' },

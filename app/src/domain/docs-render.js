@@ -1,6 +1,7 @@
 // 견적서·신청서 렌더러 (화면 미리보기·PDF 공용). 2026-12-19까지는 목업 site/full/assets/full.js 에서 자동 생성했으나, 이제 이 파일이 원본이다 — 직접 고친다
 /* eslint-disable */
 import { quoteValidUntil } from './quoteValid';
+import { createV2 } from './docs-v2'; // 2026-12-23부터의 문서(v 2). 이 파일은 그 전에 발급한 문서를 그대로 다시 그리는 데 쓴다
 export function createDocs(ctx) {
   var ITEMS = ctx.ITEMS,
     ALPHA = ctx.ALPHA,
@@ -603,9 +604,11 @@ export function createDocs(ctx) {
   function appDef() {
     return { foot: { m: 'inh', t: '' }, notes: { m: 'inh', list: [] }, alpha: { m: 'inh', type: 'nc' }, hide: [] };
   }
-  function resolveApp(m) {
-    var a = m.app || appDef(),
-      base = COMMONAPP[m.kcia ? 'kc' : 'to'];
+  function resolveApp(m, fk) {
+    // 변경등록 양식(kcc·toc)은 양식 공통 문구만 쓰고, 물질별 문구는 후발등록 양식에만 적용. 표에서 뺀 줄은 둘 다 (FR-67)
+    var chg = !!fk && fk.length === 3,
+      a = chg ? Object.assign(appDef(), { hide: (m.app || appDef()).hide }) : m.app || appDef(),
+      base = COMMONAPP[fk || (m.kcia ? 'kc' : 'to')];
     function pick(f, cusVal, baseVal) {
       return a[f].m === 'cus'
         ? { v: cusVal, src: 'p' }
@@ -1001,9 +1004,27 @@ export function createDocs(ctx) {
       }
     }
   }
+  var V2 =
+    +ctx.v >= 2
+      ? createV2(ctx, {
+          esc: esc,
+          num: num,
+          quoteHead: quoteHead,
+          quoteFoot: quoteFoot,
+          fitW: fitW,
+          fill: fill,
+          nobr: nobr,
+          textW: textW,
+          resolveApp: resolveApp,
+          itemName: itemName
+        })
+      : null;
   return {
-    quoteDoc: quoteDoc,
-    fullApp: fullApp,
+    v: V2 ? 2 : 1,
+    quoteDoc: V2 ? V2.quoteDoc : quoteDoc,
+    fullApp: V2 ? V2.fullApp : fullApp,
+    calcOrder: V2 ? V2.calc : null,
+    noteBlock: V2 ? V2.noteBlock : null,
     agreeRows: agreeRows,
     costRows: costRows,
     calc: calc,

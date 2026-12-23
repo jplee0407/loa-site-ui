@@ -1,5 +1,6 @@
 // 견적서·신청서 그리기: DB 값 → 목업과 같은 모양(docs-render.js)으로 변환. 발급 문서는 snapshot 으로 다시 그린다 (NFR-09)
 import { createDocs } from './docs-render';
+import { FORM_CDS } from './docs-v2';
 import { BANDS, SIZE_NM } from './format';
 const NEED_NM = { REQUIRED: '필수', AUTO_10T: '10톤 이상 자동', OPTIONAL: '선택', OPTIONAL_ALPHA: '선택, α' };
 const MODE = { INHERIT: 'inh', CUSTOM: 'cus', HIDE: 'hide' };
@@ -13,6 +14,7 @@ const J = s => {
 };
 export function mockItems(items) {
   return items
+    .filter(i => i.form_yn !== 'N') // 신청서 표에 나오는 항목만 (FR-87)
     .slice()
     .sort((a, b) => a.sort_ord - b.sort_ord)
     .map(i => ({
@@ -63,6 +65,10 @@ export function mockProduct(p, { prices, appTexts, admins }) {
     kcia: p.kcia_yn === 'Y',
     status: p.status_cd === 'ON_SALE' ? '판매중' : '판매중지',
     memo: p.quote_note || '',
+    memo_chg: p.quote_note_chg || '', // 변경등록용 비고 (FR-85)
+    memo_same: p.note_same_yn === 'Y',
+    carc: p.carc_yn === 'Y',
+    simple: p.simple_yn === 'Y',
     qm: mockAdmin(admins.find(a => a.admin_id === p.quote_admin_id)),
     price,
     app
@@ -70,12 +76,13 @@ export function mockProduct(p, { prices, appTexts, admins }) {
 }
 export function mockCommon(commonRows, alphaRows) {
   const C = {};
-  ['KCIA', 'TO21'].forEach(fc => {
+  Object.keys(FORM_CDS).forEach(fk => {
+    const fc = FORM_CDS[fk];
     const g = cd => {
       const r = commonRows.find(x => x.form_cd === fc && x.field_cd === cd);
       return r ? J(r.content_json) : null;
     };
-    C[fc === 'KCIA' ? 'kc' : 'to'] = {
+    C[fk] = {
       foot: g('FOOT') || '',
       notes: g('NOTES') || [],
       alpha: String(g('ALPHA') || 'NONE').toLowerCase()
@@ -88,7 +95,7 @@ export function mockCommon(commonRows, alphaRows) {
   return { COMMONAPP: C, ALPHA: A };
 }
 export function mockQset(seller, setting, fees) {
-  const fee = cd => String((fees.find(f => f.company_size_cd === cd) || {}).fee_amt ?? 0);
+  const fee = (cd, k = 'fee_amt') => String((fees.find(f => f.company_size_cd === cd) || {})[k] ?? 0);
   return {
     co: seller.corp_nm,
     bizno: seller.biz_no,
@@ -105,9 +112,13 @@ export function mockQset(seller, setting, fees) {
     pay: setting.payment_terms,
     valid: setting.valid_period,
     notes: setting.common_note || '',
+    notes_chg: setting.common_note_chg || '',
     sts: fee('SMALL'),
     stm: fee('MEDIUM'),
-    stl: fee('LARGE')
+    stl: fee('LARGE'),
+    stcs: fee('SMALL', 'chg_fee_amt'), // 변경등록 정부수입인지 (FR-66)
+    stcm: fee('MEDIUM', 'chg_fee_amt'),
+    stcl: fee('LARGE', 'chg_fee_amt')
   };
 }
 export function mockMe(m) {
@@ -146,17 +157,15 @@ export async function toDataUrl(url) {
   cache[url] = d;
   return d;
 }
-// 워터마크 정리: 관리자가 올린 로고(원색·흰 배경 등)를 흐린 기울임 타일로 바꾼다. 이미 흐린 타일(최대 불투명도 낮음)이면 그대로.
-const wmCache = {};
-export async function wmTile(dataUrl) {
-  if (!dataUrl || typeof document === 'undefined') return dataUrl || '';
-  if (wmCache[dataUrl]) return wmCache[dataUrl];
-  const img = await new Promise((ok, no) => {
+const loadImg = src =>
+  new Promise((ok, no) => {
     const i = new Image();
     i.onload = () => ok(i);
     i.onerror = no;
-    i.src = dataUrl;
+    i.src = src;
   });
+/** 로고 그림을 캔버스에 옮기고, 흰 바탕이면 바탕을 투명하게. maxA 가장 진한 불투명도, lum 평균 밝기(0~1) */
+function cutLogo(img) {
   const w = img.naturalWidth,
     h = img.naturalHeight;
   const c0 = document.createElement('canvas');
@@ -165,22 +174,53 @@ export async function wmTile(dataUrl) {
   const g0 = c0.getContext('2d');
   g0.drawImage(img, 0, 0);
   const d = g0.getImageData(0, 0, w, h),
-    px = d.data;
+    px = d.data,
+    light = i => (px[i] * 0.299 + px[i + 1] * 0.587 + px[i + 2] * 0.114) / 255;
   let maxA = 0,
-    opaque = 0;
-  for (let i = 3; i < px.length; i += 4) {
-    if (px[i] > maxA) maxA = px[i];
-    if (px[i] > 250) opaque++;
+    opaque = 0,
+    lum = 0,
+    n = 0;
+  for (let i = 0; i < px.length; i += 4) {
+    if (px[i + 3] > maxA) maxA = px[i + 3];
+    if (px[i + 3] > 250) opaque++;
+    if (px[i + 3] > 30) {
+      lum += light(i);
+      n++;
+    }
   }
-  if (maxA <= 90) return (wmCache[dataUrl] = dataUrl); // 이미 워터마크용 타일
   if (opaque > (px.length / 4) * 0.9) {
     // 배경이 불투명(흰 바탕 등): 밝은 색일수록 투명하게
-    for (let i = 0; i < px.length; i += 4) {
-      const l = (px[i] * 0.299 + px[i + 1] * 0.587 + px[i + 2] * 0.114) / 255;
-      px[i + 3] = Math.round(px[i + 3] * Math.min(1, Math.max(0, (1 - l) / 0.75)));
-    }
+    for (let i = 0; i < px.length; i += 4)
+      px[i + 3] = Math.round(px[i + 3] * Math.min(1, Math.max(0, (1 - light(i)) / 0.75)));
     g0.putImageData(d, 0, 0);
+    lum = 0;
   }
+  return { w, h, c0, maxA, lum: n ? lum / n : 0 };
+}
+/** 신청서 워터마크(원본 양식과 같게): 쪽 가운데에 로고 하나, 기울임 없음. 쪽 본문 크기(210×249mm)의 그림 한 장을 쪽마다 되풀이한다 */
+const wmPageCache = {};
+export async function wmPage(dataUrl) {
+  if (!dataUrl || typeof document === 'undefined') return dataUrl || '';
+  if (wmPageCache[dataUrl]) return wmPageCache[dataUrl];
+  const { w, h, c0, maxA, lum } = cutLogo(await loadImg(dataUrl));
+  const PX = 6; // 1mm = 6px
+  const T = document.createElement('canvas');
+  T.width = 210 * PX;
+  T.height = 249 * PX;
+  const g = T.getContext('2d');
+  const k = Math.min((128.9 * PX) / w, (66.3 * PX) / h); // 원본 크기: 화산협 365×170pt, 티오이십일 207×188pt
+  g.globalAlpha = maxA <= 90 || lum > 0.8 ? 1 : 0.3; // 이미 옅은 로고는 그대로, 진한 로고는 30%
+  g.drawImage(c0, (T.width - w * k) / 2, (T.height - h * k) / 2, w * k, h * k);
+  return (wmPageCache[dataUrl] = T.toDataURL('image/png'));
+}
+// 워터마크 정리(2026-12-22까지의 신청서): 관리자가 올린 로고(원색·흰 배경 등)를 흐린 기울임 타일로 바꾼다. 이미 흐린 타일(최대 불투명도 낮음)이면 그대로.
+const wmCache = {};
+export async function wmTile(dataUrl) {
+  if (!dataUrl || typeof document === 'undefined') return dataUrl || '';
+  if (wmCache[dataUrl]) return wmCache[dataUrl];
+  const img = await loadImg(dataUrl);
+  const { w, h, c0, maxA } = cutLogo(img);
+  if (maxA <= 90) return (wmCache[dataUrl] = dataUrl); // 이미 워터마크용 타일
   const T = document.createElement('canvas');
   T.width = 464;
   T.height = 446;
@@ -223,9 +263,10 @@ export async function savePdf(el, name, frame) {
   }
   target.classList.add('pdfmode');
   const q = target.classList.contains('qdoc');
+  const v2 = !q && target.classList.contains('v2'); // 새 신청서: 원본 양식의 여백(위아래 24mm)과 이중 테두리
   let w = html2pdf()
     .set({
-      margin: [14, 0, 14, 0],
+      margin: v2 ? [24, 0, 24, 0] : [14, 0, 14, 0],
       filename: name,
       image: { type: 'jpeg', quality: 0.95 },
       html2canvas: { scale: 2, useCORS: true, scrollX: 0, scrollY: 0, x: 0, y: 0, foreignObjectRendering: true },
@@ -239,7 +280,16 @@ export async function savePdf(el, name, frame) {
       }
     })
     .from(target)
-    .toPdf();
+    .toContainer();
+  if (v2)
+    // 마지막 쪽도 워터마크가 다 보이도록 문서 높이를 쪽(본문 249mm) 단위로 채움
+    w = w.get('container').then(c => {
+      const d = c.querySelector('.a4doc'),
+        mm = c.getBoundingClientRect().width / 210;
+      if (d && mm)
+        d.style.minHeight = Math.ceil(d.getBoundingClientRect().height / mm / 249 - 0.002) * 249 - 0.6 + 'mm';
+    });
+  w = w.toPdf();
   if (frame)
     w = w.get('pdf').then(pdf => {
       const n = pdf.internal.getNumberOfPages();
@@ -247,7 +297,24 @@ export async function savePdf(el, name, frame) {
       pdf.setLineWidth(0.4);
       for (let i = 1; i <= n; i++) {
         pdf.setPage(i);
-        pdf.rect(9, 9, 192, 279);
+        if (v2) {
+          const thin = target.dataset.frame === 'thin',
+            lw = thin ? 0.12 : 0.485,
+            box = thin ? [14.78, 20.18] : [13.83, 17.84],
+            gap = thin ? 0.36 : 0.97; // 원본 양식의 테두리 자리·두께(mm)
+          pdf.setLineWidth(lw);
+          [0, gap].forEach(d => {
+            const x = box[0] + d,
+              y = box[1] + d;
+            pdf.rect(x, y, 210 - 2 * x, 297 - 2 * y);
+          });
+          if (target.dataset.no) {
+            // 문서번호는 원본 양식을 건드리지 않게 테두리 바깥에
+            pdf.setFontSize(8);
+            pdf.setTextColor(100, 116, 139);
+            pdf.text(target.dataset.no, 196, 14, { align: 'right' });
+          }
+        } else pdf.rect(9, 9, 192, 279);
       }
     });
   await w.save();

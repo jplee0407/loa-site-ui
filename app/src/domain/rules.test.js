@@ -7,9 +7,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { calcQuote, bandOk } from './pricing';
+import { calcOrder, orderError } from './order';
 import { quoteValidUntil } from './docs';
 import { nextQuoteNo, nextAppDocNo } from './numbering';
-import { accessCheck } from './permission';
+import { accessCheck, canEditPrice } from './permission';
 import { parseCas, looksCas, splitTerms } from './search';
 import { expectedNoticeDay, fxStale, shouldFetchFx, parseEximRates, decideFxSave, appliedRate } from './fx';
 import { noticeState } from './serviceNotice';
@@ -32,6 +33,23 @@ const RUN = {
       stampFee: i.stampFee ?? null
     });
     return { lines: r.lines.map(l => [l.item_cd, l.krw]), krw: r.krw, alpha: r.alpha, foreign: r.foreign };
+  },
+  canEditPrice: i => canEditPrice(i.role, i.edit),
+  calcOrder: (i, f) => {
+    const { prices, ...p } = f.order.products[i.p];
+    const r = calcOrder({
+      product: { ...p, ...(i.product || {}) },
+      prices,
+      order: i.order,
+      fx: f.order.fx,
+      stampFee: i.stampFee ?? null
+    });
+    return { lines: r.lines.map(l => [l.item_cd, l.krw]), krw: r.krw };
+  },
+  orderError: (i, f) => {
+    const { prices, ...p } = f.order.products[i.p];
+    const e = orderError({ ...p, ...(i.product || {}) }, prices, i.order);
+    return e && e.code;
   },
   bandOk: (i, f) => bandOk({ ...f.product, ...(i.product || {}) }, f.prices, i.band),
   quoteValidUntil: i => quoteValidUntil(i.issue, i.text),

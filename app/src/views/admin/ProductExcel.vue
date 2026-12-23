@@ -17,9 +17,10 @@
     </p>
     <ul class="muted xguide">
       <li>
-        상품 등록 화면의 ① 상품(CAS No.·물질명·영문명·KE 번호·최대 톤수·판매·화산협·실무 담당자), ② [별지 2] 항목별
-        가격·통화, ③ 견적 담당자·견적서 비고를 넣을 수 있습니다.
+        상품 등록 화면의 ① 상품(CAS No.·물질명·영문명·KE 번호·최대 톤수·판매·화산협·실무 담당자), ② 항목별 가격·통화, ③
+        견적 담당자·견적서 비고(후발등록)를 넣을 수 있습니다.
       </li>
+      <li>발암물질·간소화 등록 여부와 변경등록 비고는 [상품 수정] 화면에서 고릅니다.</li>
       <li>④ 참조권 구매신청서 문구는 공통 문구를 따르며, 상품별로 바꿀 때는 [상품 수정] 화면에서 고칩니다.</li>
     </ul>
     <div class="btns">
@@ -100,7 +101,6 @@ import { run } from '@/composables/ui';
 import { readXlsx } from '@/composables/xlsx';
 import { downloadImportTemplate, IMPORT_BASE } from '@/composables/report';
 import { BANDS } from '@/domain/format';
-const ITEMS = ['OP', 'T0', 'T1', 'T2', 'T3', 'RISK', 'ADM', 'DOC', 'EXP'];
 const cols = [
   { key: 'kind', label: '처리' },
   { key: 'name_ko', label: '물질명', nm: true },
@@ -152,8 +152,10 @@ async function check() {
       msg.value = '등록할 상품이 없습니다. 양식의 머리글 아래 칸에 상품 정보를 입력했는지 확인해 주세요.';
       return;
     }
+    const ITEMS = H.filter(h => / 금액$/.test(h)).map(h => h.replace(/ 금액$/, ''));
     const items = rows.map(r => {
       const pr = {};
+      // 양식에 있는 가격 칸만 읽음: 예전 양식처럼 칸이 없는 항목은 지금 가격을 그대로 둠
       ITEMS.forEach(k => {
         const a = at(r, k + ' 금액').replace(/,/g, '');
         pr[k] = [a === '' ? null : a, (at(r, k + ' 통화') || 'KRW').toUpperCase()];

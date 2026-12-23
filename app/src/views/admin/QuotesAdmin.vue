@@ -29,14 +29,14 @@ import { run } from '@/composables/ui';
 import { useAdmin } from '@/composables/admin';
 import { num, ymd } from '@/domain/format';
 const { me } = useAdmin();
-// 칸 순서 (12-21): 발행일, 업체명, 담당자, CAS, 물질명, 톤수, 금액 + 견적번호(누르면 견적서 다시 보기)
+// 칸 순서 (12-21): 발행일, 업체명, 담당자, CAS, 물질명, 등록 구분·톤수·용도, 금액 + 견적번호(누르면 견적서 다시 보기)
 const cols = [
   { key: 'issue_dt', label: '발행일' },
   { key: 'company', label: '업체명' },
   { key: 'buyer', label: '담당자' },
   { key: 'cas', label: 'CAS' },
   { key: 'products', label: '물질명', nm: true },
-  { key: 'bands', label: '톤수' },
+  { key: 'orders', label: '등록 구분·톤수·용도' },
   { key: 'total_krw', label: '금액', cls: 'right' },
   { key: 'quote_no', label: '견적번호' }
 ];

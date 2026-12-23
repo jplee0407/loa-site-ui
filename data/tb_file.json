@@ -1,6 +1,6 @@
 {
  "table": "tb_file",
- "next_id": 9,
+ "next_id": 11,
  "rows": [
   {
    "file_id": 1,
@@ -65,6 +65,22 @@
    "file_size": 35190,
    "storage_path": "files/biz-sample.png",
    "reg_dt": "2026-12-18T09:00:00"
+  },
+  {
+   "file_id": 9,
+   "file_nm": "wm2-kcia.png",
+   "mime_type": "image/png",
+   "file_size": 12596,
+   "storage_path": "files/wm2-kcia.png",
+   "reg_dt": "2026-12-23T17:00:00"
+  },
+  {
+   "file_id": 10,
+   "file_nm": "wm2-to21.png",
+   "mime_type": "image/png",
+   "file_size": 33026,
+   "storage_path": "files/wm2-to21.png",
+   "reg_dt": "2026-12-23T17:00:00"
   }
  ]
 }

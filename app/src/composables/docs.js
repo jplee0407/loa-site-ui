@@ -1,6 +1,7 @@
 // 발급 문서(견적서·신청서)를 목업과 같은 모양으로 그리기 위한 준비: 이미지 → data URL
 import { fileUrl } from '@/api';
-import { docs, toDataUrl, wmTile } from '@/domain/docs';
+import { docs, toDataUrl, wmTile, wmPage } from '@/domain/docs';
+import { WM_KEYS } from '@/domain/docs-v2';
 export async function docsFor(data) {
   const W = {};
   const f = data.imageFiles || {};
@@ -13,10 +14,11 @@ export async function docsFor(data) {
       }
     })
   );
-  for (const k of ['kcia', 'to21'])
+  const v2 = +data.v >= 2;
+  for (const k of v2 ? Object.values(WM_KEYS) : ['kcia', 'to21'])
     if (W[k]) {
       try {
-        W[k] = await wmTile(W[k]);
+        W[k] = await (v2 ? wmPage : wmTile)(W[k]);
       } catch (e) {
         /* 그대로 */
       }

@@ -3,9 +3,11 @@ import { rows, mutate, now } from '../store/db';
 import { BizError, session, requireMember, requireAdmin, audit, mail, siteLink, yn } from './common';
 import { loadDocData } from './context';
 import { storeFile } from './files';
-import { docs, priceSig, quoteValidUntil } from '@/domain/docs';
+import { quoteValidUntil } from '@/domain/docs';
+import { calcDoc, orderOfSt, orderProduct, pricesOf, formKey, FORM_CDS } from '@/domain/docs-v2';
+import { orderError, optAvail, orderSig, bandText, regFullNm, regNm, cuText, optText } from '@/domain/order';
 import { BANDS, short } from '@/domain/format'; // 메일 제목의 물질명은 30자까지(…), 본문은 전체 (12-20)
-import { INQUIRY_BAND } from '@/domain/pricing';
+import { priceMap } from '@/domain/pricing';
 import { INQ_KINDS, inqKindNm, checkInquiry } from '@/domain/inquiry';
 import { nextQuoteNo, nextAppDocNo } from '@/domain/numbering'; // 번호 규칙 (rules/numbering.json)
 async function product(id) {
@@ -13,11 +15,50 @@ async function product(id) {
   if (!p) throw new BizError('요청하신 상품을 찾을 수 없습니다.');
   return p;
 }
-// 1,000톤 이상은 견적·신청서 없이 별도 문의 (FR-16, 2026-12-23). 카트에는 담을 수 있음
-function requireQuotable(band) {
-  if (+band >= INQUIRY_BAND)
-    throw new BizError('1,000톤 이상은 별도 문의로 진행합니다. [문의하기]를 이용해 주세요.', 'INQUIRY_BAND');
+// 화면에서 받은 값 → 신청 조건 (FR-83). reg: NEW 후발등록 / UP 톤수 상향 / ADD 용도 추가
+export function orderOf(i) {
+  const o = i.opt || {},
+    reg = i.reg || 'NEW',
+    from = i.from ?? null;
+  return {
+    reg,
+    from: reg === 'UP' && from !== null && from !== '' ? +from : null,
+    band: i.band === '' || i.band == null ? NaN : +i.band,
+    uses: i.uses == null || i.uses === '' ? 1 : +i.uses,
+    cu: !!i.cu,
+    opt: { exp: !!o.exp, doc: !!o.doc, f26: !!o.f26, stamp: !!o.stamp }
+  };
 }
+// 신청 조건이 맞는지: 가격이 없는 1,000톤 이상은 INQUIRY_BAND(별도 문의, FR-16)
+function requireOrder(prod, prices, o) {
+  const bad = orderError(prod, prices, o);
+  if (bad) throw new BizError(bad.msg, bad.code === 'INQUIRY' ? 'INQUIRY_BAND' : undefined);
+  const av = optAvail(prod, prices, o); // 고를 수 없는 선택 항목은 뺌 (금액 없음, 10톤 미만 노출평가 등)
+  return { ...o, opt: { ...o.opt, exp: o.opt.exp && av.exp, doc: o.opt.doc && av.doc, f26: o.opt.f26 && av.f26 } };
+}
+/** 카트·견적 줄의 DB 칸 */
+const orderCols = o => ({
+  reg_cd: o.reg,
+  from_band_no: o.from,
+  use_cnt: o.uses,
+  cu_yn: yn(o.cu),
+  opt_f26_yn: yn(o.opt.f26),
+  opt_stamp_yn: yn(o.opt.stamp)
+});
+/** DB 줄 → 신청 조건 */
+const orderFromRow = r => ({
+  reg: r.reg_cd || 'NEW',
+  from: r.from_band_no ?? null,
+  band: r.band_no,
+  uses: r.use_cnt || 1,
+  cu: r.cu_yn === 'Y',
+  opt: {
+    exp: r.opt_exp_yn === 'Y',
+    doc: r.opt_doc_yn === 'Y',
+    f26: r.opt_f26_yn === 'Y',
+    stamp: r.opt_stamp_yn !== 'N'
+  }
+});
 // ---- 견적 카트
 // open_app_id: 이 카트 줄로 작성 중인(날인본을 올리기 전) 신청서. 있으면 [참조권 구매신청서 작성]이 새로 만들지 않고 그 신청서를 연다 (FR-26, 12-20)
 export async function listCart() {
@@ -28,7 +69,12 @@ export async function listCart() {
     .filter(c => c.member_id === s.id)
     .map(c => {
       const op = openApp(A, s.id, c.cart_item_id);
-      return { ...c, open_app_id: op ? op.app_id : null, product: P.find(p => p.product_id === c.product_id) };
+      return {
+        ...c,
+        order: orderFromRow(c),
+        open_app_id: op ? op.app_id : null,
+        product: P.find(p => p.product_id === c.product_id)
+      };
     })
     .filter(c => c.product);
 }
@@ -36,7 +82,7 @@ const openApp = (A, member_id, cart_item_id) =>
   A.filter(
     a => a.member_id === member_id && cart_item_id && a.cart_item_id === cart_item_id && a.status_cd === 'UPLOAD_WAIT'
   ).sort((x, y) => y.app_id - x.app_id)[0];
-export async function addCart({ product_id, band, opt = {}, confirm = false }) {
+export async function addCart({ product_id, confirm = false, ...input }) {
   const s = requireMember();
   const p = await product(product_id);
   // 같은 물질이 이미 카트에 있으면(톤수가 달라도) 확인을 받은 뒤에만 담음 (FR-14)
@@ -44,18 +90,16 @@ export async function addCart({ product_id, band, opt = {}, confirm = false }) {
   if (dup.length && !confirm) {
     const e = new BizError('이미 견적 카트에 있는 물질입니다.', 'CART_DUP');
     e.items = dup.map(c => ({
-      band_no: c.band_no,
-      opt_doc_yn: c.opt_doc_yn,
-      opt_exp_yn: c.opt_exp_yn,
+      reg_nm: regFullNm(c.reg_cd),
+      band: bandText({ reg: c.reg_cd, from: c.from_band_no, band: c.band_no }),
+      opt_txt: optText(orderFromRow(c)),
       done_yn: c.done_yn,
       reg_dt: c.reg_dt
     }));
     throw e;
   }
   if (p.status_cd !== 'ON_SALE' || p.sale_yn !== 'Y') throw new BizError('현재 판매하지 않는 물질입니다.');
-  const pr = (await rows('tb_product_price')).find(r => r.product_id === p.product_id && r.item_cd === 'T' + band);
-  const noPrice = +band < INQUIRY_BAND && (!pr || pr.price_amt == null);
-  if (band > p.max_band || noPrice) throw new BizError('선택하신 톤수 구간은 판매하지 않습니다.');
+  const o = requireOrder(p, priceMap(await rows('tb_product_price'), p.product_id), orderOf(input));
   let id;
   await mutate(
     'tb_cart_item',
@@ -65,11 +109,12 @@ export async function addCart({ product_id, band, opt = {}, confirm = false }) {
         cart_item_id: id,
         member_id: s.id,
         product_id: p.product_id,
-        band_no: +band,
-        opt_doc_yn: yn(opt.doc),
-        opt_exp_yn: yn(opt.exp),
+        band_no: o.band,
+        opt_doc_yn: yn(o.opt.doc),
+        opt_exp_yn: yn(o.opt.exp),
         done_yn: 'N',
-        reg_dt: now()
+        reg_dt: now(),
+        ...orderCols(o)
       });
     },
     'cart add'
@@ -92,10 +137,20 @@ export async function removeCart({ cart_item_ids }) {
 export async function issueQuote({ items, kind }) {
   const s = requireMember();
   if (!items || !items.length) throw new BizError('견적서를 발급할 물질을 선택해 주세요.');
-  items.forEach(i => requireQuotable(i.band));
   const data = await loadDocData();
   const used = [...new Set(items.map(i => +i.product_id))];
+  const PR = await rows('tb_product_price');
+  // 금액은 여기서 한 번 계산해 줄마다 저장한다(다시 볼 때 새로 계산하지 않음, NFR-09)
+  const lines = [];
+  for (const i of items) {
+    const p = await product(i.product_id);
+    if (p.status_cd !== 'ON_SALE' || p.sale_yn !== 'Y') throw new BizError('현재 판매하지 않는 물질입니다.');
+    const o = requireOrder(p, priceMap(PR, p.product_id), orderOf(i));
+    const m = data.products.find(x => x.id === p.product_id);
+    lines.push({ mid: p.product_id, ...o, ...calcDoc(data, m, o) });
+  }
   const snap = {
+    v: data.v,
     ITEMS: data.ITEMS,
     products: data.products.filter(p => used.includes(p.id)),
     QSET: data.QSET,
@@ -106,26 +161,21 @@ export async function issueQuote({ items, kind }) {
     issued: now().slice(0, 16).replace('T', ' '),
     imageFiles: data.imageFiles,
     kind: kind === 'COMBINED' ? '통합' : '물질별',
-    items: items.map(i => ({
-      mid: +i.product_id,
-      band: +i.band,
-      opt: { doc: !!(i.opt && i.opt.doc), exp: !!(i.opt && i.opt.exp) }
-    }))
+    items: lines
   };
-  const D = docs(snap);
-  const calcs = snap.items.map(it => D.calc(D_m(snap, it.mid), it.band, it.opt));
+  const calcs = lines;
   const total = calcs.reduce((a, c) => a + c.krw, 0);
-  // 화면에 보이던 금액과 비교: 관리자가 가격·수수료·α·수입인지를 바꿨으면 발급을 멈추고 알림 (환율 변동은 제외, FR-17)
+  // 화면에 보이던 금액과 비교: 관리자가 가격·수수료·수입인지를 바꿨으면 발급을 멈추고 알림 (환율 변동은 제외, FR-17)
   const changes = items
     .map((i, k) =>
-      i.expect && i.expect !== priceSig(calcs[k])
+      i.expect && i.expect !== orderSig(calcs[k])
         ? {
             product_id: +i.product_id,
             name: D_m(snap, +i.product_id).name,
             cas: D_m(snap, +i.product_id).cas,
             before: i.shown_krw ?? null,
             after: calcs[k].krw,
-            alpha: calcs[k].alpha
+            alpha: false
           }
         : null
     )
@@ -151,7 +201,7 @@ export async function issueQuote({ items, kind }) {
         member_id: s.id,
         kind_cd: kind === 'COMBINED' ? 'COMBINED' : 'SINGLE',
         total_krw: total,
-        alpha_yn: yn(calcs.some(c => c.alpha)),
+        alpha_yn: 'N', // α 없음 (FR-63, 12-23)
         snapshot_json: JSON.stringify(snap),
         issue_dt: now()
       });
@@ -170,7 +220,8 @@ export async function issueQuote({ items, kind }) {
           opt_doc_yn: yn(it.opt.doc),
           opt_exp_yn: yn(it.opt.exp),
           amount_krw: calcs[i].krw,
-          lines_json: JSON.stringify(calcs[i].lines)
+          lines_json: JSON.stringify(calcs[i].lines),
+          ...orderCols(it)
         })
       );
     },
@@ -222,6 +273,7 @@ function validInfo(q) {
   const until = quoteValidUntil(q.issue_dt, v);
   return { valid_until: until, expired: now().slice(0, 10) > until };
 }
+const rowBand = i => bandText({ reg: i.reg_cd, from: i.from_band_no, band: i.band_no });
 // 견적 이력 목록용: 첫 물질(통합 견적이면 맨 처음 물질)의 CAS·물질명·톤수, 물질 수, 전체 목록(마우스를 올리면 보임)
 function firstItem(its, P) {
   const nm = i => P.find(p => p.product_id === i.product_id) || {},
@@ -229,15 +281,28 @@ function firstItem(its, P) {
   return {
     cas_no: f ? nm(f).cas_no : '',
     name: f ? nm(f).name_ko : '',
-    band: f ? BANDS[f.band_no] : '',
+    band: f ? rowBand(f) : '',
+    reg: f ? regNm(f.reg_cd) : '',
+    reg_full: f ? regFullNm(f.reg_cd) : '',
+    uses: f ? f.use_cnt || 1 : 1,
+    cu: cuText(!!f && f.cu_yn === 'Y'),
     count: its.length,
-    items: its.map(i => nm(i).name_ko + '(' + BANDS[i.band_no] + ')').join(', ')
+    items: its.map(i => nm(i).name_ko + '(' + regFullNm(i.reg_cd) + ' ' + rowBand(i) + ')').join(', ')
   };
 }
 // ---- 참조권 구매신청서
-// 신청서 금액 기준 견적: 그 물질이 들어간 가장 최근 견적서. 견적유효기간이 지났으면 expired (FR-24)
-async function latestQuote(member_id, product_id) {
-  const ids = new Set((await rows('tb_quote_item')).filter(i => i.product_id === +product_id).map(i => i.quote_id));
+// 신청서 금액 기준 견적: 그 물질·등록 구분이 같은 가장 최근 견적서. 변경등록은 톤수까지 같아야 함. 견적유효기간이 지났으면 expired (FR-24)
+async function latestQuote(member_id, product_id, o = { reg: 'NEW' }) {
+  const ids = new Set(
+    (await rows('tb_quote_item'))
+      .filter(
+        i =>
+          i.product_id === +product_id &&
+          (i.reg_cd || 'NEW') === o.reg &&
+          (o.reg === 'NEW' || (i.band_no === o.band && (o.reg === 'ADD' || i.from_band_no === o.from)))
+      )
+      .map(i => i.quote_id)
+  );
   const q = (await rows('tb_quote'))
     .filter(x => x.member_id === member_id && ids.has(x.quote_id))
     .sort((a, b) => (a.issue_dt < b.issue_dt ? 1 : -1))[0];
@@ -259,7 +324,9 @@ function applyQuote(data, snap, pid) {
   if (!sp) return data;
   return {
     ...data,
-    products: data.products.map(p => (p.id === +pid ? { ...p, price: sp.price } : p)),
+    products: data.products.map(p =>
+      p.id === +pid ? { ...p, price: sp.price, carc: !!sp.carc, simple: !!sp.simple } : p
+    ),
     QSET: { ...data.QSET, sts: snap.QSET.sts, stm: snap.QSET.stm, stl: snap.QSET.stl },
     ME: { ...data.ME, size: snap.ME.size },
     FX: snap.FX
@@ -280,29 +347,29 @@ function requireValidQuote(lq) {
     );
 }
 // 신청서 화면용 자료: 최신 관리자 설정 + 기준 견적 금액
-export async function loadApplicationData({ product_id }) {
+export async function loadApplicationData({ product_id, ...input }) {
   const s = requireMember();
   const data = await loadDocData();
-  const lq = await latestQuote(s.id, product_id);
+  const lq = await latestQuote(s.id, product_id, orderOf(input));
   return { data: lq.none || lq.expired ? data : applyQuote(data, lq.snap, product_id), quote: quoteMeta(lq) };
 }
 export async function saveApplication(input) {
   const s = requireMember();
   const p = await product(input.product_id);
-  requireQuotable(input.band);
-  if (!input.cu || !['O', 'X'].includes(input.cu)) throw new BizError('소비자용도 유무(O/X)를 선택해 주세요.');
+  if (!input.cu || !['O', 'X'].includes(input.cu)) throw new BizError('소비자 용도(있음/없음)를 선택해 주세요.');
+  const want = orderOf({ ...input, cu: input.cu === 'O' });
+  const party = want.reg !== 'NEW' && input.party === 'PARTY' ? 'PARTY' : 'NONPARTY'; // 구매자 구분은 변경등록에만 (FR-87)
   const b = input.buyer || {};
   if (['co', 'addr', 'ceo', 'date'].some(k => !String(b[k] || '').trim()))
     throw new BizError('구매자 정보(업체명·주소·대표이사·계약일)를 모두 입력해 주세요.');
-  const lq = await latestQuote(s.id, p.product_id);
+  const lq = await latestQuote(s.id, p.product_id, want);
   requireValidQuote(lq);
   const data = applyQuote(await loadDocData(), lq.snap, p.product_id);
   const m = data.products.find(x => x.id === p.product_id);
-  const D = docs(data);
-  if (!D.bandOk(m, +input.band)) throw new BizError('선택하신 톤수 구간은 판매하지 않습니다.');
-  const opt = { doc: !!input.opt.doc, exp: !!input.opt.exp, risk: +input.band >= 1 && input.opt.risk !== false };
-  const amt = D.calc(m, +input.band, { ...opt, noStamp: true }).krw;
-  const fc = p.kcia_yn === 'Y' ? 'KCIA' : 'TO21';
+  const o = requireOrder(orderProduct(m), pricesOf(m), want);
+  const opt = { doc: o.opt.doc, exp: o.opt.exp, f26: o.opt.f26, risk: o.band >= 1 && (input.opt || {}).risk !== false };
+  const amt = calcDoc(data, m, orderOfSt({ ...o, cu: input.cu, opt })).krw; // 수입인지는 신청서 금액에 넣지 않음
+  const fc = FORM_CDS[formKey(p.kcia_yn === 'Y', o.reg)];
   const ver = data.forms.find(f => f.form_cd === fc).version_no;
   let id = input.app_id,
     from = null;
@@ -330,7 +397,7 @@ export async function saveApplication(input) {
         quote_no: lq.quote_no,
         form_cd: fc,
         form_version_no: ver,
-        band_no: +input.band,
+        band_no: o.band,
         opt_json: JSON.stringify(opt),
         cu_cd: input.cu,
         buyer_json: JSON.stringify(b),
@@ -338,7 +405,11 @@ export async function saveApplication(input) {
         status_cd: 'UPLOAD_WAIT',
         owner_admin_id: p.owner_admin_id,
         upd_dt: now(),
-        cancel_dt: null
+        cancel_dt: null,
+        reg_cd: o.reg,
+        from_band_no: o.from,
+        use_cnt: o.uses,
+        buyer_type_cd: party
       });
     },
     'application save'
@@ -353,7 +424,8 @@ export async function issueApplicationDoc({ app_id }) {
     throw new BizError('요청하신 신청서를 찾을 수 없습니다.');
   if (a.status_cd === 'CANCELED')
     throw new BizError('취소된 신청입니다. 신청서를 다시 작성해 저장한 뒤 내려받아 주세요.');
-  const lq = await latestQuote(a.member_id, a.product_id);
+  const ao = { reg: a.reg_cd || 'NEW', from: a.from_band_no ?? null, band: a.band_no, uses: a.use_cnt || 1 };
+  const lq = await latestQuote(a.member_id, a.product_id, ao);
   requireValidQuote(lq); // PDF를 받을 때도 유효기간 확인
   const data = applyQuote(await loadDocData({ member_id: a.member_id }), lq.snap, a.product_id);
   const m = data.products.find(x => x.id === a.product_id);
@@ -365,13 +437,21 @@ export async function issueApplicationDoc({ app_id }) {
     prev || null,
     now()
   );
-  const st = { band: a.band_no, cu: a.cu_cd, opt: JSON.parse(a.opt_json), b: JSON.parse(a.buyer_json) };
+  const st = {
+    ...ao,
+    cu: a.cu_cd,
+    opt: JSON.parse(a.opt_json),
+    party: a.buyer_type_cd || 'NONPARTY',
+    b: JSON.parse(a.buyer_json)
+  };
+  const fk = formKey(m.kcia, ao.reg);
   const snap = {
+    v: data.v,
     ITEMS: data.ITEMS,
     products: [m],
     COMMONAPP: data.COMMONAPP,
     ALPHA: data.ALPHA,
-    APPFORMS: { [m.kcia ? 'kc' : 'to']: data.APPFORMS[m.kcia ? 'kc' : 'to'] },
+    APPFORMS: { [fk]: data.APPFORMS[fk] },
     FX: data.FX,
     QSET: data.QSET,
     ME: data.ME,
@@ -383,7 +463,7 @@ export async function issueApplicationDoc({ app_id }) {
     form: { form_cd: a.form_cd, version_no: a.form_version_no }
   };
   if (a.quote_no !== lq.quote_no) {
-    const amt = docs(data).calc(m, a.band_no, { ...st.opt, noStamp: true }).krw;
+    const amt = calcDoc(data, m, orderOfSt(st)).krw;
     await mutate(
       'tb_application',
       r => {
@@ -464,6 +544,10 @@ export async function listMyApplications() {
         doc_no: last ? last.doc_no : '',
         product: P.find(p => p.product_id === a.product_id),
         band_no: a.band_no,
+        band: rowBand(a),
+        reg_full: regFullNm(a.reg_cd),
+        uses: a.use_cnt || 1,
+        cu: cuText(a.cu_cd === 'O'),
         amount_krw: a.amount_krw,
         reg_dt: a.reg_dt,
         status_cd: a.status_cd,
@@ -581,7 +665,9 @@ async function notify(a, kind) {
     '구매업체 : ' + m.company_nm,
     '담당자 : ' + who(m),
     '물질 : ' + p.name_ko + ' (CAS ' + p.cas_no + ')',
-    '톤수 : ' + BANDS[a.band_no],
+    '등록 구분 : ' + regFullNm(a.reg_cd),
+    '톤수 : ' + rowBand(a),
+    '용도 : ' + (a.use_cnt || 1) + '개 · 소비자 용도 ' + cuText(a.cu_cd === 'O'),
     docNo ? '문서번호 : ' + docNo : null,
     (up ? '접수 일시 : ' : '취소 일시 : ') + when(),
     '',
@@ -597,7 +683,7 @@ async function notify(a, kind) {
     body
   );
 }
-// ---- 문의 (FR-19, FR-20). 구분: 판매문의(판매하지 않는 물질)·1,000톤 이상·등록톤수 상향(타 회사 구매)·기타 (12-23)
+// ---- 문의 (FR-19, FR-20). 구분: 판매문의(판매하지 않는 물질)·1,000톤 이상·등록톤수 상향·기타 (12-23)
 // 회원에게 보이는 화면·메일에는 '비판매'라는 말을 쓰지 않는다 (12-21)
 export async function inquire({ product_id, band, kind, from_band = null, buy_from = '', content = '' }) {
   const s = requireMember();
@@ -621,7 +707,7 @@ export async function inquire({ product_id, band, kind, from_band = null, buy_fr
         ? `${m.company_nm}에서 아래 물질의 참조권 구매를 문의했습니다. 확인 후 연락해 주세요.`
         : `${m.company_nm}에서 아래 물질에 대해 문의했습니다. 확인 후 연락해 주세요.`,
       '',
-      '문의 구분 : ' + INQ_KINDS[k].nm + (up ? ' (타 회사에서 참조권을 구매한 경우)' : ''),
+      '문의 구분 : ' + INQ_KINDS[k].nm,
       '구매업체 : ' + m.company_nm,
       '담당자 : ' + who(m),
       '물질 : ' + p.name_ko + ' (CAS ' + p.cas_no + ')',

@@ -16,3 +16,10 @@ export const REQ_ST = {
   RECEIVED: { t: REQ_ST_NM.RECEIVED, cls: 'ok' },
   CANCELED: { t: REQ_ST_NM.CANCELED, cls: 'no' }
 };
+// 신청서 양식 이름 (FR-87): 화산협·티오이십일 × 후발등록·변경등록
+export const FORM_NM = {
+  KCIA: '화산협 양식',
+  TO21: '티오이십일 양식',
+  KCIA_CHG: '화산협 변경등록 양식',
+  TO21_CHG: '티오이십일 변경등록 양식'
+};

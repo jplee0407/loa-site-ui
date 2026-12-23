@@ -6,9 +6,17 @@ import { INQUIRY_BAND } from './pricing';
  * @type {Record<InquiryKind, {nm: string, mail: string, desc: string}>} */
 export const INQ_KINDS = {
   SALE: { nm: '판매문의', mail: '판매문의', desc: '이 물질의 참조권을 구매하려는 경우' },
-  BULK: { nm: '1,000톤 이상', mail: '1,000톤 이상 문의', desc: '1,000톤 이상으로 등록하려는 경우' },
-  UPGRADE: { nm: '등록톤수 상향', mail: '등록톤수 상향 문의', desc: '타 회사에서 참조권을 구매한 경우' },
-  ETC: { nm: '기타', mail: '기타 문의', desc: '용도 추가 등 그 밖의 문의 (내용을 입력해 주세요)' }
+  BULK: {
+    nm: '1,000톤 이상',
+    mail: '1,000톤 이상 문의',
+    desc: '1,000톤 이상으로 등록하려는데 금액이 표시되지 않는 경우'
+  },
+  UPGRADE: {
+    nm: '등록톤수 상향',
+    mail: '등록톤수 상향 문의',
+    desc: '톤수를 올리는 변경등록에 대해 상담이 필요한 경우'
+  },
+  ETC: { nm: '기타', mail: '기타 문의', desc: '그 밖의 문의 (내용을 입력해 주세요)' }
 };
 export const INQ_CONTENT_MAX = 1000;
 export const INQ_BUYFROM_MAX = 100;

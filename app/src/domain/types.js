@@ -18,16 +18,22 @@
  * @property {'ON_SALE'|'STOP'} status_cd
  * @property {number | null} [owner_admin_id] 실무 담당자
  * @property {number | null} [quote_admin_id] 견적 담당자
- * @property {string} [quote_note] 견적서 비고
+ * @property {string} [quote_note] 견적서 비고(후발등록)
+ * @property {string} [quote_note_chg] 견적서 비고(변경등록)
+ * @property {'Y'|'N'} [note_same_yn] 후발등록 비고를 변경등록에서도 사용
+ * @property {'Y'|'N'} [carc_yn] 발암물질 (노출평가 발암 금액)
+ * @property {'Y'|'N'} [simple_yn] 간소화 등록 물질
  * @property {'Y'|'N'} del_yn
  */
 
 /** 가격 항목 (tb_price_item)
  * @typedef {object} PriceItem
- * @property {string} item_cd OP·T0~T3·RISK·ADM·DOC·EXP
+ * @property {string} item_cd OP·T0~T3·RISK·ADM·DOC·EXP·G0~G3·ETC·EXPC·ADD·ADDC·REEXP·REEXPC·CU·REDOC·F26
  * @property {1|2|3} item_grp 1 참조권 구매, 2 물질 등록 컨설팅, 3 전자수입인지
  * @property {string} item_nm
  * @property {Band | null} band_no 톤수 항목이면 구간
+ * @property {'Y'|'N'} [form_yn] 신청서 [별지 2] 표에 나오는 항목
+ * @property {'LEAD'|'ALL'} [edit_cd] 가격을 고칠 수 있는 관리자 (ALL 실무 담당자도)
  */
 
 /** 상품 1건의 항목별 가격 { 항목 코드: { 통화, 금액 } } (tb_product_price 를 모은 것). 금액 null = 가격 없음(α 또는 판매 안 함)

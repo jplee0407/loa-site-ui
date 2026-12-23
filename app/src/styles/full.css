@@ -3204,3 +3204,273 @@ table.grid .fz-last {
 body.svc-body-bg {
   background: #f8fafc;
 }
+/* ── 2026-12-23 새 견적서(.qdoc.v2)·신청서(.a4doc.v2): domain/docs-v2.js. 예전에 발급한 문서에는 적용되지 않음 ── */
+.qdoc.v2 .cbox {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 6px 0 0;
+}
+.qdoc.v2 .cbox th,
+.qdoc.v2 .cbox td {
+  border: 1px solid #94a3b8;
+  padding: 2px 8px;
+  font-size: 11.5px;
+  text-align: left;
+}
+.qdoc.v2 .cbox th {
+  width: 15%;
+  background: #f1f5f9;
+}
+.qdoc.qn.v2 .q1tab tbody td {
+  padding-top: 1px;
+  padding-bottom: 1px;
+  line-height: 1.5;
+}
+.qdoc.qn.v2 .qparty td,
+.qdoc.qn.v2 .qcond td,
+.qdoc.qn.v2 .qcond th {
+  padding-top: 0.5px;
+  padding-bottom: 0.5px;
+}
+.qdoc.qn.v2 .qsum {
+  margin: 6px 0 4px;
+}
+.qdoc.qn.v2 .m12 {
+  table-layout: fixed;
+}
+.qdoc.qn.v2 .m12 td,
+.qdoc.qn.v2 .m12 thead th {
+  font-size: 10px;
+  padding: 4px 3px;
+  line-height: 1.35;
+  letter-spacing: -0.3px;
+}
+.qdoc.qn.v2 .m12 tfoot th {
+  font-size: 12px;
+}
+.qdoc.v2 .m12 .rn {
+  color: #0f766e;
+}
+.qdoc.v2 .m12 .rc {
+  color: #4338ca;
+}
+.qdoc.v2 .m12 .ls {
+  letter-spacing: -0.5px;
+}
+.qdoc.qn.v2 .qnotes {
+  padding-top: 5px;
+  padding-bottom: 4px;
+}
+.qdoc.qn.v2 .qnotes p {
+  font-size: 10.8px;
+  line-height: 1.45;
+}
+.qdoc.qn.v2 .qnotes h4 {
+  margin: 0 0 2px;
+}
+.qdoc.qn.v2 .qnotes .nt {
+  margin-top: 3px;
+}
+.qdoc.qn.v2 .qnotes .fxnote {
+  margin-top: 4px;
+  padding-top: 3px;
+}
+.qdoc.qn.v2 .qfoot {
+  padding: 4px 14px;
+  line-height: 1.5;
+}
+.a4doc.v2 {
+  padding: 24mm 20mm;
+  font-family:
+    'HY신명조', 'HYSinMyeongJo-Medium', 'HYSMyeongJo-Medium', '바탕', Batang, 'Nanum Myeongjo', 'Noto Serif KR', serif;
+  font-size: 13pt;
+  line-height: 17.5pt;
+  color: #000;
+  background-size: 210mm 249mm;
+  background-position: 0 24mm;
+  background-repeat: repeat-y;
+  outline: 4px double #282828;
+  outline-offset: -14mm;
+  text-align: justify;
+}
+.a4doc.v2.f-to {
+  font-size: 12.9pt;
+  line-height: 20.8pt;
+  outline: 3px double #777;
+}
+.a4doc.v2.pdfmode {
+  padding: 0 20mm;
+  background-position: 0 0;
+  outline: 0;
+}
+.a4doc.v2,
+.a4doc.v2 p,
+.a4doc.v2 td {
+  word-break: normal;
+}
+.a4doc.v2 .a4no {
+  position: absolute;
+  top: 5mm;
+  right: 14mm;
+  line-height: 1.4;
+  font-family: sans-serif;
+}
+.a4doc.v2.pdfmode .a4no {
+  display: none;
+}
+.a4doc.v2 .ftitle {
+  font-size: 16pt;
+  line-height: 24pt;
+  margin: 0 0 17.5pt;
+  word-break: keep-all;
+}
+.a4doc.v2 .ftitle span {
+  text-decoration: underline double;
+  text-underline-offset: 4px;
+}
+.a4doc.v2 h3 {
+  font-size: inherit;
+  line-height: inherit;
+  margin: 1em 0 0;
+  text-align: left;
+}
+.a4doc.v2 h3.center,
+.a4doc.v2 p.center {
+  text-align: center;
+}
+.a4doc.v2 p {
+  margin: 0;
+}
+.a4doc.v2 p.day {
+  margin: 1.2em 0;
+}
+.a4doc.v2 p.n0 {
+  padding-left: 8pt;
+  text-indent: 11pt;
+}
+.a4doc.v2 p.n1 {
+  padding-left: 16pt;
+  text-indent: -16pt;
+}
+.a4doc.v2 p.n2 {
+  padding-left: 32pt;
+  text-indent: -16pt;
+}
+.a4doc.v2 p.n3 {
+  padding-left: 24pt;
+  text-indent: -12pt;
+}
+.a4doc.v2 p.s {
+  font-size: 10pt;
+  line-height: 14pt;
+}
+.a4doc.v2 p.unit {
+  text-align: right;
+  margin: 6pt 0 4pt;
+}
+.a4doc.v2 .sp {
+  height: 14pt;
+}
+.a4doc.v2 .ftab {
+  margin: 8pt 0 2pt;
+  table-layout: fixed;
+}
+.a4doc.v2 .ftab th,
+.a4doc.v2 .ftab td {
+  border: 0.5pt solid #555;
+  padding: 1.5pt 3pt;
+  text-align: center;
+  line-height: 15.5pt;
+  font-size: 12.5pt;
+  background: transparent;
+  word-break: keep-all;
+}
+.a4doc.v2 .ftab td.g {
+  vertical-align: top;
+  letter-spacing: -0.5px;
+}
+.a4doc.v2 .ftab td.g.mid {
+  vertical-align: middle;
+}
+.a4doc.v2 .ftab td.right {
+  text-align: right;
+}
+.a4doc.v2 .ftab tr.tall td {
+  padding-top: 5pt;
+  padding-bottom: 5pt;
+}
+.a4doc.v2.f-toc .ftab tr.tall td {
+  padding-top: 18pt;
+  padding-bottom: 18pt;
+}
+.a4doc.v2 .ftab td.g[rowspan] {
+  padding: 1.5pt 1pt;
+}
+.a4doc.v2 .ftab .ul {
+  text-decoration: underline;
+}
+.a4doc.v2 .ftab .nw {
+  white-space: nowrap;
+  letter-spacing: -1.1px;
+}
+.a4doc.v2 .fbuyer {
+  width: 100%;
+  margin-top: 16pt;
+  border-collapse: collapse;
+}
+.a4doc.v2 .fbuyer td {
+  border: 0;
+  padding: 0 0 0 9pt;
+  vertical-align: top;
+  text-align: left;
+  background: transparent;
+  font-size: inherit;
+}
+.a4doc.v2 .fbuyer td.w {
+  width: 38%;
+  white-space: nowrap;
+}
+.a4doc.v2 .fbuyer .seal {
+  color: #000;
+  margin-left: 40pt;
+}
+.a4doc.v2 .anotes {
+  margin-top: 10pt;
+}
+.a4doc.v2 .anotes p.n1,
+.a4doc.v2 .anotes p.n3 {
+  line-height: 25pt;
+}
+.a4doc.v2.f-to .anotes p.n1,
+.a4doc.v2.f-to .anotes p.n3 {
+  line-height: 19.5pt;
+}
+.a4doc.v2.f-to .anotes p.n1 {
+  margin-top: 14pt;
+}
+.a4doc.v2 .abox {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 6pt 0 10pt;
+}
+.a4doc.v2 .abox td {
+  border: 0.5pt solid #555;
+  padding: 5pt 12pt;
+  background: transparent;
+  font-size: 11.5pt;
+  line-height: 19pt;
+  text-align: left;
+}
+.a4doc.v2 .abox .st {
+  padding-left: 6pt;
+}
+.a4doc.v2 .pbreak {
+  margin: 10mm -20mm;
+}
+.a4doc.v2.pdfmode .pbreak {
+  height: 1mm;
+  margin: 0;
+}
+.a4doc.v2.pdfmode .pbreak + h3 {
+  margin-top: 0;
+}

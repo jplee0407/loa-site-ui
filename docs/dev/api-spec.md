@@ -46,7 +46,7 @@
 |---|---|---|---|---|---|
 | searchProducts | GET /products?q= | 누구나 (판매중지 제외). 응답: 검색어 순서대로 물질 목록(각 줄에 찾은 검색어 `term`), 맞는 물질이 없는 검색어는 `{ term, not_found: true }` 줄, 확인 숫자가 틀린 CAS 번호는 `{ term, not_found: true, cas_invalid: true }` 줄. CAS 번호는 표준 모양으로 바꿔 비교. 규칙은 `app/src/domain/search.js`(단위 테스트 `search.test.js`) | tb_product | FR-01~03, FR-07 | ● |
 | getProductDetail | GET /products/{product_id} | 누구나 (금액은 회원만) | tb_product, tb_product_price, tb_price_item | FR-04, FR-05, FR-14 | ● |
-| previewAmount | POST /products/{product_id}/amount | 누구나 (전자수입인지는 회원 기업 구분) | + tb_stamp_fee, tb_member | FR-14, FR-62, FR-63, FR-66 | ● |
+| previewAmount | POST /products/{product_id}/amount | 누구나 (정부수입인지는 회원 기업 구분). 보내는 값: reg, from, band, uses, cu, opt | + tb_stamp_fee, tb_member | FR-14, FR-62, FR-63, FR-66 | ● |
 | listProductsAdmin / getProductAdmin | GET /admin/products | 관리자 | tb_product 외. 12-21: 줄마다 `quote_nm`(견적 담당자)·`prices`({항목코드: {amt, cur}}, 엑셀 항목별 가격) 추가 | FR-41, FR-69, FR-79 | ● |
 | saveProduct (섹션별·전체) | PUT /admin/products/{id} | 관리자 | tb_product, tb_product_price(+hist), tb_product_app_text | FR-41~44, FR-62, FR-67 | ● |
 | adminDocData | GET /admin/doc-data (미리보기는 화면에서 그림) | 관리자 | | FR-68 | ● |

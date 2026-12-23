@@ -4,6 +4,7 @@ import { rows, mutate, now } from '../store/db';
 import { BizError, requireAdmin, audit } from './common';
 import { expectedNoticeDay, fxLagDays, fxStale, appliedRate, FX_MARGIN_DEFAULT, FX_MARGIN_RANGE } from '@/domain/fx';
 const SRC = { API: '수출입은행 API 자동', MANUAL: '관리자 입력' };
+export const FX_SRC_DEFAULT = '한국수출입은행';
 const latest = R =>
   R.slice().sort((a, b) => (a.notice_dt === b.notice_dt ? b.fx_id - a.fx_id : a.notice_dt < b.notice_dt ? 1 : -1))[0];
 // 실제 환율에 더하는 금액(원): 마지막 행이 현재 값
@@ -23,14 +24,15 @@ export async function loadFx() {
     base,
     margin,
     date: r.notice_dt,
-    source: '적용 환율(한국수출입은행 매매기준율 ' + r.notice_dt + ' 고시 기준)'
+    src: r.src_nm || FX_SRC_DEFAULT, // 출처 이름: 견적서 비고에 그대로 (FR-75, FR-85)
+    source: '적용 환율(' + (r.src_nm || FX_SRC_DEFAULT) + ')'
   };
 }
 async function withNames(list) {
   const ad = await rows('tb_admin');
   return list.map(r => ({
     ...r,
-    src_nm: SRC[r.src_cd] || r.src_cd,
+    how_nm: SRC[r.src_cd] || r.src_cd, // 입력 방법 (자동/관리자)
     reg_admin_nm: r.reg_admin_id ? (ad.find(a => a.admin_id === r.reg_admin_id) || {}).admin_nm || '' : ''
   }));
 }
@@ -57,7 +59,7 @@ export async function getFxHist() {
   return withNames((await rows('tb_fx_rate')).slice().sort((a, b) => b.fx_id - a.fx_id));
 }
 // 관리자 직접 입력 — 관리자 누구나. 입력자·시각이 이력과 감사로그에 남음
-export async function saveFxRate({ notice_dt, usd, eur, memo }) {
+export async function saveFxRate({ notice_dt, usd, eur, memo, src_nm = FX_SRC_DEFAULT }) {
   const s = requireAdmin();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(notice_dt || ''))) throw new BizError('고시일을 입력해 주세요.');
   if (notice_dt > now().slice(0, 10)) throw new BizError('고시일은 오늘 이후로 입력할 수 없습니다.');
@@ -73,6 +75,9 @@ export async function saveFxRate({ notice_dt, usd, eur, memo }) {
   });
   const m = String(memo || '').trim();
   if (m.length > 200) throw new BizError('메모는 200자 이내로 입력해 주세요.');
+  const src = String(src_nm || '').trim();
+  if (!src) throw new BizError('환율 출처를 입력해 주세요.');
+  if (src.length > 50) throw new BizError('환율 출처는 50자 이내로 입력해 주세요.');
   let id;
   await mutate(
     'tb_fx_rate',
@@ -86,12 +91,13 @@ export async function saveFxRate({ notice_dt, usd, eur, memo }) {
         src_cd: 'MANUAL',
         memo: m || null,
         reg_dt: now(),
-        reg_admin_id: s.id
+        reg_admin_id: s.id,
+        src_nm: src
       });
     },
     'fx rate ' + notice_dt
   );
-  await audit('UPDATE', '환율 직접 입력: 고시일 ' + notice_dt + ' USD ' + u + ' EUR ' + e);
+  await audit('UPDATE', '환율 직접 입력(' + src + '): 고시일 ' + notice_dt + ' USD ' + u + ' EUR ' + e);
   return { fx_id: id };
 }
 // 더하는 금액 (FR-75, 2026-12-23): 바꿀 때마다 새 행 = 이력. 환율 입력과 같이 관리자 누구나

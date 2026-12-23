@@ -2,7 +2,8 @@
 import { rows } from '../store/db';
 import { session, BizError } from './common';
 import { loadFx } from './fx';
-const fxOrNull = () => loadFx().catch(() => ({ USD: null, EUR: null, date: '' })); // 환율이 없어도 원화 상품 문서는 만들 수 있게
+const fxOrNull = () => loadFx().catch(() => ({ USD: null, EUR: null, date: '', src: '' })); // 환율이 없어도 원화 상품 문서는 만들 수 있게
+import { FORM_CDS, WM_KEYS } from '@/domain/docs-v2';
 import { mockItems, mockProduct, mockCommon, mockQset, mockMe } from '@/domain/docs';
 // 가격·회원 정보가 들어 있어 로그인한 회원·관리자만. 다른 회원(member_id)의 정보는 관리자만 지정할 수 있다
 export async function loadDocData({ member_id } = {}) {
@@ -51,22 +52,25 @@ export async function loadDocData({ member_id } = {}) {
     const v = formVers.find(x => x.form_cd === fc && x.version_no === f.cur_version_no);
     return v ? JSON.parse(v.body_json) : { head: [], b1: [], b3: [] };
   };
+  const fks = Object.keys(FORM_CDS); // 양식 4종 (FR-49, FR-87)
   return {
+    v: 2, // 문서 버전: 2026-12-23부터의 견적서·신청서 (예전 발급본의 snapshot 에는 없음)
     ITEMS: mockItems(items),
     products: products.filter(p => p.del_yn === 'N').map(p => mockProduct(p, { prices, appTexts, admins })),
     COMMONAPP,
     ALPHA,
     QSET: mockQset(seller[0], setting[0], fees),
     ME: mockMe(members.find(m => m.member_id === mid)),
-    FX: { ...(await fxOrNull()), src: '한국수출입은행 매매기준율' },
-    APPFORMS: { kc: body('KCIA'), to: body('TO21') },
+    FX: await fxOrNull(), // src = 출처 이름 (견적서 비고에 그대로 나옴, FR-75)
+    APPFORMS: Object.fromEntries(fks.map(k => [k, body(FORM_CDS[k])])),
     forms: forms.map(f => ({ form_cd: f.form_cd, version_no: f.cur_version_no })),
     imageFiles: {
       seal: fileOf(seller[0].seal_file_id),
       qlogo: fileOf(seller[0].logo_file_id),
       qmark: fileOf(7),
-      kcia: fileOf((forms.find(f => f.form_cd === 'KCIA') || {}).watermark_file_id),
-      to21: fileOf((forms.find(f => f.form_cd === 'TO21') || {}).watermark_file_id)
+      ...Object.fromEntries(
+        fks.map(k => [WM_KEYS[k], fileOf((forms.find(f => f.form_cd === FORM_CDS[k]) || {}).watermark_file_id)])
+      )
     }
   };
 }

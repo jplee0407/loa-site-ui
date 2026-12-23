@@ -164,12 +164,12 @@ async def main():
         while await pg.locator('.modal footer .btn.ghost').count(): await pg.locator('.modal footer .btn.ghost').first.click(); await W(pg, 300)
         await pg.click('[data-quote=all]'); await W(pg, 2200)
         n2 = await pg.inner_text('.modal .qnotes'); p2 = pos(n2, '공통비고-자동1', '공용줄-자동', '니켈비고-자동', '포름비고-자동')
-        ok('TC-M5-13 통합 [비고]: 공통 비고 → 모든 물질 공통 줄 한 번 → 물질별(소제목) 순서', -1 not in p2 and p2 == sorted(p2) and n2.count('공용줄-자동') == 1 and n2.count('공통비고-자동2') == 2 and n2.count('중복줄-자동') == 2 and 'CAS No. 50-00-0' in n2, n2.replace('\n', ' / ')[:260])
+        ok('TC-M5-13 통합 [비고]: 공통 비고 → 물질별(소제목, 물질마다 입력한 줄 그대로) 순서 (FR-85)', -1 not in p2 and p2 == sorted(p2) and n2.count('공용줄-자동') == 2 and n2.count('공통비고-자동2') == 2 and n2.count('중복줄-자동') == 2 and 'CAS No. 50-00-0' in n2, n2.replace('\n', ' / ')[:260])
         await pg.locator('.modal:has(.qdoc) footer .btn.ghost').click(); await W(pg, 300)
 
         # ── 구매자 화면 반영 확인
         await member_login(pg)
-        txt = await detail(pg, '7440-02-0'); ok('반영: 관리자 가격 → 구매자 상세', '1,234,567' in txt)
+        txt = await detail(pg, '7440-02-0'); ok('반영: 관리자 가격 → 구매자 상세 (협의체 참조권 합계에 포함)', ',567' in txt, txt[:300].replace('\n', ' '))
         await pg.goto(U + 'search?q=108-88-3'); await W(pg); ok('반영: 판매중지 상품은 검색 안 됨', len(await pg.query_selector_all('#results tbody tr .btn')) == 0)
         await pg.goto(U + ''); await W(pg, 1200); ok('반영: 회원 전용 팝업 공지', '회원 전용 팝업' in await pg.inner_text('body'))
         await pg.goto(U + 'terms'); await W(pg); ok('반영: 판매자 전화번호(바닥글)', '02-9999-0000' in await pg.inner_text('footer'))

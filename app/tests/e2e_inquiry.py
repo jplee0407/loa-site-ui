@@ -31,7 +31,13 @@ async def main():
         ok('TC-INQ-01 상세: 1,000톤 이상은 금액 대신 별도 문의', '별도 문의' in t.split('1,000톤 이상')[-1] and '원' not in t.split('1,000톤 이상')[-1], t.replace('\n', ' '))
         await pg.check('.tons input[value="3"]'); await W(pg, 400)
         ok('TC-INQ-02 고르면 금액표 없음·안내', await pg.locator('#brk').count() == 0 and await pg.locator('#bulk-note').count() == 1); await shot(pg, '1-detail-bulk')
-        await pg.click('.modal [data-act=add]'); await W(pg, 900); await detail(pg, '7440-02-0'); await pg.click('.modal [data-act=add]'); await W(pg, 900); await pg.click('[data-dup=add]'); await W(pg, 900)
+        
+        ok('TC-INQ-19 가격 없는 1,000톤 이상은 카트에 담을 수 없음', await pg.is_disabled('.modal [data-act=add]'))
+        for _ in range(2):
+            await detail(pg, '7440-02-0'); await pg.click('.modal [data-act=add]'); await W(pg, 900)
+            if await pg.locator('[data-dup=add]').count(): await pg.click('[data-dup=add]'); await W(pg, 900)
+        # 예전에 담아 둔 1,000톤 이상 품목
+        await pg.evaluate("() => { const k = 'loadb:tb_cart_item', t = JSON.parse(localStorage.getItem(k)); t.rows[0].band_no = 3; localStorage.setItem(k, JSON.stringify(t)); }"); await W(pg, 3300)
         # ── 1,000톤 이상: 카트
         await pg.goto(U + 'cart'); await W(pg, 1200); await shot(pg, '2-cart')
         big = pg.locator('#cart tbody tr:has-text("1,000톤 이상")'); bt = await big.inner_text()
@@ -43,7 +49,7 @@ async def main():
         ok('TC-INQ-06 카트에서 문의: 1,000톤 이상이 미리 선택', await pg.is_checked('input[name=inq-kind][value=BULK]') and await pg.is_disabled('#inq-band') and await pg.locator('input[name=inq-kind][value=SALE]').count() == 0)
         # ── 등록톤수 상향
         await pg.check('input[name=inq-kind][value=UPGRADE]'); await W(pg, 200); ft = await pg.inner_text('#inq-form')
-        ok('TC-INQ-07 등록톤수 상향 설명문', '타 회사에서 참조권을 구매한 경우' in ft, ft[:120].replace('\n', ' '))
+        ok('TC-INQ-07 등록톤수 상향 설명문', '변경등록에 대해 상담이 필요한 경우' in ft, ft[:120].replace('\n', ' '))
         await pg.click('[data-act=ask-send]'); await W(pg, 200); ok('TC-INQ-08 상향: 기존 톤수 필수', '기존 등록 톤수' in await pg.inner_text('#inq-msg'))
         await pg.select_option('#inq-band', label='100~1,000톤'); await W(pg, 150); opts = await pg.eval_on_selector_all('#inq-from option', 'e => e.map(o => o.text)')
         ok('TC-INQ-09 상향: 기존 톤수는 올릴 톤수보다 작은 구간만', opts[1:] == ['1~10톤', '10~100톤'], opts)
@@ -71,12 +77,12 @@ async def main():
         await pg.fill('#fx-mg', '600'); ok('TC-FXM-02 범위 밖(600원)은 저장 안 됨', not await pg.eval_on_selector('#fx-mg', 'e => e.checkValidity()'))
         await pg.fill('#fx-mg', '70'); await pg.fill('#fx-mg-memo', '시험 변경'); await pg.click('#fx-mg-save'); await W(pg, 1500); h = await pg.inner_text('#fx-mg-hist tbody tr >> nth=0'); ap = await pg.inner_text('#fx-usd-ap')
         ok('TC-FXM-03 70원으로 변경 → 적용 환율·맨 위 표시·이력(변경자)', '1,420' in ap and 'USD 1,420' in await pg.inner_text('#fx-chip') and '70원' in h and '김담당' in h and '시험 변경' in h, h.replace('\t', ' | '))
-        await pg.fill('#fx-in-usd', '1494.18'); await pg.click('#fx-save'); await W(pg, 1500)
+        await pg.fill('#fx-in-usd', '1494.18'); await pg.fill('#fx-in-src', '하나은행'); await pg.click('#fx-save'); await W(pg, 1500)
         ok('TC-FXM-04 1의 자리 올림: 1,494.18 → 1,495 + 70', '1,565' in await pg.inner_text('#fx-usd-ap') and '1,494.18' in await pg.inner_text('#fx-usd'), await pg.inner_text('#fx-usd-ap'))
         # ── 견적서에 적용 환율
         await member(pg); await detail(pg, '108-88-3'); await pg.click('.modal [data-act=add]'); await W(pg, 900); await pg.goto(U + 'cart'); await W(pg, 1200)
         await pg.locator('#cart tbody tr:has-text("108-88-3") [data-quote-one]').click(); await W(pg, 1800); n = await pg.inner_text('.modal .qnotes'); body = await pg.inner_text('.modal .qdoc'); await shot(pg, '9-quote')
-        ok('TC-FXM-05 견적서: 실제·적용 환율 줄, 금액 계산은 적용 환율', '적용 환율: USD 1,565원, EUR 1,520원' in n and '70원을 더한' in n and ('× 1,520원' in body or '× 1,565원' in body) and '× 1,450원' not in body, n[n.find('※ 환율'):][:190])
+        ok('TC-FXM-05 견적서: 입력한 출처와 적용 환율 한 줄, 금액 계산은 적용 환율', '적용 환율(하나은행): USD 1,565원, EUR 1,520원' in n and '16,516,000' in body, [n[-60:], [x for x in body.split('\n') if '협의체 참조권 (' in x]])
         ok('화면 오류 없음', not errs, errs[:3]); await b.close()
     n = sum(1 for _, x in R if x); print(f'결과: {n} / {len(R)} 통과'); sys.exit(0 if n == len(R) else 1)
 asyncio.run(main())

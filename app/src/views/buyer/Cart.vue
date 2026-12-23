@@ -6,7 +6,7 @@
         <li>여러 물질을 골라 <b>[통합 견적서]</b>로 한 장에, 또는 줄마다 <b>[개별 견적서]</b>로 받을 수 있습니다.</li>
         <li>참조권 구매신청서는 물질별로 작성하며, 같은 물질도 다시 신청할 수 있습니다.</li>
         <li>견적금액은 원화·부가세 별도입니다. 신청을 마친 품목은 <b>신청 완료</b>로 표시됩니다.</li>
-        <li><b>1,000톤 이상</b>은 견적서 대신 <b>[문의하기]</b>로 진행합니다.</li>
+        <li>금액이 <b>별도 문의</b>인 품목은 견적서 대신 <b>[문의하기]</b>로 진행합니다.</li>
       </ul>
       <div id="cart">
         <div v-if="loaded && !items.length" class="empty">
@@ -42,7 +42,10 @@
               v-model="sel"
               aria-label="선택"
           /></template>
-          <template #c1="{ row }">{{ ymdhm(row.reg_dt) }}</template>
+          <template #c1="{ row }"
+            ><span class="nw">{{ ymdhm(row.reg_dt).slice(0, 10) }}</span
+            ><br /><small class="muted">{{ ymdhm(row.reg_dt).slice(11) }}</small></template
+          >
           <template #c2="{ row }"
             ><span style="white-space: nowrap">{{ row.product.cas_no }}</span></template
           >
@@ -55,9 +58,14 @@
               >신청 완료</span
             ></template
           >
-          <template #c4="{ row }">{{ BANDS[row.band_no] }}</template><template #c5="{ row }">{{
-            optTxt(row)
-          }}</template>
+          <template #c4="{ row }"
+            ><b class="nw">{{ regFullNm(row.order.reg) }}</b
+            ><br /><span class="nw">{{ bandText(row.order) }}</span></template
+          >
+          <template #c5="{ row }"
+            ><span class="nw">용도 {{ row.order.uses }}개 · 소비자 {{ cuText(row.order.cu) }}</span
+            ><br /><small class="optx">{{ optText(row.order) }}</small></template
+          >
           <template #c6="{ row }"
             ><b>{{ amtTxt(row) }}</b></template
           >
@@ -123,7 +131,7 @@
               {{ c.before == null ? '-' : num(c.before) + '원' }}
             </td>
             <td class="right">
-              <b>{{ num(c.after) }}원{{ c.alpha ? ' + α' : '' }}</b>
+              <b>{{ num(c.after) }}원</b>
             </td>
           </tr>
         </tbody>
@@ -148,16 +156,17 @@ import InquiryForm from '@/components/InquiryForm.vue';
 import QuoteModal from '@/components/QuoteModal.vue';
 import { api } from '@/api';
 import { run, toast, errMsg } from '@/composables/ui';
-import { docs, priceSig } from '@/domain/docs';
-import { BANDS, num, ymdhm } from '@/domain/format';
-import { INQUIRY_BAND } from '@/domain/pricing';
+import { docs } from '@/domain/docs';
+import { orderProduct, pricesOf } from '@/domain/docs-v2';
+import { orderError, orderSig, regFullNm, bandText, cuText, optText } from '@/domain/order';
+import { num, ymdhm } from '@/domain/format';
 const cols = [
   { label: '', nosort: true },
   { key: 'reg_dt', label: '담은 일시' },
   { label: 'CAS', v: r => r.product.cas_no },
   { label: '물질명', v: r => r.product.name_ko },
-  { key: 'band_no', label: '등록 톤수' },
-  { label: '선택 항목', v: r => optTxt(r) },
+  { label: '등록 구분·톤수', v: r => regFullNm(r.order.reg) + ' ' + bandText(r.order) },
+  { label: '용도·선택 항목', v: r => '용도 ' + r.order.uses + '개 ' + optText(r.order) },
   { label: '견적금액', cls: 'right', v: r => (bulk(r) ? null : amt(r).krw) },
   { label: '', nosort: true },
   { label: '', nosort: true },
@@ -170,20 +179,17 @@ const items = ref([]),
   asking = ref(null),
   changed = ref(null);
 let D = null;
-// 1,000톤 이상은 금액·견적서·신청서 없이 별도 문의 (FR-16, 12-23)
-const bulk = r => r.band_no >= INQUIRY_BAND;
+// 가격이 없는 1,000톤 이상 등은 금액·견적서·신청서 없이 별도 문의 (FR-16)
+const bulk = r => {
+  const m = D_m(r.product_id);
+  return !m || !!orderError(orderProduct(m), pricesOf(m), r.order);
+};
 const quotable = computed(() => items.value.filter(i => !bulk(i)));
-const optTxt = r =>
-  [r.opt_doc_yn === 'Y' && '개별서류 대행', r.opt_exp_yn === 'Y' && '노출 시나리오'].filter(Boolean).join(', ') || '-';
-const amt = r => D.calc(D_m(r.product_id), r.band_no, { doc: r.opt_doc_yn === 'Y', exp: r.opt_exp_yn === 'Y' }); // 관리자 가격·수입인지·저장된 환율 기준 (견적서 발급 금액과 같아 '약'을 붙이지 않음, 12-21)
+const amt = r => D.calcOrder(D_m(r.product_id), r.order); // 관리자 가격·저장된 환율 기준 (견적서 발급 금액과 같음)
 function D_m(id) {
   return data.products.find(p => p.id === id);
 }
-const amtTxt = r => {
-  if (bulk(r)) return '별도 문의';
-  const c = amt(r);
-  return num(c.krw) + '원' + (c.alpha ? ' + α' : '');
-};
+const amtTxt = r => (bulk(r) ? '별도 문의' : num(amt(r).krw) + '원');
 let data = null;
 async function load() {
   data = await api.loadDocData({});
@@ -208,9 +214,8 @@ async function issue(l, kind) {
         const c = amt(i);
         return {
           product_id: i.product_id,
-          band: i.band_no,
-          opt: { doc: i.opt_doc_yn === 'Y', exp: i.opt_exp_yn === 'Y' },
-          expect: priceSig(c),
+          ...i.order,
+          expect: orderSig(c),
           shown_krw: c.krw
         };
       })
@@ -247,3 +252,14 @@ async function del(r) {
 }
 onMounted(load);
 </script>
+<style scoped>
+.nw {
+  white-space: nowrap;
+}
+.optx {
+  display: inline-block;
+  max-width: 170px;
+  white-space: normal;
+  color: var(--muted);
+}
+</style>

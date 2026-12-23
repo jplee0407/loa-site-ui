@@ -11,11 +11,10 @@
     </ol>
     <p class="muted total">{{ AFTER_TOTAL }}</p>
     <div v-if="amount != null" class="cost" id="after-cost">
-      <b>비용(참고)</b> 신청서 금액 {{ num(amount) }}원 + 부가세 {{ num(vat) }}원 =
+      <b>비용(참고)</b> 신청 금액 {{ num(amount) }}원 + 부가세 {{ num(vat) }}원 =
       <b>합계 {{ num(amount + vat) }}원</b>
       <small
-        >유로·달러 항목은 세금계산서 발행일 환율로 다시 계산하며, 금액이 정해지지 않은 항목(α)은 확인 전화 때 안내해
-        드립니다.</small
+        >견적서에 적힌 원화 금액을 기준으로 청구하며, 정부수입인지 구매대행을 고른 경우 그 금액이 더해집니다.</small
       >
     </div>
   </div>
@@ -24,7 +23,7 @@
 import { computed } from 'vue';
 import { AFTER_STEPS, AFTER_TOTAL } from '@/content/guide';
 import { num } from '@/domain/format';
-const props = defineProps({ amount: { type: Number, default: null } }); // amount: 신청서 금액(원, VAT 별도) — 주면 부가세·합계를 보여 줌
+const props = defineProps({ amount: { type: Number, default: null } }); // amount: 신청 금액(원, VAT 별도, 수입인지 제외) — 주면 부가세·합계를 보여 줌
 const vat = computed(() => Math.round((props.amount || 0) * 0.1));
 </script>
 <style scoped>

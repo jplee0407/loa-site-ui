@@ -10,7 +10,8 @@
    "src_cd": "MANUAL",
    "memo": "최초 입력 (테스트 고정값)",
    "reg_dt": "2026-12-18T09:00:00",
-   "reg_admin_id": 1
+   "reg_admin_id": 1,
+   "src_nm": "한국수출입은행"
   }
  ]
 }

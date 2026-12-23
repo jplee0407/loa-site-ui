@@ -9,8 +9,7 @@
             <span class="ag-k">필수</span><span><b>*필수</b> 칸이 비면 PDF 발급 불가</span>
           </li>
           <li>
-            <span class="ag-k">적용 양식</span
-            ><b id="tpl">{{ m ? D.template(m) + ' · 워터마크 ' + D.watermark(m) : '' }}</b>
+            <span class="ag-k">적용 양식</span><b id="tpl">{{ m ? tplNm + ' · 워터마크 ' + D.watermark(m) : '' }}</b>
           </li>
         </ul>
       </div>
@@ -46,7 +45,7 @@
           </div></template
         >
       </div>
-      <div id="app" ref="appEl" @change="read(true)" @input="read(true)">
+      <div id="app" @change="dirty = true" @input="dirty = true">
         <div v-if="m" class="panel">
           <h2 class="app-nm">
             <span class="nm1" style="--nmw: 45%" :title="m.name">{{ m.name }}</span>
@@ -56,8 +55,10 @@
           </h2>
           <h3 class="center" style="margin: 6px 0">&lt; 구매 동의사항 &gt;</h3>
           <p class="muted" style="font-size: 13px; margin: 0 0 8px">
-            견적 카트에서 고른 값으로 미리 체크했습니다. 바꾸면 금액이 다시 계산됩니다. 시험자료 참조권은 1개 구간만
-            고릅니다.
+            견적 카트에서 고른 값으로 미리 체크했습니다. 바꾸면 금액이 다시 계산됩니다.
+            <template v-if="st.reg !== 'NEW'"
+              >변경등록의 톤수는 견적서와 같아야 하므로 견적 카트에서 다시 골라 주세요.</template
+            >
           </p>
           <div class="grid-wrap">
             <table class="grid agree" id="agree">
@@ -66,25 +67,97 @@
                   <th>구매항목</th>
                   <th></th>
                   <th>등록 톤수구간</th>
-                  <th class="right">비용</th>
+                  <th class="right">비용(원)</th>
                   <th class="center">구매동의</th>
                 </tr>
               </thead>
-              <tbody v-html="rowsHtml"></tbody>
+              <tbody>
+                <tr
+                  v-for="(x, i) in agree"
+                  :key="x.k"
+                  :class="[x.g ? 'g-con' : 'g-ref', { 'g-start': i > 0 && agree[i - 1].g !== x.g }]"
+                >
+                  <td v-if="i === 0 || agree[i - 1].g !== x.g" :rowspan="agree.filter(y => y.g === x.g).length">
+                    {{ x.g ? '컨설팅 비용' : '참조권 비용' }}
+                  </td>
+                  <td>{{ x.n }}</td>
+                  <td>{{ x.t }}</td>
+                  <td class="right">{{ num(x.krw) }}</td>
+                  <td class="center">
+                    <label v-if="x.ctl === 'band'" class="check"
+                      ><input type="radio" name="ag-band" :value="x.band" v-model="st.band" /> 동의</label
+                    >
+                    <span v-else-if="x.ctl === 'ask'" class="muted">별도 문의</span>
+                    <label v-else-if="x.ctl === 'must'" class="check" title="필수 항목은 바꿀 수 없습니다"
+                      ><input type="checkbox" checked disabled /> 동의 <small class="muted">(필수)</small></label
+                    >
+                    <label v-else-if="x.ctl === 'opt'" class="check"
+                      ><input type="checkbox" :name="'ag-' + x.k" v-model="st.opt[x.k]" :disabled="!x.can" />
+                      동의</label
+                    >
+                    <span v-else>-</span>
+                  </td>
+                </tr>
+                <tr class="g-cu g-start">
+                  <td colspan="2"><b>용도 수</b></td>
+                  <td colspan="3">
+                    <input
+                      id="ag-uses"
+                      class="field"
+                      type="number"
+                      min="1"
+                      :max="USES_MAX"
+                      v-model="st.uses"
+                      aria-label="용도 수"
+                    />
+                    개 <small class="muted">노출평가와 별지 26호에만 곱합니다.</small>
+                  </td>
+                </tr>
+                <tr class="g-cu">
+                  <td colspan="2"><b>소비자 용도 (필수)</b></td>
+                  <td colspan="3">
+                    <span class="cu-pick"
+                      ><label class="check"><input type="radio" name="ag-cu" value="O" v-model="st.cu" /> 있음</label
+                      ><label class="check"
+                        ><input type="radio" name="ag-cu" value="X" v-model="st.cu" /> 없음</label
+                      ></span
+                    >
+                  </td>
+                </tr>
+              </tbody>
               <tfoot>
                 <tr>
                   <th colspan="3" class="right">
                     이번 신청 금액 합계 <small class="muted">(구매 동의 항목, 부가세 별도)</small>
                   </th>
-                  <th class="right" colspan="2" id="appsum" v-html="sum"></th>
+                  <th class="right" colspan="2" id="appsum">
+                    {{ calc ? num(calc.krw) + '원' : '-' }}
+                  </th>
                 </tr>
               </tfoot>
             </table>
           </div>
+          <p v-if="orderErr" class="err" id="ag-err" role="alert">{{ orderErr.msg }}</p>
+          <p class="muted" style="font-size: 12.5px; margin: 6px 0 0">
+            신청서 문서에는 양식에 있는 항목만 표시되며, 별지 26호·정부수입인지처럼 양식에 없는 항목은 견적서에
+            표시됩니다.
+          </p>
+          <div v-if="st.reg !== 'NEW'" class="party" id="party">
+            <b>구매자 구분</b>
+            <label class="check"
+              ><input type="radio" name="party" value="NONPARTY" v-model="st.party" /> {{ partyNm }}가 아닌
+              공동제출의무자</label
+            ><label class="check"
+              ><input type="radio" name="party" value="PARTY" v-model="st.party" /> {{ partyNm }}</label
+            >
+            <small class="muted">고른 내용이 신청서의 구매자 칸에 표시되며, 금액은 같습니다.</small>
+          </div>
           <table class="grid buyer" style="margin-top: 12px">
             <tr>
               <th style="width: 26%">
-                {{ m.kcia ? '규약당사자' : '협약당사자' }}가 아닌<br />공동제출의무자<br />&lt;참조권 구매자&gt;
+                <template v-if="st.party === 'PARTY'">{{ partyNm }}</template><template v-else
+                  >{{ partyNm }}가 아닌<br />공동제출의무자</template
+                ><br />&lt;참조권 구매자&gt;
               </th>
               <td>
                 <div class="bline">
@@ -160,7 +233,7 @@
         <ul class="timeline" id="issued">
           <li v-if="!issued.length" class="muted">아직 내려받은 신청서가 없습니다.</li>
           <li v-for="x in issued" :key="x.doc_no">
-            <b>{{ x.doc_no }}</b> · {{ ymdhm(x.issue_dt) }} 다운로드 · {{ D && m ? D.template(m) : '' }}
+            <b>{{ x.doc_no }}</b> · {{ ymdhm(x.issue_dt) }} 다운로드 · {{ D && m ? tplNm : '' }}
           </li>
         </ul>
       </div>
@@ -168,7 +241,7 @@
   </section>
   <Modal
     v-if="preview"
-    :title="'미리보기 – ' + D.template(m) + ' · 워터마크 ' + D.watermark(m) + ' (A4)'"
+    :title="'미리보기 – ' + tplNm + ' · 워터마크 ' + D.watermark(m) + ' (A4)'"
     wide
     a4
     @close="preview = false"
@@ -189,7 +262,7 @@
   <Modal v-if="dlDone" title="신청서가 준비되었습니다" @close="dlDone = null"
     ><p>
       참조권 구매신청서(문서번호 <b>{{ dlDone }}</b>)를 내려받았습니다.
-      <span class="muted">양식: {{ D.template(m) }}, 워터마크: {{ D.watermark(m) }}</span>
+      <span class="muted">양식: {{ tplNm }}, 워터마크: {{ D.watermark(m) }}</span>
     </p>
     <div class="next-todo" id="next-todo">
       <b>다음 할 일</b>
@@ -228,7 +301,7 @@
     :app-id="appId"
     :doc-no="upOpen"
     :name="m.name"
-    :band="BANDS[st.band]"
+    :band="bandText(st)"
     @close="upOpen = null"
     @done="
       upOpen = null;
@@ -239,16 +312,17 @@
   <QuoteModal v-if="newQuote" :snapshot="newQuote" title="견적서 (신청서 금액 기준)" @close="newQuote = null" />
 </template>
 <script setup>
-import { ref, reactive, computed, onMounted, nextTick } from 'vue';
+import { ref, reactive, computed, watch, onMounted, nextTick } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-const amt = ref(null);
 import Modal from '@/components/Modal.vue';
 import UploadModal from '@/components/UploadModal.vue';
 import UploadDone from '@/components/UploadDone.vue';
 import QuoteModal from '@/components/QuoteModal.vue';
 import { api } from '@/api';
 import { run, toast } from '@/composables/ui';
-import { docs, savePdf } from '@/domain/docs';
+import { savePdf } from '@/domain/docs';
+import { orderOfSt, orderProduct, pricesOf } from '@/domain/docs-v2';
+import { bandState, bandText, optAvail, orderError, riskDue, USES_MAX } from '@/domain/order';
 import { docsFor } from '@/composables/docs';
 import { BANDS, num, ymdhm, docFileName, docCompany } from '@/domain/format';
 const route = useRoute();
@@ -257,7 +331,7 @@ const qinfo = ref(null),
 const qok = computed(() => !!(qinfo.value && !qinfo.value.none && !qinfo.value.expired));
 // 신청서 금액 = 유효기간 안의 최근 견적서 금액 (FR-24). 화면을 열 때·미리보기·견적서를 받은 뒤 서버에서 다시 읽음
 async function loadData(pid) {
-  const r = await api.loadApplicationData({ product_id: pid });
+  const r = await api.loadApplicationData({ product_id: pid, reg: st.reg, from: st.from, band: st.band });
   qinfo.value = r.quote;
   D.value = await docsFor(r.data);
   const f = r.data.products.find(p => p.id === pid);
@@ -270,32 +344,31 @@ async function getQuote() {
     const r = await run(() =>
       api.issueQuote({
         kind: 'SINGLE',
-        items: [{ product_id: m.value.id, band: st.band, opt: { doc: st.opt.doc, exp: st.opt.exp } }]
+        items: [{ product_id: m.value.id, ...order.value, opt: { ...order.value.opt, stamp: stamp.value } }]
       })
     );
     await loadData(m.value.id);
-    draw();
-    await nextTick();
-    read(false);
     newQuote.value = r.snapshot;
     toast('견적서 ' + r.quote_no + '를 받았습니다. 이 금액으로 신청서를 작성합니다.');
   } finally {
     busy.value = false;
   }
 }
-const appEl = ref(null),
-  m = ref(null),
+const m = ref(null),
   D = ref(null),
   st = reactive({
+    reg: 'NEW',
+    from: null,
     band: 0,
-    cu: '',
-    opt: { doc: false, exp: false, risk: false },
+    uses: 1,
+    cu: 'X',
+    party: 'NONPARTY',
+    opt: { doc: false, exp: false, f26: false, risk: true },
     b: { co: '', no: '', addr: '', ceo: '', date: new Date().toISOString().slice(0, 10) }
   });
 const router = useRouter(),
   canceled = ref(false);
-const rowsHtml = ref(''),
-  sum = ref(''),
+const stamp = ref(true), // 정부수입인지: 견적서에만 넣고 신청서 금액에는 넣지 않음 (FR-87)
   msg = ref(''),
   tried = ref(false),
   dirty = ref(true),
@@ -307,7 +380,7 @@ const rowsHtml = ref(''),
   dlDone = ref(null),
   upOpen = ref(null),
   upDone = ref(false);
-const previewHtml = computed(() => (preview.value ? D.value.fullApp(m.value, JSON.parse(JSON.stringify(st)), '') : ''));
+const previewHtml = computed(() => (preview.value ? D.value.fullApp(m.value, docSt(), '') : ''));
 // 미리보기는 누르는 시점에 서버에서 최신 관리자 설정(양식·가격·판매자·문구)을 다시 읽어 그린다 (NFR-09). PDF는 발급 시점에 서비스가 다시 읽는다.
 async function openPreview() {
   busy.value = true;
@@ -322,39 +395,87 @@ async function openPreview() {
     busy.value = false;
   }
 }
-function draw() {
-  rowsHtml.value = D.value.agreeRows(m.value, st, true);
-}
-function read(markDirty) {
-  const el = appEl.value;
-  if (!el || !m.value) return;
-  const r = el.querySelector('input[name=ag-band]:checked');
-  const nb = r ? +r.value : st.band;
-  const bandChanged = nb !== st.band;
-  st.band = nb;
-  const risk = el.querySelector('input[name=ag-risk]');
-  if (risk) {
-    if (st.band >= 1 && risk.disabled) risk.checked = true;
-    risk.disabled = st.band < 1;
-    if (st.band < 1) risk.checked = false;
-  }
-  st.opt = {
-    doc: !!(el.querySelector('input[name=ag-doc]') || {}).checked,
-    exp: !!(el.querySelector('input[name=ag-exp]') || {}).checked,
-    risk: st.band >= 1 && !!(risk && risk.checked)
+const partyNm = computed(() => (m.value && m.value.kcia ? '규약당사자' : '협약당사자'));
+const tplNm = computed(() => D.value.template(m.value) + (st.reg === 'NEW' ? '' : '(변경등록)'));
+const order = computed(() => orderOfSt({ ...st, uses: st.uses === '' ? NaN : Number(st.uses) }));
+const orderErr = computed(() =>
+  m.value ? orderError(orderProduct(m.value), pricesOf(m.value), { ...order.value, uses: Number(st.uses) }) : null
+);
+const calc = computed(() => (m.value && !orderErr.value ? D.value.calcOrder(m.value, order.value) : null));
+const amt = computed(() => (calc.value ? calc.value.krw : null)); // 업로드 완료 창의 비용(참고, FR-82)
+// 문서에 넣을 값: 고를 수 없는 선택 항목은 뺀다
+const docSt = () => {
+  const a = can.value;
+  return JSON.parse(
+    JSON.stringify({
+      ...st,
+      uses: Number(st.uses),
+      opt: { doc: st.opt.doc && a.doc, exp: st.opt.exp && a.exp, f26: st.opt.f26 && a.f26, risk: st.opt.risk }
+    })
+  );
+};
+const can = computed(() => (m.value ? optAvail(orderProduct(m.value), pricesOf(m.value), order.value) : {}));
+// 구매 동의 표: 금액은 견적서와 같은 계산(FR-84)
+const agree = computed(() => {
+  if (!m.value) return [];
+  const p = orderProduct(m.value),
+    pr = pricesOf(m.value),
+    o = order.value,
+    line = (cd, x = o) => D.value.calcOrder(m.value, x).lines.find(l => l.item_cd === cd).krw;
+  const due = riskDue(p, o),
+    hide = (m.value.app && m.value.app.hide) || [];
+  const R = [];
+  if (o.reg === 'NEW')
+    [0, 1, 2, 3].forEach(b => {
+      const s = bandState(p, pr, b);
+      if (s !== 'OFF')
+        R.push({
+          k: 't' + b,
+          g: 0,
+          n: '협의체 참조권 (구간 1개 선택)',
+          t: BANDS[b],
+          krw: s === 'OK' ? line('REF', { ...o, band: b }) : null,
+          ctl: s === 'OK' ? 'band' : 'ask',
+          band: b
+        });
+    });
+  else
+    R.push({ k: 'ref', g: 0, n: '협의체 참조권', t: bandText(o), krw: line('REF'), ctl: o.reg === 'UP' ? 'must' : '' });
+  const adm = line('ADM'),
+    etc = line('ETC');
+  R.push({ k: 'adm', g: 0, n: '협의체 참조권 판매 행정비용', t: '-', krw: adm, ctl: adm ? 'must' : '' });
+  R.push({
+    k: 'risk',
+    g: 0,
+    n: '위해성에 관한 자료(유해성 파트)',
+    t: '10톤 이상',
+    krw: due ? line('RISK', { ...o, opt: { ...o.opt, risk: true } }) : null,
+    ctl: due ? 'opt' : '',
+    can: due
+  });
+  if (etc) R.push({ k: 'etc', g: 0, n: '별도 시험 비용', t: '-', krw: etc, ctl: 'must' });
+  const opt = (k, cd, n, t) => {
+    const ok = can.value[k] && !(k === 'exp' && hide.includes('exp'));
+    R.push({
+      k,
+      g: 1,
+      n,
+      t,
+      krw: ok ? line(cd, { ...o, opt: { ...o.opt, [k]: true } }) : null,
+      ctl: ok ? 'opt' : '',
+      can: ok
+    });
   };
-  const cu = el.querySelector('input[name=ag-cu]:checked');
-  st.cu = cu ? cu.value : '';
-  const c = D.value.calc(m.value, st.band, { ...st.opt, noStamp: true });
-  amt.value = c.krw; // 업로드 완료 창의 비용(참고, FR-82)
-  sum.value =
-    (c.eur ? '약 ' : '') +
-    num(c.krw) +
-    '원' +
-    (c.alpha ? ' + α' : '') +
-    (c.eur ? '<br><small class="muted">고시 환율 기준 원화 환산 금액(참고용)</small>' : '');
-  if (markDirty) dirty.value = true;
-}
+  opt('exp', 'EXP', '위해성에 관한 자료(노출평가) (선택)', '10톤 이상');
+  opt('doc', 'DOC', o.reg === 'NEW' ? '개별등록서류 작성 대행(선택)' : '변경등록 서류 작성 대행(선택)', '-');
+  opt('f26', 'F26', '별지 26호 서식 작성(선택)', '-');
+  return R;
+});
+watch(
+  () => [st.band, st.uses, st.cu, st.party, { ...st.opt }],
+  () => ready && (dirty.value = true)
+);
+let ready = false;
 onMounted(async () => {
   let pid,
     opt = {};
@@ -364,8 +485,10 @@ onMounted(async () => {
     if (c) {
       cartId.value = c.cart_item_id;
       pid = c.product_id;
-      st.band = c.band_no;
-      opt = { doc: c.opt_doc_yn === 'Y', exp: c.opt_exp_yn === 'Y' };
+      const o = c.order;
+      Object.assign(st, { reg: o.reg, from: o.from, band: o.band, uses: o.uses, cu: o.cu ? 'O' : 'X' });
+      opt = o.opt;
+      stamp.value = o.opt.stamp;
       if (c.open_app_id) {
         appQ = c.open_app_id;
         router.replace({ query: { app: c.open_app_id } });
@@ -378,9 +501,15 @@ onMounted(async () => {
     canceled.value = a.status_cd === 'CANCELED';
     appId.value = a.app_id;
     pid = a.product_id;
-    st.band = a.band_no;
+    Object.assign(st, {
+      reg: a.reg_cd || 'NEW',
+      from: a.from_band_no ?? null,
+      band: a.band_no,
+      uses: a.use_cnt || 1,
+      cu: a.cu_cd,
+      party: a.buyer_type_cd || 'NONPARTY'
+    });
     opt = a.opt;
-    st.cu = a.cu_cd;
     Object.assign(st.b, a.buyer);
     issued.value = a.docs.slice().reverse();
     dirty.value = a.status_cd === 'CANCELED';
@@ -394,29 +523,25 @@ onMounted(async () => {
     msg.value = '선택한 물질 정보를 찾을 수 없습니다. 견적 카트에서 다시 선택해 주세요.';
     return;
   }
-  st.opt = { doc: !!opt.doc, exp: !!opt.exp, risk: st.band >= 1 && opt.risk !== false };
+  st.opt = { doc: !!opt.doc, exp: !!opt.exp, f26: !!opt.f26, risk: st.band < 1 || opt.risk !== false };
   if (!route.query.app) {
     const me = data.ME;
     st.b.co = me.company;
     st.b.addr = me.addr;
     st.b.ceo = me.ceo;
   }
-  draw();
   await nextTick();
-  read(false);
+  ready = true; // 이제부터 바뀐 것은 다시 저장해야 함
 });
 function check() {
   tried.value = true;
   const bad = ['co', 'addr', 'ceo', 'date'].filter(k => !String(st.b[k] || '').trim()).length;
-  const cp = appEl.value.querySelector('.cu-pick');
-  if (cp) cp.classList.toggle('invalid', !st.cu);
   msg.value =
     (bad ? '필수 항목 ' + bad + '개가 비어 있습니다. 붉게 표시된 칸을 채워 주세요. ' : '') +
-    (!st.cu ? '소비자용도 유무(O/X)를 선택해 주세요.' : '');
-  return !bad && !!st.cu;
+    (orderErr.value ? orderErr.value.msg : '');
+  return !bad && !orderErr.value;
 }
 async function save() {
-  read(false);
   if (!check()) return;
   busy.value = true;
   try {
@@ -426,9 +551,13 @@ async function save() {
           app_id: appId.value,
           cart_item_id: cartId.value,
           product_id: m.value.id,
+          reg: st.reg,
+          from: st.from,
           band: st.band,
-          opt: st.opt,
+          uses: Number(st.uses),
+          opt: docSt().opt,
           cu: st.cu,
+          party: st.party,
           buyer: st.b
         }),
       '저장했습니다.'
@@ -475,6 +604,21 @@ async function download() {
 }
 </script>
 <style scoped>
+#ag-uses {
+  width: 80px;
+  text-align: right;
+}
+.cu-pick {
+  display: inline-flex;
+  gap: 16px;
+}
+.party {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  margin-top: 14px;
+}
 .app-guide ul {
   margin: 0;
   padding: 0;

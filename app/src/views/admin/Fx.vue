@@ -48,7 +48,8 @@
         </dd>
         <dt>출처</dt>
         <dd>
-          {{ cur.src_nm }}<template v-if="cur.reg_admin_nm"> · {{ cur.reg_admin_nm }}</template> ·
+          <span id="fx-src">{{ cur.src_nm }}</span> · {{ cur.how_nm
+          }}<template v-if="cur.reg_admin_nm"> · {{ cur.reg_admin_nm }}</template> ·
           {{ ymdhm(cur.reg_dt) }}
         </dd>
         <dt>상태</dt>
@@ -71,6 +72,11 @@
         <label class="req">EUR</label>
         <div>
           <input id="fx-in-eur" class="field" type="number" step="0.01" v-model="f.eur" style="max-width: 180px" /> 원
+        </div>
+        <label class="req">출처</label>
+        <div>
+          <input id="fx-in-src" class="field" v-model="f.src_nm" maxlength="50" style="max-width: 260px" />
+          <span class="hint">견적서 비고의 '적용 환율(출처)'에 그대로 표시됩니다.</span>
         </div>
         <label>메모</label
         ><input
@@ -136,7 +142,7 @@
           num(row.usd_rate)
         }}</template
         ><template #c3="{ row }">{{ num(row.eur_rate) }}</template>
-        <template #c5="{ row }">{{ row.reg_admin_nm || (row.src_cd === 'API' ? '(자동)' : '-') }}</template></AgList
+        <template #c6="{ row }">{{ row.reg_admin_nm || (row.src_cd === 'API' ? '(자동)' : '-') }}</template></AgList
       >
     </div>
   </div>
@@ -154,6 +160,7 @@ const cols = [
   { key: 'usd_rate', label: 'USD(원)', cls: 'right' },
   { key: 'eur_rate', label: 'EUR(원)', cls: 'right' },
   { key: 'src_nm', label: '출처' },
+  { key: 'how_nm', label: '입력 방법' },
   { key: 'reg_admin_nm', label: '입력자' },
   { key: 'memo', label: '메모', cls: 'wrap' }
 ];
@@ -163,7 +170,7 @@ const cur = ref(null),
   today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 const mg = reactive({ margin: '', memo: '' }),
   mgHist = ref([]);
-const f = reactive({ notice_dt: '', usd: '', eur: '', memo: '' });
+const f = reactive({ notice_dt: '', usd: '', eur: '', src_nm: '', memo: '' });
 async function load() {
   cur.value = await api.getFxCurrent();
   hist.value = await api.getFxHist();
@@ -174,6 +181,7 @@ async function load() {
     notice_dt: c.expected_dt,
     usd: c.none ? '' : c.usd_rate,
     eur: c.none ? '' : c.eur_rate,
+    src_nm: c.src_nm || '한국수출입은행',
     memo: ''
   });
 }

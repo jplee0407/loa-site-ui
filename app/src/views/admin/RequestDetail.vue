@@ -42,20 +42,24 @@
               }})
             </dd>
             <dt>등록 톤수</dt>
-            <dd>{{ BANDS[a.band_no] }}</dd>
+            <dd>
+              {{ regFullNm(a.reg_cd) }} · {{ bandText({ reg: a.reg_cd, from: a.from_band_no, band: a.band_no }) }}
+            </dd>
             <dt>금액</dt>
             <dd>
               {{ num(a.amount_krw) }}원
-              <small class="muted"
-                >({{ a.form_cd === 'KCIA' ? '화산협 양식' : '티오이십일 양식' }} v{{ a.form_version_no }})</small
-              >
+              <small class="muted">({{ FORM_NM[a.form_cd] || a.form_cd }} v{{ a.form_version_no }})</small>
             </dd>
             <dt>업로드일</dt>
             <dd>{{ lastUp && a.status_cd !== 'UPLOAD_WAIT' ? ymdhm(lastUp.reg_dt) : '-' }}</dd>
             <dt>상태</dt>
             <dd>{{ ST[a.status_cd] }}</dd>
-            <dt>소비자용도</dt>
-            <dd>{{ a.cu_cd }}</dd>
+            <dt>용도</dt>
+            <dd id="use-info">{{ a.use_cnt || 1 }}개 · 소비자 용도 {{ cuText(a.cu_cd === 'O') }}</dd>
+            <template v-if="a.reg_cd && a.reg_cd !== 'NEW'"
+              ><dt>구매자 구분</dt>
+              <dd>{{ a.buyer_type_cd === 'PARTY' ? '당사자' : '당사자가 아닌 공동제출의무자' }}</dd></template
+            >
           </dl>
         </div>
       </div>
@@ -113,7 +117,9 @@ import { run, toast } from '@/composables/ui';
 import { useAdmin } from '@/composables/admin';
 import { docsFor } from '@/composables/docs';
 import { savePdf } from '@/domain/docs';
-import { BANDS, num, ymdhm, docFileName, docCompany, REQ_ST_NM as ST } from '@/domain/format';
+import { FORM_NM } from '@/composables/admin';
+import { bandText, cuText, regFullNm } from '@/domain/order';
+import { num, ymdhm, docFileName, docCompany, REQ_ST_NM as ST } from '@/domain/format';
 const { lead } = useAdmin();
 const route = useRoute();
 const setTab = useTabTitle();

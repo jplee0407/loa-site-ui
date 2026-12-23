@@ -19,11 +19,23 @@ import { syncCompany, pwOk } from './member';
 const noSecret = ({ pwd_hash, email_bidx, ...rest }) => rest; // 화면으로 비밀번호 해시·검색용 지문을 보내지 않는다
 import { loadDocData } from './context';
 import { docs } from '@/domain/docs';
+import { FORM_CDS, calcDoc, orderOfSt } from '@/domain/docs-v2';
+import { bandText, regNm, regFullNm, cuText } from '@/domain/order';
+import { canEditPrice, DENY } from '@/domain/permission';
 import { BANDS, short, REQ_ST_NM as ST } from '@/domain/format';
 import { bizNoCheck, BIZNO_MSG } from '@/domain/bizno'; // 메일 제목의 물질명은 30자까지(…), 본문은 전체 (12-20)
 import { parseCas, normCas, CAS_ERR } from '@/domain/search';
 import { countSeries } from '@/domain/dashboard';
 const byId = (list, k, v) => list.find(x => x[k] === v);
+// 목록·상세에 보여 줄 신청 조건 (FR-83): 등록 구분, 톤수(상향이면 기등록 → 변경), 용도 수, 소비자 용도
+const orderInfo = (r, cu) => ({
+  reg_nm: regNm(r.reg_cd),
+  reg_full: regFullNm(r.reg_cd),
+  band: bandText({ reg: r.reg_cd, from: r.from_band_no, band: r.band_no }),
+  use_cnt: r.use_cnt || 1,
+  cu_txt: cuText(cu)
+});
+const FORM_LIST = Object.values(FORM_CDS); // 양식 4종 (FR-87)
 // ---- 구매요청 (FR-31~37)
 export async function listRequests() {
   requireAdmin();
@@ -49,6 +61,7 @@ export async function listRequests() {
         product_nm: p.name_ko,
         cas_no: p.cas_no,
         band_no: a.band_no,
+        ...orderInfo(a, a.cu_cd === 'O'),
         amount_krw: a.amount_krw,
         issue_dt: dc ? dc.issue_dt : null,
         upload_dt: up && a.status_cd !== 'UPLOAD_WAIT' ? up.reg_dt : null,
@@ -91,7 +104,8 @@ export async function changeOwner({ app_id, admin_id }) {
         '',
         '구매업체 : ' + co,
         '물질 : ' + p.name_ko + ' (CAS ' + p.cas_no + ')',
-        '톤수 : ' + BANDS[a.band_no],
+        '등록 구분 : ' + regFullNm(a.reg_cd),
+        '톤수 : ' + orderInfo(a).band,
         docNo ? '문서번호 : ' + docNo : null,
         '',
         '실무 담당자 : ' + (oldNm || '지정 안 됨') + ' → ' + ad.admin_nm,
@@ -129,6 +143,39 @@ export async function changeOwner({ app_id, admin_id }) {
 }
 // 정산 엑셀: 항목별 원래 통화·원화 (FR-37)
 // 정산 보고서 (FR-37, 2026-12-20): 금액·환율은 모두 '날인본으로 올라온 신청서'(업로드할 때의 문서번호 저장본) 그대로 — 내려받는 시점의 환율로 다시 계산하지 않는다
+// 저장본의 항목별 금액. 12-23 전 신청서(v 없음)는 예전 계산식, 그 뒤는 새 금액 규칙(FR-84, 견적서와 같은 원화 금액)
+function settleLines(s, m) {
+  if (+s.v >= 2) {
+    const o = orderOfSt(s.st),
+      c = calcDoc(s, m, o);
+    const cds = [...new Set(c.lines.flatMap(l => (l.krw == null ? [] : l.raw.match(/EUR|USD/g) || [])))];
+    return {
+      lines: c.lines
+        .filter(l => l.krw != null)
+        .map(l => ({
+          name: l.name + (l.cnt > 1 ? ' × ' + l.cnt : ''),
+          value: l.krw,
+          cur: 'KRW',
+          krw: l.krw,
+          alpha: false
+        })),
+      total: c.krw,
+      used: cds
+    };
+  }
+  const c = docs(s).calc(m, s.st.band, { ...s.st.opt, noStamp: true });
+  return {
+    lines: c.lines.map(l => ({
+      name: l.n,
+      value: l.v == null ? null : l.v,
+      cur: l.cur,
+      krw: l.alpha ? null : l.krw,
+      alpha: !!l.alpha
+    })),
+    total: c.krw,
+    used: [...new Set(c.lines.filter(l => l.cur && l.cur !== 'KRW' && l.v != null).map(l => l.cur))]
+  };
+}
 export async function settlementRows({ from, to, include_cancel }) {
   const s0 = requireAdmin();
   const list = (await listRequests()).filter(
@@ -143,29 +190,25 @@ export async function settlementRows({ from, to, include_cancel }) {
     const d = D.find(x => x.doc_no === r.doc_no);
     const s = JSON.parse(d.snapshot_json);
     const m = s.products[0];
-    const c = docs(s).calc(m, s.st.band, { ...s.st.opt, noStamp: true });
     const fx = s.FX || {};
-    const used = [...new Set(c.lines.filter(l => l.cur && l.cur !== 'KRW' && l.v != null).map(l => l.cur))];
+    const { lines, total, used } = settleLines(s, m);
     return {
       doc_no: r.doc_no,
       company: r.company,
       product_nm: r.product_nm,
       cas_no: r.cas_no,
-      band: BANDS[r.band_no],
+      reg: r.reg_full,
+      band: r.band,
+      uses: r.use_cnt,
+      cu: r.cu_txt,
       upload_dt: r.upload_dt.slice(0, 10),
       status: ST[r.status_cd],
       owner_nm: r.owner_nm,
       fx: used.map(cu => cu + ' ' + (fx[cu] || '-')).join(', '),
       fx_date: used.length ? fx.date || '' : '',
-      lines: c.lines.map(l => ({
-        name: l.n,
-        value: l.v == null ? null : l.v,
-        cur: l.cur,
-        krw: l.alpha ? null : l.krw,
-        alpha: !!l.alpha
-      })),
-      total_krw: c.krw,
-      alpha: !!c.alpha
+      lines,
+      total_krw: total,
+      alpha: lines.some(l => l.alpha)
     };
   });
   await audit('DOWNLOAD', '정산용 엑셀 (' + (from || '') + ' ~ ' + (to || '') + ')');
@@ -215,7 +258,13 @@ export async function listQuotesAdmin() {
       buyer: m.member_nm,
       products: ps.map(p => p.name_ko).join(', '),
       cas: ps.map(p => p.cas_no).join(' '),
-      bands: it.map(i => BANDS[i.band_no]).join(', '),
+      // 물질마다 '후발등록 10~100톤 · 용도 2(소비자 있음)'
+      orders: it
+        .map(i => {
+          const o = orderInfo(i, i.cu_yn === 'Y');
+          return o.reg_full + ' ' + o.band + ' · 용도 ' + o.use_cnt + '(소비자 ' + o.cu_txt + ')';
+        })
+        .join(', '),
       total_krw: q.total_krw,
       alpha_yn: q.alpha_yn,
       issue_dt: q.issue_dt,
@@ -582,7 +631,7 @@ export async function deleteNotice({ notice_id }) {
 // 본문 = { head, b1, b3: [[종류, 문구(, {var})]...], b2c: [별지 2] 공통 문구 } — 형식: docs/dev/data-model.md
 export const FORM_SECS = ['head', 'b1', 'b3'];
 const BLK_TYPES = ['t', 'h', 'c', 'p'],
-  ALPHA_CDS = ['none', 'nc', 'ncc'];
+  ALPHA_CDS = ['none', 'nc', 'ncc', 'to', 'toc'];
 const commonOf = (C, fc) => {
   const g = cd => {
     const r = C.find(x => x.form_cd === fc && x.field_cd === cd);
@@ -656,7 +705,7 @@ export function cleanFormBody(body, common) {
 }
 export async function saveFormVersion({ form_cd, body, common }) {
   const s = requireAdmin();
-  if (!['KCIA', 'TO21'].includes(form_cd)) throw new BizError('양식을 선택해 주세요.');
+  if (!FORM_LIST.includes(form_cd)) throw new BizError('양식을 선택해 주세요.');
   const b = cleanFormBody(body, common);
   let ver;
   await mutate(
@@ -698,7 +747,7 @@ export async function saveFormVersion({ form_cd, body, common }) {
 // 원본(src): docx 보관만 — 자동으로 읽지 않는다. 이전 원본도 이력으로 남긴다 / 워터마크(wm): 이미지
 export async function uploadFormFile({ form_cd, kind, file }) {
   const s = requireAdmin();
-  if (!['KCIA', 'TO21'].includes(form_cd)) throw new BizError('양식을 선택해 주세요.');
+  if (!FORM_LIST.includes(form_cd)) throw new BizError('양식을 선택해 주세요.');
   if (kind === 'src') {
     const f = await storeFile(file, 'form');
     await mutate(
@@ -876,6 +925,21 @@ export async function saveProduct({ section = 'ALL', product, prices, app_texts 
       if (v && !/^\d+$/.test(v)) throw new BizError('금액은 숫자로만 입력해 주세요.');
       pr.price_amt = v;
     });
+  // 가격 입력 권한 (FR-86): 본부장·팀장. 정부생산자료·별도 시험·재작성·용도 추가·별지 26호는 실무 담당자도. 바뀐 항목만 검사
+  const old = all.find(p => p.product_id === id) || {},
+    saveP = section === 'ALL' || section === 'PRICE';
+  const flags = saveP && ['carc_yn', 'simple_yn'].some(k => k in product && product[k] !== (old[k] || 'N'));
+  if (saveP && !canEditPrice(s.role, 'LEAD')) {
+    const PR = await rows('tb_product_price'),
+      IT = await rows('tb_price_item');
+    const no = (prices || []).filter(pr => {
+      const x = PR.find(y => y.product_id === id && y.item_cd === pr.item_cd),
+        amt = pr.price_amt === '' ? null : Number(pr.price_amt);
+      const same = x ? x.price_amt === amt && (amt == null || x.currency_cd === pr.currency_cd) : amt == null;
+      return !same && !canEditPrice(s.role, (byId(IT, 'item_cd', pr.item_cd) || {}).edit_cd);
+    });
+    if (no.length || flags) throw new BizError(DENY.LEAD.msg, 'FORBIDDEN');
+  }
   await mutate(
     'tb_product',
     (r, nextId) => {
@@ -883,6 +947,7 @@ export async function saveProduct({ section = 'ALL', product, prices, app_texts 
       if (!x) {
         id = nextId();
         x = { product_id: id, status_cd: 'ON_SALE', del_yn: 'N', reg_dt: now(), quote_admin_id: 1, quote_note: '' };
+        Object.assign(x, { carc_yn: 'N', simple_yn: 'N', quote_note_chg: '', note_same_yn: 'N' });
         r.push(x);
       }
       if (section === 'ALL' || section === 'PRODUCT')
@@ -897,7 +962,13 @@ export async function saveProduct({ section = 'ALL', product, prices, app_texts 
           owner_admin_id: +product.owner_admin_id || null
         });
       if (section === 'ALL' || section === 'QUOTE')
-        Object.assign(x, { quote_admin_id: +product.quote_admin_id, quote_note: product.quote_note || '' });
+        Object.assign(x, {
+          quote_admin_id: +product.quote_admin_id,
+          quote_note: product.quote_note || '',
+          ...('quote_note_chg' in product ? { quote_note_chg: product.quote_note_chg || '' } : {}), // 변경등록용 (FR-85)
+          ...('note_same_yn' in product ? { note_same_yn: yn(product.note_same_yn === 'Y') } : {})
+        });
+      if (flags) ['carc_yn', 'simple_yn'].forEach(k => k in product && (x[k] = yn(product[k] === 'Y')));
       x.upd_dt = now();
       x.upd_admin_id = s.id;
     },
@@ -996,7 +1067,7 @@ function importErr(it, AD) {
   return '';
 }
 export async function previewImport({ items }) {
-  requireAdmin();
+  requireAdmin(true); // 일괄 등록은 본부장·팀장만 (FR-86)
   const P = (await rows('tb_product')).filter(p => p.del_yn === 'N'),
     AD = await rows('tb_admin');
   const seen = new Set();
@@ -1023,7 +1094,7 @@ export async function previewImport({ items }) {
   });
 }
 export async function commitImport({ items }) {
-  requireAdmin();
+  requireAdmin(true);
   const AD = await rows('tb_admin');
   const pv = await previewImport({ items });
   let n = 0;

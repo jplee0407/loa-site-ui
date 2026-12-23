@@ -68,52 +68,88 @@
     <section class="panel cat" id="c-price">
       <h2>
         <span class="catno">2</span>가격
-        <small class="muted">참조권 구매신청서 [별지 2] 참조권 구매항목별 비용 · 판매물질만</small>
+        <small class="muted">견적서와 참조권 구매신청서에 쓰는 항목별 금액 · 판매물질만</small>
       </h2>
       <TestNote>공개 저장소에 저장되므로 실제 가격 대신 테스트용 금액만 입력해 주세요.</TestNote>
       <div id="prices">
+        <div class="flags">
+          <label class="check"
+            ><input type="checkbox" id="p-carc" true-value="Y" false-value="N" v-model="p.carc_yn" :disabled="!lead" />
+            발암물질 <small class="muted">노출평가에 발암 금액 적용</small></label
+          >
+          <label class="check"
+            ><input
+              type="checkbox"
+              id="p-simple"
+              true-value="Y"
+              false-value="N"
+              v-model="p.simple_yn"
+              :disabled="!lead"
+            />
+            간소화 등록
+            <small class="muted"
+              >위해성 비용은 10톤 이상이고 소비자 용도가 있을 때만, 노출평가는 신규 1개 금액</small
+            ></label
+          >
+        </div>
+        <p v-if="!lead" class="muted" id="price-lock" style="font-size: 13px; margin: 0 0 6px">
+          잠긴 금액은 본부장·팀장만 고칠 수 있습니다.
+        </p>
         <table class="grid">
           <thead>
             <tr>
-              <th>구매항목</th>
+              <th>구분</th>
               <th>항목</th>
               <th>등록 톤수구간</th>
-              <th>구분</th>
               <th style="width: 110px">통화</th>
               <th style="width: 200px">금액</th>
             </tr>
           </thead>
           <tbody>
-            <tr v-for="(x, i) in items" :key="x.item_cd">
-              <td v-if="i === 0" rowspan="6">협의체 참조권</td>
-              <td v-if="i === 6" rowspan="3">컨설팅 수수료</td>
-              <td>{{ x.item_nm }}</td>
-              <td>{{ x.tonnage_txt }}</td>
-              <td class="muted">{{ NEED[x.need_cd] }}</td>
-              <td>
-                <select class="field" aria-label="통화" v-model="price[x.item_cd].currency_cd">
-                  <option value="KRW">원</option>
-                  <option value="EUR">유로</option>
-                  <option value="USD">달러</option>
-                </select>
-              </td>
-              <td>
-                <input
-                  class="field right"
-                  :data-item="x.item_cd"
-                  v-model="price[x.item_cd].price_amt"
-                  inputmode="numeric"
-                  @input="price[x.item_cd].price_amt = comma($event.target.value)"
-                  :placeholder="x.item_cd === 'EXP' ? '비우면 α(별도 협의)' : '금액 없음'"
-                />
-              </td>
-            </tr>
+            <template v-for="(x, i) in priceRows" :key="x.item_cd">
+              <tr v-if="x.item_cd === 'RISK'" id="risk-none">
+                <td>{{ x.item_nm }}</td>
+                <td>1톤 이상-10톤 미만</td>
+                <td colspan="2" class="muted">받지 않음</td>
+              </tr>
+              <tr>
+                <td v-if="i === 0 || priceRows[i - 1].item_grp !== x.item_grp" :rowspan="grpSpan(x.item_grp)">
+                  {{ x.item_grp === 1 ? '참조권 비용' : '컨설팅 비용' }}
+                </td>
+                <td>{{ x.item_cd === 'EXP' ? '노출평가(비발암, 용도당)' : x.item_nm }}</td>
+                <td>{{ x.tonnage_txt }}</td>
+                <td>
+                  <select
+                    class="field"
+                    aria-label="통화"
+                    v-model="price[x.item_cd].currency_cd"
+                    :disabled="!canEditPrice(role, x.edit_cd)"
+                  >
+                    <option value="KRW">원</option>
+                    <option value="EUR">유로</option>
+                    <option value="USD">달러</option>
+                  </select>
+                </td>
+                <td>
+                  <input
+                    class="field right"
+                    :data-item="x.item_cd"
+                    v-model="price[x.item_cd].price_amt"
+                    inputmode="numeric"
+                    :disabled="!canEditPrice(role, x.edit_cd)"
+                    @input="price[x.item_cd].price_amt = comma($event.target.value)"
+                    placeholder="금액 없음"
+                  />
+                </td>
+              </tr>
+            </template>
           </tbody>
         </table>
       </div>
       <p class="muted" style="font-size: 12px">
-        금액이 없어도 항목은 남고 나중에 넣을 수 있습니다. 시험자료 참조권에서 금액이 없는 구간은 판매하지 않는 구간으로
-        보고 구매자가 고를 수 없습니다. 견적서·신청서 항목표에는 '-'로 나옵니다.
+        시험자료 참조권에서 금액이 없는 구간은 판매하지 않는 구간으로 보고 구매자가 고를 수 없습니다(1,000톤 이상은 별도
+        문의). 노출평가·서류 작성·별지 26호는 금액이 없으면 구매자가 고를 수 없습니다. 견적서에는
+        운영비용·시험자료·정부생산자료를 합쳐 '협의체 참조권' 한 줄로 나옵니다.
       </p>
       <div class="sec-foot">
         <span class="muted">② 가격 구분만 저장합니다 · 다른 구분은 그대로</span
@@ -159,7 +195,7 @@
           >관리자 계정에서 고르면 직책·회사 전화번호·이메일이 자동으로 들어가고, 구매자가 보는 견적서 오른쪽 위에
           표시됩니다(주로 팀장).</span
         >
-        <label>견적서 비고</label>
+        <label>견적서 비고<br /><small class="muted">후발등록</small></label>
         <div>
           <div
             id="p-common-note"
@@ -188,8 +224,22 @@
             style="min-height: 90px; width: 100%"
           ></textarea>
         </div>
+        <label>견적서 비고<br /><small class="muted">변경등록</small></label>
+        <div>
+          <label class="check" style="margin-bottom: 6px"
+            ><input type="checkbox" id="p-note-same" true-value="Y" false-value="N" v-model="p.note_same_yn" /> 후발등록
+            내용을 변경등록에서도 사용</label
+          >
+          <textarea
+            id="p-memo-chg"
+            v-model="p.quote_note_chg"
+            :disabled="p.note_same_yn === 'Y'"
+            placeholder="변경등록 견적서에 들어갈 물질별 안내 문구"
+            style="min-height: 90px; width: 100%"
+          ></textarea>
+        </div>
         <span class="hint"
-          >전자수입인지(행정수수료)는 회원의 기업 구분에 따라 견적서에 자동으로 들어갑니다(금액은 견적서 양식
+          >정부수입인지(행정수수료)는 회원의 기업 구분에 따라 견적서에 자동으로 들어갑니다(금액은 견적서 양식
           관리).</span
         >
       </div>
@@ -287,7 +337,10 @@
             <b>표에서 뺄 항목</b> <small class="muted">기본은 '-'로 표시. 원본에서 줄을 뺀 물질만 체크</small>
           </div>
           <div id="a-hide" class="hide-list">
-            <label v-for="x in items.filter(i => i.need_cd !== 'REQUIRED')" :key="x.item_cd" class="check"
+            <label
+              v-for="x in items.filter(i => i.need_cd !== 'REQUIRED' && i.form_yn !== 'N')"
+              :key="x.item_cd"
+              class="check"
               ><input type="checkbox" :value="x.item_cd.toLowerCase()" v-model="A.hide" /> {{ x.item_nm
               }}{{ x.band_no != null ? ' ' + BANDS[x.band_no] : '' }}</label
             >
@@ -296,6 +349,10 @@
       </div>
       <div class="btns" style="margin-top: 12px">
         <button class="btn" type="button" id="a-prev" @click="preview">📄 신청서 미리보기</button
+        ><select class="field" id="a-reg" v-model="prevReg" aria-label="미리볼 등록 구분" style="max-width: 200px">
+          <option value="NEW">후발등록</option>
+          <option value="UP" :disabled="p.max_band < 1">변경등록(톤수 상향)</option>
+          <option value="ADD">변경등록(용도 추가)</option></select
         ><span class="muted" style="font-size: 12px"
           >저장 전 입력 내용으로 공통 양식과 합쳐 보여 줍니다. 노란색은 이 상품에서 넣은 부분입니다.</span
         >
@@ -361,13 +418,16 @@ import { docsFor } from '@/composables/docs';
 import { mockAdmin } from '@/domain/docs';
 import { savePdf } from '@/domain/docs';
 import { BANDS } from '@/domain/format';
-const NEED = {
-  REQUIRED: '필수',
-  BAND: '구간 1개 선택',
-  AUTO_10T: '10톤 이상 자동',
-  OPTIONAL: '선택',
-  OPTIONAL_ALPHA: '선택, α'
-};
+import { canEditPrice } from '@/domain/permission';
+import { formKey } from '@/domain/docs-v2';
+import { useAdmin } from '@/composables/admin';
+const { me, lead } = useAdmin();
+const role = computed(() => (me.value ? me.value.role : ''));
+// 가격 표 순서: 참조권 비용 → 컨설팅 비용. 유해성 파트의 10톤 미만은 '받지 않음' 줄로 고정 (FR-86)
+const priceRows = computed(() =>
+  items.value.slice().sort((a, b) => a.item_grp - b.item_grp || a.sort_ord - b.sort_ord)
+);
+const grpSpan = g => priceRows.value.filter(x => x.item_grp === g).length + (g === 1 ? 1 : 0);
 const MODES = [
   ['inh', '공통 따름'],
   ['cus', '직접 입력'],
@@ -399,6 +459,10 @@ const p = reactive({
   owner_admin_id: null,
   quote_admin_id: 1,
   quote_note: '',
+  quote_note_chg: '',
+  note_same_yn: 'N',
+  carc_yn: 'N',
+  simple_yn: 'N',
   status_cd: 'ON_SALE'
 });
 const price = reactive({});
@@ -412,7 +476,7 @@ const notesTxt = ref('');
 
 const qa = computed(() => admins.value.find(a => a.admin_id === p.quote_admin_id) || {});
 const base = computed(() =>
-  data.value ? data.value.COMMONAPP[p.kcia_yn === 'Y' ? 'kc' : 'to'] : { foot: '', notes: [], alpha: 'none' }
+  data.value ? data.value.COMMONAPP[formKey(p.kcia_yn === 'Y', 'NEW')] : { foot: '', notes: [], alpha: 'none' }
 );
 // 금액: 숫자만, 3자리마다 쉼표 (저장할 때 쉼표를 뺀다)
 function comma(v) {
@@ -547,6 +611,10 @@ function draftMock() {
     kcia: p.kcia_yn === 'Y',
     price: pr,
     memo: p.quote_note,
+    memo_chg: p.quote_note_chg,
+    memo_same: p.note_same_yn === 'Y',
+    carc: p.carc_yn === 'Y',
+    simple: p.simple_yn === 'Y',
     qm: mockAdmin(qa.value),
     app: {
       foot: { ...A.foot },
@@ -562,6 +630,7 @@ function draftMock() {
     }
   };
 }
+const prevReg = ref('NEW');
 let PD = null,
   pm = null,
   pst = null;
@@ -574,9 +643,15 @@ async function preview() {
       band = b;
       break;
     }
+  // 톤수 상향은 금액이 있는 다음 구간으로 (없으면 바로 위 구간)
+  const from = prevReg.value === 'UP' ? band : null;
+  if (from != null) band = [1, 2, 3].find(b => b > from && b <= pm.max && PD.bandOk(pm, b)) || Math.min(from + 1, 3);
   pst = {
+    reg: prevReg.value,
+    from,
     band,
-    cu: '',
+    uses: 1,
+    cu: 'X',
     opt: { doc: false, exp: false, risk: band >= 1 },
     b: {
       co: '(구매자 업체명)',

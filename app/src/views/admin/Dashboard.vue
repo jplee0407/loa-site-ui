@@ -92,8 +92,8 @@
       <template #c0="{ row }"
         ><router-link :to="'/admin/requests/' + row.app_id">{{ row.doc_no }}</router-link></template
       >
-      <template #c4="{ row }">{{ BANDS[row.band_no] }}</template><template #c5="{ row }"
-        >{{ num(row.amount_krw) }}원</template
+      <template #c4="{ row }">{{ row.reg_full }} {{ row.band }}</template
+      ><template #c5="{ row }">{{ num(row.amount_krw) }}원</template
       ><template #c6="{ row }">{{ row.upload_dt ? ymd(row.upload_dt) : '-' }}</template>
       <template #c7="{ row }"
         ><span class="tag" :class="ST[row.status_cd].cls">{{ ST[row.status_cd].t }}</span></template
@@ -107,7 +107,7 @@ import { ref, computed, onMounted } from 'vue';
 import AgList from '@/components/AgList.vue';
 import { api } from '@/api';
 import { run } from '@/composables/ui';
-import { BANDS, num, ymd } from '@/domain/format';
+import { num, ymd } from '@/domain/format';
 const d = ref(null),
   st = ref(''),
   hv = ref(null);
@@ -136,7 +136,7 @@ const cols = [
   { key: 'company', label: '구매업체' },
   { key: 'product_nm', label: '물질', nm: true },
   { key: 'cas_no', label: 'CAS' },
-  { key: 'band_no', label: '톤수', v: r => BANDS[r.band_no] },
+  { key: 'band', label: '등록 구분·톤수', v: r => r.reg_full + ' ' + r.band },
   { key: 'amount_krw', label: '금액', cls: 'right' },
   { key: 'upload_dt', label: '업로드일' },
   { key: 'status_cd', label: '상태', v: r => (ST[r.status_cd] || {}).t }

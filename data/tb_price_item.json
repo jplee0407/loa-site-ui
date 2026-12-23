@@ -9,7 +9,9 @@
    "tonnage_txt": "-",
    "band_no": null,
    "need_cd": "REQUIRED",
-   "sort_ord": 1
+   "sort_ord": 1,
+   "form_yn": "Y",
+   "edit_cd": "LEAD"
   },
   {
    "item_cd": "T0",
@@ -18,7 +20,9 @@
    "tonnage_txt": "1톤 이상-10톤 미만",
    "band_no": 0,
    "need_cd": "BAND",
-   "sort_ord": 2
+   "sort_ord": 2,
+   "form_yn": "Y",
+   "edit_cd": "LEAD"
   },
   {
    "item_cd": "T1",
@@ -27,7 +31,9 @@
    "tonnage_txt": "10톤 이상-100톤 미만",
    "band_no": 1,
    "need_cd": "BAND",
-   "sort_ord": 3
+   "sort_ord": 3,
+   "form_yn": "Y",
+   "edit_cd": "LEAD"
   },
   {
    "item_cd": "T2",
@@ -36,7 +42,9 @@
    "tonnage_txt": "100톤 이상-1,000톤 미만",
    "band_no": 2,
    "need_cd": "BAND",
-   "sort_ord": 4
+   "sort_ord": 4,
+   "form_yn": "Y",
+   "edit_cd": "LEAD"
   },
   {
    "item_cd": "T3",
@@ -45,7 +53,9 @@
    "tonnage_txt": "1,000톤 이상",
    "band_no": 3,
    "need_cd": "BAND",
-   "sort_ord": 5
+   "sort_ord": 5,
+   "form_yn": "Y",
+   "edit_cd": "LEAD"
   },
   {
    "item_cd": "RISK",
@@ -54,7 +64,9 @@
    "tonnage_txt": "10톤 이상",
    "band_no": null,
    "need_cd": "AUTO_10T",
-   "sort_ord": 6
+   "sort_ord": 6,
+   "form_yn": "Y",
+   "edit_cd": "LEAD"
   },
   {
    "item_cd": "ADM",
@@ -63,7 +75,9 @@
    "tonnage_txt": "-",
    "band_no": null,
    "need_cd": "REQUIRED",
-   "sort_ord": 7
+   "sort_ord": 7,
+   "form_yn": "Y",
+   "edit_cd": "LEAD"
   },
   {
    "item_cd": "DOC",
@@ -72,7 +86,9 @@
    "tonnage_txt": "-",
    "band_no": null,
    "need_cd": "OPTIONAL",
-   "sort_ord": 8
+   "sort_ord": 8,
+   "form_yn": "Y",
+   "edit_cd": "LEAD"
   },
   {
    "item_cd": "EXP",
@@ -81,7 +97,152 @@
    "tonnage_txt": "10톤 이상",
    "band_no": null,
    "need_cd": "OPTIONAL_ALPHA",
-   "sort_ord": 9
+   "sort_ord": 9,
+   "form_yn": "Y",
+   "edit_cd": "LEAD"
+  },
+  {
+   "item_cd": "G0",
+   "item_grp": 1,
+   "item_nm": "정부생산자료 참조권",
+   "tonnage_txt": "1톤 이상-10톤 미만",
+   "band_no": 0,
+   "need_cd": "BAND",
+   "form_yn": "N",
+   "edit_cd": "ALL",
+   "sort_ord": 10
+  },
+  {
+   "item_cd": "G1",
+   "item_grp": 1,
+   "item_nm": "정부생산자료 참조권",
+   "tonnage_txt": "10톤 이상-100톤 미만",
+   "band_no": 1,
+   "need_cd": "BAND",
+   "form_yn": "N",
+   "edit_cd": "ALL",
+   "sort_ord": 11
+  },
+  {
+   "item_cd": "G2",
+   "item_grp": 1,
+   "item_nm": "정부생산자료 참조권",
+   "tonnage_txt": "100톤 이상-1,000톤 미만",
+   "band_no": 2,
+   "need_cd": "BAND",
+   "form_yn": "N",
+   "edit_cd": "ALL",
+   "sort_ord": 12
+  },
+  {
+   "item_cd": "G3",
+   "item_grp": 1,
+   "item_nm": "정부생산자료 참조권",
+   "tonnage_txt": "1,000톤 이상",
+   "band_no": 3,
+   "need_cd": "BAND",
+   "form_yn": "N",
+   "edit_cd": "ALL",
+   "sort_ord": 13
+  },
+  {
+   "item_cd": "ETC",
+   "item_grp": 1,
+   "item_nm": "별도 시험 비용(고분자 특성, 물리화학적 특성 등)",
+   "tonnage_txt": "-",
+   "band_no": null,
+   "need_cd": "REQUIRED",
+   "form_yn": "N",
+   "edit_cd": "ALL",
+   "sort_ord": 14
+  },
+  {
+   "item_cd": "EXPC",
+   "item_grp": 2,
+   "item_nm": "노출평가(발암, 용도당)",
+   "tonnage_txt": "10톤 이상",
+   "band_no": null,
+   "need_cd": "OPTIONAL",
+   "form_yn": "N",
+   "edit_cd": "LEAD",
+   "sort_ord": 15
+  },
+  {
+   "item_cd": "ADD",
+   "item_grp": 2,
+   "item_nm": "용도 추가(비발암, 용도당)",
+   "tonnage_txt": "10톤 이상",
+   "band_no": null,
+   "need_cd": "OPTIONAL",
+   "form_yn": "N",
+   "edit_cd": "ALL",
+   "sort_ord": 16
+  },
+  {
+   "item_cd": "ADDC",
+   "item_grp": 2,
+   "item_nm": "용도 추가(발암, 용도당)",
+   "tonnage_txt": "10톤 이상",
+   "band_no": null,
+   "need_cd": "OPTIONAL",
+   "form_yn": "N",
+   "edit_cd": "ALL",
+   "sort_ord": 17
+  },
+  {
+   "item_cd": "REEXP",
+   "item_grp": 2,
+   "item_nm": "위해성 자료 재작성(비발암, 용도당)",
+   "tonnage_txt": "10톤 이상",
+   "band_no": null,
+   "need_cd": "OPTIONAL",
+   "form_yn": "N",
+   "edit_cd": "ALL",
+   "sort_ord": 18
+  },
+  {
+   "item_cd": "REEXPC",
+   "item_grp": 2,
+   "item_nm": "위해성 자료 재작성(발암, 용도당)",
+   "tonnage_txt": "10톤 이상",
+   "band_no": null,
+   "need_cd": "OPTIONAL",
+   "form_yn": "N",
+   "edit_cd": "ALL",
+   "sort_ord": 19
+  },
+  {
+   "item_cd": "CU",
+   "item_grp": 2,
+   "item_nm": "소비자 용도 추가금액(용도당)",
+   "tonnage_txt": "10톤 이상",
+   "band_no": null,
+   "need_cd": "OPTIONAL",
+   "form_yn": "N",
+   "edit_cd": "LEAD",
+   "sort_ord": 20
+  },
+  {
+   "item_cd": "REDOC",
+   "item_grp": 2,
+   "item_nm": "변경등록 서류 작성대행",
+   "tonnage_txt": "-",
+   "band_no": null,
+   "need_cd": "OPTIONAL",
+   "form_yn": "N",
+   "edit_cd": "LEAD",
+   "sort_ord": 21
+  },
+  {
+   "item_cd": "F26",
+   "item_grp": 2,
+   "item_nm": "별지 26호 서식 작성(용도당)",
+   "tonnage_txt": "-",
+   "band_no": null,
+   "need_cd": "OPTIONAL",
+   "form_yn": "N",
+   "edit_cd": "ALL",
+   "sort_ord": 22
   }
  ]
 }

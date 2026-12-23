@@ -1,4 +1,4 @@
-// 관리자 설정 CFG-01~03 (판매자 정보, 견적 조건, 전자수입인지)
+// 관리자 설정 CFG-01~03 (판매자 정보, 견적 조건, 정부수입인지)
 import { bizNoCheck, BIZNO_MSG } from '@/domain/bizno';
 import { validMonths, validPeriodText, VALID_MONTHS_MAX } from '@/domain/quoteValid';
 import { rows, mutate, now } from '../store/db';
@@ -91,9 +91,11 @@ export async function saveQuoteSetting({ setting, fees }) {
   const vm = validMonths(setting.valid_period); // 견적유효기간 = 발급일로부터 N개월 (12-21)
   if (!(vm >= 1 && vm <= VALID_MONTHS_MAX) || String(setting.valid_period).trim() !== validPeriodText(vm))
     throw new BizError('견적유효기간은 1~' + VALID_MONTHS_MAX + '개월 사이로 입력해 주세요.');
-  if (fees.some(f => f.fee_amt === '' || f.fee_amt == null)) throw new BizError('전자수입인지 금액을 입력해 주세요.');
-  if (fees.some(f => !(Number(f.fee_amt) >= 0)))
-    throw new BizError('전자수입인지 금액은 0 이상의 숫자로 입력해 주세요.');
+  const FEE = ['fee_amt', 'chg_fee_amt']; // 후발등록·변경등록 (FR-66)
+  if (fees.some(f => FEE.some(k => f[k] === '' || f[k] == null)))
+    throw new BizError('정부수입인지 금액을 모두 입력해 주세요.');
+  if (fees.some(f => FEE.some(k => !(Number(f[k]) >= 0))))
+    throw new BizError('정부수입인지 금액은 0 이상의 숫자로 입력해 주세요.');
   await mutate(
     'tb_quote_setting',
     r => {
@@ -102,6 +104,7 @@ export async function saveQuoteSetting({ setting, fees }) {
         payment_terms: setting.payment_terms,
         valid_period: setting.valid_period,
         common_note: setting.common_note,
+        common_note_chg: setting.common_note_chg, // 변경등록용 (FR-85)
         upd_dt: now(),
         upd_admin_id: s.id
       });
@@ -114,6 +117,7 @@ export async function saveQuoteSetting({ setting, fees }) {
       fees.forEach(f => {
         const x = r.find(y => y.company_size_cd === f.company_size_cd);
         x.fee_amt = Number(f.fee_amt);
+        x.chg_fee_amt = Number(f.chg_fee_amt);
         x.upd_dt = now();
       });
     },

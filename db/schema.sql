@@ -60,7 +60,8 @@ CREATE TABLE tb_fx_rate (
   src_cd        varchar(10)   NOT NULL,          -- API(서버 자동 갱신) / MANUAL(관리자 입력)
   memo          varchar(200),
   reg_dt        timestamp     NOT NULL,
-  reg_admin_id  bigint                           -- 입력한 관리자 (API면 NULL)
+  reg_admin_id  bigint,                          -- 입력한 관리자 (API면 NULL)
+  src_nm        varchar(50)   NOT NULL DEFAULT '한국수출입은행' -- 출처 이름: 견적서 비고에 그대로 나옴 (FR-75, 2026-12-23)
 );
 CREATE INDEX ix_fx_rate_notice ON tb_fx_rate (notice_dt DESC, fx_id DESC);
 -- 환율에 더하는 금액 (FR-75, 2026-12-23): 바꿀 때마다 새 행 = 이력, 현재 값 = 마지막 행. 적용 환율 = 실제 환율의 1의 자리 올림 + margin_amt
@@ -78,9 +79,10 @@ CREATE TABLE tb_quote_setting (
   service_term  varchar(200) NOT NULL,           -- 용역기간
   payment_terms varchar(200) NOT NULL,           -- 대금지불조건
   valid_period  varchar(50)  NOT NULL,           -- 견적유효기간 'N개월'(1~12, 기본 '1개월'). 견적서에는 발급일 + N개월 날짜(YYYY-MM-DD까지)로 표시
-  common_note   text,                            -- 공통 비고 (줄바꿈 구분)
+  common_note   text,                            -- 공통 비고, 후발등록용 (줄바꿈 구분)
   upd_dt        timestamp,
-  upd_admin_id  bigint
+  upd_admin_id  bigint,
+  common_note_chg text                           -- 공통 비고, 변경등록용 (FR-85, 2026-12-23)
 );
 
 -- CFG-11 서비스 중지 안내 (1행, FR-80, 2026-12-21): 중지 기간에는 구매자·공개 화면 대신 안내 화면, 관리자 화면은 그대로
@@ -101,19 +103,22 @@ CREATE TABLE tb_service_notice (
 -- CFG-03 기업 구분별 전자수입인지 금액
 CREATE TABLE tb_stamp_fee (
   company_size_cd varchar(30) PRIMARY KEY,       -- SMALL / MEDIUM / LARGE
-  fee_amt       numeric(12)  NOT NULL,
-  upd_dt        timestamp
+  fee_amt       numeric(12)  NOT NULL,           -- 후발등록
+  upd_dt        timestamp,
+  chg_fee_amt   numeric(12)  NOT NULL            -- 변경등록 (FR-66, 2026-12-23)
 );
 
 -- [별지 2] 참조권 구매항목 (코드성)
 CREATE TABLE tb_price_item (
-  item_cd       varchar(20)  PRIMARY KEY,        -- OP, T0~T3, RISK, ADM, DOC, EXP
+  item_cd       varchar(20)  PRIMARY KEY,        -- OP, T0~T3, RISK, ADM, DOC, EXP + (2026-12-23) G0~G3 정부생산자료, ETC 별도 시험, EXPC 노출평가(발암), ADD·ADDC 용도 추가, REEXP·REEXPC 재작성, CU 소비자 용도 추가금액, REDOC 변경등록 서류, F26 별지 26호
   item_grp      integer      NOT NULL,           -- 1 협의체 참조권 구매 / 2 물질 등록 컨설팅
   item_nm       varchar(100) NOT NULL,
   tonnage_txt   varchar(50),
   band_no       integer,                         -- 시험자료 톤수 구간 (0~3), 그 외 NULL
   need_cd       varchar(20)  NOT NULL,           -- REQUIRED / BAND / AUTO_10T / OPTIONAL / OPTIONAL_ALPHA
-  sort_ord      integer      NOT NULL
+  sort_ord      integer      NOT NULL,
+  form_yn       char(1)      NOT NULL DEFAULT 'Y', -- 구매신청서 표에 나오는 항목 Y / 금액 계산에만 쓰는 항목 N (FR-87, 2026-12-23)
+  edit_cd       varchar(10)  NOT NULL DEFAULT 'LEAD' -- 가격 입력 권한: LEAD 본부장·팀장만 / ALL 실무 담당자도 (FR-86)
 );
 
 -- CFG-06 관리자 계정 (견적 담당자로 지정)
@@ -152,7 +157,11 @@ CREATE TABLE tb_product (
   del_yn        char(1)      NOT NULL DEFAULT 'N',
   reg_dt        timestamp    NOT NULL,
   upd_dt        timestamp,
-  upd_admin_id  bigint                           -- 최종 수정자
+  upd_admin_id  bigint,                          -- 최종 수정자
+  carc_yn       char(1)      NOT NULL DEFAULT 'N', -- 발암물질 Y / 비발암 N: 노출평가·재작성·용도 추가 금액을 고름 (FR-84, 2026-12-23)
+  simple_yn     char(1)      NOT NULL DEFAULT 'N', -- 간소화 등록 물질 Y: 10톤 이상이어도 위해성 자료 없음 (FR-84)
+  quote_note_chg text,                           -- 견적서 비고(변경등록용) (FR-85). quote_note 는 후발등록용
+  note_same_yn  char(1)      NOT NULL DEFAULT 'N'  -- Y = 후발등록 비고를 변경등록에서도 사용
 );
 
 -- CFG-05 상품 가격 ([별지 2] 항목별)
@@ -176,13 +185,13 @@ CREATE TABLE tb_product_price_hist (
 
 -- CFG-08 신청서 문구: 양식 공통 + 상품별
 CREATE TABLE tb_app_common_text (
-  form_cd       varchar(10)  NOT NULL,           -- KCIA / TO21
+  form_cd       varchar(10)  NOT NULL,           -- KCIA / TO21 / KCIA_CHG / TO21_CHG(변경등록)
   field_cd      varchar(20)  NOT NULL,           -- FOOT / NOTES / ALPHA
-  content_json  text         NOT NULL,           -- FOOT: 문자열, NOTES: 문자열 배열, ALPHA: NC/NCC/NONE
+  content_json  text         NOT NULL,           -- FOOT: 문자열, NOTES: 문자열 배열, ALPHA: NC/NCC/TO/TOC/NONE
   PRIMARY KEY (form_cd, field_cd)
 );
 CREATE TABLE tb_app_alpha (
-  alpha_cd      varchar(10)  PRIMARY KEY,        -- NC(비발암만) / NCC(비발암+발암)
+  alpha_cd      varchar(10)  PRIMARY KEY,        -- NC(비발암만) / NCC(비발암+발암) / TO·TOC(티오이십일 후발·변경)
   alpha_nm      varchar(50)  NOT NULL,
   lines_json    text         NOT NULL
 );
@@ -196,7 +205,7 @@ CREATE TABLE tb_product_app_text (
 
 -- CFG-09 참조권 구매신청서 양식
 CREATE TABLE tb_app_form (
-  form_cd       varchar(10)  PRIMARY KEY,        -- KCIA(화산협) / TO21(티오이십일)
+  form_cd       varchar(10)  PRIMARY KEY,        -- KCIA(화산협) / TO21(티오이십일) / KCIA_CHG·TO21_CHG(변경등록, FR-87)
   form_nm       varchar(50)  NOT NULL,
   party_nm      varchar(20)  NOT NULL,           -- 규약당사자 / 협약당사자
   cur_version_no integer     NOT NULL,
@@ -283,7 +292,13 @@ CREATE TABLE tb_cart_item (
   opt_doc_yn    char(1)      NOT NULL DEFAULT 'N',
   opt_exp_yn    char(1)      NOT NULL DEFAULT 'N',
   done_yn       char(1)      NOT NULL DEFAULT 'N', -- 날인본 접수 완료 표시 (FR-59)
-  reg_dt        timestamp    NOT NULL           -- 담은 일시 (FR-71)
+  reg_dt        timestamp    NOT NULL,          -- 담은 일시 (FR-71)
+  reg_cd        varchar(10)  NOT NULL DEFAULT 'NEW', -- 등록 구분: NEW 후발등록 / UP 변경등록(톤수 상향) / ADD 변경등록(용도 추가) (FR-83, 2026-12-23)
+  from_band_no  integer,                         -- 톤수 상향: 기등록 톤수 구간
+  use_cnt       integer      NOT NULL DEFAULT 1, -- 용도 수 1~99
+  cu_yn         char(1)      NOT NULL DEFAULT 'N', -- 소비자 용도 있음 Y
+  opt_f26_yn    char(1)      NOT NULL DEFAULT 'N', -- 별지 26호 서식 작성
+  opt_stamp_yn  char(1)      NOT NULL DEFAULT 'Y'  -- 정부수입인지 구매대행
 );
 
 -- 견적서: 발급 당시 값(판매자·조건·담당자·환율·금액)을 snapshot_json 에 함께 저장 (NFR-09)
@@ -306,6 +321,12 @@ CREATE TABLE tb_quote_item (
   opt_exp_yn    char(1)      NOT NULL,
   amount_krw    varchar(200) NOT NULL,           -- 금액(숫자) -- 암호문 enc:v1 (AES-256-GCM, db/crypto-columns.json)
   lines_json    text         NOT NULL,           -- 항목별 금액(원래 통화·원화) -- 암호문 enc:v1 (AES-256-GCM, db/crypto-columns.json)
+  reg_cd        varchar(10)  NOT NULL DEFAULT 'NEW', -- 등록 구분: NEW 후발등록 / UP 변경등록(톤수 상향) / ADD 변경등록(용도 추가) (FR-83, 2026-12-23)
+  from_band_no  integer,                         -- 톤수 상향: 기등록 톤수 구간
+  use_cnt       integer      NOT NULL DEFAULT 1, -- 용도 수 1~99
+  cu_yn         char(1)      NOT NULL DEFAULT 'N', -- 소비자 용도 있음 Y
+  opt_f26_yn    char(1)      NOT NULL DEFAULT 'N', -- 별지 26호 서식 작성
+  opt_stamp_yn  char(1)      NOT NULL DEFAULT 'Y', -- 정부수입인지 구매대행
   PRIMARY KEY (quote_id, seq)
 );
 
@@ -327,7 +348,11 @@ CREATE TABLE tb_application (
   owner_admin_id bigint,                         -- 실무 담당자 (FR-36)
   reg_dt        timestamp    NOT NULL,
   upd_dt        timestamp,
-  cancel_dt     timestamp
+  cancel_dt     timestamp,
+  reg_cd        varchar(10)  NOT NULL DEFAULT 'NEW', -- 등록 구분 NEW / UP / ADD (FR-83, 2026-12-23)
+  from_band_no  integer,                         -- 톤수 상향: 기등록 톤수 구간
+  use_cnt       integer      NOT NULL DEFAULT 1, -- 용도 수
+  buyer_type_cd varchar(10)  NOT NULL DEFAULT 'NONPARTY' -- 구매자 구분(변경등록): NONPARTY 당사자가 아닌 공동제출의무자 / PARTY 규약·협약당사자 (FR-87)
 );
 -- 다운로드할 때마다 새 문서번호 (FR-25). 발급 당시 신청서 내용 저장
 CREATE TABLE tb_application_doc (

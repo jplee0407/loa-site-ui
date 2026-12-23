@@ -29,23 +29,25 @@
             >
             <template #c2="{ row }"
               ><span class="nm1" :title="row.product.name_ko">{{ row.product.name_ko }}</span></template
-            ><template #c3="{ row }">{{ BANDS[row.band_no] }}</template
-            ><template #c4="{ row }">{{ num(row.amount_krw) }}원</template>
-            <template #c5="{ row }"
+            ><template #c3="{ row }"
+              >{{ row.reg_full }}<br /><span style="white-space: nowrap">{{ row.band }}</span></template
+            ><template #c4="{ row }">용도 {{ row.uses }}개 · 소비자 {{ row.cu }}</template
+            ><template #c5="{ row }">{{ num(row.amount_krw) }}원</template>
+            <template #c6="{ row }"
               ><span class="tag" :class="stCls(row.status_cd)">{{ ST[row.status_cd] }}</span></template
             >
-            <template #c6="{ row }"
+            <template #c7="{ row }"
               ><span v-if="row.status_cd === 'CANCELED'" class="muted">-</span
               ><span v-else-if="row.uploaded" class="tag ok">업로드 완료</span
               ><button v-else class="btn sm primary" :data-upl="row.app_id" @click="up = row">
                 날인본 업로드
               </button></template
             >
-            <template #c7="{ row }"
+            <template #c8="{ row }"
               ><span v-if="row.doc_no">{{ row.doc_no }}</span
               ><span v-else class="muted">PDF 발급 전</span></template
             >
-            <template #c8="{ row }"
+            <template #c9="{ row }"
               ><router-link class="btn sm ghost" :to="'/mypage/' + row.app_id">자세히</router-link></template
             ></MockGrid
           >
@@ -68,14 +70,17 @@
             >
             <template #c2="{ row }"
               ><span class="nm1" :title="row.count > 1 ? row.items : row.name">{{ row.name }}</span></template
-            ><template #c4="{ row }">{{ num(row.total_krw) }}원{{ row.alpha_yn === 'Y' ? ' + α' : '' }}</template
-            ><template #c7="{ row }"
+            ><template #c5="{ row }">{{ num(row.total_krw) }}원{{ row.alpha_yn === 'Y' ? ' + α' : '' }}</template
+            ><template #c3="{ row }"
+              >{{ row.reg_full }}<br /><span style="white-space: nowrap">{{ row.band }}</span></template
+            ><template #c4="{ row }">용도 {{ row.uses }}개 · 소비자 {{ row.cu }}</template
+            ><template #c8="{ row }"
               ><span v-if="row.expired" class="tag no" :title="row.valid_until + '까지였습니다'">만료</span
               ><span v-else>{{ row.valid_until }}까지</span></template
             >
-            <template #c5="{ row }"
+            <template #c6="{ row }"
               ><a href="#" class="qno" title="견적서 보기" @click.prevent="view(row)">{{ row.quote_no }}</a></template
-            ><template #c6="{ row }">{{ row.kind_cd === 'COMBINED' ? '통합' : '개별' }}</template></MockGrid
+            ><template #c7="{ row }">{{ row.kind_cd === 'COMBINED' ? '통합' : '개별' }}</template></MockGrid
           >
         </div>
       </div>
@@ -86,7 +91,7 @@
     :app-id="up.app_id"
     :doc-no="up.doc_no"
     :name="up.product.name_ko"
-    :band="BANDS[up.band_no]"
+    :band="up.band"
     @close="up = null"
     @done="
       doneAmt = up.amount_krw;
@@ -107,13 +112,14 @@ import UploadDone from '@/components/UploadDone.vue';
 import QuoteModal from '@/components/QuoteModal.vue';
 import { api } from '@/api';
 import { run } from '@/composables/ui';
-import { BANDS, num, ymd, BUY_ST_NM as ST, buyStCls as stCls } from '@/domain/format';
-// 칸 순서(12-21): 신청일·CAS·물질명·등록 톤수·견적금액·상태·날인본·문서번호·자세히 / 견적 이력: 발행일·CAS·물질명·등록 톤수·견적금액·견적번호·구분
+import { num, ymd, BUY_ST_NM as ST, buyStCls as stCls } from '@/domain/format';
+// 칸 순서(12-21): 신청일·CAS·물질명·등록 구분·톤수, 용도·견적금액·상태·날인본·문서번호·자세히 / 견적 이력: 발행일·CAS·물질명·등록 구분·톤수, 용도·견적금액·견적번호·구분
 const bcols = [
   { key: 'reg_dt', label: '신청일' },
   { label: 'CAS', v: r => r.product.cas_no },
   { label: '물질명', v: r => r.product.name_ko },
-  { key: 'band_no', label: '등록 톤수' },
+  { label: '등록 구분·톤수', v: r => r.reg_full + ' ' + r.band },
+  { key: 'uses', label: '용도' },
   { key: 'amount_krw', label: '견적금액', cls: 'right' },
   { key: 'status_cd', label: '상태' },
   { label: '날인본', v: r => (r.uploaded ? 1 : 0) },
@@ -124,7 +130,8 @@ const qcols = [
   { key: 'issue_dt', label: '발행일' },
   { key: 'cas_no', label: 'CAS' },
   { key: 'name', label: '물질명' },
-  { key: 'band', label: '등록 톤수' },
+  { label: '등록 구분·톤수', v: r => r.reg_full + ' ' + r.band },
+  { key: 'uses', label: '용도' },
   { key: 'total_krw', label: '견적금액', cls: 'right' },
   { key: 'quote_no', label: '견적번호' },
   { key: 'kind_cd', label: '구분' },

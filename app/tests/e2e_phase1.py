@@ -31,7 +31,7 @@ async def main():
         await pg.click('#results tbody tr >> nth=0 >> .btn'); await pg.wait_for_timeout(600)
         ok('TC-P-03', '회원만 볼 수 있습니다' in await pg.inner_text('.modal .mbody'))
         await member_login(pg); ok('TC-A-01', '홍길동 님' in await pg.inner_text('.head-nav'))
-        t = await detail_text(pg, '7440-02-0'); ok('TC-P-04', '합계' in t and '100,000원' in t, '(수입인지 100,000원 포함)')
+        t = await detail_text(pg, '7440-02-0'); ok('TC-P-04', '합계' in t and '100,000' in t, '(수입인지 100,000원 포함)')
         await pg.goto(U + 'admin/seller'); await pg.wait_for_timeout(600); ok('TC-A-03', '/admin/login' in pg.url)
         await admin_login(pg, 'kim'); ok('TC-A-04', '/admin' in pg.url and 'login' not in pg.url)
         await pg.goto(U + 'admin/seller'); await pg.wait_for_timeout(800); ok('TC-A-06', await pg.is_disabled('#sform .btn.primary'))
@@ -42,7 +42,7 @@ async def main():
         await pg.goto(U + 'admin/quote-setting'); await pg.wait_for_timeout(800)
         await pg.fill('#q-st-MEDIUM', '120000'); await pg.click('#qform .btn.primary'); await pg.wait_for_timeout(1000)
         await pg.goto(U + ''); await pg.wait_for_timeout(900); ok('TC-P-09', 'Tel. 02-6005-1201' in await pg.inner_text('#site-foot'))
-        await member_login(pg); t = await detail_text(pg, '7440-02-0'); ok('TC-P-07', '120,000원' in t)
+        await member_login(pg); t = await detail_text(pg, '7440-02-0'); ok('TC-P-07', '120,000' in t)
         audit = json.loads(await pg.evaluate("localStorage.getItem('loadb:tb_audit_log')"))['rows']; mails = json.loads(await pg.evaluate("localStorage.getItem('loadb:tb_mail_log')"))['rows']
         ok('TC-00-06', any(r['action_cd'] == 'LOGIN' for r in audit) and any(r['action_cd'] == 'UPDATE' for r in audit), f'({len(audit)}건)')
         ok('TC-A-04 메일 기록', any(m['mail_kind_cd'] == 'AUTH_CODE' for m in mails))

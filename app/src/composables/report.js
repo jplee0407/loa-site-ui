@@ -153,7 +153,7 @@ export async function downloadSettlement(d) {
       (d.to || '오늘') +
       ' · 취소 건 ' +
       (d.include_cancel ? '포함' : '제외'),
-    '금액·환율은 날인본으로 접수된 참조권 구매신청서(업로드할 때의 문서번호)에 적힌 값 그대로입니다. 부가세 별도, α(노출 시나리오 등 별도 협의)는 합계에서 뺍니다.',
+    '금액·환율은 날인본으로 접수된 참조권 구매신청서(업로드할 때의 문서번호)에 적힌 값 그대로입니다. 부가세 별도, α(예전 신청서의 별도 협의 항목)는 합계에서 뺍니다. 정부수입인지는 견적서에만 있어 넣지 않습니다.',
     '작성: ' + d.made_by + ' · ' + d.made_dt + ' · LOAHUB'
   ]);
   r = summary(ws, r, [
@@ -280,7 +280,7 @@ const CUR_FMT = { KRW: '#,##0', EUR: '"€ "#,##0', USD: '"$ "#,##0' },
 const GRP_NM = { 1: '참조권 구매비용', 2: '컨설팅 비용' };
 export async function downloadProductReport(d) {
   const wb = await book();
-  const items = d.items.slice().sort((a, b) => a.sort_ord - b.sort_ord);
+  const items = d.items.slice().sort((a, b) => a.item_grp - b.item_grp || a.sort_ord - b.sort_ord);
   const sold = (p, it) => p.sale_yn === 'Y' && !(it.band_no != null && it.band_no > p.max_band); // 판매하지 않는 톤수 구간은 '-'
   const price = (p, it) =>
     sold(p, it) && p.prices && p.prices[it.item_cd] && p.prices[it.item_cd].amt != null ? p.prices[it.item_cd] : null;
@@ -319,7 +319,7 @@ export async function downloadProductReport(d) {
   const ws = sheet(wb, '상품 목록', W);
   let r = title(ws, '상품 목록 (항목별 가격 포함)', [
     '조건: ' + d.cond + ' · ' + d.rows.length + '건 (화면에 보이는 목록 그대로)',
-    '가격: 참조권 구매신청서 [별지 2] 항목별 등록 금액 · 항목마다 등록한 통화 · 부가세 별도 · "-" = 판매하지 않는 톤수 구간 또는 금액 없음',
+    '가격: 항목별 등록 금액 · 항목마다 등록한 통화 · 부가세 별도 · "-" = 판매하지 않는 톤수 구간 또는 금액 없음',
     '작성: ' + d.made + ' · LOAHUB'
   ]);
   const n = f => d.rows.filter(f).length;
@@ -403,7 +403,7 @@ export async function downloadProductReport(d) {
   ];
   const w2 = sheet(wb, '항목별 가격', c2.length);
   let r2 = title(w2, '상품 항목별 가격', [
-    '판매 물질만 · 물질 × [별지 2] 항목 한 줄씩(필터·피벗용) · 부가세 별도',
+    '판매 물질만 · 물질 × 항목 한 줄씩(필터·피벗용) · 부가세 별도',
     '작성: ' + d.made + ' · LOAHUB'
   ]);
   header(w2, r2, c2);
@@ -478,7 +478,7 @@ export async function downloadImportTemplate({ items, admins }) {
     ],
     [
       '가격',
-      "[별지 2] 항목마다 금액(숫자, 원·유로·달러 단위, 부가세 별도)과 통화(KRW·EUR·USD, 비우면 KRW). 금액을 비우면 '금액 없음'(그 구간은 판매하지 않음)입니다."
+      "항목마다 금액(숫자, 원·유로·달러 단위, 부가세 별도)과 통화(KRW·EUR·USD, 비우면 KRW). 금액을 비우면 '금액 없음'(그 구간은 판매하지 않음)입니다."
     ],
     [
       '신청서 문구',
@@ -548,7 +548,7 @@ export async function downloadImportTemplate({ items, admins }) {
     ids[1] || ids[0] || '',
     ids[0] || '',
     '본 견적은 협의체의 공동등록 비용을 기준으로 산출한 것임.',
-    ...items.flatMap(it => [it.need_cd === 'OPTIONAL_ALPHA' ? '' : 1000000, 'KRW'])
+    ...items.flatMap(it => [it.form_yn === 'N' || it.need_cd === 'OPTIONAL_ALPHA' ? '' : 1000000, 'KRW'])
   ];
   exv.forEach((v, i) => {
     const c = ws.getCell(ex, i + 1);
@@ -648,7 +648,7 @@ export async function downloadImportTemplate({ items, admins }) {
         BAND: '구간 1개 선택',
         AUTO_10T: '10톤 이상 자동',
         OPTIONAL: '선택',
-        OPTIONAL_ALPHA: '선택, α'
+        OPTIONAL_ALPHA: '선택'
       }[it.need_cd] || ''
     ].forEach((v, j) => cellOut(rs.getCell(r2 + 1 + i, j + 1), v, {}))
   );
