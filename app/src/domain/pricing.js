@@ -1,5 +1,5 @@
 // 가격표 다루기 (FR-16, FR-62): 판매 톤수, 원화 환산, 가격 모으기. 금액 계산은 order.js 의 calcOrder
-/** 이 구간(1,000톤 이상)부터는 판매물질도 금액·견적 없이 별도 문의 (FR-16, 2026-12-23) */
+/** 1,000톤 이상: 최대 톤수가 더 작은 물질도 보여 주고, 가격이 없으면 별도 문의 (FR-16) */
 export const INQUIRY_BAND = 3;
 // product: tb_product 행 + prices: {ITEM_CD: {currency_cd, price_amt}}, items: tb_price_item 행들
 /** 이 톤수를 팔 수 있는지 (금액이 있고 최대 톤수 이하, FR-62)

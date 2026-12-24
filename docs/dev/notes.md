@@ -146,3 +146,6 @@ python tests/tools/check_pc.py after before  # 고친 뒤 다시 찍어 전과 �
 - **신청서 글꼴 이름(12-24)**: 크롬은 HY신명조를 `HYSinMyeongJo Medium`(띄어쓰기)으로만 찾는다. 이 이름을 빼면 조용히 바탕체로 바뀐다. 실제로 쓰인 글꼴은 개발자 도구 Computed 탭 맨 아래(Rendered Fonts)에서 본다. 글꼴이 없는 휴대폰은 기기의 명조체로 나온다.
 - **신청서 미리보기 글꼴(12-23)**: Windows '바탕'은 작은 크기에서 점 글꼴로 그려져 PDF와 달라 보인다. `.a4doc.v2:not(.pdfmode)`를 0.04도 기울이면 윤곽선 글꼴로 그려진다(0.03도 미만은 효과 없음). 지우면 다시 달라진다.
 - **가격 항목을 더할 때(12-23)**: `tb_price_item`에 넣고 `domain/priceGroups.js` 묶음에도 넣는다. 빠지면 단위 테스트가 알려 준다.
+- **견적서 항목 이름은 `domain/order.js`의 `LINE_NM` 한 곳(12-24)**: 견적서·금액 표·가격 설정·가격 이력이 같이 쓴다. 이름을 바꾸려면 여기만 고친다.
+- **긴 화면의 바로가기는 `components/SectionNav.vue`(12-24)**: `items=[{id, t}]`만 넘긴다. 구분에는 `class="panel cat"`과 id를 준다.
+- `npx prettier --write src`는 약관 HTML(`src/views/static`)까지 바꾼다. 꼭 `npm run format`을 쓴다.

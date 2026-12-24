@@ -71,6 +71,8 @@ async def main():
         miss = []
         for path, sel in [('admin/dashboard', '#dash-mine'), ('admin/requests', '#g'), ('admin/quotes', '#g'), ('admin/inquiries', '#g'), ('admin/products', '#g'), ('admin/members', '#g'), ('admin/mails', '#g'), ('admin/sys-mails', '#g'), ('admin/notices', '#g'), ('admin/forms', '#f-fields'), ('admin/fx', '#fx-hist'), ('admin/seller', '#s-hist'), ('admin/admins', '#g'), ('admin/audit', '#g')]:
             await pg.goto(U + path); await W(pg, 1000)
+            if path == 'admin/forms':  # 구매자 입력 항목은 접힌 채로 시작 (FR-49, 12-24), 양식을 바꿔도 같음
+                shut = await pg.locator('#f-fields').count() == 0; await pg.click('#fregs button >> nth=1'); await W(pg, 600); shut = shut and await pg.locator('#f-fields').count() == 0; await pg.click('#f-fields-tg'); await W(pg, 700); ok('TC-AG-16 양식 관리: 구매자 입력 항목은 [펼치기]를 눌러야 보임', shut)
             if await pg.locator(sel + ' .ag-root').count() != 1 or await pg.locator(sel + ' table.grid').count(): miss.append(path)
         ok('TC-AG-11 관리자 목록 14개 화면 모두 AG Grid', not miss, miss)
         # 칸 안 버튼이 잘리지 않음: 관리자 계정(잠긴 park 줄은 버튼 3개), 회원 목록 사업자등록증(보기·내려받기)

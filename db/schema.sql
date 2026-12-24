@@ -388,9 +388,9 @@ CREATE TABLE tb_inquiry (
   product_id    bigint       NOT NULL REFERENCES tb_product(product_id),
   band_no       integer      NOT NULL,
   reg_dt        timestamp    NOT NULL,
-  kind_cd       varchar(10),                     -- 문의 구분: SALE 판매문의 / BULK 1,000톤 이상 / UPGRADE 등록톤수 상향 / ETC 기타 (FR-19, 2026-12-23). 비어 있으면 SALE
-  from_band_no  integer,                         -- 등록톤수 상향: 기존 등록 톤수
-  buy_from_nm   varchar(100),                    -- 등록톤수 상향: 참조권을 구매한 회사
+  kind_cd       varchar(10),                     -- 문의 구분: SALE 판매문의 / BULK 1,000톤 이상 (FR-19, 자동으로 정함). 예전 문의: UPGRADE 등록톤수 상향 / ETC 기타, 비어 있으면 SALE
+  from_band_no  integer,                         -- 톤수 상향에서 문의: 기존 등록 톤수
+  buy_from_nm   varchar(100),                    -- 예전 문의(등록톤수 상향)에만 있음: 참조권을 구매한 회사
   content       text,                            -- 문의 내용(1,000자) -- 암호문 enc:v1 (AES-256-GCM, db/crypto-columns.json)
   mail_id       bigint                           -- 이때 보낸 문의 메일 (tb_mail_log, 회원 문의 목록에서 내용 보기, FR-81, 2026-12-21). 예전 문의는 비어 있을 수 있음
 );

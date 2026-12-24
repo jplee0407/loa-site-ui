@@ -1,7 +1,7 @@
 // 상품 검색·상세 (FR-01~07, FR-14) — 판매중지 상품은 검색에서 제외
 import { rows } from '../store/db';
 import { session, BizError } from './common';
-import { priceMap } from '@/domain/pricing';
+import { priceMap, toKRW } from '@/domain/pricing';
 import { bandState, calcOrder, orderError, optAvail, expItem } from '@/domain/order';
 import { orderOf } from './trade';
 import { SIZE_NM } from '@/domain/format';
@@ -38,10 +38,15 @@ export async function getProductDetail({ product_id }) {
   if (!s || s.type !== 'MEMBER') return { ...base, locked: true };
   if (p.sale_yn !== 'Y') return base;
   const prices = priceMap(await rows('tb_product_price'), p.product_id);
-  // state: OK 견적 / INQUIRY 별도 문의(1,000톤 이상인데 가격 없음, 최대 톤수가 작아도 보여 줌) / OFF 판매하지 않음 (FR-16)
+  // state: OK 견적 / INQUIRY 가격이 없어 별도 문의 (FR-16). test_krw = 시험자료 가격(원화), 톤수 상향에서 보여 줌 (FR-14)
+  const fx = await loadFx();
   const bands = [0, 1, 2, 3]
-    .map(b => ({ band: b, state: bandState(p, prices, b) }))
-    .filter(b => b.band <= p.max_band || b.state === 'INQUIRY');
+    .map(b => {
+      const state = bandState(p, prices, b),
+        t = prices['T' + b];
+      return { band: b, state, test_krw: state === 'OK' ? toKRW(t.price_amt, t.currency_cd, fx) : null };
+    })
+    .filter(b => b.state !== 'OFF');
   const hide = (await rows('tb_product_app_text')).find(
     r => r.product_id === p.product_id && r.field_cd === 'HIDE_ITEMS'
   );
@@ -66,15 +71,22 @@ export async function previewAmount({ product_id, ...input }) {
   if (bad) return { error: bad };
   const m = (await rows('tb_member')).find(x => x.member_id === s.id);
   const f = (await rows('tb_stamp_fee')).find(x => x.company_size_cd === m.company_size_cd);
+  const base = {
+    product: p,
+    prices,
+    fx: await loadFx(),
+    stampFee: f ? (order.reg === 'NEW' ? f.fee_amt : f.chg_fee_amt) : null,
+    sizeNm: SIZE_NM[m.company_size_cd]
+  };
+  // 선택 항목을 모두 골랐을 때의 줄: 고르기 전에도 항목 옆에 금액을 보여 준다 (FR-14)
+  const all = calcOrder({ ...base, order: { ...order, opt: { exp: true, doc: true, f26: true, stamp: true } } });
+  const optPrice = cd => {
+    const l = all.lines.find(x => x.item_cd === cd);
+    return { unit: l.unit, cnt: l.cnt, krw: l.krw };
+  };
   return {
-    ...calcOrder({
-      product: p,
-      prices,
-      order,
-      fx: await loadFx(),
-      stampFee: f ? (order.reg === 'NEW' ? f.fee_amt : f.chg_fee_amt) : null,
-      sizeNm: SIZE_NM[m.company_size_cd]
-    }),
+    ...calcOrder({ ...base, order }),
+    opt_price: { exp: optPrice('EXP'), doc: optPrice('DOC'), f26: optPrice('F26'), stamp: optPrice('STAMP') },
     avail: optAvail(p, prices, order), // 고를 수 있는 선택 항목
     exp_kind: String(expItem(p, order) || '').startsWith('REEXP') ? 'RE' : 'NEW'
   };

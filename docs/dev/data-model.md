@@ -53,7 +53,7 @@
 | tb_application | 참조권 구매신청서 (물질 1건, 구매자 정보는 회원 정보와 별개). quote_no = 금액 기준 견적번호(유효기간 안의 최근 견적) | | FR-21~28, FR-70 |
 | tb_application_doc | 신청서 발급본(문서번호 A-처음 발급일-그날 순번-v버전)과 당시 내용. 내용이 바뀐 뒤 받을 때만 새 행(v+1) | | FR-25 |
 | tb_application_upload | 날인본 업로드·취소 | | FR-27, FR-28, FR-33 |
-| tb_inquiry | 문의. kind_cd = 문의 구분(SALE 판매문의 / BULK 1,000톤 이상 / UPGRADE 등록톤수 상향 / ETC 기타, 12-23, 비어 있으면 SALE), from_band_no·buy_from_nm = 상향 문의의 기존 톤수·구매한 회사, content = 문의 내용(암호화). mail_id = 이때 보낸 메일(tb_mail_log, 12-21) | | FR-19, FR-20, FR-45, FR-81 |
+| tb_inquiry | 문의. kind_cd = 문의 구분(SALE 판매문의 / BULK 1,000톤 이상 / 12-24부터 자동으로 정함. 예전 문의에만 UPGRADE 등록톤수 상향 / ETC 기타, 비어 있으면 SALE), from_band_no = 톤수 상향에서 문의한 경우의 기존 톤수, buy_from_nm = 예전 문의에만 있음, content = 문의 내용(암호화). mail_id = 이때 보낸 메일(tb_mail_log, 12-21) | | FR-19, FR-20, FR-45, FR-81 |
 | tb_mail_log | 알림 메일 (테스트: 발송 대신 기록). req_type_cd·req_id = 요청자(MEMBER / ADMIN / SYSTEM, 12-20) — 이름은 저장하지 않고 조회 때 붙임 | | FR-50 |
 | tb_audit_log | 감사로그 | | FR-55 |
 

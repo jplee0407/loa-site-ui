@@ -29,10 +29,8 @@ async def main():
         # ── 1,000톤 이상: 상세
         await detail(pg, '7440-02-0'); t = await pg.inner_text('.tons')
         ok('TC-INQ-01 상세: 1,000톤 이상은 금액 대신 별도 문의', '별도 문의' in t.split('1,000톤 이상')[-1] and '원' not in t.split('1,000톤 이상')[-1], t.replace('\n', ' '))
-        await pg.check('.tons input[value="3"]'); await W(pg, 400)
-        ok('TC-INQ-02 고르면 금액표 없음·안내', await pg.locator('#brk').count() == 0 and await pg.locator('#bulk-note').count() == 1); await shot(pg, '1-detail-bulk')
-        
-        ok('TC-INQ-19 가격 없는 1,000톤 이상은 카트에 담을 수 없음', await pg.is_disabled('.modal [data-act=add]'))
+        ok('TC-INQ-02 가격 없는 구간: 고르는 칸 대신 그 줄에 [문의하기], 화면 아래에는 [문의하기] 없음', await pg.locator('#tons input[value="3"]').count() == 0 and await pg.locator('#tons [data-act=ask][data-band="3"]').count() == 1 and await pg.locator('.modal footer [data-act=ask]').count() == 0); await shot(pg, '1-detail-bulk')
+        await detail(pg, '108-88-3'); ok('TC-INQ-19 모든 구간에 가격이 있으면 [문의하기] 없음', await pg.locator('.modal [data-act=ask]').count() == 0)
         for _ in range(2):
             await detail(pg, '7440-02-0'); await pg.click('.modal [data-act=add]'); await W(pg, 900)
             if await pg.locator('[data-dup=add]').count(): await pg.click('[data-dup=add]'); await W(pg, 900)
@@ -46,32 +44,32 @@ async def main():
         await pg.click('[data-quote=all]'); await W(pg, 1800); q = await pg.inner_text('.modal .qdoc')
         ok('TC-INQ-05 통합 견적서에 1,000톤 이상 줄은 빠짐', '1~10톤' in q and '1,000톤 이상' not in q); await pg.locator('.modal footer .btn.ghost').click(); await W(pg, 300)
         await big.locator('[data-ask]').click(); await W(pg, 400)
-        ok('TC-INQ-06 카트에서 문의: 1,000톤 이상이 미리 선택', await pg.is_checked('input[name=inq-kind][value=BULK]') and await pg.is_disabled('#inq-band') and await pg.locator('input[name=inq-kind][value=SALE]').count() == 0)
-        # ── 등록톤수 상향
-        await pg.check('input[name=inq-kind][value=UPGRADE]'); await W(pg, 200); ft = await pg.inner_text('#inq-form')
-        ok('TC-INQ-07 등록톤수 상향 설명문', '변경등록에 대해 상담이 필요한 경우' in ft, ft[:120].replace('\n', ' '))
-        await pg.click('[data-act=ask-send]'); await W(pg, 200); ok('TC-INQ-08 상향: 기존 톤수 필수', '기존 등록 톤수' in await pg.inner_text('#inq-msg'))
-        await pg.select_option('#inq-band', label='100~1,000톤'); await W(pg, 150); opts = await pg.eval_on_selector_all('#inq-from option', 'e => e.map(o => o.text)')
-        ok('TC-INQ-09 상향: 기존 톤수는 올릴 톤수보다 작은 구간만', opts[1:] == ['1~10톤', '10~100톤'], opts)
-        await pg.select_option('#inq-from', label='1~10톤'); await pg.fill('#inq-buyfrom', '다른컨설팅(주)'); ok('TC-INQ-18 입력을 고치면 안내 문구가 사라짐', await pg.locator('#inq-msg').count() == 0); await shot(pg, '3-inquiry-upgrade'); await pg.click('[data-act=ask-send]'); await W(pg, 1000)
-        ok('TC-INQ-10 상향 문의 접수', '접수되었습니다' in await pg.inner_text('.modal') and '등록톤수 상향' in await pg.inner_text('.modal')); await pg.click('.modal footer .btn'); await W(pg, 300)
-        # ── 기타 (판매물질 상세)
-        await detail(pg, '108-88-3'); await pg.click('.modal [data-act=ask]'); await W(pg, 300)
-        ok('TC-INQ-11 판매물질 상세에서 문의: 기타가 미리 선택', await pg.is_checked('input[name=inq-kind][value=ETC]'))
-        await pg.click('[data-act=ask-send]'); await W(pg, 200); ok('TC-INQ-12 기타: 내용 필수', '문의 내용' in await pg.inner_text('#inq-msg')); await shot(pg, '4-inquiry-etc')
+        ok('TC-INQ-06 카트에서 문의: 구분·톤수가 정해져 있고 고르는 칸 없음', await pg.inner_text('#inq-kind') == '1,000톤 이상' and await pg.inner_text('#inq-band') == '1,000톤 이상' and await pg.locator('#inq-form input, #inq-form select').count() == 0); await pg.locator('.modal footer .btn.ghost').click()
+        # ── 톤수 상향에서 1,000톤 이상 문의: 기존 톤수가 함께 감
+        await detail(pg, '7440-02-0'); await pg.check('input[name=reg][value=CHG]'); await W(pg, 500); await pg.check('input[name=from][value="1"]'); await W(pg, 500); await pg.click('#tons [data-act=ask]'); await W(pg, 300); ft = await pg.inner_text('#inq-info')
+        ok('TC-INQ-07 톤수 상향에서 문의: 등록 구분·기존 톤수 표시', '변경등록(톤수 상향)' in ft and '10~100톤 → 1,000톤 이상' in ft and '1,000톤 이상' in await pg.inner_text('#inq-kind'), ft.replace('\n', ' ')); await shot(pg, '3-inquiry-up')
+        await pg.click('[data-act=ask-send]'); await W(pg, 1000); ok('TC-INQ-10 내용 없이도 접수', '접수되었습니다' in await pg.inner_text('.modal')); await pg.click('.modal footer .btn'); await W(pg, 300)
+        # ── 1,000톤 미만인데 가격이 없는 구간 → 판매문의
+        await detail(pg, '50-00-0'); await pg.click('#tons [data-act=ask][data-band="2"]'); await W(pg, 300)
+        ok('TC-INQ-11 1,000톤 미만 가격 없는 구간: 판매문의', await pg.inner_text('#inq-kind') == '판매문의' and await pg.inner_text('#inq-band') == '100~1,000톤')
         await pg.fill('#inq-content', '용도 추가 문의입니다.\n<b>굵게</b>'); await pg.click('[data-act=ask-send]'); await W(pg, 1000); await pg.click('.modal footer .btn'); await W(pg, 300)
         # ── 저장·메일
-        I = await tbl(pg, 'tb_inquiry'); u, e = I[0], I[1]
-        ok('TC-INQ-13 서버 저장: 구분·기존 톤수·구매한 회사, 내용은 암호화', u['kind_cd'] == 'UPGRADE' and u['from_band_no'] == 0 and u['band_no'] == 2 and u['buy_from_nm'] == '다른컨설팅(주)' and e['kind_cd'] == 'ETC' and str(e['content']).startswith('enc:'), [u['kind_cd'], e['kind_cd'], str(e['content'])[:10]])
+        I = await tbl(pg, 'tb_inquiry'); u, e = I[-2], I[-1]
+        ok('TC-INQ-13 서버 저장: 구분 자동·기존 톤수, 내용은 암호화', u['kind_cd'] == 'BULK' and u['from_band_no'] == 1 and u['band_no'] == 3 and e['kind_cd'] == 'SALE' and e['from_band_no'] is None and str(e['content']).startswith('enc:'), [u['kind_cd'], e['kind_cd'], str(e['content'])[:10]])
         await pg.goto(U + 'myinquiries'); await W(pg, 1200); mt = await pg.inner_text('#inq tbody')
-        ok('TC-INQ-14 회원 문의 목록: 구분·메일 제목', '등록톤수 상향 문의 –' in mt and '기타 문의 –' in mt, mt[:160].replace('\n', ' ')); await shot(pg, '5-myinquiries')
-        await pg.click('#inq tbody tr:has-text("기타") [data-inq]'); await W(pg, 900); mv = await pg.inner_text('#inq-mail')
-        ok('TC-INQ-15 메일 본문에 구분·입력 내용(태그는 글자 그대로)', '문의 구분 : 기타' in mv and '용도 추가 문의입니다.' in mv and '<b>굵게</b>' in mv and '/admin' not in mv); await pg.click('.modal footer .btn'); await W(pg, 300)
-        await pg.click('#inq tbody tr:has-text("상향") [data-inq]'); await W(pg, 900); mv = await pg.inner_text('#inq-mail')
-        ok('TC-INQ-16 상향 메일: 기존·올릴 톤수, 구매한 회사', '기존 등록 톤수 : 1~10톤' in mv and '올릴 등록 톤수 : 100~1,000톤' in mv and '다른컨설팅(주)' in mv, mv[-260:].replace('\n', ' ')); await shot(pg, '6-mail')
-        # ── 관리자
+        ok('TC-INQ-14 회원 문의 목록: 구분·메일 제목', '1,000톤 이상 문의 –' in mt and '판매문의 –' in mt, mt[:160].replace('\n', ' ')); await shot(pg, '5-myinquiries')
+        await pg.click('#inq tbody tr:has-text("50-00-0") [data-inq]'); await W(pg, 900); mv = await pg.inner_text('#inq-mail')
+        ok('TC-INQ-15 메일 본문에 구분·입력 내용(태그는 글자 그대로)', '문의 구분 : 판매문의' in mv and '용도 추가 문의입니다.' in mv and '<b>굵게</b>' in mv and '/admin' not in mv); await pg.click('.modal footer .btn'); await W(pg, 300)
+        await pg.click('#inq tbody tr:has-text("7440-02-0") [data-inq]'); await W(pg, 900); mv = await pg.inner_text('#inq-mail')
+        ok('TC-INQ-16 톤수 상향 문의 메일: 등록 구분, 기존·올릴 톤수', '등록 구분 : 변경등록(톤수 상향)' in mv and '기존 등록 톤수 : 10~100톤' in mv and '올릴 등록 톤수 : 1,000톤 이상' in mv, mv[-260:].replace('\n', ' ')); await shot(pg, '6-mail')
+        # ── 문의 창을 연 사이 관리자가 가격을 넣으면 문의 대신 견적으로 안내 (가격은 바로 아래 구간 값을 복사)
+        await detail(pg, '50-00-0'); await pg.click('#tons [data-act=ask][data-band="2"]'); await W(pg, 300)
+        await pg.evaluate("""async seed => { const k = 'loadb:tb_product_price', t = JSON.parse(localStorage.getItem(k) || 'null') || seed, f = c => t.rows.find(r => r.product_id === 4 && r.item_cd === c), a = f('T1'); let b = f('T2'); if (!b) t.rows.push(b = { ...a, item_cd: 'T2' }); b.price_amt = a.price_amt; b.currency_cd = a.currency_cd; localStorage.setItem(k, JSON.stringify(t)); }""", json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../data/tb_product_price.json'), encoding='utf-8'))); await W(pg, 3300)
+        await pg.click('[data-act=ask-send]'); await W(pg, 900); m = await pg.inner_text('#inq-msg') if await pg.locator('#inq-msg').count() else ''; ok('TC-INQ-20 그 사이 가격이 등록되면 문의 대신 카트로 안내', '금액이 등록되어' in m, m)
+        # ── 관리자. 예전 구분(등록톤수 상향·기타)으로 받은 문의도 그대로 보임
+        await pg.evaluate("() => { const k = 'loadb:tb_inquiry', t = JSON.parse(localStorage.getItem(k)), r = t.rows[t.rows.length - 1]; t.rows.push({ ...r, inquiry_id: 9001, kind_cd: 'UPGRADE', from_band_no: 0, buy_from_nm: '다른컨설팅(주)', content: null }, { ...r, inquiry_id: 9002, kind_cd: 'ETC' }); localStorage.setItem(k, JSON.stringify(t)); }"); await W(pg, 3300)
         await admin(pg, 'kim'); await pg.goto(U + 'admin/inquiries'); await W(pg, 1200); hd = await pg.eval_on_selector_all('#g .ag-header-row-column .ag-header-cell', HEADS_JS); rs = await pg.eval_on_selector_all('#g .ag-row', ROWS_JS); await shot(pg, '7-admin-inquiries')
-        ok('TC-INQ-17 관리자 문의 이력: 문의 구분·문의 내용 칸', '문의 구분' in hd and '문의 내용' in hd and any('등록톤수 상향' in r and '구매한 회사 다른컨설팅(주)' in r for r in rs) and any('용도 추가 문의입니다.' in r for r in rs), hd)
+        ok('TC-INQ-17 관리자 문의 이력: 문의 구분·문의 내용 칸, 예전 구분도 표시', '문의 구분' in hd and '문의 내용' in hd and any('등록톤수 상향' in r and '구매한 회사 다른컨설팅(주)' in r for r in rs) and any('기타' in r for r in rs) and any('판매문의' in r and '용도 추가 문의입니다.' in r for r in rs), hd)
         await pg.goto(U + 'admin/fx'); await W(pg, 1000); ft = (await pg.inner_text('#fx-table')).replace('\n', ' ')
         ok('TC-FXM-01 실제 환율·적용 환율 구분(기본 50원)', all(x in ft for x in ('1,350원', '1,400원', '1,450원', '1,500원')), ft); await shot(pg, '8-admin-fx')
         await pg.fill('#fx-mg', '600'); ok('TC-FXM-02 범위 밖(600원)은 저장 안 됨', not await pg.eval_on_selector('#fx-mg', 'e => e.checkValidity()'))

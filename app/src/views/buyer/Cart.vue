@@ -195,7 +195,14 @@
       </button></template
     ></Modal
   >
-  <InquiryForm v-if="asking" :product="asking.product" :band="asking.band_no" @close="asking = null" />
+  <InquiryForm
+    v-if="asking"
+    :product="asking.product"
+    :band="asking.band_no"
+    :reg="asking.order.reg"
+    :from="asking.order.from"
+    @close="asking = null"
+  />
   <QuoteModal v-if="quote" :snapshot="quote" @close="quote = null" />
 </template>
 <script setup>
@@ -230,7 +237,7 @@ const items = ref([]),
   delAsk = ref(null), // 신청 완료한 물질 삭제 확인 (12-23)
   changed = ref(null);
 let D = null;
-// 가격이 없는 1,000톤 이상 등은 금액·견적서·신청서 없이 별도 문의 (FR-16)
+// 가격이 없는 구간은 금액·견적서·신청서 없이 별도 문의 (FR-16)
 const bulk = r => {
   const m = D_m(r.product_id);
   return !m || !!orderError(orderProduct(m), pricesOf(m), r.order);

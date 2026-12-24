@@ -432,6 +432,17 @@ table.grid td.wrap {
   justify-content: flex-end;
   gap: 8px;
 }
+/* 아래 버튼 줄이 늘 보이는 창 (물질 상세, 12-24) */
+.modal.stick {
+  width: min(980px, 100%);
+}
+.modal.stick footer {
+  position: sticky;
+  bottom: 0;
+  background: #fff;
+  z-index: 2;
+  align-items: center;
+}
 .kv {
   display: grid;
   grid-template-columns: 120px minmax(0, 1fr);
@@ -1511,33 +1522,9 @@ body.admin {
 .agree input[disabled][checked] {
   accent-color: #64748b;
 }
-.catnav {
-  position: sticky;
-  top: 0;
-  z-index: 5;
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-  background: #f8fafc;
-  padding: 10px 0;
-  margin-bottom: 4px;
-}
-.catnav a {
-  padding: 6px 14px;
-  border: 1px solid #cbd5e1;
-  border-radius: 999px;
-  background: #fff;
-  font-size: 14px;
-  color: #1e3a8a;
-  text-decoration: none;
-}
-.catnav a:hover {
-  background: #eff6ff;
-  border-color: #93c5fd;
-}
 .panel.cat {
   border-left: 4px solid #2563eb;
-  scroll-margin-top: 60px;
+  scroll-margin-top: 104px; /* 머리글과 탭에 가리지 않게 */
 }
 .panel.cat h2 {
   display: flex;
@@ -1820,13 +1807,6 @@ body.admin .tri {
 }
 body.admin .tri-grid {
   gap: 8px;
-}
-body.admin .catnav {
-  padding: 6px 0;
-}
-body.admin .catnav a {
-  padding: 4px 11px;
-  font-size: 13px;
 }
 body.admin .note {
   padding: 8px 12px;

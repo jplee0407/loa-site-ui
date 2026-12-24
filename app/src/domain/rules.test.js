@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { bandOk } from './pricing';
-import { calcOrder, orderError } from './order';
+import { calcOrder, orderError, bandState } from './order';
 import { quoteValidUntil } from './docs';
 import { nextQuoteNo, nextAppDocNo } from './numbering';
 import { accessCheck, canEditPrice } from './permission';
@@ -16,7 +16,7 @@ import { expectedNoticeDay, fxStale, shouldFetchFx, parseEximRates, decideFxSave
 import { noticeState } from './serviceNotice';
 import { bizNoCheck, formatBizNo, bizNoWithCheck } from './bizno';
 import { formatTel, formatMobile } from './tel';
-import { inquiryKinds, defaultInquiryKind, checkInquiry } from './inquiry';
+import { inquiryKind, checkInquiry } from './inquiry';
 
 const DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../rules');
 
@@ -52,8 +52,11 @@ const RUN = {
   parseEximRates: i => parseEximRates(i.body),
   decideFxSave: i => decideFxSave(i.now, i.parsed),
   appliedRate: i => appliedRate(i.rate, i.margin),
-  inquiryKinds: i => inquiryKinds(i),
-  defaultInquiryKind: i => defaultInquiryKind(i),
+  inquiryKind: i => inquiryKind(i),
+  bandState: (i, f) => {
+    const { prices, ...p } = f.order.products[i.p];
+    return bandState(p, i.noPrice ? { ...prices, ['T' + i.band]: undefined } : prices, i.band);
+  },
   checkInquiry: i => checkInquiry(i),
   bizNoCheck: i => bizNoCheck(i.s),
   formatBizNo: i => formatBizNo(i.s),

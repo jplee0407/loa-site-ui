@@ -330,8 +330,19 @@
         <small class="muted"
           >구매자가 신청서 화면에서 채울 칸과 자동으로 채울 값 (안내용 · 이 화면에서 고치지 않습니다)</small
         >
+        <button
+          class="btn sm"
+          type="button"
+          id="f-fields-tg"
+          style="float: right"
+          :aria-expanded="fieldsOpen"
+          aria-controls="f-fields"
+          @click="fieldsOpen = !fieldsOpen"
+        >
+          {{ fieldsOpen ? '접기 ▲' : '펼치기 ▼' }}
+        </button>
       </h2>
-      <div id="f-fields">
+      <div v-if="fieldsOpen" id="f-fields">
         <AgList :cols="fcols" :rows="FIELDS" no-find
           ><template #c2="{ row }">{{ row.req ? '필수' : '선택' }}</template></AgList
         >
@@ -374,6 +385,7 @@ const SECS = [
   ['b3', '[별지 3]']
 ];
 const PH = ['{{업체명}}', '{{주소}}', '{{물질}}', '{{계약일}}'];
+const fieldsOpen = ref(false); // 구매자 입력 항목: 처음에는 접어 둠 (FR-49, 12-24)
 const FIELDS = [
   { n: '업체명', ph: '{{업체명}}', req: true, auto: '회원정보(업체명)' },
   { n: '주소', ph: '{{주소}}', req: true, auto: '회원정보(사업장 주소)' },

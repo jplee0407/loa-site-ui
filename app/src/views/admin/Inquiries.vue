@@ -64,7 +64,7 @@ import { useAdmin } from '@/composables/admin';
 import { BANDS, ymd, ymdhm } from '@/domain/format';
 import { inqKindNm } from '@/domain/inquiry';
 const { me } = useAdmin();
-// 문의 내용 칸: 등록톤수 상향이면 기존 톤수·구매한 회사를 앞에 붙임
+// 문의 내용 칸: 톤수 상향에서 문의했으면 기존 톤수를 앞에 붙임(구매한 회사는 예전 문의에만 있음)
 const detail = r =>
   [
     r.from_band_no != null && '기존 ' + BANDS[r.from_band_no],

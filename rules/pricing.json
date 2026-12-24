@@ -1237,6 +1237,43 @@
         }
       },
       "out": "BAD"
+    },
+    {
+      "fn": "bandState",
+      "name": "가격 있음 → 견적",
+      "in": {
+        "p": "tol",
+        "band": 1
+      },
+      "out": "OK"
+    },
+    {
+      "fn": "bandState",
+      "name": "1,000톤 미만도 가격 없으면 → 문의 (12-24)",
+      "in": {
+        "p": "tol",
+        "band": 1,
+        "noPrice": true
+      },
+      "out": "INQUIRY"
+    },
+    {
+      "fn": "bandState",
+      "name": "최대 톤수를 넘는 1,000톤 미만 구간은 보여 주지 않음",
+      "in": {
+        "p": "small",
+        "band": 2
+      },
+      "out": "OFF"
+    },
+    {
+      "fn": "bandState",
+      "name": "최대 톤수가 작아도 1,000톤 이상은 문의",
+      "in": {
+        "p": "small",
+        "band": 3
+      },
+      "out": "INQUIRY"
     }
   ]
 }

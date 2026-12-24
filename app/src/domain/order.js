@@ -16,6 +16,19 @@ export const USES_MAX = 99;
 /** 견적서 묶음 이름 (순서 고정, FR-85) */
 export const ORDER_GROUPS = { 1: '참조권 비용', 2: '행정수수료', 3: '컨설팅 비용' };
 
+/** 견적서 금액 줄의 이름. 가격 설정·가격 이력(priceGroups.js)도 같은 이름을 쓴다 (FR-43, FR-85) */
+export const LINE_NM = {
+  REF: '협의체 참조권',
+  ADM: '협의체 참조권 판매 행정비용',
+  RISK: '위해성에 관한 자료(유해성 파트) 참조권',
+  ETC: '별도 시험 비용(고분자 특성, 물리화학적 특성 등)',
+  STAMP: '정부수입인지 구매비용',
+  EXP: '위해성에 관한 자료(노출평가 파트)',
+  DOC: '개별서류작성 컨설팅 서비스',
+  REDOC: '변경등록 서류 작성대행',
+  F26: '별지 26호 서식 작성 컨설팅 서비스'
+};
+
 /** 등록 구분 이름 @param {string | null | undefined} reg @returns {string} */
 export const regNm = reg => (reg === 'UP' || reg === 'ADD' ? '변경등록' : '후발등록');
 /** 등록 구분 자세한 이름 @param {string | null | undefined} reg @returns {string} */
@@ -29,12 +42,12 @@ export const cuText = cu => (cu ? '있음' : '없음');
 
 const has = (prices, cd) => !!prices[cd] && prices[cd].price_amt != null;
 
-/** 이 물질·구간의 상태: OK 견적 가능 / INQUIRY 별도 문의(1,000톤 이상인데 가격 없음, 최대 톤수가 더 작은 물질도 같음) / OFF 판매하지 않는 구간
+/** 이 물질·구간의 상태: OK 견적 가능 / INQUIRY 가격이 없어 별도 문의(1,000톤 이상은 최대 톤수가 더 작은 물질도) / OFF 최대 톤수를 넘어 보여 주지 않는 구간
  * @param {OrderProduct} product @param {import('./types').PriceMap} prices @param {number} band @returns {'OK'|'INQUIRY'|'OFF'} */
 export function bandState(product, prices, band) {
   if (band < 0) return 'OFF';
   if (bandOk(/** @type {any} */ (product), prices, band)) return 'OK';
-  return band >= INQUIRY_BAND ? 'INQUIRY' : 'OFF';
+  return band <= product.max_band || band >= INQUIRY_BAND ? 'INQUIRY' : 'OFF';
 }
 
 /** 신청 조건이 맞는지. 문제가 없으면 null, 있으면 { code, msg } (code INQUIRY = 문의로 진행)
@@ -55,7 +68,7 @@ export function orderError(product, prices, o) {
   }
   const st = bandState(product, prices, o.band);
   if (st === 'INQUIRY')
-    return { code: 'INQUIRY', msg: '1,000톤 이상은 별도 문의로 진행합니다. [문의하기]를 이용해 주세요.' };
+    return { code: 'INQUIRY', msg: BANDS[o.band] + ' 구간은 별도 문의로 진행합니다. [문의하기]를 이용해 주세요.' };
   if (st === 'OFF') return bad('선택하신 톤수 구간은 판매하지 않습니다.');
   // 톤수 상향은 두 구간의 가격 차이를 받으므로 기등록 구간의 가격도 있어야 한다
   if (o.reg === 'UP' && !has(prices, 'T' + from))
@@ -145,30 +158,20 @@ export function calcOrder({ product, prices, order, fx, stampFee = null, sizeNm 
   const expNm = o.reg === 'ADD' ? ' · 용도 추가' : expCd && expCd.startsWith('REEXP') ? ' 재작성' : '';
   const stamp = opt.stamp && stampFee != null ? { krw: Number(stampFee), raw: 'STAMP=' + stampFee } : none;
   const lines = [
-    line('REF', 1, '협의체 참조권 (' + bandText(o) + ')', ref),
-    line('ADM', 1, '협의체 참조권 판매 행정비용', isNew ? part(['ADM']) : none),
-    line(
-      'RISK',
-      1,
-      '위해성에 관한 자료(유해성 파트) 참조권',
-      riskDue(product, o) && opt.risk !== false ? part(['RISK']) : none
-    ),
-    line('ETC', 1, '별도 시험 비용(고분자 특성, 물리화학적 특성 등)', isNew ? part(['ETC']) : none),
-    line('STAMP', 2, '정부수입인지 구매비용' + (isNew ? '' : '(변경등록)') + (sizeNm ? ' · ' + sizeNm : ''), stamp),
+    line('REF', 1, LINE_NM.REF + ' (' + bandText(o) + ')', ref),
+    line('ADM', 1, LINE_NM.ADM, isNew ? part(['ADM']) : none),
+    line('RISK', 1, LINE_NM.RISK, riskDue(product, o) && opt.risk !== false ? part(['RISK']) : none),
+    line('ETC', 1, LINE_NM.ETC, isNew ? part(['ETC']) : none),
+    line('STAMP', 2, LINE_NM.STAMP + (isNew ? '' : '(변경등록)') + (sizeNm ? ' · ' + sizeNm : ''), stamp),
     line(
       'EXP',
       3,
-      '위해성에 관한 자료(노출평가 파트)' + expNm,
+      LINE_NM.EXP + expNm,
       exp,
       product.simple_yn === 'Y' ? 1 : uses // 간소화 등록 물질은 신규용도 1개만
     ),
-    line(
-      'DOC',
-      3,
-      isNew ? '개별서류작성 컨설팅 서비스' : '변경등록 서류 작성대행',
-      opt.doc && av.doc ? part([isNew ? 'DOC' : 'REDOC']) : none
-    ),
-    line('F26', 3, '별지 26호 서식 작성 컨설팅 서비스', opt.f26 && av.f26 ? part(['F26']) : none, uses)
+    line('DOC', 3, isNew ? LINE_NM.DOC : LINE_NM.REDOC, opt.doc && av.doc ? part([isNew ? 'DOC' : 'REDOC']) : none),
+    line('F26', 3, LINE_NM.F26, opt.f26 && av.f26 ? part(['F26']) : none, uses)
   ];
   return { lines, krw: lines.reduce((s, l) => s + (l.krw || 0), 0), foreign };
 }

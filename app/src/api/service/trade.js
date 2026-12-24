@@ -5,10 +5,10 @@ import { loadDocData } from './context';
 import { storeFile } from './files';
 import { quoteValidUntil } from '@/domain/docs';
 import { calcDoc, orderOfSt, orderProduct, pricesOf, formKey, FORM_CDS } from '@/domain/docs-v2';
-import { orderError, optAvail, orderSig, bandText, regFullNm, regNm, cuText, optText } from '@/domain/order';
+import { bandState, orderError, optAvail, orderSig, bandText, regFullNm, regNm, cuText, optText } from '@/domain/order';
 import { BANDS, short } from '@/domain/format'; // 메일 제목의 물질명은 30자까지(…), 본문은 전체 (12-20)
 import { priceMap } from '@/domain/pricing';
-import { INQ_KINDS, inqKindNm, checkInquiry } from '@/domain/inquiry';
+import { INQ_KINDS, inqKindNm, inquiryKind, checkInquiry } from '@/domain/inquiry';
 import { nextQuoteNo, nextAppDocNo } from '@/domain/numbering'; // 번호 규칙 (rules/numbering.json)
 async function product(id) {
   const p = (await rows('tb_product')).find(x => x.product_id === +id && x.del_yn === 'N');
@@ -29,7 +29,7 @@ export function orderOf(i) {
     opt: { exp: !!o.exp, doc: !!o.doc, f26: !!o.f26, stamp: !!o.stamp }
   };
 }
-// 신청 조건이 맞는지: 가격이 없는 1,000톤 이상은 INQUIRY_BAND(별도 문의, FR-16)
+// 신청 조건이 맞는지: 가격이 없는 구간은 INQUIRY_BAND(별도 문의, FR-16)
 function requireOrder(prod, prices, o) {
   const bad = orderError(prod, prices, o);
   if (bad) throw new BizError(bad.msg, bad.code === 'INQUIRY' ? 'INQUIRY_BAND' : undefined);
@@ -698,19 +698,24 @@ async function notify(a, kind) {
     body
   );
 }
-// ---- 문의 (FR-19, FR-20). 구분: 판매문의(판매하지 않는 물질)·1,000톤 이상·등록톤수 상향·기타 (12-23)
+// ---- 문의 (FR-19, FR-20). 구분은 서비스가 정한다: 판매물질의 1,000톤 이상 = BULK, 나머지 = SALE (12-24)
 // 회원에게 보이는 화면·메일에는 '비판매'라는 말을 쓰지 않는다 (12-21)
-export async function inquire({ product_id, band, kind, from_band = null, buy_from = '', content = '' }) {
+export async function inquire({ product_id, band, reg = 'NEW', from_band = null, content = '' }) {
   const s = requireMember();
   const p = await product(product_id);
   const sale = p.sale_yn === 'Y',
-    k = kind || (sale ? '' : 'SALE'),
-    fromBand = from_band == null || from_band === '' ? null : +from_band,
-    buyFrom = String(buy_from || '').trim(),
+    k = inquiryKind({ sale, band: +band }),
+    up = sale && reg === 'UP',
+    fromBand = up && from_band != null ? +from_band : null,
     text = String(content || '').trim();
-  const bad = checkInquiry({ kind: k, sale, maxBand: p.max_band, band: +band, fromBand, buyFrom, content: text });
+  const bad = checkInquiry({ sale, maxBand: p.max_band, band: +band, fromBand, content: text });
   if (bad) throw new BizError(bad);
-  const up = k === 'UPGRADE'; // 기존 톤수·구매한 회사는 등록톤수 상향일 때만 남김
+  if (sale) {
+    // 가격이 있는 구간은 문의 대신 견적 (그 사이 관리자가 가격을 넣은 경우)
+    const prices = priceMap(await rows('tb_product_price'), p.product_id);
+    if ([+band, fromBand ?? +band].every(b => bandState(p, prices, b) === 'OK'))
+      throw new BizError('지금은 금액이 등록되어 있습니다. 화면을 새로고침한 뒤 견적 카트에 담아 주세요.');
+  }
   const m = (await rows('tb_member')).find(x => x.member_id === s.id);
   const seller = (await rows('tb_seller'))[0];
   const mailId = await mail(
@@ -726,9 +731,9 @@ export async function inquire({ product_id, band, kind, from_band = null, buy_fr
       '구매업체 : ' + m.company_nm,
       '담당자 : ' + who(m),
       '물질 : ' + p.name_ko + ' (CAS ' + p.cas_no + ')',
-      up ? '기존 등록 톤수 : ' + BANDS[fromBand] : null,
-      (up ? '올릴 등록 톤수 : ' : '톤수 : ') + BANDS[band],
-      up ? '참조권을 구매한 회사 : ' + (buyFrom || '-') : null,
+      sale ? '등록 구분 : ' + regFullNm(reg) : null,
+      fromBand != null ? '기존 등록 톤수 : ' + BANDS[fromBand] : null,
+      (fromBand != null ? '올릴 등록 톤수 : ' : '톤수 : ') + BANDS[band],
       '문의 일시 : ' + when(),
       ...(text ? ['', '문의 내용', text] : []),
       '',
@@ -748,8 +753,8 @@ export async function inquire({ product_id, band, kind, from_band = null, buy_fr
         band_no: +band,
         reg_dt: now(),
         kind_cd: k,
-        from_band_no: up ? fromBand : null,
-        buy_from_nm: up ? buyFrom || null : null,
+        from_band_no: fromBand,
+        buy_from_nm: null, // 예전 문의(등록톤수 상향)에만 있음
         content: text || null,
         mail_id: mailId
       });

@@ -13,7 +13,12 @@
         ><tr v-if="shown.some(l => l.grp === +g)" class="og">
           <td colspan="3">{{ g }}. {{ nm }}</td>
         </tr>
-        <tr v-for="l in shown.filter(x => x.grp === +g)" :key="l.item_cd" :data-item="l.item_cd">
+        <tr
+          v-for="l in shown.filter(x => x.grp === +g)"
+          :key="l.item_cd"
+          :data-item="l.item_cd"
+          :class="{ chg: hot.has(l.item_cd) }"
+        >
           <td>{{ l.name }}</td>
           <td class="center">{{ l.cnt }}</td>
           <td class="right">{{ num(l.krw) }}</td>
@@ -32,11 +37,29 @@
   </table>
 </template>
 <script setup>
-import { computed } from 'vue';
+import { computed, ref, watch, onUnmounted } from 'vue';
 import { num } from '@/domain/format';
 import { ORDER_GROUPS } from '@/domain/order';
-const props = defineProps({ lines: { type: Array, required: true }, krw: { type: Number, required: true } });
+const props = defineProps({
+  lines: { type: Array, required: true },
+  krw: { type: Number, required: true },
+  flash: Boolean
+});
 const shown = computed(() => props.lines.filter(l => l.krw != null));
+// flash: 조건을 바꿔 금액이 달라진 줄을 잠깐 강조 (FR-14, 12-24)
+const hot = ref(new Set());
+let timer = 0;
+watch(
+  () => props.lines,
+  (now, before) => {
+    if (!props.flash) return;
+    const old = Object.fromEntries(before.map(l => [l.item_cd, l.krw]));
+    hot.value = new Set(now.filter(l => l.krw != null && l.krw !== old[l.item_cd]).map(l => l.item_cd));
+    clearTimeout(timer);
+    timer = setTimeout(() => (hot.value = new Set()), 2500);
+  }
+);
+onUnmounted(() => clearTimeout(timer));
 </script>
 <style scoped>
 .order-lines .right {
@@ -44,6 +67,14 @@ const shown = computed(() => props.lines.filter(l => l.krw != null));
 }
 .order-lines .center {
   text-align: center;
+}
+tbody td {
+  transition: background-color 0.6s;
+}
+.chg td {
+  background: #fef3c7;
+  font-weight: 700;
+  transition: none;
 }
 .og td {
   font-weight: 700;

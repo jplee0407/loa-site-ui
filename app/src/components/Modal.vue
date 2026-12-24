@@ -1,7 +1,7 @@
 <template>
   <Teleport to="body"
     ><div class="modal-back" @click.self="$emit('close')">
-      <div class="modal" :class="{ wide, a4m: a4 }" role="dialog" aria-modal="true" :aria-label="title">
+      <div class="modal" :class="{ wide, a4m: a4, stick }" role="dialog" aria-modal="true" :aria-label="title">
         <header>
           <h2>{{ title }}</h2>
           <button class="x" type="button" aria-label="닫기" @click="$emit('close')">×</button>
@@ -12,6 +12,6 @@
   ></Teleport>
 </template>
 <script setup>
-defineProps({ title: String, wide: Boolean, a4: Boolean });
+defineProps({ title: String, wide: Boolean, a4: Boolean, stick: Boolean }); // stick: 아래 버튼 줄을 늘 보이게
 defineEmits(['close']);
 </script>

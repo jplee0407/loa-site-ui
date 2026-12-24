@@ -15,7 +15,7 @@
           row-key="inquiry_id"
           date-key="reg_dt"
           find-ph="물질명·CAS 번호로 찾기"
-          empty-text="문의 내역이 없습니다. 물질 상세에서 [문의하기]로 담당자에게 문의할 수 있습니다."
+          empty-text="문의 내역이 없습니다. 금액이 없는 물질이나 톤수는 물질 상세의 [문의하기]로 문의할 수 있습니다."
         >
           <template #c0="{ row }">{{ ymd(row.reg_dt) }}</template>
           <template #c1="{ row }"
