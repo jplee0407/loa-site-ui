@@ -1,32 +1,49 @@
 <!-- 상품 가격 설정의 '협의체 참조권' 상자 (FR-43): 견적서에 한 줄로 합쳐지는 운영비용·시험자료·정부생산자료와 톤수별 합계 -->
 <template>
   <div class="pg wide" id="ref-price">
-    <h4>{{ LINE_NM.REF }} <small class="muted">아래 세 금액을 더해 견적서에 한 줄로 나옵니다</small></h4>
+    <h4>{{ LINE_NM.REF }} <small class="muted">견적서에는 ①②③을 더한 금액 한 줄로 나옵니다</small></h4>
     <div class="common" data-pg="op">
-      <b>{{ operating.rows[0].n }} <small class="muted">모든 톤수에 공통</small></b>
+      <b
+        ><i class="no">1</i>{{ operating.rows[0].n }}
+        <small class="muted">한 번만 입력하면 모든 톤수에 똑같이 더해집니다</small></b
+      >
       <slot :item="'OP'" :label="operating.rows[0].n" />
     </div>
-    <table data-pg="ref">
-      <thead>
-        <tr>
-          <th></th>
-          <th v-for="c in tonnage.cols" :key="c">{{ c }}</th>
-          <th class="sum">견적서 합계<small>원화, 오늘 환율</small></th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="(r, band) in tonnage.rows" :key="r.n">
-          <th>{{ r.n }}</th>
-          <td v-for="(cd, i) in r.cds" :key="cd">
-            <slot :item="cd" :label="priceRowName(tonnage, r, i)" />
-            <small v-if="i === 0 && totals[band].testKrw != null" class="muted exchanged"
-              >약 {{ num(totals[band].testKrw) }}원 ({{ rateText(cd) }})</small
-            >
-          </td>
-          <td class="sum" :data-ref-sum="band">{{ sumText(totals[band]) }}</td>
-        </tr>
-      </tbody>
-    </table>
+    <div class="scroll">
+      <table data-pg="ref">
+        <thead>
+          <tr>
+            <th class="tonnage">톤수</th>
+            <th class="operating"><i class="no">1</i>운영비용</th>
+            <template v-for="(c, i) in tonnage.cols" :key="c">
+              <th class="sign"></th>
+              <th :class="{ data: i === 1 }">
+                <i class="no">{{ i + 2 }}</i>{{ c }}
+              </th>
+            </template>
+            <th class="sign"></th>
+            <th class="sum">합계 (① + ② + ③)<small>견적서의 협의체 참조권 금액</small></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="(r, band) in tonnage.rows" :key="r.n">
+            <th>{{ r.n }}</th>
+            <td class="operating">{{ num(numeric.OP?.price_amt || 0) }}원</td>
+            <template v-for="(cd, i) in r.cds" :key="cd">
+              <td class="sign">+</td>
+              <td>
+                <slot :item="cd" :label="priceRowName(tonnage, r, i)" />
+                <small v-if="i === 0 && totals[band].testKrw != null" class="muted exchanged"
+                  >약 {{ num(totals[band].testKrw) }}원 ({{ rateText(cd) }})</small
+                >
+              </td>
+            </template>
+            <td class="sign">=</td>
+            <td class="sum" :data-ref-sum="band">{{ sumText(totals[band]) }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
   </div>
 </template>
 <script setup>
@@ -89,12 +106,72 @@ tbody th {
   padding: 2px 8px 4px 0;
   font-size: 12px;
   text-align: right;
+  white-space: nowrap;
 }
+/* 톤수마다 ① + ② + ③ = 합계 식으로 보이게. 칸 너비는 화면 폭에 맞춰 늘고 줄고, 아주 좁으면 옆으로 밀어 봄 */
+.scroll {
+  overflow-x: auto;
+}
+table {
+  min-width: 780px;
+  table-layout: fixed;
+}
+.pg.wide thead th {
+  color: #0f172a;
+  font-size: 13px;
+  font-weight: 700;
+  vertical-align: bottom;
+  white-space: nowrap;
+}
+.no {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin-right: 5px;
+  border-radius: 50%;
+  background: #2563eb;
+  color: #fff;
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 700;
+}
+.tonnage {
+  width: 78px;
+}
+.data {
+  width: 21%;
+}
+.pg.wide td:not([class]) {
+  width: auto;
+}
+.pg.wide .sign {
+  width: 28px;
+  padding: 4px 2px;
+  color: #2563eb;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 36px;
+  text-align: center;
+}
+.pg.wide .operating,
 .pg.wide .sum {
-  width: 130px;
-  padding: 4px 10px;
+  width: 15.5%;
+  padding: 4px 14px 4px 8px;
   text-align: right;
   white-space: nowrap;
+}
+.pg.wide .sum {
+  width: 18%;
+  padding-right: 10px;
+}
+td.operating {
+  background: #f8fafc;
+  color: #475569;
+  line-height: 36px;
+}
+.pg.wide thead th.sum {
+  color: #1e3a8a;
 }
 .sum small {
   display: block;
