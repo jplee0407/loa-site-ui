@@ -38,7 +38,7 @@
 
 ### 다음에 시작할 때
 **이어서 할 일(12-25)**
-1. **주소 찾기부터 시작한다**(12-25 상무). 행정안전부 도로명주소 **검색 API**로 정함(`https://business.juso.go.kr/addrlink/addrLinkApi.do`, 안내: 같은 사이트의 주소정보 API 연계 → 검색 API). 상무가 받아 둔 키는 팝업 API용이라 **검색 API 개발용 키를 다시 신청 중**. 다음은 검색 창 시안(PC·휴대폰). 환율·메일의 순서와 나머지 질문은 `docs/meeting/2026-12-25-checklist.md` 2-1.
+1. **주소 찾기부터 시작한다**(12-25 상무). 행정안전부 도로명주소 **검색 API**로 정함(`https://business.juso.go.kr/addrlink/addrLinkApi.do`, 안내: 같은 사이트의 주소정보 API 연계 → 검색 API). 검색 API **개발용 키를 새로 받아** 실제 검색까지 확인함(유효기간 2026-12-25 ~ 2027-03-25). 키는 노트북에서는 `config/application-local.yml`의 `loa.juso.key`, 운영에서는 환경변수 `LOA_JUSO_KEY`에 운영용 키를 넣는다(서버 기능은 아직 안 만듦). 다음은 검색 창 시안(PC·휴대폰). 환율·메일의 순서와 나머지 질문은 `docs/meeting/2026-12-25-checklist.md` 2-1.
 2. 답을 받으면 합격 기준부터 보여 주고 시작한다. 세부 단계는 `docs/meeting/2026-12-24-release-scope-draft.md` 7장.
 3. **메인은 노트북의 `loa-site-api`다**(12-25 상무). 서버를 고치면 `loa-site-ui`도 맞춰 고치고, 확인을 통과하면 둘 다 GitHub에 바로 반영한다(`AGENTS.md` 3장 6번). `loa-site-ui`를 올리면 테스트 사이트가 다시 배포된다. `loa-site-api`는 노트북과 GitHub 비공개 저장소가 같다(12-25 확인).
 4. 노트북에서 켜기(PowerShell 창 2개): ① `powershell -ExecutionPolicy Bypass -File C:\dev\loa-site-api\start.ps1`(서버 8080과 PDF 8090) ② `cd C:\dev\loa-site-ui\app` 다음 `npm run dev:server -- --port 5180`. 화면은 http://localhost:5180/loa-site-ui/app/ . 이미 켜져 있으면 "포트를 사용 중"이라고 나온다.
