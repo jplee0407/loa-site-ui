@@ -60,6 +60,7 @@
 |---|---|---|---|---|
 | listCart / addCart / removeCart | /cart | tb_cart_item | FR-14~16, FR-59, FR-71 | ● |
 | issueQuote | POST /quotes (items, kind) | tb_quote, tb_quote_item (발급 당시 값 저장) | FR-16, FR-17, FR-66 | ● |
+| reissueQuote | POST /quotes/reissue (product_id, 신청 조건, prev_quote_no, cart_item_id) | tb_quote, tb_quote_item, tb_cart_item (신청서에서 바꾼 조건으로 새 견적, 카트 줄도 맞춤) | FR-24 | ● |
 | listMyQuotes / getQuote | GET /me/quotes, GET /quotes/{no} | tb_quote | FR-29 | ● |
 | saveApplication | POST /applications | tb_application | FR-21~24, FR-56, FR-70 | ● |
 | issueApplicationDoc | POST /applications/{id}/docs | tb_application_doc (문서번호, 당시 내용) | FR-24, FR-25, FR-65 | ● |
