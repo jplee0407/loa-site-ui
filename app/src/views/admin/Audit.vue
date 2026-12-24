@@ -3,7 +3,8 @@
   <h1>감사로그</h1>
   <p class="muted" style="margin: -8px 0 14px; font-size: 14px">
     관리자와 회원의 로그인, 메뉴 접근, 주요 행위(등록·수정·삭제·다운로드·업로드·담당자 변경 등), 메일 발송 내역을
-    기록합니다. 기록은 수정·삭제할 수 없습니다.
+    기록합니다. 회사 정보를 고치면 고친 사람의 소속·이름과 고치기 전후 내용을 함께 남깁니다. 기록은 수정·삭제할 수
+    없습니다.
   </p>
   <div id="g">
     <AgList ref="grid" :cols="cols" :rows="list" pager :filter="flt" row-key="log_id" date-key="reg_dt">
@@ -28,7 +29,7 @@
       ><template #c3="{ row }"
         ><span class="tag">{{ ACT[row.action_cd] || row.action_cd }}</span></template
       >
-      <template #c6="{ row }"
+      <template #c8="{ row }"
         ><span class="tag" :class="row.result_cd === 'FAIL' ? 'no' : 'ok'">{{
           row.result_cd === 'FAIL' ? '실패' : '성공'
         }}</span></template
@@ -61,6 +62,8 @@ const cols = [
   { key: 'actor_id', label: '사용자' },
   { key: 'action_cd', label: '구분', v: r => ACT[r.action_cd] || r.action_cd },
   { key: 'target', label: '대상·내용', cls: 'wrap' },
+  { label: '소속·이름', v: r => [r.actor_company_nm, r.actor_nm].filter(Boolean).join(' ') },
+  { key: 'detail', label: '수정 내용(전 → 후)', cls: 'wrap', v: r => (r.detail || '').split('\n').join(' / ') },
   { key: 'ip_addr', label: 'IP' },
   { key: 'result_cd', label: '결과', v: r => (r.result_cd === 'FAIL' ? '실패' : '성공') }
 ];
@@ -76,13 +79,16 @@ const flt = x =>
 function xls() {
   downloadXlsx(
     '감사로그.xlsx',
-    ['일시', '사용자 구분', '사용자', '구분', '대상·내용', 'IP', '결과'],
+    ['일시', '사용자 구분', '사용자', '구분', '대상·내용', '소속', '이름', '수정 내용(전 → 후)', 'IP', '결과'],
     grid.value.visible.map(x => [
       ymdhms(x.reg_dt),
       TYP[x.actor_type_cd],
       x.actor_id,
       ACT[x.action_cd] || x.action_cd,
       x.target,
+      x.actor_company_nm,
+      x.actor_nm,
+      x.detail,
       x.ip_addr,
       x.result_cd === 'FAIL' ? '실패' : '성공'
     ])

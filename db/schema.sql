@@ -257,6 +257,25 @@ CREATE TABLE tb_notice (
 );
 
 -- ============ 회원·거래 ============
+-- 회사 정보: 사업자등록번호마다 한 줄. 회원·관리자 누가 고쳐도 이 줄이 바뀜 (FR-10, FR-46, FR-88, 2026-12-24)
+CREATE TABLE tb_company (
+  biz_no        varchar(20)  PRIMARY KEY,
+  company_nm    varchar(200) NOT NULL,
+  ceo_nm        varchar(50)  NOT NULL,
+  company_size_cd varchar(20) NOT NULL,          -- SMALL / MEDIUM / LARGE (CFG-03 금액 결정)
+  zip_cd        varchar(10),
+  addr1         varchar(300),
+  addr2         varchar(300),
+  company_tel_no varchar(30),                    -- 회사 대표전화 (선택)
+  homepage_url  varchar(200),                    -- 회사 홈페이지 (선택)
+  biz_file_id   bigint REFERENCES tb_file(file_id), -- 최근 사업자등록증
+  reg_dt        timestamp    NOT NULL,
+  upd_dt        timestamp    NOT NULL,           -- 최종 갱신일
+  upd_type_cd   varchar(10)  NOT NULL,           -- 마지막으로 고친 사람: MEMBER / ADMIN
+  upd_login_id  varchar(50)  NOT NULL,           -- 그 사람의 아이디(이름은 조회 때 붙임)
+  upd_company_nm varchar(200)                    -- 고칠 때의 소속회사
+);
+
 CREATE TABLE tb_member (
   member_id     bigint       PRIMARY KEY,
   login_id      varchar(50)  NOT NULL UNIQUE,
@@ -266,16 +285,7 @@ CREATE TABLE tb_member (
   email_bidx    varchar(64),                     -- 이메일 검색용 지문 (아이디·비밀번호 찾기). 탈퇴하면 NULL
   phone_no      varchar(400),                    -- 암호문 enc:v1 (AES-256-GCM, db/crypto-columns.json)
   position_nm   varchar(50),                     -- 담당자 직책 (선택, 견적서 공급받는자)
-  company_nm    varchar(200) NOT NULL,
-  homepage_url  varchar(200),                    -- 회사 홈페이지 (선택)
-  company_tel_no varchar(30),                    -- 회사 대표전화 (선택)
-  biz_no        varchar(20)  NOT NULL,           -- 같은 사업자번호로 여러 명 가입 가능 (FR-10)
-  ceo_nm        varchar(50)  NOT NULL,
-  company_size_cd varchar(20) NOT NULL,          -- SMALL / MEDIUM / LARGE (CFG-03 금액 결정)
-  zip_cd        varchar(10),
-  addr1         varchar(300),
-  addr2         varchar(300),
-  biz_file_id   bigint REFERENCES tb_file(file_id),
+  biz_no        varchar(20)  NOT NULL REFERENCES tb_company(biz_no), -- 소속 회사. 같은 번호로 여러 명 가입 가능 (FR-10)
   status_cd     varchar(20)  NOT NULL,           -- ACTIVE / LOCKED(비밀번호 5번 틀림) / WITHDRAWN(이름=탈퇴회원, 이메일·휴대폰·직책 지움, 구매 기록은 남김)
   fail_cnt      integer      NOT NULL DEFAULT 0, -- 연속 로그인 실패 횟수 (5번이면 잠금)
   reg_dt        timestamp    NOT NULL,
@@ -388,9 +398,7 @@ CREATE TABLE tb_inquiry (
   product_id    bigint       NOT NULL REFERENCES tb_product(product_id),
   band_no       integer      NOT NULL,
   reg_dt        timestamp    NOT NULL,
-  kind_cd       varchar(10),                     -- 문의 구분: SALE 판매문의 / BULK 1,000톤 이상 (FR-19, 자동으로 정함). 예전 문의: UPGRADE 등록톤수 상향 / ETC 기타, 비어 있으면 SALE
   from_band_no  integer,                         -- 톤수 상향에서 문의: 기존 등록 톤수
-  buy_from_nm   varchar(100),                    -- 예전 문의(등록톤수 상향)에만 있음: 참조권을 구매한 회사
   content       text,                            -- 문의 내용(1,000자) -- 암호문 enc:v1 (AES-256-GCM, db/crypto-columns.json)
   mail_id       bigint                           -- 이때 보낸 문의 메일 (tb_mail_log, 회원 문의 목록에서 내용 보기, FR-81, 2026-12-21). 예전 문의는 비어 있을 수 있음
 );
@@ -416,7 +424,10 @@ CREATE TABLE tb_audit_log (
   target        varchar(300),
   ip_addr       varchar(50),
   result_cd     varchar(10)  NOT NULL,           -- OK / FAIL
-  reg_dt        timestamp    NOT NULL
+  reg_dt        timestamp    NOT NULL,
+  actor_company_nm varchar(200),                 -- 회사 정보를 고친 사람의 소속회사 (FR-55, 2026-12-24)
+  actor_nm      varchar(400),                    -- 고친 사람 이름. 암호문 enc:v1 (AES-256-GCM, db/crypto-columns.json). 탈퇴하면 '탈퇴회원'
+  detail        text                             -- 고치기 전후: 한 줄에 '항목: 전 → 후'
 );
 
 -- 검색용 지문(블라인드 인덱스) 색인: 이메일로 찾기 (암호문은 매번 달라 직접 검색할 수 없음)

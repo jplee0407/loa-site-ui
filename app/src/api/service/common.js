@@ -76,7 +76,8 @@ export function tempPassword() {
   }
   return a.join('');
 }
-export async function audit(action, target, result = 'OK', actor) {
+// extra: 회사 정보처럼 고친 사람의 소속·이름과 전후 내용을 함께 남길 때 (FR-55)
+export async function audit(action, target, result = 'OK', actor, extra = {}) {
   const s = actor || session() || { type: 'GUEST', login_id: '' };
   return mutate(
     'tb_audit_log',
@@ -89,7 +90,11 @@ export async function audit(action, target, result = 'OK', actor) {
         target,
         ip_addr: 'test',
         result_cd: result,
-        reg_dt: now()
+        reg_dt: now(),
+        actor_company_nm: null,
+        actor_nm: null,
+        detail: null,
+        ...extra
       });
     },
     `audit ${action}`

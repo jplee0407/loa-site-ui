@@ -146,7 +146,7 @@ async def main():
         await pg.fill('#me-bizno', '999-88-77775'); await pg.click('#me-save'); await W(pg, 600); ok('TC-A6-04 번호를 바꿀 때 확인 숫자가 틀리면 저장 안 됨(FR-09)', '올바르지 않습니다' in await pg.inner_text('#me-err'))
         await pg.fill('#me-bizno', '999-88-77774'); await pg.fill('#me-co', '새회사(주)'); await pg.set_input_files('#me-bizfile', {'name': 'new-biz.pdf', 'mimeType': 'application/pdf', 'buffer': b'%PDF-1.4 new'})
         await pg.click('#me-save'); await W(pg, 1500); g = await pg.inner_text('#g'); ok('TC-A6-03 회사 변경(관리자 직접 수정·사업자등록증 교체)', '새회사(주)' in g and '999-88-77774' in g, g[:120])
-        await pg.goto(U + 'admin/audit'); await W(pg); t = await pg.inner_text('main'); ok('TC-A-11 감사로그(담당자 변경·상품 수정)', '담당자' in t and ('상품' in t or '가격' in t))
+        await pg.goto(U + 'admin/audit'); await W(pg); t = await pg.inner_text('main'); ok('TC-A11-05 감사로그: 회사 정보 수정한 사람 소속·이름, 전후 내용', '(주)티오이십일' in t and '사업자등록번호: 123-45-67890 → 999-88-77774' in t and '업체명: 없음 → 새회사(주)' in t, t[-600:]); ok('TC-A-11 감사로그(담당자 변경·상품 수정)', '담당자' in t and ('상품' in t or '가격' in t))
 
         # ── 견적서 [비고] 반영: 공통 비고(SCR-A-12) → 견적서 비고(SCR-A-04-1), 같은 문장은 한 번만 (FR-17, CFG-07)
         await pg.goto(U + 'admin/quote-setting'); await W(pg, 900); await pg.fill('#q-notes', '※ 공통비고-자동1\n※ 공통비고-자동2'); await pg.click('#qform .btn.primary'); await W(pg, 1200)

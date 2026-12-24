@@ -80,6 +80,10 @@
             <h3 style="margin: 0 0 8px; font-size: 15px">
               기존 회사 정보 <small class="muted">이미 가입한 담당자가 등록한 정보입니다</small>
             </h3>
+            <p id="biz-last" class="muted" style="margin: 0 0 10px; font-size: 13px">
+              최종 갱신일 <b>{{ ymd(chk.last.dt) }}</b> · 수정한 사람
+              <b>{{ chk.last.company_nm }} {{ chk.last.name }}</b>
+            </p>
             <dl class="kv">
               <dt>업체명</dt>
               <dd>{{ chk.company.company_nm }}</dd>
@@ -105,16 +109,16 @@
             <div class="choice" style="display: flex; flex-direction: column; gap: 6px; margin-top: 10px">
               <label class="check"
                 ><input type="radio" name="biz-mode" id="biz-ok" value="ok" v-model="bizMode" @change="useExisting" />
-                <b>위 회사 정보가 맞습니다.</b> 이 정보와 등록된 사업자등록증으로 가입합니다.</label
+                <span><b>위 회사 정보가 맞습니다.</b> 이 정보와 등록된 사업자등록증으로 가입합니다.</span></label
               >
               <label class="check"
                 ><input type="radio" name="biz-mode" id="biz-edit" value="edit" v-model="bizMode" />
-                <b>회사 정보가 바뀌었습니다.</b> 아래에서 직접 고칩니다.</label
+                <span><b>회사 정보가 바뀌었습니다.</b> 아래에서 직접 고칩니다.</span></label
               >
             </div>
             <p v-if="bizMode === 'edit'" class="muted" style="font-size: 13px; margin: 6px 0 0; color: #b45309">
-              고친 회사 정보와 새 사업자등록증은 <b>본인에게만 적용</b>되며, 같은 회사의 다른 담당자 정보는
-              그대로입니다.
+              고친 회사 정보와 새 사업자등록증은 <b>같은 회사의 모든 담당자에게 적용</b>되며, 고친 사람과 내용이
+              기록됩니다.
             </p>
           </div>
           <template v-if="showCo">
@@ -337,7 +341,8 @@ import AddrPopup from '@/components/AddrPopup.vue';
 import { api } from '@/api';
 import { pwRules } from '@/api/service/member';
 import { readFile } from '@/composables/file';
-import { SIZE_NM, escHtml } from '@/domain/format';
+import { SIZE_NM, escHtml, ymd } from '@/domain/format';
+import { COMPANY_KEYS, changedFields } from '@/domain/company';
 const step = ref(0),
   a1 = ref(false),
   a2 = ref(false),
@@ -391,16 +396,6 @@ function useExisting() {
     bizFile.value = null;
   }
 } // 같은 회사 가입 확인 (FR-10)
-const COMPANY_KEYS = [
-  'company_nm',
-  'ceo_nm',
-  'company_size_cd',
-  'zip_cd',
-  'addr1',
-  'addr2',
-  'company_tel_no',
-  'homepage_url'
-];
 function resetBiz() {
   if (chk.value && chk.value.exists)
     COMPANY_KEYS.forEach(k => {
@@ -556,10 +551,10 @@ async function submit() {
   }
   busy.value = true;
   try {
+    const addr2 = [String(f.addr2 || '').trim(), addrRef.value].filter(Boolean).join(' ');
     await api.signup({
       ...f,
-      addr2: [String(f.addr2 || '').trim(), addrRef.value].filter(Boolean).join(' '),
-      company_edit: editMode.value,
+      company: changedFields({ ...f, addr2 }, chk.value.company || {}), // 이미 가입된 회사면 고친 항목만
       password: pw1.value,
       code: code.value,
       agree_terms: a1.value,

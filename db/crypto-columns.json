@@ -6,6 +6,7 @@
     "tb_admin": { "email": "s", "tel_no": "s" },
     "tb_auth_code": { "target_email": "s" },
     "tb_inquiry": { "content": "s" },
+    "tb_audit_log": { "actor_nm": "s" },
     "tb_mail_log": { "to_addr": "s", "body": "s" },
     "tb_product_price": { "price_amt": "n" },
     "tb_product_price_hist": { "before_amt": "n", "after_amt": "n" },

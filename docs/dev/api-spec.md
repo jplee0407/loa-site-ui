@@ -18,9 +18,9 @@
 | idleState | GET /auth/idle | 누구나 | | {expired} — 30분 미사용이면 세션을 끝내고 true. 세션 시간을 늘리지 않음 | | NFR-12 | ● |
 | touch | POST /auth/touch | 로그인 | | 화면 사용 알림(세션 시간 연장) | | NFR-12 | ● |
 | getCodes | GET /codes | 누구나 | code_grp | 코드 목록 | tb_code | | ● |
-| sendSignupCode / verifyCode / signup | POST /auth/signup/code, POST /auth/signup | 누구나 | 이메일 / 가입 정보·코드·사업자등록증 | 회원 | tb_member, tb_auth_code, tb_file | FR-09~11, FR-54, FR-60 | ● |
+| sendSignupCode / verifyCode / signup | POST /auth/signup/code, POST /auth/signup | 누구나 | 이메일 / 가입 정보·코드·사업자등록증 | 회원 | tb_member, tb_company, tb_auth_code, tb_file | FR-09~11, FR-54, FR-60 | ● |
 | findId / resetPassword | POST /auth/find-id, POST /auth/reset-password | 누구나 | 이메일 | | tb_member, tb_mail_log | FR-12, FR-58 | ● |
-| updateMyInfo | PUT /me | 회원 | 담당자 정보 + 회사 정보(사업자등록번호·업체명·대표자·기업 구분·주소·대표전화·홈페이지), biz_file(번호를 바꾸면 필수). 본인 정보만 바뀜 | | tb_member, tb_file, tb_audit_log | FR-13, FR-88 | ● |
+| updateMyInfo | PUT /me | 회원 | 담당자 정보 + 회사 정보(사업자등록번호·업체명·대표자·기업 구분·주소·대표전화·홈페이지), biz_file(처음 나온 번호로 바꾸면 필수). 고친 항목만 보내며 회사 정보는 같은 회사 모두에게 적용 | | tb_member, tb_company, tb_file, tb_audit_log | FR-13, FR-88 | ● |
 | withdraw | DELETE /me | 회원 | | | tb_member | FR-13 | ● |
 ## 관리자 설정 (CFG)
 
@@ -74,7 +74,7 @@
 | listQuotesAdmin | GET /admin/quotes | tb_quote | FR-38, FR-39 | ● |
 | listInquiries | GET /admin/inquiries | tb_inquiry, tb_member | FR-45 | ● |
 | listMyInquiries / getMyInquiryMail | GET /me/inquiries, GET /me/inquiries/{inquiry_id}/mail | tb_inquiry, tb_mail_log (회원 본인 문의만) | FR-81 | ● |
-| listMembers / saveMember | /admin/members | tb_member | FR-46, FR-47 | ● |
+| listMembers / saveMember | /admin/members | tb_member, tb_company | FR-46, FR-47 | ● |
 | issueMemberTempPassword | POST /admin/members/{member_id}/temp-password | tb_member, tb_mail_log | FR-46, FR-50 | ● |
 | listMails | GET /admin/mails?group=BIZ\|SYS | tb_mail_log. 12-21: group = BIZ(업무메일 이력, SCR-A-09) / SYS(시스템 메일, SCR-A-09-1), 없으면 전체 | FR-50 | ● |
 | listAudit | GET /admin/audit (엑셀은 화면에 걸러진 목록으로 만듦) | tb_audit_log | FR-55 | ● |
@@ -90,7 +90,7 @@
 |---|---|---|---|
 | changeAdminPassword | PUT /admin/me/password | 관리자 내 정보: 비밀번호 변경(현재 비밀번호 확인) · SCR-A-16 | ● |
 | changePassword | PUT /me/password | 회원 비밀번호 변경 · FR-54 | ● |
-| checkBizNo | GET /auth/signup/check-biz | 사업자등록번호로 가입한 회사 확인 · FR-10 | ● |
+| checkBizNo | GET /auth/signup/check-biz | 사업자등록번호로 회사 정보·최종 갱신일·고친 사람(이름 일부 가림) 확인 · FR-10 | ● |
 | checkLoginId | GET /auth/signup/check-id | 아이디 중복 확인 | ● |
 | deleteProduct | DELETE /admin/products/{product_id} | 상품 삭제 · FR-44 | ● |
 | findAdminId | POST /auth/admin/find-id | 관리자 아이디 찾기(메일) · FR-58 | ● |

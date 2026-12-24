@@ -15,14 +15,23 @@ import {
   SYSTEM_MAIL
 } from './common';
 import { storeFile } from './files';
-import { COMPANY_KEYS, syncCompany, pwOk } from './member';
+import { pwOk, checkBizNo, moveMember } from './member';
+import {
+  membersWithCompany,
+  memberWithCompany,
+  findCompany,
+  companyFields,
+  lastEdit,
+  saveCompany,
+  adminEditor
+} from './company';
 const noSecret = ({ pwd_hash, email_bidx, ...rest }) => rest; // 화면으로 비밀번호 해시·검색용 지문을 보내지 않는다
 import { loadDocData } from './context';
 import { FORM_CDS, calcDoc, orderOfSt } from '@/domain/docs-v2';
 import { bandText, regNm, regFullNm, cuText } from '@/domain/order';
 import { canEditPrice, DENY } from '@/domain/permission';
 import { BANDS, short, REQ_ST_NM as ST } from '@/domain/format';
-import { bizNoCheck, BIZNO_MSG } from '@/domain/bizno'; // 메일 제목의 물질명은 30자까지(…), 본문은 전체 (12-20)
+import { COMPANY_KEYS } from '@/domain/company';
 import { parseCas, normCas, CAS_ERR } from '@/domain/search';
 import { countSeries } from '@/domain/dashboard';
 const byId = (list, k, v) => list.find(x => x[k] === v);
@@ -229,7 +238,8 @@ export async function getDashboard() {
 // ---- 견적발급 이력 (FR-38, FR-39)
 export async function listQuotesAdmin() {
   requireAdmin();
-  const [Q, QI, P, M] = await Promise.all(['tb_quote', 'tb_quote_item', 'tb_product', 'tb_member'].map(rows));
+  const [Q, QI, P] = await Promise.all(['tb_quote', 'tb_quote_item', 'tb_product'].map(rows)),
+    M = await membersWithCompany();
   return Q.map(q => {
     const m = byId(M, 'member_id', q.member_id) || {};
     const it = QI.filter(i => i.quote_id === q.quote_id);
@@ -258,7 +268,8 @@ export async function listQuotesAdmin() {
 // ---- 문의 이력 (FR-45)
 export async function listInquiries() {
   requireAdmin();
-  const [I, P, M] = await Promise.all(['tb_inquiry', 'tb_product', 'tb_member'].map(rows));
+  const [I, P] = await Promise.all(['tb_inquiry', 'tb_product'].map(rows)),
+    M = await membersWithCompany();
   return I.map(i => {
     const p = byId(P, 'product_id', i.product_id),
       m = byId(M, 'member_id', i.member_id) || {};
@@ -274,7 +285,7 @@ export async function listInquiries() {
 }
 export async function getMemberDetail({ member_id }) {
   requireAdmin();
-  const m = (await rows('tb_member')).find(x => x.member_id === +member_id);
+  const m = await memberWithCompany(member_id);
   if (!m) throw new BizError('회원 정보를 찾을 수 없습니다.');
   const rest = noSecret(m);
   return {
@@ -287,77 +298,62 @@ export async function getMemberDetail({ member_id }) {
 // ---- 회원 (FR-46)
 export async function listMembers() {
   requireAdmin();
-  const F = await rows('tb_file');
-  return (await rows('tb_member'))
-    .map(noSecret)
-    .map(m => ({ ...m, biz_file: m.biz_file_id ? F.find(f => f.file_id === m.biz_file_id) || null : null }));
+  const F = await rows('tb_file'),
+    edits = new Map();
+  for (const c of await rows('tb_company')) edits.set(c.biz_no, await lastEdit(c));
+  return (await membersWithCompany()).map(noSecret).map(m => ({
+    ...m,
+    biz_file: F.find(f => f.file_id === m.biz_file_id) || null,
+    company_edit: edits.get(m.biz_no)
+  }));
 }
-// 회원 정보 수정 (FR-46): 회사가 바뀌면 관리자가 사업자번호·회사 정보를 고치고 새 사업자등록증을 올린다. 예전 파일은 지우지 않음
-const MEMBER_LABEL = {
-  member_nm: '이름',
-  position_nm: '직책',
-  phone_no: '휴대폰',
-  email: '이메일',
-  biz_no: '사업자등록번호',
-  company_nm: '회사명',
-  ceo_nm: '대표자',
-  company_size_cd: '기업 구분',
-  zip_cd: '우편번호',
-  addr1: '주소1',
-  addr2: '주소2',
-  company_tel_no: '회사 대표전화',
-  homepage_url: '회사 홈페이지'
-};
+// 회원 정보 수정 (FR-46): 화면은 고친 항목만 보낸다. 회사 정보는 사업자등록번호마다 하나라 같은 회사 회원 모두에게 바로 보인다.
+// 사업자등록번호를 바꾸면 이 회원만 그 회사로 옮긴다
+const PERSON_LABEL = { member_nm: '이름', position_nm: '직책', phone_no: '휴대폰', email: '이메일' };
 export async function saveMember(input) {
-  requireAdmin();
-  ['member_nm', 'email', 'biz_no', 'company_nm', 'ceo_nm', 'company_size_cd', 'addr1'].forEach(k => {
-    if (k in input && !String(input[k] || '').trim()) throw new BizError(MEMBER_LABEL[k] + '을(를) 입력해 주세요.');
-  });
-  if ('biz_no' in input) {
-    const bc = bizNoCheck(input.biz_no);
-    if (bc === 'format') throw new BizError(BIZNO_MSG.format); // 번호를 바꿀 때만 확인 숫자까지 (예전 자료는 그대로 저장 가능, 12-22)
-    const cur = (await rows('tb_member')).find(y => y.member_id === +input.member_id);
-    if (bc === 'digit' && (!cur || cur.biz_no !== String(input.biz_no).trim())) throw new BizError(BIZNO_MSG.digit);
-  }
-  let f = null;
-  if (input.biz_file) f = await storeFile(input.biz_file, 'doc');
-  const changed = [];
-  const changedKeys = [];
-  let prevBiz = null;
+  const s = requireAdmin();
+  const cur = await memberWithCompany(input.member_id);
+  if (!cur) throw new BizError('회원 정보를 찾을 수 없습니다.');
+  if (cur.status_cd === 'WITHDRAWN') throw new BizError('탈퇴한 회원의 정보는 수정할 수 없습니다.');
+  const blank = ['member_nm', 'email'].find(k => k in input && !String(input[k] || '').trim());
+  if (blank) throw new BizError(PERSON_LABEL[blank] + '을(를) 입력해 주세요.');
+  const company = await saveMemberCompany(cur, input, await adminEditor(s));
+  const changed = await savePerson(cur, input);
+  return { ok: true, changed: [...changed, ...company.changed], synced: company.synced };
+}
+async function savePerson(cur, input) {
+  const keys = Object.keys(PERSON_LABEL).filter(
+    k => k in input && String(input[k] ?? '').trim() !== String(cur[k] ?? '')
+  );
+  if (!keys.length) return [];
   await mutate(
     'tb_member',
     r => {
-      const x = r.find(y => y.member_id === +input.member_id);
-      if (!x) throw new BizError('회원 정보를 찾을 수 없습니다.');
-      if (x.status_cd === 'WITHDRAWN') throw new BizError('탈퇴한 회원의 정보는 수정할 수 없습니다.');
-      prevBiz = x.biz_no;
-      Object.keys(MEMBER_LABEL).forEach(k => {
-        if (k in input) {
-          const v = String(input[k] ?? '').trim();
-          if (v !== String(x[k] ?? '')) {
-            changed.push(MEMBER_LABEL[k]);
-            changedKeys.push(k);
-            x[k] = v;
-          }
-        }
-      });
-      if (f) {
-        x.biz_file_id = f.file_id;
-        changed.push('사업자등록증');
-      }
+      const x = r.find(y => y.member_id === cur.member_id);
+      keys.forEach(k => (x[k] = String(input[k] ?? '').trim()));
     },
     'admin member save'
   );
-  const me = (await rows('tb_member')).find(y => y.member_id === +input.member_id);
-  // 사업자번호가 그대로면 같은 회사 회원 모두에게 이번에 고친 항목만 반영(회원마다 회사 정보가 다를 수 있음, 12-24).
-  // 사업자번호를 바꾼 경우(회사 이동)는 이 회원만 바꿈
-  const coKeys = changedKeys.filter(k => COMPANY_KEYS.includes(k));
-  const spread = (coKeys.length || f) && me.status_cd === 'ACTIVE' && prevBiz === me.biz_no;
-  const synced = spread
-    ? (await syncCompany(me.biz_no, me, f ? f.file_id : null, '관리자 회원 수정', coKeys)).count - 1
-    : 0;
-  await audit('UPDATE', '회원 ' + input.member_id + (changed.length ? ': ' + changed.join(', ') : ''));
-  return { ok: true, changed, synced };
+  const changed = keys.map(k => PERSON_LABEL[k]);
+  await audit('UPDATE', '회원 ' + cur.member_id + ': ' + changed.join(', '));
+  return changed;
+}
+// synced = 회사 정보가 함께 바뀐 같은 회사의 다른 정상 회원 수
+async function saveMemberCompany(cur, input, editor) {
+  const bizNo = String(input.biz_no ?? cur.biz_no).trim(),
+    moved = bizNo !== cur.biz_no;
+  let fields = Object.fromEntries(COMPANY_KEYS.filter(k => k in input).map(k => [k, input[k]]));
+  if (moved) {
+    await checkBizNo({ biz_no: bizNo });
+    if (!(await findCompany(bizNo))) fields = { ...companyFields(cur), ...fields };
+  }
+  const file = input.biz_file ? await storeFile(input.biz_file, 'doc') : null;
+  const changed = file || Object.keys(fields).length ? await saveCompany({ biz_no: bizNo, fields, file, editor }) : [];
+  if (moved) await moveMember(cur, bizNo, editor);
+  const mates = (await rows('tb_member')).filter(
+    m => m.biz_no === bizNo && m.status_cd === 'ACTIVE' && m.member_id !== cur.member_id
+  );
+  return { changed: moved ? ['사업자등록번호', ...changed] : changed, synced: changed.length ? mates.length : 0 };
 }
 // 회원 임시 비밀번호 발행 (FR-46, 비상용): 모든 관리자. 등록된 이메일로만 보내고 잠금도 푼다. 기록의 비밀번호는 가림
 // 계정 도용 방지: 관리자가 이메일을 바꾼 지 24시간이 안 됐으면 본부장·팀장만. 바꾼 때는 감사로그(saveMember 가 남긴 '회원 N: …이메일…')로 확인
@@ -374,7 +370,7 @@ export async function issueMemberTempPassword({ member_id }) {
         l.actor_type_cd === 'ADMIN' &&
         l.action_cd === 'UPDATE' &&
         String(l.target).startsWith(pre) &&
-        l.target.slice(pre.length).split(', ').includes(MEMBER_LABEL.email) &&
+        l.target.slice(pre.length).split(', ').includes(PERSON_LABEL.email) &&
         Date.now() - new Date(l.reg_dt).getTime() < MAIL_HOLD_MS
     );
     if (recent)

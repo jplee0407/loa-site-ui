@@ -65,7 +65,7 @@ async def main():
         await pg.click('#g .dq button >> text=1개월'); await W(pg, 600); pt = await prange()
         await pg.click('#g .dq button >> text=전체'); await W(pg, 600); pt2 = await prange()
         ok('TC-AG-09 기간 [1개월] → 400일 전 기록 500건 빠짐, [전체] → 다시 전부', pt.endswith(f'/ {total - 500}') and pt2.endswith(f'/ {total}'), [pt, pt2])
-        await pg.select_option('#f-r', 'FAIL'); await W(pg, 600); rs = await pg.eval_on_selector_all('#g .ag-row[row-index] [col-id=c6]', 'e => e.map(x => x.innerText.trim())'); await pg.select_option('#f-r', ''); await W(pg, 300)
+        await pg.select_option('#f-r', 'FAIL'); await W(pg, 600); rs = await pg.eval_on_selector_all('#g .ag-row[row-index] [col-id=c8]', 'e => e.map(x => x.innerText.trim())'); await pg.select_option('#f-r', ''); await W(pg, 300)
         ok('TC-AG-10 위 조건 칸(결과 = 실패)도 함께 동작', rs and all(x == '실패' for x in rs), len(rs))
         # 관리자 목록 전체가 AG Grid (예전 표 없음)
         miss = []

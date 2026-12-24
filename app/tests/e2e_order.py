@@ -158,7 +158,7 @@ async def fixes2(b):
         if await pg.locator('#tons [data-act=ask][data-band="3"]').count() and '1,000톤 이상' not in await pg.inner_text('.modal .kv'): low = cas; break
         await close2(pg)
     ask = low and await pg.locator('#tons input[value="3"]').count() == 0
-    if low: await S('bulk'); await pg.click('#tons [data-act=ask][data-band="3"]'); await W(pg, 400); kind = await pg.inner_text('#inq-kind'); await pg.click('[data-act=ask-send]'); await W(pg, 1200); sent = '접수되었습니다' in await pg.inner_text('.modal')
+    if low: await S('bulk'); await pg.click('#tons [data-act=ask][data-band="3"]'); await W(pg, 400); kind = await pg.inner_text('#inq-band'); await pg.click('[data-act=ask-send]'); await W(pg, 1200); sent = '접수되었습니다' in await pg.inner_text('.modal')
     ok('TC-ORD-61 1,000톤 이상: 가격 있으면 담기, 없으면(최대 톤수가 작아도) 문의 접수', hi and ask and kind == '1,000톤 이상' and sent, (hi, low, ask))
     await detail(pg, '108-88-3'); ok('TC-ORD-62 별지 26호 문구', '(화학물질안전정보(위해성정보) 자료)' in await pg.inner_text('#opts'))
     await pg.check('input[name=band][value="1"]'); await pg.check('input[name=o-exp]'); await W(pg, 500); await pg.click('.modal [data-act=add]'); await W(pg, 900); a = await pg.inner_text('#cart-added'); await S('added')
@@ -193,7 +193,10 @@ async def fixes2(b):
     v = [await pg.input_value(x) for x in ('#mc-bizno', '#mc-name', '#mc-ceo', '#mc-size', '#mc-addr1', '#mc-addr2')]
     ok('TC-ORD-70 내 정보에서 회사 정보 전체 수정, 번호를 바꾸면 새 사업자등록증 필요', '사업자등록증' in e1 and v == ['119-81-34254', '삼화산업(주)', '다른대표', 'LARGE', ad, '7층'] and 'new-biz.pdf' in await pg.inner_text('#coform'), (e1, v))
     await pg.fill('#mc-bizno', '119-81-34255'); await pg.set_input_files('#mc-file', PDF('x.pdf')); await pg.click('#mc-save'); await W(pg, 900); ok('TC-ORD-71 틀린 사업자등록번호는 저장 안 됨', (await pg.inner_text('#coerr')).strip() != '')
-    others = json.loads(await pg.evaluate("localStorage.getItem('loadb:tb_member') || '{\"rows\":[]}'"))['rows']; ok('TC-ORD-72 본인 정보만 바뀜', sum(1 for m in others if m['company_nm'] == '삼화산업(주)') == 1, len(others))
+    async def firms(): return {c['biz_no']: c for c in json.loads(await pg.evaluate("localStorage.getItem('loadb:tb_company')"))['rows']}
+    f = await firms(); ok('TC-ORD-72 새 번호로 바꾸면 회사가 따로 생기고 예전 회사는 그대로', f['119-81-34254']['company_nm'] == '삼화산업(주)' and f['123-45-67890']['company_nm'] == '예시화학(주)' and f['123-45-67890']['ceo_nm'] == '김대표', list(f))
+    await pg.reload(); await W(pg, 1200); await pg.fill('#mc-bizno', '123-45-67890'); await W(pg, 900); mv = await pg.inner_text('#mc-move'); nm = await pg.input_value('#mc-name'); await S('move'); await pg.click('#mc-save'); await W(pg, 1500); g = await firms()
+    ok('TC-ORD-89 이미 등록된 회사 번호로 바꾸면 그 회사 정보를 불러와 합류, 파일 없이 저장되고 정보는 그대로', '이미 등록된 회사' in mv and nm == '예시화학(주)' and g['123-45-67890'] == f['123-45-67890'] and len(g) == len(f) and (await pg.inner_text('#coerr')).strip() == '', (mv, nm))
     # 신청 완료한 물질 삭제
     await pg.goto(U + 'mypage'); await W(pg, 1200); await pg.goto(U + 'cart'); await W(pg, 1200); await pg.locator('#cart a.btn:has-text("신청서")').first.click(); await W(pg, 1500)
     if await pg.is_disabled('#pdf'): await save_app(pg); await W(pg, 1200)

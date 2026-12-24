@@ -380,6 +380,25 @@ T(
 );
 
 // 회원 (테스트 계정) · 거래 테이블은 비어 있음
+T('tb_company', [
+  {
+    biz_no: '123-45-67890',
+    company_nm: '예시화학(주)',
+    ceo_nm: '김대표',
+    company_size_cd: 'MEDIUM',
+    zip_cd: '06631',
+    addr1: '서울특별시 서초구 서초대로 350',
+    addr2: '3층',
+    company_tel_no: '',
+    homepage_url: '',
+    biz_file_id: null,
+    reg_dt: NOW,
+    upd_dt: NOW,
+    upd_type_cd: 'MEMBER',
+    upd_login_id: 'hong01',
+    upd_company_nm: '예시화학(주)'
+  }
+]);
 T('tb_member', [
   {
     member_id: 1,
@@ -388,14 +407,7 @@ T('tb_member', [
     member_nm: '홍길동',
     email: 'hong@example.com',
     phone_no: '010-0000-0000',
-    company_nm: '예시화학(주)',
     biz_no: '123-45-67890',
-    ceo_nm: '김대표',
-    company_size_cd: 'MEDIUM',
-    zip_cd: '06631',
-    addr1: '서울특별시 서초구 서초대로 350',
-    addr2: '3층',
-    biz_file_id: null,
     status_cd: 'ACTIVE',
     reg_dt: NOW,
     last_login_dt: null,

@@ -13,6 +13,7 @@ import {
   audit,
   mail
 } from './common';
+import { findCompany } from './company';
 const MAX_FAIL = 5;
 const LOGIN_FAIL_MSG = '아이디 또는 비밀번호가 일치하지 않습니다.';
 // 회원: 5번 틀리면 잠금(LOCKED) → [비밀번호 찾기]로 임시 비밀번호를 받으면 풀림
@@ -61,7 +62,13 @@ export async function memberLogin({ login_id, password }) {
     }
     throw new BizError(LOGIN_FAIL_MSG + ` 5회 잘못 입력하면 계정이 잠깁니다. (${cnt}/${MAX_FAIL}회)`);
   }
-  const s = { type: 'MEMBER', id: m.member_id, login_id: m.login_id, name: m.member_nm, company: m.company_nm };
+  const s = {
+    type: 'MEMBER',
+    id: m.member_id,
+    login_id: m.login_id,
+    name: m.member_nm,
+    company: (await findCompany(m.biz_no))?.company_nm || ''
+  };
   const re = needsRehash(m.pwd_hash) ? await hashPwd(password) : null; // 예전 형식 비밀번호는 새 형식으로 바꿔 저장
   setSession(s);
   await mutate(

@@ -77,12 +77,13 @@
           <small class="muted">{{ ymd(row.file.reg_dt) }}</small></template
         ><span v-else class="muted">없음</span></template
       >
-      <template #c5="{ row }"
+      <template #c6="{ row }"
         ><button class="btn sm" type="button" :data-co="row.biz_no" @click="co = row">회원 보기</button></template
       ></AgList
     >
     <p class="muted" style="font-size: 13px">
-      사업자등록번호가 같은 회원을 한 회사로 묶었습니다. 회사명·기업 구분은 가장 최근에 가입한 정상 회원의 정보입니다.
+      회사 정보는 사업자등록번호마다 하나입니다. 회원이나 관리자가 고치면 같은 회사 회원 모두에게 적용되며, 고치기 전
+      내용은 감사로그에서 볼 수 있습니다.
     </p>
   </div>
   <Modal v-if="co" :title="co.company_nm + ' (' + co.biz_no + ') 소속 회원'" wide @close="co = null">
@@ -97,7 +98,6 @@
             <th>이메일</th>
             <th>가입일</th>
             <th>상태</th>
-            <th>사업자등록증</th>
             <th></th>
           </tr>
         </thead>
@@ -113,13 +113,6 @@
               <span class="tag" :class="m.status_cd === 'WITHDRAWN' ? 'no' : 'ok'">{{
                 m.status_cd === 'WITHDRAWN' ? '탈퇴' : '정상'
               }}</span>
-            </td>
-            <td>
-              <template v-if="m.biz_file"
-                ><button class="btn sm ghost" type="button" @click="view1(m.biz_file)">보기</button>
-                <button class="btn sm ghost" type="button" @click="down1(m.biz_file, m.company_nm)">내려받기</button>
-                <small class="muted">{{ ymd(m.biz_file.reg_dt) }}</small></template
-              ><span v-else class="muted">없음</span>
             </td>
             <td>
               <button
@@ -149,13 +142,17 @@
       <div style="grid-column: 1/-1; border-top: 1px solid var(--line); margin: 6px 0 2px; padding-top: 8px">
         <b>회사 정보</b>
         <small class="muted"
-          >회사가 바뀌면 사업자등록번호·회사 정보·사업자등록증을 함께 고쳐 주세요. 고친 항목은 같은 회사 회원 모두에게
-          반영됩니다.</small
+          >회사 정보를 고치면 같은 회사 회원 모두에게 적용됩니다. 사업자등록번호를 바꾸면 이 회원만 그 회사로
+          옮깁니다.</small
         >
       </div>
       <label class="req">사업자등록번호</label
-      ><input id="me-bizno" v-bizno v-model="ed.biz_no" placeholder="000-00-00000" /><label class="req">회사명</label
-      ><input id="me-co" v-model="ed.company_nm" /><label class="req">대표자</label
+      ><input id="me-bizno" v-bizno v-model="ed.biz_no" placeholder="000-00-00000" /><span
+        v-if="found"
+        id="me-move"
+        class="hint"
+        >이미 등록된 회사입니다. 그 회사의 정보를 불러왔습니다.</span
+      ><label class="req">회사명</label><input id="me-co" v-model="ed.company_nm" /><label class="req">대표자</label
       ><input id="me-ceo" v-model="ed.ceo_nm" /> <label>기업 구분</label
       ><select id="me-size" v-model="ed.company_size_cd">
         <option v-for="(v, k) in SIZE_NM" :key="k" :value="k">{{ v }}</option>
@@ -260,6 +257,7 @@ import TestNote from '@/components/TestNote.vue';
 import { api, fileUrl } from '@/api';
 import { toast, errMsg } from '@/composables/ui';
 import { readFile, openFile, downloadFile } from '@/composables/file';
+import { useCompanyForm } from '@/composables/companyForm';
 import { SIZE_NM, ymd, ymdhm } from '@/domain/format';
 // 회원별 보기 검색 (12-21): 회사명·회원명(일부만 넣어도 찾음, 띄어쓰기·대소문자 무시) + 상태
 const has = (v, q) =>
@@ -289,7 +287,8 @@ const ccols = [
   { key: 'biz_no', label: '사업자등록번호' },
   { key: 'company_size_cd', label: '기업 구분', v: r => SIZE_NM[r.company_size_cd] },
   { key: 'cnt', label: '회원 수(정상)' },
-  { label: '최근 사업자등록증', nosort: true },
+  { label: '사업자등록증', nosort: true },
+  { label: '최종 갱신', v: r => [ymd(r.edit.dt), r.edit.company_nm, r.edit.name].filter(Boolean).join(' ') },
   { label: '', nosort: true }
 ];
 const list = ref([]),
@@ -305,29 +304,22 @@ const list = ref([]),
   newFile = ref(null),
   err = ref(''),
   busy = ref(false);
-// 회사별: 사업자등록번호로 묶음. 대표 정보 = 가장 최근 가입한 정상 회원, 최근 사업자등록증 = 가장 최근에 올린 파일
+const { found, start, changes } = useCompanyForm(() => ed.value);
+// 회사별: 사업자등록번호로 묶음. 회사 정보·사업자등록증은 번호마다 하나
 const companies = computed(() => {
   const g = {};
   list.value.forEach(m => {
     (g[m.biz_no] = g[m.biz_no] || []).push(m);
   });
-  return Object.keys(g).map(b => {
-    const ms = g[b].slice().sort((x, y) => y.member_id - x.member_id),
-      act = ms.filter(m => m.status_cd === 'ACTIVE'),
-      rep = act[0] || ms[0];
-    const files = ms
-      .map(m => m.biz_file)
-      .filter(Boolean)
-      .sort((x, y) => String(y.reg_dt).localeCompare(String(x.reg_dt)));
-    return {
-      biz_no: b,
-      company_nm: rep.company_nm,
-      company_size_cd: rep.company_size_cd,
-      cnt: act.length,
-      file: files[0] || null,
-      members: ms
-    };
-  });
+  return Object.entries(g).map(([biz_no, members]) => ({
+    biz_no,
+    company_nm: members[0].company_nm,
+    company_size_cd: members[0].company_size_cd,
+    cnt: members.filter(m => m.status_cd === 'ACTIVE').length,
+    file: members[0].biz_file,
+    edit: members[0].company_edit,
+    members: members.slice().sort((x, y) => y.member_id - x.member_id)
+  }));
 });
 async function load() {
   list.value = await api.listMembers();
@@ -340,6 +332,7 @@ function down1(f, co) {
   downloadFile(fileUrl(f), '사업자등록증_' + (co || '') + ext);
 }
 function edit(row) {
+  start(row);
   ed.value = { ...row };
   tempAsk.value = false;
   tempDone.value = null;
@@ -366,9 +359,16 @@ async function save() {
   err.value = '';
   busy.value = true;
   try {
-    const { biz_file, addr_ref, ...m } = ed.value;
-    m.addr2 = [String(m.addr2 || '').trim(), addr_ref].filter(Boolean).join(' ');
-    const r = await api.saveMember({ ...m, biz_file: newFile.value ? await readFile(newFile.value) : null });
+    const m = ed.value;
+    m.addr2 = [String(m.addr2 || '').trim(), m.addr_ref].filter(Boolean).join(' ');
+    m.addr_ref = '';
+    const person = Object.fromEntries(['member_nm', 'position_nm', 'phone_no', 'email'].map(k => [k, m[k]]));
+    const r = await api.saveMember({
+      member_id: m.member_id,
+      ...person,
+      ...changes(),
+      biz_file: newFile.value ? await readFile(newFile.value) : null
+    });
     toast(
       r.changed && r.changed.length
         ? '저장했습니다: ' + r.changed.join(', ') + (r.synced ? ' (같은 회사 회원 ' + r.synced + '명에게도 반영)' : '')

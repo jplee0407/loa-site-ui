@@ -1,4 +1,4 @@
-<!-- 문의하기 (SCR-M-04-1, FR-19·20): 톤수와 문의 구분은 누른 자리에 따라 정해져 있고 내용만 입력(선택). 물질 상세와 견적 카트가 같이 씀 -->
+<!-- 문의하기 (SCR-M-04-1, FR-19·20): 톤수는 누른 자리에 따라 정해져 있고 내용만 입력(선택). 물질 상세와 견적 카트가 같이 씀 -->
 <template>
   <Modal v-if="!sent" title="문의하기" @close="$emit('close')">
     <form id="inq-form" @submit.prevent="send">
@@ -8,8 +8,6 @@
           <span class="nm1" style="--nmw: 100%" :title="product.name_ko">{{ product.name_ko }}</span>
           <small class="muted" style="display: block">CAS {{ product.cas_no }}</small>
         </dd>
-        <dt>문의 구분</dt>
-        <dd id="inq-kind">{{ kindNm }}</dd>
         <template v-if="sale"
           ><dt>등록 구분</dt>
           <dd>{{ regFullNm(reg) }}</dd></template
@@ -47,7 +45,6 @@
           }}) · {{ bandTxt }}</b
         >
       </p>
-      <p>문의 구분: {{ kindNm }}</p>
       <p>담당자가 연락드리겠습니다.</p>
       <p class="muted" style="font-size: 13px">
         문의 내용은 K-REACH 대표 메일로 전달되었으며, 마이페이지 [문의 목록]에서 다시 볼 수 있습니다.
@@ -64,7 +61,7 @@ import { api } from '@/api';
 import { errMsg } from '@/composables/ui';
 import { num } from '@/domain/format';
 import { bandText, regFullNm } from '@/domain/order';
-import { INQ_CONTENT_MAX, inqKindNm, inquiryKind } from '@/domain/inquiry';
+import { INQ_CONTENT_MAX } from '@/domain/inquiry';
 const props = defineProps({
   product: { type: Object, required: true },
   band: { type: Number, required: true },
@@ -73,7 +70,6 @@ const props = defineProps({
 });
 defineEmits(['close']);
 const sale = props.product.sale_yn === 'Y',
-  kindNm = inqKindNm(inquiryKind({ sale, band: props.band })),
   bandTxt = bandText({ reg: props.reg, from: props.from, band: props.band });
 const content = ref(''),
   sent = ref(false),

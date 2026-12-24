@@ -14,12 +14,10 @@
             ><input id="mi-name" v-model="me.member_nm" /><label>직책</label
             ><input id="mi-pos" v-model="me.position_nm" placeholder="선택" /><label>휴대폰</label
             ><input v-mobile id="mi-phone" v-model="me.phone_no" /><label>이메일</label
-            ><input id="mi-email" v-model="me.email" /><label>회사 대표전화</label
-            ><input v-tel id="mi-ctel" v-model="me.company_tel_no" placeholder="선택" /><label>회사 홈페이지</label
-            ><input id="mi-url" v-model="me.homepage_url" placeholder="선택" />
+            ><input id="mi-email" v-model="me.email" />
           </div>
           <p class="muted" style="font-size: 12px; margin: 8px 0 0">
-            직책·대표전화·홈페이지는 견적서 공급받는자 칸에 들어갑니다. 비워 두면 '-'로 표시됩니다.
+            직책은 견적서 공급받는자 칸에 들어갑니다. 비워 두면 '-'로 표시됩니다.
           </p>
           <div class="btns end" style="margin-top: 12px"><button class="btn primary">저장</button></div>
         </form>
@@ -44,9 +42,16 @@
         <h2>기업 정보</h2>
         <div class="form" style="grid-template-columns: 130px 1fr">
           <label class="req" for="mc-bizno">사업자등록번호</label
-          ><input v-bizno id="mc-bizno" v-model="co.biz_no" :disabled="busy" /><label class="req" for="mc-name"
-            >업체명</label
-          ><input id="mc-name" v-model="co.company_nm" /><label class="req" for="mc-ceo">대표자</label
+          ><input v-bizno id="mc-bizno" v-model="co.biz_no" :disabled="busy" />
+          <span v-if="bizChanged" class="hint" id="mc-move">{{
+            found
+              ? '이미 등록된 회사입니다. 그 회사의 정보를 불러왔으며, 저장하면 이 회사 소속으로 바뀝니다.'
+              : '저장하면 새 회사로 등록됩니다. 아래 정보를 새 회사에 맞게 고쳐 주세요. 예전 회사 정보는 그대로 남습니다.'
+          }}</span>
+          <label class="req" for="mc-name">업체명</label><input id="mc-name" v-model="co.company_nm" /><label
+            class="req"
+            for="mc-ceo"
+            >대표자</label
           ><input id="mc-ceo" v-model="co.ceo_nm" /><label class="req" for="mc-size">기업 구분</label>
           <select id="mc-size" v-model="co.company_size_cd">
             <option v-for="(nm, cd) in SIZE_NM" :key="cd" :value="cd">{{ nm }}</option>
@@ -74,12 +79,17 @@
               aria-label="상세주소"
             />
           </div>
-          <label :class="{ req: bizChanged }" for="mc-file">사업자등록증</label>
+          <label for="mc-ctel">회사 대표전화</label
+          ><input v-tel id="mc-ctel" v-model="co.company_tel_no" placeholder="선택" /><label for="mc-url"
+            >회사 홈페이지</label
+          ><input id="mc-url" v-model="co.homepage_url" placeholder="선택" />
+          <label :class="{ req: needFile }" for="mc-file">사업자등록증</label>
           <div>
             <p style="margin: 0 0 6px">
-              <a v-if="biz" :href="fileUrl(biz)" target="_blank">{{ biz.file_nm }}</a><span v-else class="muted"
-                >등록된 파일 없음</span
-              >
+              <span v-if="bizChanged" class="muted">{{
+                found && found.biz_file ? '그 회사에 등록된 파일을 그대로 씁니다.' : '새 회사의 파일을 올려 주세요.'
+              }}</span><a v-else-if="biz" :href="fileUrl(biz)" target="_blank">{{ biz.file_nm }}</a
+              ><span v-else class="muted">등록된 파일 없음</span>
             </p>
             <input
               :key="fileKey"
@@ -89,15 +99,15 @@
               accept=".pdf,.jpg,.png"
               @change="bizFile = $event.target.files[0]"
             /><small class="muted" style="display: block">{{
-              bizChanged
+              needFile
                 ? '사업자등록번호를 바꾸면 새 사업자등록증이 필요합니다.'
                 : '새 파일을 고르면 교체됩니다. 고르지 않으면 지금 파일을 그대로 씁니다.'
             }}</small>
           </div>
         </div>
         <p class="muted" style="font-size: 13px; margin: 10px 0 0">
-          내 회원 정보만 바뀌며, 같은 회사의 다른 회원 정보는 그대로입니다. 다음에 받는 견적서와 새로 작성하는
-          신청서부터 적용됩니다.
+          회사 정보는 사업자등록번호마다 하나로 관리합니다. 고치면 <b>같은 회사의 모든 담당자에게 적용</b>되고, 고친
+          사람과 내용이 기록됩니다. 다음에 받는 견적서와 새로 작성하는 신청서부터 적용됩니다.
         </p>
         <p class="err" id="coerr" role="alert">{{ coErr }}</p>
         <div class="btns end"><button class="btn primary" id="mc-save" :disabled="busy">기업 정보 저장</button></div>
@@ -128,6 +138,8 @@ import { pwRules } from '@/api/service/member';
 import { run, toast, errMsg } from '@/composables/ui';
 import { readFile } from '@/composables/file';
 import { refreshSession } from '@/composables/session';
+import { useCompanyForm } from '@/composables/companyForm';
+import { COMPANY_KEYS } from '@/domain/company';
 import { SIZE_NM } from '@/domain/format';
 const router = useRouter();
 const me = ref(null),
@@ -138,8 +150,8 @@ const me = ref(null),
   pwerr = ref(''),
   wd = ref(false),
   wdOk = ref(false);
-// 기업 정보: 본인 것만 고침 (FR-88)
-const CO = ['biz_no', 'company_nm', 'ceo_nm', 'company_size_cd', 'zip_cd', 'addr1', 'addr2'];
+// 기업 정보: 같은 회사가 함께 쓰는 정보라 고친 칸만 저장 (FR-88)
+const CO = ['biz_no', ...COMPANY_KEYS];
 const co = reactive({}),
   bizFile = ref(null),
   fileKey = ref(0),
@@ -147,10 +159,13 @@ const co = reactive({}),
   coErr = ref(''),
   busy = ref(false);
 const bizChanged = computed(() => !!me.value && String(co.biz_no || '').trim() !== me.value.biz_no);
+const { found, start, changes } = useCompanyForm(() => co);
+const needFile = computed(() => bizChanged.value && !(found.value && found.value.biz_file));
 async function loadCo() {
   const m = await api.getMyInfo();
   if (!me.value) me.value = m;
   else CO.concat('biz_file_id').forEach(k => (me.value[k] = m[k])); // 위 담당자 정보에 입력 중인 값은 그대로
+  start(m);
   CO.forEach(k => (co[k] = m[k] || ''));
   biz.value = m.biz_file_id ? await api.getFile({ file_id: m.biz_file_id }) : null;
 }
@@ -163,7 +178,7 @@ async function saveCo() {
   coErr.value = '';
   busy.value = true;
   try {
-    await api.updateMyInfo({ ...co, biz_file: bizFile.value ? await readFile(bizFile.value) : null });
+    await api.updateMyInfo({ ...changes(), biz_file: bizFile.value ? await readFile(bizFile.value) : null });
     bizFile.value = null;
     fileKey.value++;
     await loadCo();
@@ -182,9 +197,7 @@ async function save() {
         member_nm: me.value.member_nm,
         position_nm: me.value.position_nm || '',
         phone_no: me.value.phone_no,
-        email: me.value.email,
-        company_tel_no: me.value.company_tel_no || '',
-        homepage_url: me.value.homepage_url || ''
+        email: me.value.email
       }),
     '저장했습니다.'
   );

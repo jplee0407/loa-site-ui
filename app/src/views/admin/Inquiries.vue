@@ -1,8 +1,7 @@
 <template>
   <h1>문의 이력</h1>
   <p class="muted" style="margin: -8px 0 14px; font-size: 14px">
-    구매자가 보낸 문의입니다(조회만). 문의 구분: 판매문의 · 1,000톤 이상 · 등록톤수 상향 · 기타. 회신은 사이트 밖에서
-    담당자가 직접 합니다.
+    구매자가 금액이 없는 톤수 구간에서 보낸 문의입니다(조회만). 회신은 사이트 밖에서 담당자가 직접 합니다.
   </p>
   <div id="g">
     <AgList :cols="cols" :rows="list" pager :filter="flt" row-key="inquiry_id" date-key="reg_dt">
@@ -14,7 +13,7 @@
       <template #c3="{ row }"
         ><button class="link" :data-user="row.member_id" @click="user(row)">{{ row.buyer }}</button></template
       ><template #c4="{ row }">{{ BANDS[row.band_no] }}</template
-      ><template #c7="{ row }">{{ ymdhm(row.reg_dt) }}</template></AgList
+      ><template #c6="{ row }">{{ ymdhm(row.reg_dt) }}</template></AgList
     >
   </div>
   <Modal v-if="u" :title="'문의자 상세 – ' + u.member_nm" wide @close="u = null"
@@ -62,24 +61,16 @@ import Modal from '@/components/Modal.vue';
 import { api } from '@/api';
 import { useAdmin } from '@/composables/admin';
 import { BANDS, ymd, ymdhm } from '@/domain/format';
-import { inqKindNm } from '@/domain/inquiry';
 const { me } = useAdmin();
-// 문의 내용 칸: 톤수 상향에서 문의했으면 기존 톤수를 앞에 붙임(구매한 회사는 예전 문의에만 있음)
+// 문의 내용 칸: 톤수 상향에서 문의했으면 기존 톤수를 앞에 붙임
 const detail = r =>
-  [
-    r.from_band_no != null && '기존 ' + BANDS[r.from_band_no],
-    r.buy_from_nm && '구매한 회사 ' + r.buy_from_nm,
-    r.content
-  ]
-    .filter(Boolean)
-    .join(' · ') || '-';
+  [r.from_band_no != null && '기존 ' + BANDS[r.from_band_no], r.content].filter(Boolean).join(' · ') || '-';
 const cols = [
   { key: 'product_nm', label: '물질', nm: true },
   { key: 'cas_no', label: 'CAS' },
   { key: 'company', label: '회사명' },
   { key: 'buyer', label: '문의자' },
   { key: 'band_no', label: '톤수', v: r => BANDS[r.band_no] },
-  { label: '문의 구분', v: r => inqKindNm(r.kind_cd) },
   { label: '문의 내용', v: detail },
   { key: 'reg_dt', label: '문의 일시' }
 ];

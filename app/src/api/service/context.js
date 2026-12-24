@@ -2,6 +2,7 @@
 import { rows } from '../store/db';
 import { session, BizError } from './common';
 import { loadFx } from './fx';
+import { membersWithCompany } from './company';
 const fxOrNull = () => loadFx().catch(() => ({ USD: null, EUR: null, date: '', src: '' })); // 환율이 없어도 원화 상품 문서는 만들 수 있게
 import { FORM_CDS, WM_KEYS } from '@/domain/docs-v2';
 import { mockItems, mockProduct, mockCommon, mockQset, mockMe } from '@/domain/docs';
@@ -39,9 +40,10 @@ export async function loadDocData({ member_id } = {}) {
       'tb_stamp_fee',
       'tb_file',
       'tb_app_form',
-      'tb_app_form_version',
-      'tb_member'
-    ].map(rows)
+      'tb_app_form_version'
+    ]
+      .map(rows)
+      .concat(membersWithCompany())
   );
   const s = session();
   const mid = member_id || (s && s.type === 'MEMBER' ? s.id : null);

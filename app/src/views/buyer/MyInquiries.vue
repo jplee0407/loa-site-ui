@@ -25,7 +25,7 @@
             ><span class="nm1" :title="row.name_ko">{{ row.name_ko }}</span></template
           >
           <template #c3="{ row }">{{ BANDS[row.band_no] }}</template>
-          <template #c5="{ row }"
+          <template #c4="{ row }"
             ><a href="#" class="subj" :data-inq="row.inquiry_id" title="보낸 메일 보기" @click.prevent="open(row)">{{
               row.subject
             }}</a></template
@@ -63,7 +63,6 @@ const cols = [
   { key: 'cas_no', label: 'CAS' },
   { key: 'name_ko', label: '물질명' },
   { key: 'band_no', label: '톤수' },
-  { key: 'kind_nm', label: '문의 구분' },
   { key: 'subject', label: '제목' }
 ];
 const list = ref([]),

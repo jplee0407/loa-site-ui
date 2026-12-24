@@ -3,12 +3,13 @@ import { rows, mutate, now } from '../store/db';
 import { BizError, session, requireMember, audit, mail, siteLink, yn } from './common';
 import { loadDocData } from './context';
 import { storeFile } from './files';
+import { memberWithCompany } from './company';
 import { quoteValidUntil } from '@/domain/docs';
 import { calcDoc, orderOfSt, orderProduct, pricesOf, formKey, FORM_CDS } from '@/domain/docs-v2';
 import { bandState, orderError, optAvail, orderSig, bandText, regFullNm, regNm, cuText, optText } from '@/domain/order';
 import { BANDS, short } from '@/domain/format'; // 메일 제목의 물질명은 30자까지(…), 본문은 전체 (12-20)
 import { priceMap } from '@/domain/pricing';
-import { INQ_KINDS, inqKindNm, inquiryKind, checkInquiry } from '@/domain/inquiry';
+import { checkInquiry } from '@/domain/inquiry';
 import { nextQuoteNo, nextAppDocNo } from '@/domain/numbering'; // 번호 규칙 (rules/numbering.json)
 async function product(id) {
   const p = (await rows('tb_product')).find(x => x.product_id === +id && x.del_yn === 'N');
@@ -530,7 +531,7 @@ export async function getApplication({ app_id }) {
     .filter(u => u.app_id === a.app_id)
     .map(u => ({ ...u, file: F.find(f => f.file_id === u.file_id) }));
   const p = (await rows('tb_product')).find(x => x.product_id === a.product_id);
-  const mem = (await rows('tb_member')).find(x => x.member_id === a.member_id);
+  const mem = await memberWithCompany(a.member_id);
   const ad = (await rows('tb_admin')).find(x => x.admin_id === a.owner_admin_id);
   return {
     ...a,
@@ -668,7 +669,7 @@ async function notify(a, kind) {
   const seller = (await rows('tb_seller'))[0],
     ad = (await rows('tb_admin')).find(x => x.admin_id === a.owner_admin_id),
     p = (await rows('tb_product')).find(x => x.product_id === a.product_id),
-    m = (await rows('tb_member')).find(x => x.member_id === a.member_id);
+    m = await memberWithCompany(a.member_id);
   const docNo = ((await rows('tb_application_doc')).filter(d => d.app_id === a.app_id).pop() || {}).doc_no || '';
   const up = kind === 'UPLOAD',
     what = up ? '날인본 접수' : '구매신청 취소';
@@ -698,13 +699,12 @@ async function notify(a, kind) {
     body
   );
 }
-// ---- 문의 (FR-19, FR-20). 구분은 서비스가 정한다: 판매물질의 1,000톤 이상 = BULK, 나머지 = SALE (12-24)
+// ---- 문의 (FR-19, FR-20): 가격이 없는 구간의 판매문의. 어느 톤수인지는 메일 제목에 적는다 (12-24)
 // 회원에게 보이는 화면·메일에는 '비판매'라는 말을 쓰지 않는다 (12-21)
 export async function inquire({ product_id, band, reg = 'NEW', from_band = null, content = '' }) {
   const s = requireMember();
   const p = await product(product_id);
   const sale = p.sale_yn === 'Y',
-    k = inquiryKind({ sale, band: +band }),
     up = sale && reg === 'UP',
     fromBand = up && from_band != null ? +from_band : null,
     text = String(content || '').trim();
@@ -716,18 +716,15 @@ export async function inquire({ product_id, band, reg = 'NEW', from_band = null,
     if ([+band, fromBand ?? +band].every(b => bandState(p, prices, b) === 'OK'))
       throw new BizError('지금은 금액이 등록되어 있습니다. 화면을 새로고침한 뒤 견적 카트에 담아 주세요.');
   }
-  const m = (await rows('tb_member')).find(x => x.member_id === s.id);
+  const m = await memberWithCompany(s.id);
   const seller = (await rows('tb_seller'))[0];
   const mailId = await mail(
     'INQUIRY',
     seller.email,
-    `[LOAHUB] ${INQ_KINDS[k].mail} – ${m.company_nm} / ${short(p.name_ko)} (${p.cas_no})`,
+    `[LOAHUB] 판매문의(${bandText({ reg, from: fromBand, band: +band })}) – ${m.company_nm} / ${short(p.name_ko)} (${p.cas_no})`,
     [
-      k === 'SALE'
-        ? `${m.company_nm}에서 아래 물질의 참조권 구매를 문의했습니다. 확인 후 연락해 주세요.`
-        : `${m.company_nm}에서 아래 물질에 대해 문의했습니다. 확인 후 연락해 주세요.`,
+      `${m.company_nm}에서 아래 물질의 참조권 구매를 문의했습니다. 확인 후 연락해 주세요.`,
       '',
-      '문의 구분 : ' + INQ_KINDS[k].nm,
       '구매업체 : ' + m.company_nm,
       '담당자 : ' + who(m),
       '물질 : ' + p.name_ko + ' (CAS ' + p.cas_no + ')',
@@ -752,16 +749,14 @@ export async function inquire({ product_id, band, reg = 'NEW', from_band = null,
         product_id: p.product_id,
         band_no: +band,
         reg_dt: now(),
-        kind_cd: k,
         from_band_no: fromBand,
-        buy_from_nm: null, // 예전 문의(등록톤수 상향)에만 있음
         content: text || null,
         mail_id: mailId
       });
     },
     'inquiry'
   );
-  await audit('CREATE', '문의(' + INQ_KINDS[k].nm + ') ' + p.cas_no);
+  await audit('CREATE', '문의 ' + p.cas_no + ' ' + bandText({ reg, from: fromBand, band: +band }));
   return { ok: true };
 }
 // ---- 회원 문의 목록 (FR-81, 2026-12-21): 본인 문의만. 제목 = 그때 보낸 메일 제목
@@ -792,8 +787,7 @@ export async function listMyInquiries() {
         cas_no: p.cas_no || '',
         name_ko: p.name_ko || '',
         band_no: i.band_no,
-        kind_nm: inqKindNm(i.kind_cd),
-        subject: m ? m.subject : '판매문의' + (p.name_ko || '')
+        subject: m ? m.subject : '판매문의 ' + (p.name_ko || '')
       };
     })
   );

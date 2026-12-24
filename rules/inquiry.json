@@ -1,12 +1,9 @@
 {
-  "title": "문의 구분",
+  "title": "문의 입력 검사",
   "ref": "FR-19, FR-20 · app/src/domain/inquiry.js",
-  "note": "구분은 자동: 판매물질의 1,000톤 이상 = BULK, 나머지(비판매물질, 가격 없는 1,000톤 미만 구간) = SALE. checkInquiry 결과 null = 통과.",
+  "note": "문의는 가격이 없는 구간의 판매문의 하나뿐이다. checkInquiry 결과 null = 통과.",
   "fixtures": {},
   "cases": [
-    {"fn": "inquiryKind", "name": "비판매물질은 톤수와 관계없이 판매문의", "in": {"sale": false, "band": 3}, "out": "SALE"},
-    {"fn": "inquiryKind", "name": "판매물질 1,000톤 이상", "in": {"sale": true, "band": 3}, "out": "BULK"},
-    {"fn": "inquiryKind", "name": "판매물질 1,000톤 미만(가격 없는 구간)은 판매문의", "in": {"sale": true, "band": 1}, "out": "SALE"},
     {"fn": "checkInquiry", "name": "비판매물질: 내용 없이 통과", "in": {"sale": false, "maxBand": 2, "band": 0}, "out": null},
     {"fn": "checkInquiry", "name": "비판매물질은 최대 톤수까지만", "in": {"sale": false, "maxBand": 1, "band": 3}, "out": "등록 톤수를 선택해 주세요."},
     {"fn": "checkInquiry", "name": "최대 톤수가 작은 판매물질의 1,000톤 이상 문의", "in": {"sale": true, "maxBand": 1, "band": 3}, "out": null},

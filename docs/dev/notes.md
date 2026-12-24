@@ -67,7 +67,7 @@ npx vite preview --port 4173      # 다른 창에서 띄워 둔 채로
 python tests/e2e_phase1.py        # 기본 흐름
 python tests/e2e_buyer.py         # 구매자 화면 전체
 python tests/e2e_admin.py         # 관리자 화면·권한 (GH_LAG=3 을 주면 GitHub 저장 지연 흉내로 실행)
-python tests/e2e_inquiry.py       # 문의 구분·1,000톤 이상·적용 환율
+python tests/e2e_inquiry.py       # 문의·1,000톤 이상·적용 환율
 python tests/e2e_order.py         # 후발등록·변경등록 금액·견적서·신청서·가격 권한
 python tests/e2e_quote.py         # 견적 금액 일치(가격 변경 확인, 신청서 = 유효기간 안 견적 금액)
 python tests/e2e_security.py      # 보안(잠금·암호화 저장·메일 가림·30분 자동 로그아웃, 약 40초)

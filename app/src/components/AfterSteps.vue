@@ -1,4 +1,4 @@
-<!-- 접수 후 절차 안내 (FR-82, 12-23 간결하게): 다음 절차 한 줄 + 합계, 단계별 설명은 [자세히 보기]. 문구 원본은 content/guide.js AFTER_STEPS -->
+<!-- 접수 후 절차 안내 (FR-82, 12-23 간결하게): 다음 절차 한 줄 + 합계, 단계별 설명은 [다음 절차 자세히 보기]. 문구 원본은 content/guide.js AFTER_STEPS -->
 <template>
   <div class="after-steps">
     <dl>
@@ -12,7 +12,7 @@
       >
     </dl>
     <details>
-      <summary>자세히 보기</summary>
+      <summary>다음 절차 자세히 보기</summary>
       <ol>
         <li v-for="(x, i) in AFTER_STEPS" :key="i">
           <b>{{ x.t }}</b> <span class="who">{{ x.who }}</span>

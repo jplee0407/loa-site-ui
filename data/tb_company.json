@@ -1,0 +1,22 @@
+{
+ "table": "tb_company",
+ "rows": [
+  {
+   "biz_no": "123-45-67890",
+   "company_nm": "예시화학(주)",
+   "ceo_nm": "김대표",
+   "company_size_cd": "MEDIUM",
+   "zip_cd": "06631",
+   "addr1": "서울특별시 서초구 서초대로 350",
+   "addr2": "3층",
+   "company_tel_no": "02-000-0000",
+   "homepage_url": "www.example.com",
+   "biz_file_id": 8,
+   "reg_dt": "2026-12-18T09:00:00",
+   "upd_dt": "2026-12-18T09:00:00",
+   "upd_type_cd": "MEMBER",
+   "upd_login_id": "hong01",
+   "upd_company_nm": "예시화학(주)"
+  }
+ ]
+}

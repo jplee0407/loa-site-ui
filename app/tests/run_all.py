@@ -20,7 +20,7 @@ SUITES = [
     ('admin', 'e2e_admin.py', {}, False),
     ('admin-gh3', 'e2e_admin.py', {'GH_LAG': '3'}, False),   # GitHub 저장 지연 흉내
     ('quote', 'e2e_quote.py', {}, False),
-    ('inquiry', 'e2e_inquiry.py', {}, False),   # 문의 구분·1,000톤 이상·적용 환율 (12-23)
+    ('inquiry', 'e2e_inquiry.py', {}, False),   # 문의·1,000톤 이상·적용 환율 (12-23)
     ('order', 'e2e_order.py', {}, False),   # 후발·변경등록 금액·문서·권한 (12-23)
     ('security', 'e2e_security.py', {}, True),
     ('seo', 'e2e_seo.py', {}, False),

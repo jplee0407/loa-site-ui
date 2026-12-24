@@ -4,6 +4,7 @@ import { session, BizError } from './common';
 import { priceMap, toKRW } from '@/domain/pricing';
 import { bandState, calcOrder, orderError, optAvail, expItem } from '@/domain/order';
 import { orderOf } from './trade';
+import { memberWithCompany } from './company';
 import { SIZE_NM } from '@/domain/format';
 import { matchSearch } from '@/domain/search';
 import { loadFx } from './fx'; // 저장된 최신 환율 (FR-75)
@@ -69,7 +70,7 @@ export async function previewAmount({ product_id, ...input }) {
     order = orderOf(input),
     bad = orderError(p, prices, order);
   if (bad) return { error: bad };
-  const m = (await rows('tb_member')).find(x => x.member_id === s.id);
+  const m = await memberWithCompany(s.id);
   const f = (await rows('tb_stamp_fee')).find(x => x.company_size_cd === m.company_size_cd);
   const base = {
     product: p,

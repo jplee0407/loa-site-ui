@@ -46,16 +46,17 @@
 | tb_app_form_src | 신청서 원본 파일 보관 이력(docx, 자동으로 읽지 않음) | CFG-09 | FR-49 |
 | tb_notice | 공지 | CFG-10 | FR-08, FR-48, FR-52, FR-53 |
 | tb_service_notice | 서비스 중지 안내 (1행: 사용, 구분, 중지 시작·끝, 예고 일수, 제목·문구·문의, 2026-12-21) | CFG-11 | FR-80 |
-| tb_member | 회원 (이름·이메일·휴대폰 암호화, email_bidx, fail_cnt·LOCKED 잠금) | | FR-09~13, FR-74 |
+| tb_company | 회사 정보. 사업자등록번호마다 한 줄(biz_no), 사업자등록증 파일, 마지막으로 고친 사람(upd_type_cd·upd_login_id·upd_company_nm, 이름은 조회 때 붙임)·일시 (12-24) | | FR-10, FR-46, FR-88 |
+| tb_member | 회원 (이름·이메일·휴대폰 암호화, email_bidx, fail_cnt·LOCKED 잠금). 회사는 biz_no로 tb_company를 봄 | | FR-09~13, FR-74 |
 | tb_auth_code | 인증코드 (가입·관리자 로그인·찾기) | | FR-60, FR-61 |
 | tb_cart_item | 견적 카트 | | FR-14~16, FR-59, FR-71 |
 | tb_quote, tb_quote_item | 견적서 (발급 당시 값 snapshot_json) | | FR-16, FR-17, FR-38, FR-39 |
 | tb_application | 참조권 구매신청서 (물질 1건, 구매자 정보는 회원 정보와 별개). quote_no = 금액 기준 견적번호(유효기간 안의 최근 견적) | | FR-21~28, FR-70 |
 | tb_application_doc | 신청서 발급본(문서번호 A-처음 발급일-그날 순번-v버전)과 당시 내용. 내용이 바뀐 뒤 받을 때만 새 행(v+1) | | FR-25 |
 | tb_application_upload | 날인본 업로드·취소 | | FR-27, FR-28, FR-33 |
-| tb_inquiry | 문의. kind_cd = 문의 구분(SALE 판매문의 / BULK 1,000톤 이상 / 12-24부터 자동으로 정함. 예전 문의에만 UPGRADE 등록톤수 상향 / ETC 기타, 비어 있으면 SALE), from_band_no = 톤수 상향에서 문의한 경우의 기존 톤수, buy_from_nm = 예전 문의에만 있음, content = 문의 내용(암호화). mail_id = 이때 보낸 메일(tb_mail_log, 12-21) | | FR-19, FR-20, FR-45, FR-81 |
+| tb_inquiry | 문의. from_band_no = 톤수 상향에서 문의한 경우의 기존 톤수, content = 문의 내용(암호화), mail_id = 그때 보낸 메일. 문의 구분 칸(kind_cd)은 12-24에 없앰 | | FR-19, FR-20, FR-45, FR-81 |
 | tb_mail_log | 알림 메일 (테스트: 발송 대신 기록). req_type_cd·req_id = 요청자(MEMBER / ADMIN / SYSTEM, 12-20) — 이름은 저장하지 않고 조회 때 붙임 | | FR-50 |
-| tb_audit_log | 감사로그 | | FR-55 |
+| tb_audit_log | 감사로그. 회사 정보를 고친 기록에는 actor_company_nm·actor_nm(암호화)·detail(한 줄에 '항목: 전 → 후')도 남김 | | FR-55 |
 
 ## 발급 문서의 발급 당시 값 (NFR-09)
 
@@ -69,7 +70,8 @@
 - **운영을 시작한 뒤** 문서 모양이나 금액 규칙을 바꿀 때는 `v`를 올리고, 이미 발급한 문서는 그때 모양 그대로 보이게 한다(발급한 PDF 파일을 보관하는 방법도 있음 — 이관 때 결정).
 - 신청 조건 칸: `reg_cd`(NEW 후발등록 / UP 톤수 상향 / ADD 용도 추가), `from_band_no`(상향의 기등록 구간), `use_cnt`, `cu_yn`, `opt_f26_yn`, `opt_stamp_yn`. 비어 있는 예전 행은 후발등록·용도 1개로 본다.
 - `tb_price_item.edit_cd`: LEAD 본부장·팀장만 / ALL 실무 담당자도. `form_yn`: N이면 신청서 표에 나오지 않음.
-- 데이터 전환은 `app/scripts/migrate-2026-12-23.mjs <데이터 폴더>`(여러 번 실행해도 결과가 같음), 이어서 `migrate-2026-12-23b.mjs`.
+- 데이터 전환은 `app/scripts/migrate-2026-12-23.mjs <데이터 폴더>`(여러 번 실행해도 결과가 같음), 이어서 `migrate-2026-12-23b.mjs`, `migrate-2026-12-24.mjs`(회원의 회사 정보를 tb_company로 옮김).
+- 운영 서버에서는 회사 저장 + 회원 저장 + 감사로그를 한 트랜잭션으로 묶는다(테스트 버전은 파일마다 따로 저장).
 - `tb_product.keco_yn`: Y면 후발등록 신청서(화산협·티오이십일) 비고 3번에 환경공단 안내를 넣는다(`withKeco`).
 
 ## 신청서 양식 본문 형식 (tb_app_form_version.body_json, 2026-12-20)

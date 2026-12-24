@@ -16,7 +16,7 @@ import { expectedNoticeDay, fxStale, shouldFetchFx, parseEximRates, decideFxSave
 import { noticeState } from './serviceNotice';
 import { bizNoCheck, formatBizNo, bizNoWithCheck } from './bizno';
 import { formatTel, formatMobile } from './tel';
-import { inquiryKind, checkInquiry } from './inquiry';
+import { checkInquiry } from './inquiry';
 
 const DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../rules');
 
@@ -52,7 +52,6 @@ const RUN = {
   parseEximRates: i => parseEximRates(i.body),
   decideFxSave: i => decideFxSave(i.now, i.parsed),
   appliedRate: i => appliedRate(i.rate, i.margin),
-  inquiryKind: i => inquiryKind(i),
   bandState: (i, f) => {
     const { prices, ...p } = f.order.products[i.p];
     return bandState(p, i.noPrice ? { ...prices, ['T' + i.band]: undefined } : prices, i.band);

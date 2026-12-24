@@ -1,9 +1,10 @@
 // 회원가입·찾기·내 정보·탈퇴 (FR-09~13, FR-54, FR-60)
 import { bizNoCheck, BIZNO_MSG } from '@/domain/bizno';
-import { SIZE_NM } from '@/domain/format';
+import { COMPANY_KEYS, maskName } from '@/domain/company';
 import { rows, mutate, now, bidx } from '../store/db';
 import { BizError, setSession, requireMember, hashPwd, checkPwd, authCode, tempPassword, audit, mail } from './common';
 import { storeFile } from './files';
+import { findCompany, companyFields, memberWithCompany, lastEdit, saveCompany, auditEdit } from './company';
 const CODE_MIN = 5;
 const exp = mins => {
   const d = new Date(Date.now() + mins * 60000),
@@ -77,112 +78,51 @@ export async function verifyCode({ purpose = 'SIGNUP', email, code }) {
   if (c.auth_code !== String(code).trim()) throw new BizError('인증코드가 일치하지 않습니다. 다시 확인해 주세요.');
   return { ok: true, code_id: c.code_id };
 }
-// 같은 회사 가입 확인 (FR-10): 사업자등록번호로 이미 가입한 회사인지 확인하고 회사 정보만 돌려준다(회원 개인 정보는 주지 않음)
-export const COMPANY_KEYS = [
-  'company_nm',
-  'ceo_nm',
-  'company_size_cd',
-  'zip_cd',
-  'addr1',
-  'addr2',
-  'company_tel_no',
-  'homepage_url'
-];
-// 가장 먼저 가입한 회원의 회사 정보를 기준으로 쓴다. 나중에 가입한 사람이 고친 내용이 다음 가입자에게 보이지 않게 (12-24)
-async function companyMember(biz_no) {
-  return (
-    (await rows('tb_member'))
-      .filter(m => m.biz_no === biz_no && m.status_cd === 'ACTIVE')
-      .sort((a, b) => a.member_id - b.member_id)[0] || null
-  );
-}
-// 가입 확인: 모양 → 이미 가입한 회사면 그대로 통과(예전 자료) → 새 회사면 확인 숫자까지 (FR-09, 12-22)
+// 가입 확인 (FR-09·10): 모양 → 이미 등록된 회사면 회사 정보와 마지막으로 고친 사람 → 새 회사면 확인 숫자까지.
+// 로그인 전에도 부르므로 고친 사람 이름은 일부를 가린다
 export async function checkBizNo({ biz_no }) {
   biz_no = String(biz_no || '').trim();
   if (bizNoCheck(biz_no) === 'format') throw new BizError(BIZNO_MSG.format);
-  const m = await companyMember(biz_no);
-  if (!m) {
+  const c = await findCompany(biz_no);
+  if (!c) {
     if (bizNoCheck(biz_no) !== 'ok') throw new BizError(BIZNO_MSG.digit);
     return { exists: false };
   }
-  const company = {};
-  COMPANY_KEYS.forEach(k => {
-    company[k] = m[k] || '';
-  });
-  const f = m.biz_file_id ? (await rows('tb_file')).find(x => x.file_id === m.biz_file_id) : null;
-  return { exists: true, company, biz_file: f ? { file_nm: f.file_nm, reg_dt: f.reg_dt } : null };
+  const f = c.biz_file_id ? (await rows('tb_file')).find(x => x.file_id === c.biz_file_id) : null,
+    last = await lastEdit(c);
+  return {
+    exists: true,
+    company: companyFields(c),
+    biz_file: f ? { file_nm: f.file_nm, reg_dt: f.reg_dt } : null,
+    last: { ...last, name: maskName(last.name) }
+  };
 }
-// 관리자가 고친 회사 정보 항목(keys)과 새 사업자등록증만 같은 사업자등록번호의 정상 회원 모두에게 반영 (FR-46)
-const CO_LABEL = {
-  company_nm: '업체명',
-  ceo_nm: '대표자',
-  company_size_cd: '기업 구분',
-  zip_cd: '우편번호',
-  addr1: '주소1',
-  addr2: '주소2',
-  company_tel_no: '회사 대표전화',
-  homepage_url: '회사 홈페이지'
-};
-export async function syncCompany(biz_no, src, file_id, by, keys) {
-  const changed = new Set();
-  let n = 0;
-  await mutate(
-    'tb_member',
-    r => {
-      r.filter(m => m.biz_no === biz_no && m.status_cd === 'ACTIVE').forEach(m => {
-        n++;
-        COMPANY_KEYS.filter(k => keys.includes(k)).forEach(k => {
-          const v = String(src[k] ?? '').trim();
-          if (v !== String(m[k] ?? '')) {
-            changed.add(CO_LABEL[k]);
-            m[k] = v;
-          }
-        });
-        if (file_id && m.biz_file_id !== file_id) {
-          m.biz_file_id = file_id;
-          changed.add('사업자등록증');
-        }
-      });
-    },
-    'company sync ' + biz_no
-  );
-  if (changed.size)
-    await audit('UPDATE', '회사 정보 ' + biz_no + ' (' + n + '명 반영): ' + [...changed].join(', ') + ' · ' + by);
-  return { count: n, changed: [...changed] };
-}
+const pick = (src, keys) => Object.fromEntries(keys.filter(k => k in src).map(k => [k, src[k]]));
 export async function signup(input) {
-  const req = [
-    'biz_no',
-    'company_nm',
-    'ceo_nm',
-    'company_size_cd',
-    'zip_cd',
-    'addr1',
-    'login_id',
-    'password',
-    'member_nm',
-    'phone_no',
-    'email',
-    'code'
-  ];
+  const req = ['biz_no', 'login_id', 'password', 'member_nm', 'phone_no', 'email', 'code'];
   if (req.some(k => !String(input[k] || '').trim())) throw new BizError('필수 항목(*)을 모두 입력해 주세요.');
   if (!input.agree_terms || !input.agree_privacy) throw new BizError('필수 약관에 모두 동의해 주세요.');
-  if (bizNoCheck(input.biz_no) === 'format') throw new BizError(BIZNO_MSG.format);
-  const cm = await companyMember(input.biz_no);
-  if (!cm && bizNoCheck(input.biz_no) !== 'ok') throw new BizError(BIZNO_MSG.digit); // 이미 가입한 회사: 기존 회사 정보·사업자등록증을 그대로 쓰거나(확인), 가입자가 직접 고침(company_edit → 가입한 본인에게만 반영, 12-24)
-  const coEdit = !!(cm && input.company_edit);
-  if (cm && !coEdit) {
-    COMPANY_KEYS.forEach(k => {
-      input[k] = cm[k] || '';
-    });
-    input.biz_file = null;
-  } else if (!cm && !input.biz_file) throw new BizError('사업자등록증을 첨부해 주세요.');
+  // 이미 등록된 회사: 그대로 쓰거나(확인), 가입자가 고친 항목만 회사 정보에 반영 (FR-10)
+  const known = (await checkBizNo({ biz_no: input.biz_no })).exists;
+  if (!known && !input.biz_file) throw new BizError('사업자등록증을 첨부해 주세요.');
   const r = pwRules(input.password, input.login_id);
   if (Object.values(r).some(v => !v)) throw new BizError('비밀번호 규칙에 맞게 입력해 주세요.');
   if (!(await checkLoginId({ login_id: input.login_id })).available) throw new BizError('이미 사용 중인 아이디입니다.');
   const v = await verifyCode({ email: input.email, code: input.code });
-  let biz = null;
-  if (input.biz_file) biz = await storeFile(input.biz_file, 'doc');
+  const file = input.biz_file ? await storeFile(input.biz_file, 'doc') : null;
+  const fields = pick(input.company || {}, COMPANY_KEYS),
+    company = await findCompany(input.biz_no);
+  await saveCompany({
+    biz_no: input.biz_no,
+    fields,
+    file,
+    editor: {
+      type: 'MEMBER',
+      login_id: input.login_id,
+      name: input.member_nm,
+      company_nm: fields.company_nm || (company && company.company_nm)
+    }
+  });
   const pwd = await hashPwd(input.password);
   let id;
   await mutate(
@@ -197,16 +137,7 @@ export async function signup(input) {
         email: input.email,
         phone_no: input.phone_no,
         position_nm: (input.position_nm || '').trim(),
-        company_nm: input.company_nm,
-        homepage_url: (input.homepage_url || '').trim(),
-        company_tel_no: (input.company_tel_no || '').trim(),
         biz_no: input.biz_no,
-        ceo_nm: input.ceo_nm,
-        company_size_cd: input.company_size_cd,
-        zip_cd: input.zip_cd,
-        addr1: input.addr1,
-        addr2: input.addr2 || '',
-        biz_file_id: biz ? biz.file_id : cm ? cm.biz_file_id : null,
         status_cd: 'ACTIVE',
         fail_cnt: 0,
         reg_dt: now(),
@@ -224,7 +155,7 @@ export async function signup(input) {
     },
     'auth code used'
   );
-  await audit('CREATE', '회원가입 ' + input.login_id + (coEdit ? ' · 회사 정보 직접 수정(본인만)' : ''), 'OK', {
+  await audit('CREATE', '회원가입 ' + input.login_id, 'OK', {
     type: 'MEMBER',
     login_id: input.login_id
   });
@@ -286,72 +217,73 @@ export async function resetPassword({ login_id, email }) {
 }
 export async function getMyInfo() {
   const s = requireMember();
-  const m = (await rows('tb_member')).find(x => x.member_id === s.id);
+  const m = await memberWithCompany(s.id);
   const { pwd_hash, email_bidx, fail_cnt, ...rest } = m;
   return rest;
 }
+const PERSON_KEYS = ['member_nm', 'phone_no', 'position_nm', 'email'];
+// 내 정보 수정 (FR-88): 담당자 정보는 본인 것, 회사 정보는 고친 항목만 회사(사업자등록번호)에 반영
 export async function updateMyInfo(input) {
   const s = requireMember();
-  const allow = [
-    'member_nm',
-    'phone_no',
-    'position_nm',
-    'email',
-    'biz_no',
-    'company_nm',
-    'homepage_url',
-    'company_tel_no',
-    'ceo_nm',
-    'company_size_cd',
-    'zip_cd',
-    'addr1',
-    'addr2'
-  ];
-  const req = [
-    'member_nm',
-    'phone_no',
-    'email',
-    'biz_no',
-    'company_nm',
-    'ceo_nm',
-    'company_size_cd',
-    'zip_cd',
-    'addr1'
-  ];
-  if (req.some(k => k in input && !String(input[k] ?? '').trim()))
+  if (['member_nm', 'phone_no', 'email', 'biz_no'].some(k => k in input && !String(input[k] ?? '').trim()))
     throw new BizError('필수 항목을 모두 입력해 주세요.');
-  const cur = (await rows('tb_member')).find(x => x.member_id === s.id);
-  if ('company_size_cd' in input && !SIZE_NM[input.company_size_cd]) throw new BizError('기업 구분을 선택해 주세요.');
-  // 사업자등록번호를 바꾸면 가입 때와 같은 확인 + 새 사업자등록증 필요 (FR-88)
-  const newBiz = 'biz_no' in input && String(input.biz_no).trim() !== cur.biz_no;
-  if (newBiz) {
-    input = { ...input, biz_no: String(input.biz_no).trim() };
-    await checkBizNo({ biz_no: input.biz_no });
-    if (!input.biz_file) throw new BizError('사업자등록번호를 바꾸려면 새 사업자등록증을 함께 올려 주세요.');
+  const cur = await memberWithCompany(s.id);
+  const changed = await saveMyCompany(cur, input);
+  const person = pick(input, PERSON_KEYS);
+  if (Object.keys(person).length) {
+    await mutate(
+      'tb_member',
+      r =>
+        Object.assign(
+          r.find(y => y.member_id === s.id),
+          person
+        ),
+      'update member'
+    );
+    await audit('UPDATE', '내 정보');
   }
-  const f = input.biz_file ? await storeFile(input.biz_file, 'doc') : null;
-  const changed = []; // 회사 정보는 본인 것만 바뀐다. 같은 회사의 다른 회원은 그대로 (FR-88, 12-23)
+  const m = await memberWithCompany(s.id);
+  setSession({ ...s, name: m.member_nm, company: m.company_nm });
+  return { ok: true, changed };
+}
+async function saveMyCompany(cur, input) {
+  const bizNo = String(input.biz_no ?? cur.biz_no).trim(),
+    moved = bizNo !== cur.biz_no;
+  let fields = pick(input, COMPANY_KEYS);
+  const target = moved ? await moveTarget(bizNo, input.biz_file) : null;
+  // 처음 나온 번호면 화면에 보이던 회사 정보에 고친 항목을 더해 새 회사를 만든다
+  if (moved && !target) fields = { ...companyFields(cur), ...fields };
+  if (!moved && !input.biz_file && !Object.keys(fields).length) return [];
+  const file = input.biz_file ? await storeFile(input.biz_file, 'doc') : null;
+  const editor = {
+    type: 'MEMBER',
+    login_id: cur.login_id,
+    name: cur.member_nm,
+    company_nm: moved ? fields.company_nm || target.company_nm : cur.company_nm
+  };
+  const changed = await saveCompany({ biz_no: bizNo, fields, file, editor });
+  if (moved) await moveMember(cur, bizNo, editor);
+  return moved ? ['사업자등록번호', ...changed] : changed;
+}
+// 옮길 회사 확인: 이미 등록된 회사면 그 회사, 처음 나온 번호면 null(새 사업자등록증 필요)
+async function moveTarget(bizNo, bizFile) {
+  await checkBizNo({ biz_no: bizNo });
+  const target = await findCompany(bizNo);
+  if (!bizFile && !(target && target.biz_file_id))
+    throw new BizError('사업자등록번호를 바꾸려면 새 사업자등록증을 함께 올려 주세요.');
+  return target;
+}
+// 회원을 다른 회사로 옮김: 예전 회사 정보와 그 회사의 다른 회원은 그대로 (FR-46, FR-88)
+export async function moveMember(member, bizNo, editor) {
   await mutate(
     'tb_member',
     r => {
-      const x = r.find(y => y.member_id === s.id);
-      allow.forEach(k => {
-        if (!(k in input)) return;
-        const label = k === 'biz_no' ? '사업자등록번호' : CO_LABEL[k];
-        if (label && String(input[k] ?? '') !== String(x[k] ?? '')) changed.push(label);
-        x[k] = input[k];
-      });
-      if (f) {
-        x.biz_file_id = f.file_id;
-        changed.push('사업자등록증');
-      }
+      r.find(x => x.member_id === member.member_id).biz_no = bizNo;
     },
-    'update member'
+    'member company'
   );
-  const m = (await rows('tb_member')).find(x => x.member_id === s.id);
-  setSession({ ...s, name: m.member_nm, company: m.company_nm });
-  await audit('UPDATE', '내 정보' + (changed.length ? ' · 회사 정보(본인만): ' + changed.join(', ') : ''));
-  return { ok: true };
+  const diff = [{ label: '사업자등록번호', before: member.biz_no, after: bizNo }];
+  await auditEdit('UPDATE', '회원 소속 회사 변경 ' + member.login_id, diff, editor);
 }
 export async function changePassword({ current, password }) {
   const s = requireMember();
@@ -417,6 +349,16 @@ export async function withdraw() {
       'withdraw mail log'
     );
   }
+  // 회사 정보를 고친 기록에 남은 이름도 지운다(아이디·소속회사·전후 내용은 남김)
+  await mutate(
+    'tb_audit_log',
+    r => {
+      r.filter(l => l.actor_type_cd === 'MEMBER' && l.actor_id === s.login_id && l.actor_nm).forEach(
+        l => (l.actor_nm = WITHDRAWN_NM)
+      );
+    },
+    'withdraw audit name'
+  );
   await audit('DELETE', '회원 탈퇴 (연락처 삭제)');
   setSession(null);
   return { ok: true };

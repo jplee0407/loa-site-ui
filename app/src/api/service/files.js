@@ -2,6 +2,7 @@
 // 시큐어 코딩: 용도별 허용 확장자·크기 제한, 파일 앞부분(매직 넘버)으로 실제 종류 확인, 저장 이름은 서버가 정함, 내려받기는 권한 확인
 import { rows, mutate, now, putFile } from '../store/db';
 import { BizError, session } from './common';
+import { memberWithCompany } from './company';
 import { unb64 } from '../secure/crypto.js';
 
 export const MAX_FILE_MB = 10;
@@ -130,7 +131,7 @@ export async function getFile({ file_id }) {
   if (!s) throw new BizError('로그인 후 이용해 주세요.', 'AUTH');
   const f = (await rows('tb_file')).find(x => x.file_id === +file_id) || null;
   if (!f || s.type === 'ADMIN') return f;
-  const me = (await rows('tb_member')).find(m => m.member_id === s.id);
+  const me = await memberWithCompany(s.id);
   if (me && me.biz_file_id === f.file_id) return f;
   const mine = new Set((await rows('tb_application')).filter(a => a.member_id === s.id).map(a => a.app_id));
   if ((await rows('tb_application_upload')).some(u => u.file_id === f.file_id && mine.has(u.app_id))) return f;

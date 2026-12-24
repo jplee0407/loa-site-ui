@@ -71,6 +71,7 @@ pbkdf2_sha256$<반복 횟수>$<base64 솔트 16바이트>$<base64 해시 32바�
 | tb_member | member_nm, email, phone_no | email_bidx |
 | tb_admin | email, tel_no | email_bidx |
 | tb_auth_code | target_email | target_email_bidx |
+| tb_audit_log | actor_nm (12-24) | |
 | tb_mail_log | to_addr, body | |
 | tb_inquiry | content (12-23) | |
 | tb_product_price | price_amt (숫자) | |
@@ -81,6 +82,7 @@ pbkdf2_sha256$<반복 횟수>$<base64 솔트 16바이트>$<base64 해시 32바�
 | tb_application_doc | snapshot_json | |
 
 - 회사 정보(회사명·주소·사업자번호·대표자)는 공개 사업자 정보라 평문이다(사용자 결정). 관리자 회원 검색이 회사명으로 된다.
+- 가입 확인(`checkBizNo`)은 로그인 전에도 부르므로 마지막으로 고친 사람 이름을 서버에서 가려서 보낸다. 운영 서버는 이 조회의 횟수를 제한한다(번호를 바꿔 가며 회사 정보를 모으지 못하게).
 - DDL(`db/schema.sql`)에서 암호화 칸은 `varchar(200~400)` 또는 `text`다. 금액을 DB에서 합계·정렬하지 말고 서비스에서 복호화한 뒤 계산한다(정산 엑셀 등).
 
 ## 5. 검증용 예시 값 (구현이 맞는지 확인)
