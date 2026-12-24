@@ -215,9 +215,7 @@ import QuoteModal from '@/components/QuoteModal.vue';
 import { api } from '@/api';
 import { run, toast, errMsg } from '@/composables/ui';
 import { justAddedIds } from '@/composables/justAdded';
-import { docs } from '@/domain/docs';
-import { orderProduct, pricesOf } from '@/domain/docs-v2';
-import { orderError, orderSig, regFullNm, bandText, cuText, optText } from '@/domain/order';
+import { regFullNm, bandText, cuText, optText } from '@/domain/order';
 import { num, ymdhm } from '@/domain/format';
 const cols = [
   { label: '', nosort: true },
@@ -226,7 +224,7 @@ const cols = [
   { label: '물질명', v: r => r.product.name_ko },
   { label: '등록 구분·톤수', v: r => regFullNm(r.order.reg) + ' ' + bandText(r.order) },
   { label: '용도·선택 항목', v: r => '용도 ' + r.order.uses + '개 ' + optText(r.order) },
-  { label: '견적금액', cls: 'right', v: r => (bulk(r) ? null : amt(r).krw) },
+  { label: '견적금액', cls: 'right', v: r => (bulk(r) ? null : r.amount.krw) },
   { label: '', nosort: true },
   { label: '', nosort: true },
   { label: '', nosort: true }
@@ -239,19 +237,10 @@ const items = ref([]),
   asking = ref(null),
   delAsk = ref(null), // 신청 완료한 물질 삭제 확인 (12-23)
   changed = ref(null);
-let D = null;
 // 가격이 없는 구간은 금액·견적서·신청서 없이 별도 문의 (FR-16)
-const bulk = r => {
-  const m = D_m(r.product_id);
-  return !m || !!orderError(orderProduct(m), pricesOf(m), r.order);
-};
+const bulk = r => !!r.error;
 const quotable = computed(() => items.value.filter(i => !bulk(i)));
-const amt = r => D.calcOrder(D_m(r.product_id), r.order); // 관리자 가격·저장된 환율 기준 (견적서 발급 금액과 같음)
-function D_m(id) {
-  return data.products.find(p => p.id === id);
-}
-const amtTxt = r => (bulk(r) ? '별도 문의' : num(amt(r).krw) + '원');
-let data = null;
+const amtTxt = r => (bulk(r) ? '별도 문의' : num(r.amount.krw) + '원'); // 관리자 가격·저장된 환율 기준 (견적서 발급 금액과 같음)
 // 처음 열 때의 선택: 방금 담은 물질만, 없으면 전체 (FR-16)
 function firstSelection() {
   const all = quotable.value.map(i => i.cart_item_id),
@@ -260,9 +249,7 @@ function firstSelection() {
   return added.length ? added : all;
 }
 async function load() {
-  data = await api.loadDocData({});
-  D = docs(data);
-  items.value = (await api.listCart()).sort((a, b) => b.cart_item_id - a.cart_item_id); // 최근에 담은 것이 위 (12-23)
+  items.value = (await api.loadCart()).sort((a, b) => b.cart_item_id - a.cart_item_id); // 최근에 담은 것이 위 (12-23)
   sel.value = loaded.value ? sel.value.filter(id => quotable.value.some(i => i.cart_item_id === id)) : firstSelection();
   loaded.value = true;
 }
@@ -277,15 +264,12 @@ async function issue(list, kind) {
   try {
     const r = await api.issueQuote({
       kind,
-      items: l.map(i => {
-        const c = amt(i);
-        return {
-          product_id: i.product_id,
-          ...i.order,
-          expect: orderSig(c),
-          shown_krw: c.krw
-        };
-      })
+      items: l.map(i => ({
+        product_id: i.product_id,
+        ...i.order,
+        expect: i.expect,
+        shown_krw: i.amount.krw
+      }))
     });
     quote.value = r.snapshot;
     load();

@@ -29,7 +29,9 @@ export function dataMode() {
 export function setDataMode(m) {
   LS(MODE_KEY, m || null);
 }
-// 테스트 버전 전용 안내(테스트 계정·메일 대신 보여 주는 인증코드·데이터 연결 등)를 보일지. 운영(rest)에서는 자동으로 숨김
-export const IS_TEST =
-  dataMode() !== 'rest' &&
-  (typeof import.meta === 'undefined' || !import.meta.env || import.meta.env.VITE_TEST_UI !== 'off');
+/** 서버(REST)에 연결해 쓰는지 */
+export const usesServer = () => dataMode() === 'rest';
+// 테스트 버전 전용 안내(테스트 계정·메일 대신 보여 주는 인증코드·데이터 연결 등)를 보일지.
+// 서버에 연결하면 숨기고, 노트북에서 띄울 때(.env.server)만 VITE_TEST_UI=on 으로 보인다
+const TEST_UI = typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_TEST_UI;
+export const IS_TEST = usesServer() ? TEST_UI === 'on' : TEST_UI !== 'off';

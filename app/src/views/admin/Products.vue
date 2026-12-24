@@ -32,6 +32,7 @@
       :rows="list"
       pager
       :filter="flt"
+      :query="query"
       row-key="product_id"
       :freeze="3"
       :date-key="[
@@ -99,11 +100,11 @@
       <p class="xl-lead">상품마다 [별지 2] 항목별 가격과 견적 담당자를 넣은 보고서 형식 엑셀을 내려받습니다.</p>
       <div class="xl-box" role="radiogroup" aria-label="내려받을 범위">
         <label class="xl-opt"
-          ><input type="radio" name="pm" value="all" v-model="pm" /><span>전체</span><b>{{ list.length }}개</b></label
+          ><input type="radio" name="pm" value="all" v-model="pm" /><span>전체</span><b>{{ allCount }}개</b></label
         >
         <label class="xl-opt"
           ><input type="radio" name="pm" value="range" v-model="pm" /><span>기간 선택</span
-          ><b v-if="pm === 'range'" id="px-cnt">{{ xlRows.length }}개</b></label
+          ><b v-if="pm === 'range'" id="px-cnt">{{ rangeCount }}개</b></label
         >
         <div class="inline xl-dates" :class="{ off: pm !== 'range' }">
           <select class="field" id="px-k" v-model="pk" :disabled="pm !== 'range'" aria-label="기준 날짜">
@@ -129,11 +130,12 @@
   >
 </template>
 <script setup>
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed, watch, onMounted } from 'vue';
 import AgList from '@/components/AgList.vue';
 import Modal from '@/components/Modal.vue';
 import PriceHistModal from '@/components/PriceHistModal.vue';
 import { api } from '@/api';
+import { isPaged, allRows } from '@/api/server/pagedRows';
 import { BANDS, ymd } from '@/domain/format';
 import { run, toast } from '@/composables/ui';
 import { useAdmin } from '@/composables/admin';
@@ -171,6 +173,14 @@ const flt = r =>
   (!c.value || (r.sale_yn === 'Y' && r.kcia_yn === c.value)) &&
   (!s.value || r.status_cd === s.value) &&
   (!a.value || (r.sale_yn === 'Y' && (a.value === 'p') === r.app_diff.length > 0));
+const query = computed(() => ({
+  is: {
+    sale_yn: k.value || (c.value || a.value ? 'Y' : ''), // 화산협 구분·신청서 문구는 판매 상품에만 있음
+    kcia_yn: c.value,
+    status_cd: s.value,
+    own_text: { p: 'Y', c: 'N' }[a.value]
+  }
+})); // 서버 목록일 때 같은 조건
 onMounted(async () => {
   list.value = await api.listProductsAdmin();
 });
@@ -180,14 +190,23 @@ const xl = ref(false),
   pk = ref('upd_dt'),
   p1 = ref(''),
   p2 = ref('');
-const xlRows = computed(() =>
-  pm.value === 'all'
-    ? list.value
-    : list.value.filter(r => {
-        const v = String(r[pk.value] || '').slice(0, 10);
-        return v && (!p1.value || v >= p1.value) && (!p2.value || v <= p2.value);
-      })
-);
+const period = computed(() => (pm.value === 'all' ? {} : { by: pk.value, from: p1.value, to: p2.value }));
+const inPeriod = ({ by, from, to }) =>
+  list.value.filter(r => {
+    const v = by ? String(r[by] || '').slice(0, 10) : '-';
+    return v && (!from || v >= from) && (!to || v <= to);
+  });
+const allCount = ref(0),
+  rangeCount = ref(0);
+const countOf = async cond =>
+  isPaged(list.value) ? (await list.value.fetchPage({ ...cond, size: 1 })).total : inPeriod(cond).length;
+const rowsOf = cond => (isPaged(list.value) ? allRows(list.value, cond, 'product_id') : inPeriod(cond));
+watch([xl, period], async ([open, cond]) => {
+  if (!open) return;
+  const n = await countOf(cond);
+  if (cond !== period.value) return; // 그 사이 기간을 바꿨으면 버림
+  (pm.value === 'all' ? allCount : rangeCount).value = n;
+});
 function openXl() {
   pm.value = 'all';
   p1.value = '';
@@ -203,7 +222,7 @@ async function excel() {
     toast('시작일이 종료일보다 늦습니다. 기간을 확인해 주세요.');
     return;
   }
-  const rows = xlRows.value;
+  const rows = await run(() => rowsOf(period.value));
   if (!rows.length) {
     toast('조건에 맞는 상품이 없습니다. 기간을 바꿔 주세요.');
     return;

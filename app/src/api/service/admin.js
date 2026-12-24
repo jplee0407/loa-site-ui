@@ -233,9 +233,12 @@ export async function getDashboard() {
       I.map(i => i.reg_dt),
       today
     ),
-    mine
+    mine,
+    mine_counts: countBy(mine, r => r.status_cd)
   };
 }
+const countBy = (list, key) =>
+  list.reduce((counts, row) => ({ ...counts, [key(row)]: (counts[key(row)] || 0) + 1 }), {});
 // ---- 견적발급 이력 (FR-38, FR-39)
 export async function listQuotesAdmin() {
   requireAdmin();
@@ -283,6 +286,22 @@ export async function listInquiries() {
       buyer: m.member_nm
     };
   }).sort((a, b) => b.inquiry_id - a.inquiry_id);
+}
+/** 회사별: 사업자등록번호로 묶음. 회사 정보·사업자등록증은 번호마다 하나 */
+export async function listCompanies() {
+  const byCompany = new Map();
+  for (const m of await listMembers()) byCompany.set(m.biz_no, [...(byCompany.get(m.biz_no) || []), m]);
+  return [...byCompany].map(([biz_no, members]) => ({
+    biz_no,
+    company_nm: members[0].company_nm,
+    company_size_cd: members[0].company_size_cd,
+    cnt: members.filter(m => m.status_cd === 'ACTIVE').length,
+    file: members[0].biz_file,
+    edit: members[0].company_edit
+  }));
+}
+export async function listCompanyMembers({ biz_no }) {
+  return (await listMembers()).filter(m => m.biz_no === biz_no).sort((a, b) => b.member_id - a.member_id);
 }
 export async function getMemberDetail({ member_id }) {
   requireAdmin();
@@ -605,6 +624,14 @@ export async function listNoticesAdmin() {
     .filter(n => n.del_yn === 'N')
     .sort((a, b) => b.notice_id - a.notice_id)
     .map(n => ({ ...n, reg_admin_nm: (byId(AD, 'admin_id', n.reg_admin_id) || {}).admin_nm || '' }));
+}
+export async function getNoticeAdmin({ notice_id }) {
+  const n = byId(await listNoticesAdmin(), 'notice_id', +notice_id),
+    F = await rows('tb_file');
+  const ids = String((n && n.file_ids) || '')
+    .split(',')
+    .filter(Boolean);
+  return n && { ...n, files: ids.map(id => byId(F, 'file_id', +id)).filter(Boolean) };
 }
 export async function saveNotice(input) {
   const s = requireAdmin();

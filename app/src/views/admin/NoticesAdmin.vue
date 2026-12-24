@@ -150,20 +150,11 @@ async function load() {
   list.value = await api.listNoticesAdmin();
 }
 async function open(r) {
-  f.value = r
-    ? { ...r }
-    : { title: '', content: '', target_cd: 'ALL', popup_yn: 'N', popup_start_dt: T, popup_end_dt: P3 };
+  const { files: saved = [], ...n } = r ? await run(() => api.getNoticeAdmin({ notice_id: r.notice_id })) : {};
+  f.value = r ? n : { title: '', content: '', target_cd: 'ALL', popup_yn: 'N', popup_start_dt: T, popup_end_dt: P3 };
   pop.value = f.value.popup_yn === 'Y';
   newFiles.value = [];
-  files.value = [];
-  if (r && r.file_ids)
-    files.value = (
-      await Promise.all(
-        String(r.file_ids)
-          .split(',')
-          .map(id => api.getFile({ file_id: id }))
-      )
-    ).filter(Boolean);
+  files.value = saved;
 }
 function addFiles(e) {
   newFiles.value.push(...e.target.files);

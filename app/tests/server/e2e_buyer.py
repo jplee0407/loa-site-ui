@@ -1,0 +1,107 @@
+# 구매자: 가입 → 로그인 → 검색 → 카트 → 견적서 → 신청서 → PDF → 날인본 → 취소 (서버 연결)
+#   휴대폰 크기로: python tests/server/e2e_buyer.py --phone [webkit]
+import asyncio, random
+from playwright.async_api import async_playwright
+from common import *
+
+
+async def signup(p, uid):
+    await p.goto(U + 'signup'); await p.check('#agree-all'); await p.click('.step >> nth=0 >> .btn.primary')
+    await p.fill('#bizno', biz_no()); await p.click('#biz-check'); await wait(p, '#biz-msg', '처음 가입')
+    await p.fill('#company', '서버시험(주)'); await p.fill('#ceo', '이대표'); await p.select_option('#csize', 'LARGE')
+    await p.click('#addr-btn'); await p.click('#ares tbody tr >> nth=0 >> button'); await p.fill('#addr2', '5층')
+    await p.set_input_files('#bizfile', {'name': 'biz.pdf', 'mimeType': 'application/pdf', 'buffer': b'%PDF-1.4 test'})
+    await p.click('.step >> nth=1 >> .btn.primary')
+    await p.fill('#uid', 'hong01'); await p.click('#idcheck'); ok('가입: 이미 있는 아이디', await wait(p, '#idmsg', '이미 사용'))
+    await p.fill('#uid', uid); await p.click('#idcheck'); await wait(p, '#idmsg', '사용할 수')
+    await p.fill('#pw1', 'testpass12!'); await p.fill('#pw2', 'testpass12!'); await p.fill('#mname', '시험자')
+    await p.fill('#phone', '010-1111-2222'); await p.fill('#email', uid + '@example.com')
+    await p.click('#code-send'); await p.wait_for_selector('#ecode-test .tcode')
+    await p.fill('#ecode', (await text(p, '#ecode-test .tcode')).strip()); await p.click('#code-ok'); await wait(p, '#ecode-msg', '인증이 완료'); await layout(p, '가입')
+    await p.click('.step >> nth=2 >> .btn.primary'); ok('회원가입 완료', await wait(p, 'main', '회원가입이 완료되었습니다'), await text(p, 'main'))
+
+
+async def put_in_cart(p, cas):
+    await p.goto(U + 'search?q=' + cas); await p.click('#results tbody tr >> nth=0 >> .btn')
+    await p.wait_for_selector('.modal [data-item=STAMP]'); await p.click('.modal [data-act=add]')
+    ok('카트에 담기 ' + cas, await wait(p, '.modal', '담았습니다'))
+
+
+async def quote(p):
+    await p.goto(U + 'cart'); await p.wait_for_selector('#cart tbody tr >> nth=1')
+    amounts = await p.eval_on_selector_all('#cart tbody tr', 'e => e.map(r => r.cells[6].innerText.trim())')
+    ok('카트 금액', len(amounts) == 2 and all(a.endswith('원') for a in amounts), amounts)
+    await layout(p, '카트'); await p.check('#chk-all'); await p.click('[data-quote=all]'); await p.wait_for_selector('.modal .qdoc.q2')
+    q = await text(p, '.modal .qdoc'); ok('통합 견적서', '서버시험(주)' in q and '7440-02-0' in q and '108-88-3' in q, q[:300])
+    await layout(p, '견적서', '.modal'); name, pdf = await download(p, '.modal footer .btn.primary')
+    ok('견적서 PDF(서버가 만듦)', re.match(r'견적서_.*_Q-\d{8}-\d{3}\.pdf$', name) and pdf[:4] == b'%PDF', name)
+    await p.click('.modal footer .btn.ghost')
+
+
+async def apply(p):
+    await p.locator('#cart tbody tr:has-text("7440-02-0") a.btn').click(); await p.wait_for_selector('#amount-sum')
+    total = await text(p, '#amount-sum'); ok('신청서: 견적서 금액', re.match(r'[\d,]+원$', total.strip()) and len(total) > 8, total)
+    await p.check('input[name=ag-cu][value=O]'); await p.wait_for_selector('#requote')
+    ok('신청서: 조건을 바꾸면 견적서를 다시 받게 함', await p.locator('#requote').count() == 1)
+    await p.wait_for_selector('#requote:not([disabled])'); await p.click('#requote'); await p.wait_for_selector('.modal .qdoc')
+    await p.locator('.modal footer .btn.ghost').click(); await p.wait_for_selector('#save:not([disabled])'); await p.click('#save')
+    await p.wait_for_selector('#pdf:not([disabled])'); ok('신청서 저장', True); await layout(p, '신청서작성')
+    await p.click('#preview'); await p.wait_for_selector('.modal .a4doc'); a4 = await text(p, '.modal .a4doc')
+    ok('미리보기: 구매자·물질·워터마크', '서버시험(주)' in a4 and '7440-02-0' in a4 and 'url(' in (await p.get_attribute('.modal .a4doc', 'style') or ''), a4[:300])
+    await layout(p, '신청서미리보기', '.modal'); await p.click('.modal footer .btn.ghost'); name, pdf = await download(p, '#pdf')
+    ok('신청서 PDF(서버가 만듦)', re.match(r'참조권 구매신청서_.*-v1\.pdf$', name) and pdf[:4] == b'%PDF', name)
+
+
+async def no_quote_estimate(p):
+    """견적서 없이 신청서를 열면 서버가 계산한 예상 금액을 보여 준다"""
+    await put_in_cart(p, '67-56-1'); await p.goto(U + 'cart')
+    want = await p.locator('#cart tbody tr:has-text("67-56-1") >> td >> nth=6').inner_text()
+    await p.locator('#cart tbody tr:has-text("67-56-1") a.btn').click(); await p.wait_for_selector('#get-quote')
+    ok('견적서가 없을 때 예상 금액 = 카트 금액', await wait(p, '#amount-sum', want.strip()), (want, await text(p, '#amount-sum')))
+
+
+async def mypage(p):
+    await p.goto(U + 'mypage'); ok('업로드 대기 1건 안내', await wait(p, '#wait-note', '1건')); await layout(p, '마이페이지')
+    await p.click('[data-upl]'); await p.set_input_files('.modal input[type=file]', {'name': '날인본.pdf', 'mimeType': 'application/pdf', 'buffer': b'%PDF-1.4 signed'})
+    await p.locator('.modal footer .btn.primary').click(); ok('날인본 업로드 → 접수완료', await wait(p, '#buy tbody', '업로드 완료'))
+    await p.locator('.modal footer .btn').last.click(); await p.click('#buy tbody tr >> nth=0 >> a.btn'); await p.wait_for_selector('#pinfo')
+    info = await text(p, '#pinfo'); ok('구매건 상세', '날인본.pdf' in info and '7440-02-0' in info and '1개 · 소비자 용도 있음' in info, info)
+    await layout(p, '구매건상세'); await p.click('#cancel'); await p.click('[data-ok]'); ok('구매신청 취소', await wait(p, '#pinfo', '취소'))
+    await p.goto(U + 'mypage'); await p.click('button:has-text("견적 이력")'); await p.wait_for_selector('#quo tbody a.qno')
+    n = await p.locator('#quo tbody tr').count(); ok('견적 이력 2건', n == 2, n)
+    await p.fill('#quo .gq', 'Q-0000'); ok('견적 이력 찾기(서버)', await wait(p, '#quo tbody', '없습니다'))
+
+
+async def lists(p):
+    await p.goto(U + 'notices'); await p.wait_for_selector('#ngrid tbody a'); first = await text(p, '#ngrid tbody tr >> nth=0')
+    await p.click('#ngrid th:has-text("번호")'); await p.wait_for_function('t => document.querySelector("#ngrid tbody tr").innerText !== t', arg=first)
+    ok('공지: 번호 정렬(서버)', (await text(p, '#ngrid tbody tr >> nth=0')).startswith('1\t'))
+    await p.click('#ngrid tbody a >> nth=0'); ok('공지 상세', await wait(p, '#art', '공지') or await p.locator('#art h2').count())
+    await p.goto(U + 'notices/999999'); ok('없는 공지 안내', await wait(p, 'main', '공개가 종료된 공지'))
+    await p.goto(U + 'search?q=71-43-2'); await p.click('#results tbody tr >> nth=0 >> .btn'); await p.click('.modal [data-act=ask]'); await p.click('.modal [data-act=ask-send]')
+    ok('문의하기', await wait(p, '.modal', '접수되었습니다'))
+    await p.goto(U + 'myinquiries'); await p.click('#inq [data-inq]'); ok('보낸 문의 메일', await wait(p, '#inq-mail', '71-43-2'))
+    await p.goto(U + 'myinfo'); await p.wait_for_selector('main input'); ok('내 정보', '서버시험(주)' in await p.eval_on_selector_all('main input', 'e => e.map(x => x.value)'))
+
+
+async def pdf_failure(p):
+    await p.route('**/api/quotes/*/pdf', lambda r: r.fulfill(status=503, content_type='application/json', body=json.dumps({'code': 'PDF_FAIL', 'message': 'PDF를 만들지 못했습니다. 잠시 후 다시 시도해 주세요.'})))
+    await p.goto(U + 'mypage'); await p.click('button:has-text("견적 이력")'); await p.click('#quo tbody a.qno >> nth=0'); await p.wait_for_selector('.modal .qdoc')
+    await p.click('.modal footer .btn.primary'); ok('PDF 만들기 실패 안내', await wait(p, 'body', 'PDF를 만들지 못했습니다'))
+
+
+async def main():
+    errors = []
+    async with async_playwright() as pw:
+        b = await getattr(pw, ENGINE).launch(); p = await new_page(b, errors); uid = 'srv' + str(random.randint(100000, 999999))
+        for step in (lambda: signup(p, uid), lambda: login(p, False, uid, 'testpass12!'), lambda: put_in_cart(p, '7440-02-0'), lambda: put_in_cart(p, '108-88-3'),
+                     lambda: quote(p), lambda: apply(p), lambda: mypage(p), lambda: no_quote_estimate(p), lambda: lists(p), lambda: pdf_failure(p)):
+            try:
+                await step()
+            except Exception as e:
+                ok('진행 중 멈춤', False, (p.url, str(e)[:300])); await p.screenshot(path=os.path.join(os.environ.get('SHOTS', '.'), 'fail_buyer.png')); break
+        await b.close()
+    finish([e for e in errors if 'PDF를 만들지 못했습니다' not in e])  # 일부러 낸 오류는 뺌
+
+
+asyncio.run(main())

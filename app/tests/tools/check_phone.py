@@ -18,7 +18,7 @@ LOCAL = """try { localStorage.setItem('loa.datamode', 'local');
 
 FIND_JS = r"""root=>{const top=document.querySelector(root)||document.body,vw=document.documentElement.clientWidth,T=[];
 const skip=e=>e.closest('.proto-bar,.scr-badge,[data-proto],.a4doc .seal,.qseal')||[...function*(x){while(x&&x!==top.parentElement){yield x;x=x.parentElement}}(e)].some(x=>getComputedStyle(x).position==='fixed'&&!x.matches('.modal-back'));
-const w=document.createTreeWalker(top,NodeFilter.SHOW_TEXT);while(w.nextNode()){const n=w.currentNode;if(!n.textContent.trim())continue;const e=n.parentElement,cs=getComputedStyle(e);if(cs.visibility==='hidden'||cs.opacity==='0'||e.closest('option,select,script,style')||skip(e))continue;const g=document.createRange();g.selectNodeContents(n);
+const w=document.createTreeWalker(top,NodeFilter.SHOW_TEXT);while(w.nextNode()){const n=w.currentNode;if(!n.textContent.trim())continue;const e=n.parentElement,cs=getComputedStyle(e);if(!e.checkVisibility()||cs.visibility==='hidden'||cs.opacity==='0'||e.closest('option,select,script,style')||skip(e))continue;const g=document.createRange();g.selectNodeContents(n);
  // 가로 스크롤 상자 밖으로 잘린 부분은 보이는 만큼만
  let c={l:-1e9,r:1e9,t:-1e9,b:1e9};for(let p=e;p&&p!==document.body;p=p.parentElement){const o=getComputedStyle(p).overflowX;if(o!=='visible'){const b=p.getBoundingClientRect();c.l=Math.max(c.l,b.left);c.r=Math.min(c.r,b.right);if(o!=='clip'&&p.scrollHeight>p.clientHeight+1&&!p.matches('.modal')){c.t=Math.max(c.t,b.top);c.b=Math.min(c.b,b.bottom)}}}
  for(const r of g.getClientRects()){const l=Math.max(r.left,c.l),R=Math.min(r.right,c.r);if(R-l>1&&r.height>2&&r.top<c.b-3&&r.bottom>c.t+3)T.push({e,t:n.textContent.trim().slice(0,22),l,r:R,y:r.top+r.height*.22,b:r.bottom-r.height*.22})}}

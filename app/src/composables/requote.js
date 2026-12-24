@@ -2,7 +2,6 @@
 import { computed, ref, watch } from 'vue';
 import { api } from '@/api';
 import { orderProduct } from '@/domain/docs-v2';
-import { orderSig } from '@/domain/order';
 import { closestOrder, sameOrder } from '@/domain/quoteChange';
 
 const WAIT_MS = 300; // 숫자를 이어서 입력하는 동안은 기다림
@@ -45,7 +44,7 @@ export function useRequote({ material, quoteInfo, order, blocked, useBasis }) {
   /** 발급 요청에 넣을 값: 화면에 보인 금액을 같이 보내 그 사이 가격이 바뀌었으면 서버가 멈춤 */
   const request = () => ({
     ...order.value,
-    ...(next.value ? { expect: orderSig(next.value), shown_krw: next.value.krw } : {})
+    ...(next.value ? { expect: next.value.expect, shown_krw: next.value.krw } : {})
   });
   return { next, product, matched, base, needed, refresh, request };
 }

@@ -25,6 +25,7 @@ export const ROUTES = {
   getProductDetail: ['GET', '/products/{product_id}'],
   previewAmount: ['POST', '/products/{product_id}/amount'],
   listNotices: ['GET', '/notices'],
+  listPopups: ['GET', '/notices/popups'], // 메인 팝업
   getNotice: ['GET', '/notices/{notice_id}'],
   checkLoginId: ['GET', '/auth/signup/check-id'],
   checkBizNo: ['GET', '/auth/signup/check-biz'],
@@ -48,16 +49,16 @@ export const ROUTES = {
   getMyInquiryMail: ['GET', '/me/inquiries/{inquiry_id}/mail'],
   saveApplication: ['POST', '/applications'],
   issueApplicationDoc: ['POST', '/applications/{app_id}/docs'],
-  getApplicationDoc: ['GET', '/application-docs/{doc_no}'],
+  getDocPages: ['GET', '/application-docs/{doc_no}/pages'], // 발급한 신청서의 쪽 그림
   getApplication: ['GET', '/applications/{app_id}'],
   listMyApplications: ['GET', '/me/applications'],
+  countUploadWait: ['GET', '/me/applications/upload-wait'], // 날인본을 올려야 할 건수 (FR-27)
   uploadSigned: ['POST', '/applications/{app_id}/upload'],
   cancelApplication: ['POST', '/applications/{app_id}/cancel'],
   inquire: ['POST', '/inquiries'],
   saveFile: ['POST', '/files'],
   getFile: ['GET', '/files/{file_id}'],
-  loadDocData: ['GET', '/doc-data'],
-  loadApplicationData: ['GET', '/applications/doc-data'],
+  loadApplicationData: ['POST', '/applications/form'],
   getDashboard: ['GET', '/admin/dashboard'], // 대시보드 (FR-76)
   listRequests: ['GET', '/admin/requests'],
   changeOwner: ['PUT', '/admin/requests/{app_id}/owner'],
@@ -69,6 +70,7 @@ export const ROUTES = {
   listInquiries: ['GET', '/admin/inquiries'],
   getMemberDetail: ['GET', '/admin/members/{member_id}'],
   listMembers: ['GET', '/admin/members'],
+  listCompanies: ['GET', '/admin/members/companies'], // 회사별 보기 (FR-46)
   saveMember: ['PUT', '/admin/members/{member_id}'],
   issueMemberTempPassword: ['POST', '/admin/members/{member_id}/temp-password'], // 비상용 (FR-46)
   listMails: ['GET', '/admin/mails'],
@@ -84,12 +86,15 @@ export const ROUTES = {
   getServiceNotice: ['GET', '/service-notice'], // 서비스 중지 안내 (FR-80): 누구나
   saveServiceNotice: ['PUT', '/admin/service-notice'], // 본부장/팀장
   listNoticesAdmin: ['GET', '/admin/notices'],
+  getNoticeAdmin: ['GET', '/admin/notices/{notice_id}'],
   saveNotice: ['PUT', '/admin/notices'],
   deleteNotice: ['DELETE', '/admin/notices/{notice_id}'],
   getFormsAdmin: ['GET', '/admin/forms'],
+  listAlphas: ['GET', '/admin/forms/alphas'], // [별지 2] α 안내 문구
   saveFormVersion: ['POST', '/admin/forms/{form_cd}/versions'],
   uploadFormFile: ['POST', '/admin/forms/{form_cd}/files'],
   listProductsAdmin: ['GET', '/admin/products'],
+  listProductDetails: ['GET', '/admin/products/details'], // 신청서 미리보기용 전체 상품
   getProductAdmin: ['GET', '/admin/products/{product_id}'],
   getPriceHistory: ['GET', '/admin/products/{product_id}/price-history'],
   saveProduct: ['PUT', '/admin/products'],
@@ -97,6 +102,5 @@ export const ROUTES = {
   deleteProduct: ['DELETE', '/admin/products/{product_id}'],
   previewImport: ['POST', '/admin/products/import/preview'],
   commitImport: ['POST', '/admin/products/import'],
-  adminDocData: ['GET', '/admin/doc-data'],
   getPriceItems: ['GET', '/price-items']
 };

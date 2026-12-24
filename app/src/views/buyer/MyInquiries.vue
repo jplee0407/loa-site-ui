@@ -61,7 +61,7 @@ import { BANDS, ymd, ymdhm } from '@/domain/format';
 const cols = [
   { key: 'reg_dt', label: '문의일' },
   { key: 'cas_no', label: 'CAS' },
-  { key: 'name_ko', label: '물질명' },
+  { key: 'name_ko', srv: 'product_nm', label: '물질명' },
   { key: 'band_no', label: '톤수' },
   { key: 'subject', label: '제목' }
 ];

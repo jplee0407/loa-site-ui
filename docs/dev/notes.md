@@ -17,6 +17,7 @@ app/                     테스트 앱 (Vue 3 + Vite 8)
   src/api/service/*.js   업무 로직 = 운영 서버 서비스의 기준 구현(같은 이름·같은 규칙으로 옮긴다)
   src/api/index.js       화면은 반드시 api.<기능>() 으로만 호출 (파일 DB 직접 접근 금지)
   src/api/routes.js      기능 ↔ 운영 REST 경로 대응표
+  src/api/server/        서버 연결 때만 쓰는 부분: adapters.js(서버와 화면의 모양 맞춤), lists.js(한 페이지씩 받는 목록과 정렬·찾기 칸), pagedRows.js
   src/api/store/         저장소 구현: github(토큰) / readonly / local(브라우저) / (운영은 src/api/rest.js)
   src/api/secure/        보안: crypto.js(암호화·지문·PBKDF2·보안 난수), fieldCrypto.js(칸 단위), testKeys.js(테스트 전용·공개 키)
   src/seo.js             검색 노출: 화면별 제목·설명·noindex·구조화 데이터 (docs/dev/seo.md)
@@ -47,6 +48,7 @@ cd app
 npm ci          # 처음 한 번
 npm run dev     # http://localhost:5173/loa-site-ui/app/
 ```
+노트북 서버에 연결해 띄우기: 서버(`C:\dev\loa-site-api`의 `start.ps1`)를 켜 둔 채로 `npm run dev:server`. 화면 아래 띠에 '노트북 서버'라고 나온다. 설정은 `app/.env.server`, `/api` 주소는 Vite가 8080으로 넘긴다.
 
 ### 2-1-1. 코드 모양 (2026-12-22)
 - 코드는 **Prettier**로 정리한다(한 줄 120자, 설정 `app/.prettierrc.json`). 고친 뒤 `npm run format`, 배포 검사 `npm run check:format`이 어긋나면 배포가 멈춘다.
@@ -113,6 +115,7 @@ python tests/tools/check_pc.py after before  # 고친 뒤 다시 찍어 전과 �
 - 외부 API(주소 검색·환율·메일)는 테스트 범위에서 제외한다. 주소는 예시 목록, 환율은 관리자가 환율 관리에서 입력한 값(`tb_fx_rate`)을 쓴다.
 
 ## 3. 알려진 주의점
+- 목록 부품에 넘기는 `rows`는 테스트 방식에서는 배열, 서버 연결에서는 `pagedRows` 손잡이다. 화면에서 `list.value.filter`처럼 배열로 다루지 않는다. 위쪽 조건은 `:filter`(배열)와 `:query`(서버)에 **둘 다** 적고, 전체 줄이 필요하면 목록의 `allRows()`를 쓴다. `key`와 서버 칸 이름이 다르면 칸 정의에 `srv`를 적는다.
 
 - **오늘 날짜(12-24)**: `new Date().toISOString()`은 세계 표준시라 한국 시간 오전 9시 전에는 전날이 된다. 오늘 날짜·일시는 `domain/format.js`의 `localYmd`·`localDt`를 쓴다.
 - **휴대폰 점검은 샘플만(12-24 상무 결정)**: 평소에는 `--full` 없이 돌리고 고친 화면이 샘플에 없으면 그 화면만 따로 본다. 상무가 "full test"라고 할 때 `--full`과 `run_all.py` 전체를 돌린다.

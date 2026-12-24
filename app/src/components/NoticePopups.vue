@@ -45,8 +45,8 @@ onMounted(async () => {
   if (window.__PRERENDER__) return;
   try {
     const old = seen();
-    pops.value = (await api.listNotices({}))
-      .filter(n => n.popup_on && localStorage.getItem(key(n)) !== today && !old.includes(n.notice_id))
+    pops.value = (await api.listPopups())
+      .filter(n => localStorage.getItem(key(n)) !== today && !old.includes(n.notice_id))
       .slice(0, MAX);
   } catch (e) {
     /* */

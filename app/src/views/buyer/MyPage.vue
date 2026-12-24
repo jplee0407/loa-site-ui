@@ -6,9 +6,9 @@
         <router-link class="on" to="/mypage">구매목록</router-link><router-link to="/myinquiries">문의 목록</router-link
         ><router-link to="/myinfo">내 정보</router-link>
       </div>
-      <div v-if="wait.length" class="note" id="wait-note">
-        📤 날인본을 올려야 할 구매신청이 <b>{{ wait.length }}건</b> 있습니다. 목록의 <b>[날인본 업로드]</b>를 누르면
-        바로 올릴 수 있습니다.
+      <div v-if="waitCount" class="note" id="wait-note">
+        📤 날인본을 올려야 할 구매신청이 <b>{{ waitCount }}건</b> 있습니다. 목록의 <b>[날인본 업로드]</b>를 누르면 바로
+        올릴 수 있습니다.
       </div>
       <div class="panel subpanel">
         <div class="seg tabs" role="tablist" aria-label="구매목록 보기">
@@ -104,7 +104,7 @@
   <QuoteModal v-if="quote" :snapshot="quote" :expired="qExpired" @close="quote = null" />
 </template>
 <script setup>
-import { ref, computed, onMounted } from 'vue';
+import { ref, onMounted } from 'vue';
 const doneAmt = ref(null); // 업로드 완료 창의 비용(참고, FR-82)
 import MockGrid from '@/components/MockGrid.vue';
 import UploadModal from '@/components/UploadModal.vue';
@@ -116,9 +116,9 @@ import { num, ymd, BUY_ST_NM as ST, buyStCls as stCls } from '@/domain/format';
 // 칸 순서(12-21): 신청일·CAS·물질명·등록 구분·톤수, 용도·견적금액·상태·날인본·문서번호·자세히 / 견적 이력: 발행일·CAS·물질명·등록 구분·톤수, 용도·견적금액·견적번호·구분
 const bcols = [
   { key: 'reg_dt', label: '신청일' },
-  { label: 'CAS', v: r => r.product.cas_no },
-  { label: '물질명', v: r => r.product.name_ko },
-  { label: '등록 구분·톤수', v: r => r.reg_full + ' ' + r.band },
+  { label: 'CAS', srv: 'cas_no', v: r => r.product.cas_no },
+  { label: '물질명', srv: 'name_ko', v: r => r.product.name_ko },
+  { label: '등록 구분·톤수', srv: 'order', v: r => r.reg_full + ' ' + r.band },
   { key: 'uses', label: '용도' },
   { key: 'amount_krw', label: '견적금액', cls: 'right' },
   { key: 'status_cd', label: '상태' },
@@ -128,8 +128,8 @@ const bcols = [
 ];
 const qcols = [
   { key: 'issue_dt', label: '발행일' },
-  { key: 'cas_no', label: 'CAS' },
-  { key: 'name', label: '물질명' },
+  { key: 'cas_no', srv: 'cas', label: 'CAS' },
+  { key: 'name', srv: 'products', label: '물질명' },
   { label: '등록 구분·톤수', v: r => r.reg_full + ' ' + r.band },
   { key: 'uses', label: '용도' },
   { key: 'total_krw', label: '견적금액', cls: 'right' },
@@ -142,11 +142,12 @@ const tab = ref('buy'),
   quotes = ref([]),
   up = ref(null),
   done = ref(false),
-  quote = ref(null);
-const wait = computed(() => apps.value.filter(a => a.status_cd === 'UPLOAD_WAIT' && !a.uploaded && a.doc_no));
+  quote = ref(null),
+  waitCount = ref(0); // 날인본을 올려야 할 건수
 async function load() {
   apps.value = await api.listMyApplications();
   quotes.value = await api.listMyQuotes();
+  waitCount.value = await api.countUploadWait();
 }
 const qExpired = ref(''); // 연 견적서가 만료면 그 마지막 날 (안내 띠)
 async function view(r) {

@@ -11,6 +11,8 @@ import { computed } from 'vue';
 import { useRoute } from 'vue-router';
 import { dataMode, IS_TEST } from '@/config';
 const route = useRoute();
-const label = { github: '저장소(읽기·쓰기)', readonly: '저장소(읽기 전용)', local: '로컬', rest: '운영' }[dataMode()];
+const label = { github: '저장소(읽기·쓰기)', readonly: '저장소(읽기 전용)', local: '로컬', rest: '노트북 서버' }[
+  dataMode()
+];
 const mockUrl = computed(() => '../full/' + (route.meta.mock || route.meta.id || 'index') + '.html');
 </script>

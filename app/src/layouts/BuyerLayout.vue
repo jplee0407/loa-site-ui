@@ -176,9 +176,7 @@ async function cart() {
 // 날인본 업로드 대기 건수 (FR-27, 2026-12-22): 마이페이지 목록의 '올려야 할 건'과 같은 조건 — 화면을 옮길 때마다 다시 셈
 async function waits() {
   try {
-    waitCount.value = member.value
-      ? (await api.listMyApplications()).filter(a => a.status_cd === 'UPLOAD_WAIT' && !a.uploaded && a.doc_no).length
-      : 0;
+    waitCount.value = member.value ? await api.countUploadWait() : 0;
   } catch (e) {
     waitCount.value = 0;
   }
@@ -206,7 +204,7 @@ onMounted(async () => {
     /* 연결 전 */
   } // CFG-01 사이트 하단 회사 정보
   try {
-    hasNew.value = (await api.listNotices({})).some(n => n.is_new);
+    hasNew.value = await api.hasNewNotice();
   } catch (e) {
     /* */
   } // CFG-10

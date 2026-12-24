@@ -11,6 +11,7 @@
       :rows="list"
       pager
       :filter="flt"
+      :query="query"
       row-key="app_id"
       date-key="upload_dt"
       date-keep-empty
@@ -109,6 +110,7 @@ import { ref, computed, onMounted } from 'vue';
 import AgList from '@/components/AgList.vue';
 import Modal from '@/components/Modal.vue';
 import { api } from '@/api';
+import { usesServer } from '@/config';
 import { run, toast } from '@/composables/ui';
 import { useAdmin, REQ_ST } from '@/composables/admin';
 import { downloadSettlement } from '@/composables/report';
@@ -122,6 +124,7 @@ const cols = [
   { key: 'product_nm', label: '물질명' },
   {
     label: '등록 구분·톤수·용도',
+    srv: 'order',
     nm: true,
     v: r => r.reg_full + ' ' + r.band + ' · 용도 ' + r.use_cnt + '(소비자 ' + r.cu_txt + ')'
   },
@@ -144,6 +147,10 @@ const list = ref([]),
 // 정산 보고서 기간 (12-21): 화면 조회 기간(기본) 또는 직접 입력
 const scr = computed(() => (grid.value && grid.value.range) || { from: '', to: '' });
 function openXls() {
+  if (usesServer()) {
+    toast('정산 보고서는 준비 중입니다.');
+    return;
+  }
   xm.value = 'screen';
   x1.value = scr.value.from;
   x2.value = scr.value.to;
@@ -153,6 +160,7 @@ const flt = r =>
   (!cas.value || r.cas_no.includes(cas.value.trim())) &&
   (!st.value || r.status_cd === st.value) &&
   (!mine.value || r.owner_admin_id === me.value.id);
+const query = computed(() => ({ status: st.value, mine: mine.value, has: { cas_no: cas.value } })); // 서버 목록일 때 같은 조건
 async function load() {
   list.value = await api.listRequests();
   admins.value = await api.listAdmins();

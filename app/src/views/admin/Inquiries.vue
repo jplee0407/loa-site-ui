@@ -4,7 +4,7 @@
     구매자가 금액이 없는 톤수 구간에서 보낸 문의입니다(조회만). 회신은 사이트 밖에서 담당자가 직접 합니다.
   </p>
   <div id="g">
-    <AgList :cols="cols" :rows="list" pager :filter="flt" row-key="inquiry_id" date-key="reg_dt">
+    <AgList :cols="cols" :rows="list" pager :filter="flt" :query="{ mine }" row-key="inquiry_id" date-key="reg_dt">
       <template #tools
         ><label class="check" style="align-items: center"
           ><input type="checkbox" class="mine" v-model="mine" /> 내 담당만</label
@@ -71,7 +71,7 @@ const cols = [
   { key: 'company', label: '회사명' },
   { key: 'buyer', label: '문의자' },
   { key: 'band_no', label: '톤수', v: r => BANDS[r.band_no] },
-  { label: '문의 내용', v: detail },
+  { label: '문의 내용', srv: 'content', v: detail },
   { key: 'reg_dt', label: '문의 일시' }
 ];
 const list = ref([]),

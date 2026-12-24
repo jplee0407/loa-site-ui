@@ -81,6 +81,19 @@ export async function listCart() {
     })
     .filter(c => c.product);
 }
+/** 카트 화면용: 줄마다 금액(amount)·발급할 때 비교할 값(expect), 견적을 낼 수 없으면 까닭(error) */
+export async function loadCart() {
+  const [items, data] = await Promise.all([listCart(), loadDocData()]);
+  return items.map(i => {
+    const m = data.products.find(p => p.id === i.product_id);
+    const error = m
+      ? orderError(orderProduct(m), pricesOf(m), i.order)
+      : { code: 'NONE', msg: '현재 판매하지 않는 물질입니다.' };
+    if (error) return { ...i, error };
+    const amount = calcDoc(data, m, i.order);
+    return { ...i, amount, expect: orderSig(amount) };
+  });
+}
 const openApp = (A, member_id, cart_item_id) =>
   A.filter(
     a => a.member_id === member_id && cart_item_id && a.cart_item_id === cart_item_id && a.status_cd === 'UPLOAD_WAIT'
@@ -663,6 +676,10 @@ export async function listMyApplications() {
         uploaded: !!up
       };
     });
+}
+/** 날인본을 올려야 할 건수: PDF를 받았는데 아직 올리지 않은 것 (FR-27) */
+export async function countUploadWait() {
+  return (await listMyApplications()).filter(a => a.status_cd === 'UPLOAD_WAIT' && !a.uploaded && a.doc_no).length;
 }
 export async function uploadSigned({ app_id, file }) {
   const s = requireMember();

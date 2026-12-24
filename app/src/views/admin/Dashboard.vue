@@ -87,6 +87,7 @@
       date-key="upload_dt"
       date-keep-empty
       :filter="r => !st || r.status_cd === st"
+      :query="{ status: st }"
       empty-text="담당 중인 구매요청이 없습니다."
     >
       <template #c0="{ row }"
@@ -122,10 +123,10 @@ const cards = computed(() =>
     : []
 );
 const chips = computed(() => {
-  const m = d.value ? d.value.mine : [];
-  const n = v => m.filter(r => r.status_cd === v).length;
+  const counts = d.value ? d.value.mine_counts : {},
+    n = v => counts[v] || 0;
   return [
-    { v: '', t: '전체', n: m.length },
+    { v: '', t: '전체', n: n('RECEIVED') + n('UPLOAD_WAIT') + n('CANCELED') },
     { v: 'RECEIVED', t: '접수완료', n: n('RECEIVED') },
     { v: 'UPLOAD_WAIT', t: '날인본 대기', n: n('UPLOAD_WAIT') },
     { v: 'CANCELED', t: '취소', n: n('CANCELED') }
@@ -136,7 +137,7 @@ const cols = [
   { key: 'company', label: '구매업체' },
   { key: 'product_nm', label: '물질', nm: true },
   { key: 'cas_no', label: 'CAS' },
-  { key: 'band', label: '등록 구분·톤수', v: r => r.reg_full + ' ' + r.band },
+  { key: 'band', srv: 'order', label: '등록 구분·톤수', v: r => r.reg_full + ' ' + r.band },
   { key: 'amount_krw', label: '금액', cls: 'right' },
   { key: 'upload_dt', label: '업로드일' },
   { key: 'status_cd', label: '상태', v: r => (ST[r.status_cd] || {}).t }

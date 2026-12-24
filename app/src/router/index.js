@@ -260,6 +260,15 @@ const router = createRouter({
     return saved || (to.hash ? { el: to.hash } : { top: 0 });
   }
 }); // 관리자 탭을 되살리면 보던 위치로 (FR-77)
+/** 로그인한 사람. 다른 기기 로그인 등으로 로그아웃됐으면 null (이유 안내는 App.vue 가 한다) */
+async function signedInUser() {
+  try {
+    return await api.me();
+  } catch (e) {
+    if (e.code !== 'SIGNED_OUT') throw e;
+    return null;
+  }
+}
 router.beforeEach(async (to, from) => {
   if (from.matched.some(r => r.meta.admin)) rememberScroll(from.path); // 관리자 탭: 떠나는 화면의 스크롤 위치 기억 (FR-77)
   // 관리자 화면은 PC 전용 (NFR-03): 휴대폰이면 로그인 화면을 포함한 모든 관리자 주소에서 안내만 보여 준다
@@ -270,11 +279,11 @@ router.beforeEach(async (to, from) => {
     if (n.state === 'ACTIVE') return { name: 'maintenance', query: to.fullPath === '/' ? {} : { next: to.fullPath } };
   }
   if (to.meta.member) {
-    const s = await api.me();
+    const s = await signedInUser();
     if (!s || s.type !== 'MEMBER') return { name: 'login', query: { next: to.fullPath } };
   }
   if (to.matched.some(r => r.meta.admin)) {
-    const s = await api.me();
+    const s = await signedInUser();
     if (!s || s.type !== 'ADMIN') return { name: 'a-login', query: { next: to.fullPath } };
     api.logMenu({ menu: (to.meta.id || '') + ' ' + (to.meta.title || '') }).catch(() => {});
   }

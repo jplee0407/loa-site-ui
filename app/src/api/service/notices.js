@@ -17,6 +17,9 @@ export async function listNotices() {
       popup_on: n.popup_yn === 'Y' && n.popup_start_dt && day(n.popup_start_dt) <= today && today <= day(n.popup_end_dt)
     }));
 }
+/** 지금 띄울 팝업 공지 */
+export const listPopups = async () => (await listNotices()).filter(n => n.popup_on);
+export const hasNewNotice = async () => (await listNotices()).some(n => n.is_new);
 export async function getNotice({ notice_id }) {
   const list = await listNotices();
   const i = list.findIndex(n => n.notice_id === +notice_id);

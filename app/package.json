@@ -6,6 +6,7 @@
   "scripts": {
     "predev": "node scripts/copy-seed.mjs",
     "dev": "vite",
+    "dev:server": "vite --mode server",
     "prebuild": "node scripts/copy-seed.mjs",
     "build": "vite build",
     "postbuild": "node scripts/seo-files.mjs",

@@ -333,7 +333,19 @@ $env:APP_URL = 'https://검증서버/app/'; python tests/run_all.py  # 환경변
 python tests/run_all.py --only buyer,admin               # 일부만
 python tests/run_all.py --skip-slow                      # 보안(40초)·운영 전 확인(3분) 빼고
 ```
-테스트 하나만 돌릴 때도 같은 방식(`python tests/e2e_buyer.py <주소>`). 운영(REST) 서버를 대상으로 하려면, 저장된 표를 브라우저 저장소(`loadb:`)에서 직접 읽는 검사(9개 파일)를 테스트 환경 전용 조회 API로 바꿔야 한다(백엔드 결정 뒤).
+테스트 하나만 돌릴 때도 같은 방식(`python tests/e2e_buyer.py <주소>`). 이 시험들은 테스트 방식(브라우저 저장소)용이다.
+
+### 서버에 연결한 화면 시험 (2026-12-24)
+서버와 PDF 프로그램을 켠 뒤:
+```powershell
+cd app
+npm run dev:server -- --port 5180        # 다른 창에 띄워 둔 채로
+python tests/server/e2e_buyer.py          # 가입 → 견적서 → 신청서 → PDF → 날인본 → 취소
+python tests/server/e2e_buyer.py --phone  # 같은 흐름을 휴대폰 크기로 + 화면 겹침·넘침 (뒤에 webkit을 붙이면 아이폰과 같은 엔진)
+python tests/server/e2e_admin.py          # 목록·엑셀·상세·회원·상품·양식·공지
+python tests/server/e2e_states.py         # 관리자 로그인 화면, 다른 기기 로그인, 자동 로그아웃, 서비스 중지 안내(끝나면 중지를 끔)
+```
+시험 DB에 회원과 구매건을 새로 만든다. `lead`, `hong01`로 로그인하므로 그 계정을 쓰던 사람은 로그아웃된다. 셋을 동시에 돌리지 않는다. 노트북 주소가 아니면 돌지 않는다. 메모리가 적은 PC에서는 화면 시험을 한꺼번에 여러 개 돌리지 않는다(브라우저가 꺼짐).
 
 ## 신청서 내려받은 뒤 안내·접수 후 절차 안내 (2026-12-22, FR-27·FR-82, tests/e2e_buyer.py)
 

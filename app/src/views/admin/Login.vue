@@ -15,7 +15,7 @@
         id="acode"
         class="form"
         style="grid-template-columns: 1fr"
-        @submit.prevent="verify"
+        @submit.prevent="verify()"
       >
         <div class="acode-sent" role="status">
           <span class="acs-ic" aria-hidden="true">✉</span>
@@ -59,6 +59,7 @@
       </p>
     </div>
   </div>
+  <InUseConfirm v-if="inUse" :message="inUse" @close="inUse = ''" @ok="verify(true)" />
   <MockBar />
 </template>
 <script setup>
@@ -67,6 +68,7 @@ import { ref, onMounted, onUnmounted } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { api } from '@/api';
 import MockBar from '@/components/MockBar.vue';
+import InUseConfirm from '@/components/InUseConfirm.vue';
 import TestNote from '@/components/TestNote.vue';
 import { setBodyClass } from '@/composables/body';
 const id = ref(''),
@@ -75,6 +77,7 @@ const id = ref(''),
   step2 = ref(null),
   busy = ref(false),
   err = ref(''),
+  inUse = ref(''), // 다른 기기에서 사용 중이라는 안내 (NFR-12)
   locked = ref(false),
   timer = ref('05:00');
 const router = useRouter(),
@@ -104,14 +107,16 @@ async function go() {
     busy.value = false;
   }
 }
-async function verify() {
+async function verify(force = false) {
+  inUse.value = '';
   busy.value = true;
   err.value = '';
   try {
-    await api.verifyAdminCode({ login_id: id.value.trim(), code: code.value });
+    await api.verifyAdminCode({ login_id: id.value.trim(), code: code.value, force });
     router.push(route.query.next || '/admin');
   } catch (e) {
-    err.value = errMsg(e);
+    if (e.code === 'IN_USE') inUse.value = e.message;
+    else err.value = errMsg(e);
     if (e.code === 'LOCKED') locked.value = true;
   } finally {
     busy.value = false;

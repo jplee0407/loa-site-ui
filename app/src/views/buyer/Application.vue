@@ -351,6 +351,8 @@ import { api } from '@/api';
 import { run, toast } from '@/composables/ui';
 import { useRequote } from '@/composables/requote';
 import { savePdf } from '@/domain/docs';
+import { saveServerPdf } from '@/composables/file';
+import { usesServer } from '@/config';
 import { orderOfSt, orderProduct, pricesOf } from '@/domain/docs-v2';
 import { AGREE_GROUPS, agreeRows, hasUnlistedData } from '@/domain/applicationTable';
 import { bandText, optAvail, orderError, regFullNm, USES_MAX } from '@/domain/order';
@@ -495,7 +497,23 @@ const requote = useRequote({
 const needQuote = requote.needed;
 const can = computed(() => (m.value ? optAvail(orderProduct(m.value), pricesOf(m.value), order.value) : {}));
 // ③ 금액 확인: 기준 견적서의 줄 그대로. 견적서를 받기 전에는 지금 가격으로 계산한 예상 금액
-const amounts = computed(() => (qok.value && requote.matched.value) || D.value.calcOrder(m.value, nowOrder.value));
+const amounts = computed(
+  () =>
+    (qok.value && requote.matched.value) || (usesServer() ? estimate.value : D.value.calcOrder(m.value, nowOrder.value))
+);
+// 서버에 연결하면 신청서에 적히지 않는 가격은 화면에 오지 않으므로 예상 금액을 서버가 계산한다
+const NO_AMOUNT = { lines: [], krw: 0 },
+  estimate = ref(NO_AMOUNT);
+let estimateTurn = 0;
+watch(
+  () => usesServer() && !!m.value && !qok.value && !orderErr.value && JSON.stringify(nowOrder.value),
+  async needed => {
+    const turn = ++estimateTurn;
+    if (!needed) return;
+    const amount = await run(() => api.previewAmount({ product_id: m.value.id, ...nowOrder.value }));
+    if (turn === estimateTurn) estimate.value = amount.error ? NO_AMOUNT : amount;
+  }
+);
 const costRows = computed(() => D.value.costRows(m.value, docSt()));
 // ① 구매 동의사항: 묶음마다 해당하는 줄만
 const agree = computed(() => {
@@ -626,22 +644,27 @@ async function save() {
     busy.value = false;
   }
 }
+/** 브라우저에서 신청서를 그려 PDF로 저장 (테스트 버전) */
+async function saveSnapshotPdf(r) {
+  const DD = await docsFor(r.snapshot);
+  const mm = r.snapshot.products[0];
+  const box = document.createElement('div');
+  box.className = 'pdf-stage';
+  box.innerHTML = DD.fullApp(mm, r.snapshot.st, r.doc_no);
+  document.body.appendChild(box);
+  await savePdf(
+    box.firstChild,
+    docFileName('참조권 구매신청서', { co: docCompany(r.snapshot), cas: mm.cas }, r.doc_no),
+    true
+  );
+  setTimeout(() => box.remove(), 3000);
+}
 async function download() {
   busy.value = true;
   try {
     const r = await run(() => api.issueApplicationDoc({ app_id: appId.value }));
-    const DD = await docsFor(r.snapshot);
-    const mm = r.snapshot.products[0];
-    const box = document.createElement('div');
-    box.className = 'pdf-stage';
-    box.innerHTML = DD.fullApp(mm, r.snapshot.st, r.doc_no);
-    document.body.appendChild(box);
-    await savePdf(
-      box.firstChild,
-      docFileName('참조권 구매신청서', { co: docCompany(r.snapshot), cas: mm.cas }, r.doc_no),
-      true
-    );
-    setTimeout(() => box.remove(), 3000);
+    if (usesServer()) await run(() => saveServerPdf('/application-docs/' + r.doc_no + '/pdf'));
+    else await saveSnapshotPdf(r);
     if (!issued.value.some(x => x.doc_no === r.doc_no))
       issued.value.unshift({ doc_no: r.doc_no, issue_dt: localDt(new Date()) });
     dlDone.value = r.doc_no;

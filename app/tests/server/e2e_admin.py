@@ -1,0 +1,124 @@
+# 관리자: 목록(검색·정렬·기간·내 담당·페이지), 엑셀, 상세·PDF, 회원, 상품, 양식, 설정, 공지 (서버 연결)
+import asyncio, io, zipfile
+from playwright.async_api import async_playwright
+from common import *
+ROWS = "e => e.map(x => [...x.querySelectorAll('.ag-cell')].sort((a, b) => a.getAttribute('col-id').slice(1) - b.getAttribute('col-id').slice(1)).map(c => c.innerText.trim()))"
+
+
+async def rows(p, box='#g'):
+    return await p.eval_on_selector_all(box + ' .ag-row', ROWS)
+
+
+async def open_list(p, path, box='#g'):
+    await p.goto(U + 'admin/' + path); await p.wait_for_selector(box + ' .ag-row', timeout=15000); await p.wait_for_timeout(400)
+    return await rows(p, box)
+
+
+async def after(p, act, box='#g'):
+    """조건을 바꾸고 서버 답이 온 뒤의 줄"""
+    async with p.expect_response(lambda r: '/api/admin/' in r.url and 'page=' in r.url) as got:
+        await act
+    r = await got.value; await p.wait_for_timeout(300)
+    return await rows(p, box), (await r.json())['data']
+
+
+async def requests(p):
+    first = await open_list(p, 'requests'); ok('구매요청 목록', first and first[0][5].endswith('원'), first[:1])
+    got, d = await after(p, p.select_option('#f-st', 'UPLOAD_WAIT')); ok('구매요청: 상태', d['total'] > 0 and all(r[6] == '날인본 대기' for r in got), got[:2])
+    got, d = await after(p, p.fill('#f-cas', '7440')); ok('구매요청: 상태 + CAS', all('7440' in r[2] and r[6] == '날인본 대기' for r in got) and d['total'] == len(got), (d['total'], got[:2]))
+    await after(p, p.select_option('#f-st', '')); got, d = await after(p, p.fill('#f-cas', ''))
+    got, d = await after(p, p.click('#g .ag-header-cell[col-id=c2] .ag-header-cell-label')); cas = [r[2] for r in got]; ok('구매요청: CAS 정렬', cas == sorted(cas) and len(set(cas)) > 1, cas)
+    got, d = await after(p, p.check('.mine')); mine = d['total']; ok('구매요청: 내 담당', all(r['owner_admin_id'] == 1 for r in d['rows']), d['rows'][:1]); await after(p, p.uncheck('.mine'))
+    await p.click('#xls'); ok('정산 보고서는 준비 중 안내', await wait(p, 'body', '정산 보고서는 준비 중입니다'))
+    dash = await call(p, 'getDashboard'); ok('대시보드 내 담당 건수 = 목록 건수', sum(dash['mine_counts'].values()) == mine, (dash['mine_counts'], mine))
+
+
+async def request_detail(p):
+    await open_list(p, 'requests'); await p.fill('#g .gq', '서버시험'); await p.wait_for_timeout(900)
+    await p.click('#g .ag-cell[col-id=c8] a >> nth=0'); await p.wait_for_selector('#info'); info = await text(p, '#info')
+    ok('구매요청 상세', '용도' in info and '원' in info, info); own = await p.input_value('#owner')
+    ok('구매요청 상세: 담당자 선택', own.isdigit(), own)
+    await p.click('button:has-text("신청서 보기")'); await p.wait_for_selector('.modal img.doc-page'); n = await p.locator('.modal img.doc-page').count(); ok('발행한 신청서 보기(쪽 그림)', n >= 3, n)
+    await p.screenshot(path=os.path.join(os.environ.get('SHOTS', '.'), 'doc_pages.png')); await p.click('.modal header button')
+    name, pdf = await download(p, 'button:has-text("PDF")'); ok('신청서 PDF', name.startswith('참조권 구매신청서_') and pdf[:4] == b'%PDF', name)
+
+
+async def other_lists(p):
+    got = await open_list(p, 'quotes'); ok('견적발급 이력', got and got[0][6].endswith('원'), got[:1])
+    got, d = await after(p, p.fill('#f-cas', '108-88')); ok('견적: CAS', got and all('108-88' in r[3] for r in got), got[:1])
+    await p.click('#g a.qno >> nth=0'); ok('견적서 보기', await wait(p, '.modal .qdoc', '견적')); await p.click('.modal footer .btn.ghost')
+    got = await open_list(p, 'inquiries'); ok('문의 이력', got and '서버시험' in ''.join(got[0]), got[:1])
+    await p.click('#g [data-user] >> nth=0'); ok('문의자 상세', await wait(p, '.modal', '서버시험'))
+    got = await open_list(p, 'mails'); ok('업무메일 이력', bool(got)); got, d = await after(p, p.select_option('#f-k', 'INQUIRY')); ok('메일: 구분', got and all(r[1] == '문의' for r in got), got[:1])
+    got = await open_list(p, 'sys-mails'); ok('시스템 메일', bool(got))
+
+
+async def audit(p):
+    got = await open_list(p, 'audit'); ok('감사로그 20줄씩', len(got) == 20, len(got)); total = int((await text(p, '#g .prange')).split('/')[1])
+    next1, d = await after(p, p.click('#g .pnav button[aria-label=다음]')); ok('감사로그: 다음 페이지', next1[0] != got[0] and (await text(p, '#g .prange')).startswith('21 ~ 40'), await text(p, '#g .prange'))
+    got, d = await after(p, p.select_option('#g .psize', '1000')); ok('감사로그: 1,000줄씩', len(d['rows']) == min(1000, d['total']), len(d['rows']))
+    got, d = await after(p, p.select_option('#f-r', 'FAIL')); ok('감사로그: 실패만', all(r['result_cd'] == 'FAIL' for r in d['rows']), d['total'])
+    await after(p, p.select_option('#f-r', '')); got, d = await after(p, p.select_option('#f-a', 'LOGIN')); n = d['total']; ok('감사로그: 구분', n and all(r['action_cd'] == 'LOGIN' for r in d['rows']))
+    name, xl = await download(p, 'button:has-text("엑셀 다운로드")'); sheet = zipfile.ZipFile(io.BytesIO(xl)).read('xl/worksheets/sheet1.xml').decode()
+    ok('감사로그 엑셀: 조건에 맞는 전체', sheet.count('<row ') in (n + 1, n + 2), (sheet.count('<row '), n, total))
+    await after(p, p.select_option('#f-a', '')); await p.click('#g .ag-header-cell[col-id=c2] .ag-header-cell-filter-button'); await p.wait_for_selector('.ag-filter input[type=text]')
+    got, d = await after(p, p.locator('.ag-filter input[type=text]').first.fill('hong')); ok('감사로그: 칸 찾기(서버)', d['total'] and all('hong' in r['actor_id'] for r in d['rows']), d['total'])
+    await p.keyboard.press('Escape'); got, d = await after(p, p.click('.ag-clear')); ok('칸 필터 지우기', d['total'] > n, d['total'])
+    got, d = await after(p, p.fill('#g .d1', '2030-01-01')); ok('감사로그: 기간', d['total'] == 0 and await wait(p, '#g', '조건에 맞는 자료가 없습니다'))
+
+
+async def members(p):
+    got = await open_list(p, 'members'); ok('회원 목록', bool(got)); got, d = await after(p, p.fill('#f-co', '서버 시험')); ok('회원: 회사명(띄어쓰기 무시)', got and all('서버시험' in r[0] for r in got), got[:1])
+    await p.click('#g [data-ed] >> nth=0'); await p.fill('#me-pos', '차장' + str(random.randint(1, 999))); await p.click('#me-save'); ok('회원 정보 수정', await wait(p, 'body', '저장했습니다: 직책'))
+    await p.wait_for_timeout(500); await p.click('#g [data-ed] >> nth=0'); await p.click('#me-temp-btn'); mail = await text(p, '.modal >> nth=-1'); ok('임시 비밀번호: 등록된 이메일 안내', '@example.com' in mail, mail)
+    await p.click('#me-temp-ok-btn'); await p.wait_for_selector('#me-temp-ok'); ok('임시 비밀번호 발송', True); await p.locator('.modal footer .btn.ghost').first.click()
+    await p.click('#m-view button >> nth=1'); await p.wait_for_selector('#gc .ag-row'); got = await rows(p, '#gc'); ok('회사별 보기', got and any('예시화학' in r[0] for r in got), got[:2])
+    await p.click('#gc [data-co="123-45-67890"]'); ok('회사 소속 회원', await wait(p, '#co-members', 'hong01'))
+
+
+async def products(p):
+    got = await open_list(p, 'products'); n = len(got); ok('상품 목록', n >= 8, n)
+    for sel, value, col, want in (('#f-k', 'N', 4, '비판매'), ('#f-c', 'Y', 5, '화산협'), ('#f-a', 'p', 11, '개별'), ('#f-a', 'c', 11, '공통')):
+        got, d = await after(p, p.select_option(sel, value)); ok(f'상품: {sel}={value}', all(r[col].startswith(want) for r in got), [r[col] for r in got]); await after(p, p.select_option(sel, ''))
+    await p.click('#p-xls'); ok('상품 엑셀 창: 전체 수', await wait(p, '.modal .xl', f'{n}개')); name, xl = await download(p, '#px-go'); ok('상품 엑셀', xl[:2] == b'PK' and len(xl) > 5000, name)
+    await p.click('#g a.btn >> nth=0'); await p.wait_for_selector('main input'); await p.wait_for_timeout(800)
+    names = await p.eval_on_selector_all('main input', 'e => e.map(x => x.value)'); ok('상품 수정 화면', any(re.match(r'\d+-\d\d-\d$', v) for v in names), names[:6])
+    d = await call(p, 'adminDocData'); ok('미리보기 자료', len(d['products']) == n and d['COMMONAPP']['kc']['notes'] and d['ALPHA']['nc'] and d['APPFORMS']['toc']['head'], str(d)[:200])
+
+
+async def settings(p):
+    await p.goto(U + 'admin/forms'); await p.wait_for_selector('.a4doc'); a4 = await text(p, '.a4doc >> nth=0'); ok('양식 관리: 미리보기', '참조권' in a4 and '[별지 2]' in a4, a4[:200])
+    ok('양식 관리: 버전 이력', await p.locator('#f-hist li').count() >= 1)
+    got = await open_list(p, 'fx', 'main'); ok('환율 이력', bool(got))
+    got = await open_list(p, 'accounts', 'main') if False else None
+    for path, word in (('seller', '티오이십일'), ('quote-setting', '견적'), ('admins', 'lead'), ('me', 'lead')):
+        await p.goto(U + 'admin/' + path); await p.wait_for_timeout(1500); body = await text(p, 'body'); vals = ' '.join(await p.eval_on_selector_all('input,textarea', 'e => e.map(x => x.value)'))
+        ok('화면 열림: ' + path, word in body + vals and '일시적인 오류' not in body, body[:200])
+
+
+async def notices(p):
+    title = '서버 시험 공지 ' + str(random.randint(1000, 9999)); await open_list(p, 'notices'); await p.click('#new'); await p.fill('#n-title', title); await p.fill('#n-content', '본문입니다')
+    await p.set_input_files('#nfiles', {'name': '안내.pdf', 'mimeType': 'application/pdf', 'buffer': b'%PDF-1.4 n'}); await p.click('#n-save'); ok('공지 등록', await wait(p, '#g', title))
+    await p.locator(f'#g .ag-row:has-text("{title}") [data-ed]').click(); await p.wait_for_selector('#nlist')
+    ok('공지 수정 창: 본문·첨부', await p.input_value('#n-content') == '본문입니다' and '안내.pdf' in await text(p, '#nlist'))
+    await p.fill('#n-title', title + '!'); await p.click('#n-save'); ok('공지 수정', await wait(p, '#g', title + '!'))
+    await p.locator(f'#g .ag-row:has-text("{title}") [data-ed]').click(); await p.click('.modal .btn.danger'); await p.wait_for_timeout(900); ok('공지 삭제', title not in await text(p, '#g'))
+
+
+async def dashboard(p):
+    await p.goto(U + 'admin'); await p.wait_for_selector('#dash-cards'); ok('대시보드', await p.locator('.dash-card').count() == 3)
+    ok('대시보드 칩', '전체' in await text(p, '.dash-chips'), await text(p, '.dash-chips'))
+
+
+async def main():
+    errors = []; steps = [dashboard, requests, request_detail, other_lists, audit, members, products, settings, notices]
+    async with async_playwright() as pw:
+        b = await pw.chromium.launch(); p = await new_page(b, errors); await login(p, True, 'lead')
+        for step in steps:
+            try:
+                await step(p)
+            except Exception as e:
+                ok(step.__name__ + ' 진행 중 멈춤', False, (p.url, str(e)[:300])); await p.screenshot(path=os.path.join(os.environ.get('SHOTS', '.'), f'fail_{step.__name__}.png'))
+        await b.close()
+    finish(errors)
+asyncio.run(main())

@@ -16,6 +16,7 @@
       :rows="list"
       pager
       :filter="flt"
+      :query="{ kind: k }"
       row-key="mail_id"
       date-key="reg_dt"
       find-ph="제목·요청자·받는 사람 찾기"

@@ -2,7 +2,7 @@
 import { rows } from '../store/db';
 import { session, BizError } from './common';
 import { priceMap, toKRW } from '@/domain/pricing';
-import { bandState, calcOrder, orderError, optAvail, expItem } from '@/domain/order';
+import { bandState, calcOrder, orderError, orderSig, optAvail, expItem } from '@/domain/order';
 import { orderOf } from './trade';
 import { memberWithCompany } from './company';
 import { SIZE_NM } from '@/domain/format';
@@ -85,8 +85,10 @@ export async function previewAmount({ product_id, ...input }) {
     const l = all.lines.find(x => x.item_cd === cd);
     return { unit: l.unit, cnt: l.cnt, krw: l.krw };
   };
+  const amount = calcOrder({ ...base, order });
   return {
-    ...calcOrder({ ...base, order }),
+    ...amount,
+    expect: orderSig(amount), // 발급할 때 함께 보내, 그 사이 가격이 바뀌었는지 비교한다
     opt_price: { exp: optPrice('EXP'), doc: optPrice('DOC'), f26: optPrice('F26'), stamp: optPrice('STAMP') },
     avail: optAvail(p, prices, order), // 고를 수 있는 선택 항목
     exp_kind: String(expItem(p, order) || '').startsWith('REEXP') ? 'RE' : 'NEW'

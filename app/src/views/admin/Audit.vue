@@ -7,7 +7,7 @@
     없습니다.
   </p>
   <div id="g">
-    <AgList ref="grid" :cols="cols" :rows="list" pager :filter="flt" row-key="log_id" date-key="reg_dt">
+    <AgList ref="grid" :cols="cols" :rows="list" pager :filter="flt" :query="query" row-key="log_id" date-key="reg_dt">
       <template #tools
         ><select class="field" id="f-a" v-model="a">
           <option value="">구분 전체</option>
@@ -38,9 +38,10 @@
   </div>
 </template>
 <script setup>
-import { ref, onMounted } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 import AgList from '@/components/AgList.vue';
 import { api } from '@/api';
+import { run } from '@/composables/ui';
 import { downloadXlsx } from '@/composables/xlsx';
 const ACT = {
   LOGIN: '로그인',
@@ -62,7 +63,7 @@ const cols = [
   { key: 'actor_id', label: '사용자' },
   { key: 'action_cd', label: '구분', v: r => ACT[r.action_cd] || r.action_cd },
   { key: 'target', label: '대상·내용', cls: 'wrap' },
-  { label: '소속·이름', v: r => [r.actor_company_nm, r.actor_nm].filter(Boolean).join(' ') },
+  { label: '소속·이름', srv: 'actor_nm', v: r => [r.actor_company_nm, r.actor_nm].filter(Boolean).join(' ') },
   { key: 'detail', label: '수정 내용(전 → 후)', cls: 'wrap', v: r => (r.detail || '').split('\n').join(' / ') },
   { key: 'ip_addr', label: 'IP' },
   { key: 'result_cd', label: '결과', v: r => (r.result_cd === 'FAIL' ? '실패' : '성공') }
@@ -76,11 +77,13 @@ const flt = x =>
   (!a.value || x.action_cd === a.value) &&
   (!t.value || x.actor_type_cd === t.value) &&
   (!r.value || x.result_cd === r.value);
-function xls() {
+const query = computed(() => ({ action: a.value, actorType: t.value, is: { result_cd: r.value } })); // 서버 목록일 때 같은 조건
+async function xls() {
+  const found = await run(() => grid.value.allRows());
   downloadXlsx(
     '감사로그.xlsx',
     ['일시', '사용자 구분', '사용자', '구분', '대상·내용', '소속', '이름', '수정 내용(전 → 후)', 'IP', '결과'],
-    grid.value.visible.map(x => [
+    found.map(x => [
       ymdhms(x.reg_dt),
       TYP[x.actor_type_cd],
       x.actor_id,

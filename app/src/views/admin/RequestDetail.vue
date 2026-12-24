@@ -124,6 +124,8 @@ import { run, toast } from '@/composables/ui';
 import { useAdmin } from '@/composables/admin';
 import { docsFor } from '@/composables/docs';
 import { savePdf } from '@/domain/docs';
+import { saveServerPdf } from '@/composables/file';
+import { usesServer } from '@/config';
 import { FORM_NM } from '@/composables/admin';
 import { bandText, cuText, regFullNm } from '@/domain/order';
 import { num, withVat, ymdhm, docFileName, docCompany, REQ_ST_NM as ST } from '@/domain/format';
@@ -161,10 +163,23 @@ async function render() {
   const D = await docsFor(d.snapshot);
   return { html: D.fullApp(d.snapshot.products[0], d.snapshot.st, d.doc_no), d };
 }
+/** 서버가 만든 PDF의 쪽 그림 (구매자가 받은 것과 같은 모양) */
+async function serverPages() {
+  const { pages } = await run(() => api.getDocPages({ doc_no: docNo.value }));
+  return pages.map(png => '<img class="doc-page" alt="" src="data:image/png;base64,' + png + '">').join('');
+}
 async function viewDoc() {
+  if (usesServer()) {
+    docHtml.value = await serverPages();
+    return;
+  }
   docHtml.value = (await render()).html;
 }
 async function pdfDoc() {
+  if (usesServer()) {
+    await run(() => saveServerPdf('/application-docs/' + docNo.value + '/pdf'));
+    return;
+  }
   const { html, d } = await render();
   const box = document.createElement('div');
   box.className = 'pdf-stage';
@@ -193,4 +208,10 @@ onMounted(load);
 .preview br {
   display: none;
 } /* 이름과 버튼을 한 줄로 */
+:deep(.doc-page) {
+  display: block;
+  width: 100%;
+  margin-bottom: 12px;
+  border: 1px solid var(--line);
+}
 </style>

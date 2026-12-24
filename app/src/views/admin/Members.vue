@@ -10,6 +10,7 @@
       :rows="list"
       pager
       :filter="flt"
+      :query="query"
       row-key="member_id"
       :date-key="[
         { key: 'reg_dt', label: '가입일' },
@@ -78,7 +79,9 @@
         ><span v-else class="muted">없음</span></template
       >
       <template #c6="{ row }"
-        ><button class="btn sm" type="button" :data-co="row.biz_no" @click="co = row">회원 보기</button></template
+        ><button class="btn sm" type="button" :data-co="row.biz_no" @click="openCompany(row)">
+          회원 보기
+        </button></template
       ></AgList
     >
     <p class="muted" style="font-size: 13px">
@@ -255,7 +258,7 @@ import Modal from '@/components/Modal.vue';
 import AddrPopup from '@/components/AddrPopup.vue';
 import TestNote from '@/components/TestNote.vue';
 import { api, fileUrl } from '@/api';
-import { toast, errMsg } from '@/composables/ui';
+import { run, toast, errMsg } from '@/composables/ui';
 import { readFile, openFile, downloadFile } from '@/composables/file';
 import { useCompanyForm } from '@/composables/companyForm';
 import { SIZE_NM, ymd, ymdhm } from '@/domain/format';
@@ -267,6 +270,7 @@ const has = (v, q) =>
     .toLowerCase()
     .includes(q.replace(/\s/g, '').toLowerCase());
 const flt = r => (!st.value || r.status_cd === st.value) && has(r.company_nm, fco.value) && has(r.member_nm, fnm.value);
+const query = computed(() => ({ is: { status_cd: st.value }, has: { company_nm: fco.value, member_nm: fnm.value } })); // 서버 목록일 때 같은 조건
 const cols = [
   { key: 'company_nm', label: '회사명' },
   { key: 'biz_no', label: '사업자등록번호' },
@@ -288,7 +292,11 @@ const ccols = [
   { key: 'company_size_cd', label: '기업 구분', v: r => SIZE_NM[r.company_size_cd] },
   { key: 'cnt', label: '회원 수(정상)' },
   { label: '사업자등록증', nosort: true },
-  { label: '최종 갱신', v: r => [ymd(r.edit.dt), r.edit.company_nm, r.edit.name].filter(Boolean).join(' ') },
+  {
+    label: '최종 갱신',
+    srv: 'upd_dt',
+    v: r => [ymd(r.edit.dt), r.edit.company_nm, r.edit.name].filter(Boolean).join(' ')
+  },
   { label: '', nosort: true }
 ];
 const list = ref([]),
@@ -306,23 +314,13 @@ const list = ref([]),
   busy = ref(false);
 const { found, start, changes } = useCompanyForm(() => ed.value);
 // 회사별: 사업자등록번호로 묶음. 회사 정보·사업자등록증은 번호마다 하나
-const companies = computed(() => {
-  const g = {};
-  list.value.forEach(m => {
-    (g[m.biz_no] = g[m.biz_no] || []).push(m);
-  });
-  return Object.entries(g).map(([biz_no, members]) => ({
-    biz_no,
-    company_nm: members[0].company_nm,
-    company_size_cd: members[0].company_size_cd,
-    cnt: members.filter(m => m.status_cd === 'ACTIVE').length,
-    file: members[0].biz_file,
-    edit: members[0].company_edit,
-    members: members.slice().sort((x, y) => y.member_id - x.member_id)
-  }));
-});
+const companies = ref([]);
+async function openCompany(row) {
+  const members = await run(() => api.listCompanyMembers({ biz_no: row.biz_no }));
+  co.value = { ...row, members };
+}
 async function load() {
-  list.value = await api.listMembers();
+  [list.value, companies.value] = await Promise.all([api.listMembers(), api.listCompanies()]);
 }
 function view1(f) {
   openFile(fileUrl(f), f.mime_type);
@@ -334,13 +332,14 @@ function down1(f, co) {
 function edit(row) {
   start(row);
   ed.value = { ...row };
+  savedMail.value = row.email;
   tempAsk.value = false;
   tempDone.value = null;
   newFile.value = null;
   err.value = '';
 }
 // 임시 비밀번호 (FR-46): 아직 저장하지 않은 이메일이 아니라 등록된 이메일로 간다
-const savedMail = computed(() => (list.value.find(m => ed.value && m.member_id === ed.value.member_id) || {}).email);
+const savedMail = ref('');
 async function sendTemp() {
   busy.value = true;
   tempDone.value = null;

@@ -8,6 +8,8 @@ import { useRouter, useRoute } from 'vue-router';
 import { ui, toast } from '@/composables/ui';
 import { api } from '@/api';
 import { auth } from '@/composables/session';
+import { SERVER_STATE_EVENT } from '@/api/rest';
+import { loadServiceNotice } from '@/composables/serviceNotice';
 // 자동 로그아웃 (30분 동안 사용이 없으면, 회원·관리자 공통 — NFR-12)
 const router = useRouter(),
   route = useRoute();
@@ -20,24 +22,39 @@ function activity() {
     api.touch().catch(() => {});
   }
 }
+function goLogin(message) {
+  const admin = route.path.startsWith('/admin'),
+    name = admin ? 'a-login' : 'login';
+  auth.user = null;
+  toast(message, true);
+  if (route.name !== name) router.push({ name, query: { next: route.fullPath } });
+}
+// 서버가 알려 준 상태: 다른 기기에서 로그인함·로그인이 풀림·서비스 중지 (서버에 연결했을 때만)
+async function onServerState({ detail: { code, message } }) {
+  await router.isReady(); // 새로고침 직후에는 어느 화면인지 정해진 뒤에 처리
+  const needsLogin = route.matched.some(r => r.meta.member || r.meta.admin);
+  if (code === 'SERVICE_STOP') {
+    await loadServiceNotice(true);
+    router.push({ name: 'maintenance', query: { next: route.fullPath } });
+  } else if (code === 'SIGNED_OUT' || needsLogin) goLogin(message);
+}
 async function check() {
   try {
     const st = await api.idleState();
     if (!st.expired) return;
-    const admin = route.path.startsWith('/admin');
-    auth.user = null;
-    toast('30분 동안 사용하지 않아 자동으로 로그아웃되었습니다. 다시 로그인해 주세요.', true);
-    router.push({ name: admin ? 'a-login' : 'login', query: { next: route.fullPath } });
+    goLogin('30분 동안 사용하지 않아 자동으로 로그아웃되었습니다. 다시 로그인해 주세요.');
   } catch (e) {
     /* 확인 실패는 무시 */
   }
 }
 onMounted(() => {
   ['click', 'keydown'].forEach(e => window.addEventListener(e, activity, { passive: true }));
+  window.addEventListener(SERVER_STATE_EVENT, onServerState);
   timer = setInterval(check, 15000);
 });
 onBeforeUnmount(() => {
   ['click', 'keydown'].forEach(e => window.removeEventListener(e, activity));
+  window.removeEventListener(SERVER_STATE_EVENT, onServerState);
   clearInterval(timer);
 });
 </script>

@@ -29,6 +29,8 @@ import Modal from './Modal.vue';
 import { docsFor } from '@/composables/docs';
 import { savePdf } from '@/domain/docs';
 import { run } from '@/composables/ui';
+import { saveServerPdf } from '@/composables/file';
+import { usesServer } from '@/config';
 const props = defineProps({
   snapshot: Object,
   title: { type: String, default: '견적서 보기' },
@@ -60,6 +62,10 @@ onMounted(async () => {
   fitWidth.observe(docEl.value); // 글꼴이 늦게 와서 높이가 바뀌어도 다시 맞춤
 });
 async function pdf() {
+  if (usesServer()) {
+    await run(() => saveServerPdf('/quotes/' + props.snapshot.no + '/pdf'));
+    return;
+  }
   const el = docEl.value.querySelector('.qdoc');
   el.__paginate = t => D.paginateQuote(t);
   await run(() =>

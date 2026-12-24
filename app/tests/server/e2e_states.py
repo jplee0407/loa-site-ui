@@ -1,0 +1,44 @@
+# 안내 화면: 관리자 로그인(2단계), 다른 기기 로그인, 자동 로그아웃, 서비스 중지 (서버 연결)
+import asyncio
+from playwright.async_api import async_playwright
+from common import *
+
+
+async def admin_login(p, force):
+    await p.goto(U + 'admin/login'); await p.fill('#alogin input >> nth=0', 'lead'); await p.fill('#apw', 'wrong'); await p.click('#alogin .btn.primary')
+    ok('관리자 로그인: 틀린 비밀번호', await wait(p, '#aerr', '일치하지 않습니다'))
+    await p.fill('#apw', 'test1234!'); await p.click('#alogin .btn.primary'); await p.wait_for_selector('#acodev'); await p.wait_for_selector('.tcode')
+    await p.fill('#acodev', (await text(p, '.tcode')).strip()); await p.click('#acode .btn.primary')
+    if force:
+        ok('다른 기기에서 사용 중: 확인 창', await wait(p, '.modal', '다른 기기')); await p.locator('.modal footer .btn.primary, .modal footer .btn.danger').first.click()
+    await p.wait_for_selector('#dash-cards'); ok('관리자 로그인 화면으로 들어감' + (' (두 번째 기기)' if force else ''), True)
+
+
+async def main():
+    errors = []
+    async with async_playwright() as pw:
+        b = await pw.chromium.launch(); a = await new_page(b, errors)
+        await login(a, True, 'lead'); await call(a, 'logout'); await admin_login(a, False)
+        second = await new_page(b, errors); await admin_login(second, True)
+        await a.goto(U + 'admin/members'); ok('먼저 쓰던 기기: 로그아웃 이유 안내', await wait(a, '.toast', '다른 기기'), await text(a, 'body'))
+        await a.wait_for_selector('#alogin'); ok('먼저 쓰던 기기: 로그인 화면으로', 'admin/login' in a.url, a.url)
+        third = await new_page(b, errors); await login(third, True, 'lead'); await second.click('a:has-text("회원 목록")')
+        await second.wait_for_selector('#alogin'); ok('화면 안에서 이동할 때도 로그인 화면으로', 'admin/login' in second.url, second.url); second = third
+        m = await new_page(b, errors); await login(m, False, 'hong01')
+        try:
+            now = await second.evaluate('new Date(Date.now() - new Date().getTimezoneOffset() * 60000 - 60000).toISOString().slice(0, 16)')
+            before = await call(second, 'getServiceNotice'); r = await call(second, 'saveServiceNotice', {**before, 'use_yn': 'Y', 'start_dt': now}); assert not r.get('ERR'), r
+            await m.goto(U + 'cart'); ok('서비스 중지: 구매자에게 안내 화면', await wait(m, 'body', '시스템 점검을 진행합니다'), m.url)
+            await second.goto(U + 'admin/members'); ok('서비스 중지 중에도 관리자는 사용', bool(await second.wait_for_selector('#g .ag-row')))
+        finally:
+            r = await call(second, 'saveServiceNotice', {**before, 'use_yn': 'N', 'start_dt': None}); print('원래대로:', r.get('state'))
+        await m.goto(U + 'cart'); ok('중지를 끄면 다시 사용', await wait(m, 'main', '카트'), m.url)
+        # 30분을 기다릴 수 없어 서버 답만 '시간 지남'으로 바꿔 화면의 안내를 본다(30분 계산은 서버 시험에서 확인)
+        await m.route('**/api/**/idle*', lambda x: x.fulfill(json={'data': {'expired': True}}))
+        await m.goto(U + 'mypage'); ok('자동 로그아웃 안내', await wait(m, '.toast', '30분 동안 사용하지 않아', 20000), await text(m, 'body'))
+        await m.wait_for_selector('main input[type=password]'); ok('자동 로그아웃: 로그인 화면으로', '/app/login' in m.url, m.url)
+        await b.close()
+    finish(errors)
+
+
+asyncio.run(main())

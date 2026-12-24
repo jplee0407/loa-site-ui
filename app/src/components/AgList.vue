@@ -4,6 +4,7 @@
      - AG Grid 가 더하는 것: 칸별 필터(머리글 ☰), 칸 너비 조절·순서 끌기, Shift+머리글로 여러 칸 정렬, 틀 고정(freeze → 왼쪽 고정)
      - 칸 id 는 'c' + 순서(c0, c1 …) → 화면 테스트는 [col-id=c3] 으로 칸을 찾는다
      - 칸 필터·정렬은 v/key 값으로 한다. 슬롯으로 코드를 글자로 바꿔 보여 주는 칸은 v 로 글자를 주면 필터·정렬·찾기가 그 글자로 된다
+     - 서버 목록(api/server/pagedRows.js)이면 한 페이지씩 받는다: 정렬·칸 필터는 서버가 할 수 있는 칸만, 위쪽 조건은 filter 대신 query 로 (composables/serverRows.js)
      - 칸 안 글자는 AG Grid 가 글자로만 넣는다(HTML 해석 안 함). 슬롯 안은 Vue 가 그린다 -->
 <template>
   <div class="ag-list" ref="root">
@@ -39,7 +40,8 @@
       :row-data="list"
       :default-col-def="defaultCol"
       :get-row-id="rowKey ? p => String(p.data[rowKey]) : undefined"
-      :pagination="pager"
+      :pagination="pager && !paged"
+      :suppress-multi-sort="paged"
       :pagination-page-size="size"
       :suppress-pagination-panel="true"
       :dom-layout="freeze ? 'normal' : 'autoHeight'"
@@ -53,7 +55,7 @@
       "
       @grid-ready="onReady"
       @filter-changed="onFilter"
-      @sort-changed="sync"
+      @sort-changed="onSort"
       @pagination-changed="sync"
       @row-data-updated="onData"
       @first-data-rendered="fit"
@@ -96,6 +98,7 @@
 <script setup>
 import { useWindowEvent } from '@/composables/adminTabs';
 import { useDateRange } from '@/composables/dateRange';
+import { useServerRows } from '@/composables/serverRows';
 import { ref, computed, watch, shallowRef, useSlots, defineComponent, nextTick, h } from 'vue';
 import { AgGridVue } from 'ag-grid-vue3';
 import {
@@ -147,7 +150,8 @@ const theme = themeQuartz.withParams({
 });
 const props = defineProps({
   cols: Array,
-  rows: Array,
+  rows: [Array, Object],
+  query: Object, // 서버 목록일 때 위쪽 조건 (배열 목록은 filter)
   pager: Boolean,
   noFind: Boolean,
   findPh: String,
@@ -191,6 +195,19 @@ const defaultCol = {
   sortingOrder: ['asc', 'desc'],
   suppressHeaderMenuButton: true
 };
+const FIND = { debounceMs: 250 },
+  // 서버가 이미 거르고 정렬해 보낸 줄을 표가 다시 거르거나 섞지 않게 한다
+  SERVER_FIND = { ...FIND, filterOptions: ['contains'], maxNumConditions: 1, textMatcher: () => true };
+const keepOrder = () => 0;
+const q = ref(''), // 표 안에서 찾기
+  page = ref(1),
+  pages = ref(1),
+  total = ref(0),
+  size = ref(20);
+// 기간 조회: 공용 규칙 (composables/dateRange.js)
+const { dks, dk, d1, d2, quick, QUICK, setQuick, inDate, range } = useDateRange(props);
+const server = useServerRows(props, { q, range, page, size }),
+  { paged } = server;
 const colDefs = computed(() =>
   props.cols.map((c, i) => {
     const wrap = /\bwrap\b/.test(c.cls || ''),
@@ -200,9 +217,10 @@ const colDefs = computed(() =>
       colId: 'c' + i,
       headerName: c.label || '',
       valueGetter: p => val(p.data, c),
-      sortable: !c.nosort,
-      filter: c.nosort ? false : 'agTextColumnFilter',
-      filterParams: { debounceMs: 250 },
+      sortable: !c.nosort && server.canSort(c),
+      comparator: paged.value ? keepOrder : undefined,
+      filter: !c.nosort && server.canFind(c) ? 'agTextColumnFilter' : false,
+      filterParams: paged.value ? SERVER_FIND : FIND,
       cellRenderer: slots['c' + i] ? SlotCell : wrap ? undefined : nmCell, // 글자 칸은 넘치면 … + 마우스를 올리면 전체(아래 fit 에서 긴 칸을 줄임)
       cellRendererParams: { ci: i },
       cellClass: [c.cls, right ? 'ag-right-aligned-cell' : ''].filter(Boolean),
@@ -216,11 +234,9 @@ const colDefs = computed(() =>
     };
   })
 );
-// 기간 조회: 공용 규칙 (composables/dateRange.js)
-const { dks, dk, d1, d2, quick, QUICK, setQuick, inDate, range } = useDateRange(props);
-const q = ref(''); // 표 안에서 찾기
 // 기간·화면 조건·표 안에서 찾기는 표에 넣기 전에 거르고(MockGrid 와 같은 규칙), 칸 필터·정렬·쪽 나누기는 AG Grid 가 함
 const list = computed(() => {
+  if (paged.value) return server.rows.value;
   let l = (props.rows || []).filter(r => (!props.filter || props.filter(r)) && inDate(r));
   const s = q.value.trim().toLowerCase();
   if (s)
@@ -234,11 +250,7 @@ const list = computed(() => {
   return l;
 });
 const api = shallowRef(null),
-  filtered = ref(false),
-  page = ref(1),
-  pages = ref(1),
-  total = ref(0),
-  size = ref(20);
+  filtered = ref(false);
 const from = computed(() => (page.value - 1) * size.value);
 // 틀 고정 목록(freeze, 상품 목록): 예전처럼 표 안에서 세로로 넘기고 머리글 줄은 고정 — 높이 = 줄 수에 맞추되 화면 높이 - 250px 까지 (최소 240px)
 const winH = ref(window.innerHeight);
@@ -252,6 +264,11 @@ const fzH = computed(() => {
 function sync() {
   const a = api.value;
   if (!a) return;
+  if (paged.value) {
+    total.value = server.total.value;
+    pages.value = server.pages.value;
+    return;
+  }
   total.value = a.getDisplayedRowCount();
   pages.value = props.pager ? Math.max(1, a.paginationGetTotalPages()) : 1;
   page.value = props.pager ? a.paginationGetCurrentPage() + 1 : 1;
@@ -259,9 +276,14 @@ function sync() {
 function go(n) {
   const a = api.value;
   if (!a || !n) return;
+  if (paged.value) {
+    page.value = Math.min(Math.max(n, 1), pages.value);
+    return;
+  }
   a.paginationGoToPage(Math.min(Math.max(n, 1), pages.value) - 1);
   sync();
 }
+watch([server.total, server.pages], sync);
 watch(size, v => {
   if (api.value) {
     api.value.setGridOption('paginationPageSize', v);
@@ -280,8 +302,20 @@ function onReady(e) {
   sync();
   setTimeout(fit, 0);
 }
+const serverNameOf = colId => server.serverName(props.cols[+colId.slice(1)]);
+function onSort() {
+  if (paged.value) {
+    const by = api.value.getColumnState().find(c => c.sort);
+    server.sort.value = by ? { sort: serverNameOf(by.colId), dir: by.sort } : { sort: '', dir: '' };
+  }
+  sync();
+}
 function onFilter() {
   filtered.value = !!api.value && api.value.isColumnFilterPresent();
+  if (paged.value)
+    server.find.value = Object.fromEntries(
+      Object.entries(api.value.getFilterModel()).map(([colId, f]) => [serverNameOf(colId), f.filter])
+    );
   nextTick(() => go(1));
 }
 function clearFilters() {
@@ -376,6 +410,7 @@ defineExpose({
     return visibleRows();
   },
   visibleRows,
+  allRows: async () => (paged.value ? server.all() : visibleRows()), // 조건에 맞는 줄 전체 (엑셀)
   range
 });
 </script>

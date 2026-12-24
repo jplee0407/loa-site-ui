@@ -200,7 +200,7 @@ const cols = [
   { key: 'usd_rate', label: 'USD(원)', cls: 'right' },
   { key: 'eur_rate', label: 'EUR(원)', cls: 'right' },
   { key: 'src_nm', label: '은행명' },
-  { key: 'how_nm', label: '입력 방법' },
+  { key: 'how_nm', srv: 'src_cd', label: '입력 방법' },
   { key: 'reg_admin_nm', label: '입력자' },
   { key: 'memo', label: '메모', cls: 'wrap' }
 ];

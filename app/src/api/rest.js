@@ -1,28 +1,70 @@
-// 운영(rest 모드) 어댑터: op → HTTP 호출. 테스트 단계에서는 쓰지 않음
+// 서버(REST) 연결: 화면이 부른 기능(op) → HTTP 요청. 테스트 사이트에서는 쓰지 않는다
 import { API_BASE } from '@/config';
 import { ROUTES } from './routes';
-export async function restCall(op, payload = {}) {
-  const r = ROUTES[op];
-  if (!r) throw new Error('정의되지 않은 API: ' + op);
-  let [method, path] = r;
+import { ADAPTERS } from './server/adapters';
+
+/** 로그아웃됨·서비스 중지처럼 화면 전체가 알아야 할 오류를 알리는 이벤트 이름 (App.vue 가 받는다) */
+export const SERVER_STATE_EVENT = 'server-state';
+const STATE_CODES = ['AUTH', 'SIGNED_OUT', 'SERVICE_STOP'];
+
+export async function restCall(op, payload) {
+  const adapt = ADAPTERS[op];
+  return adapt ? adapt(payload, send) : send(op, payload);
+}
+
+async function send(op, payload = {}) {
+  if (!ROUTES[op]) throw new Error('정의되지 않은 API: ' + op);
+  const [method, path] = ROUTES[op];
   const body = { ...payload };
-  path = path.replace(/\{(\w+)\}/g, (_, k) => {
-    const v = body[k];
-    delete body[k];
-    return encodeURIComponent(v);
+  const url = API_BASE + fillPath(path, body);
+  if (method === 'GET') return readData(await fetch(url + queryOf(body), { credentials: 'include' }));
+  return readData(
+    await fetch(url, {
+      method,
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    })
+  );
+}
+
+/** 주소의 {이름} 자리를 채우고, 채운 값은 보낼 내용에서 뺀다 */
+function fillPath(path, body) {
+  return path.replace(/\{(\w+)\}/g, (_, name) => {
+    const value = body[name];
+    delete body[name];
+    return encodeURIComponent(value);
   });
-  let url = API_BASE + path;
-  const opt = { method, credentials: 'include', headers: { 'Content-Type': 'application/json' } };
-  if (method === 'GET') {
-    const q = new URLSearchParams(body).toString();
-    if (q) url += '?' + q;
-  } else opt.body = JSON.stringify(body);
-  const res = await fetch(url, opt);
-  const j = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    const e = new Error(j.message || '오류 ' + res.status);
-    e.code = j.code;
-    throw e;
+}
+
+function queryOf(values) {
+  const query = new URLSearchParams();
+  for (const [name, value] of Object.entries(values)) {
+    for (const one of Array.isArray(value) ? value : [value]) if (one != null && one !== '') query.append(name, one);
   }
-  return j.data !== undefined ? j.data : j;
+  const text = query.toString();
+  return text && '?' + text;
+}
+
+async function readData(res) {
+  if (!res.ok) throw await errorOf(res);
+  return (await res.json()).data;
+}
+
+/** 서버의 오류 응답 → 화면이 쓰는 오류. 안내 창에 쓸 값(items·changes 등)도 함께 옮긴다 */
+async function errorOf(res) {
+  const answer = await res.json().catch(() => ({}));
+  const error = Object.assign(new Error(answer.message || '오류 ' + res.status), answer);
+  if (STATE_CODES.includes(error.code)) window.dispatchEvent(new CustomEvent(SERVER_STATE_EVENT, { detail: error }));
+  return error;
+}
+
+export const serverFileUrl = file => API_BASE + '/files/' + file.file_id + '/content';
+
+/** 서버가 만든 PDF 내려받기. 파일 이름은 서버가 정한다 */
+export async function downloadPdf(path) {
+  const res = await fetch(API_BASE + path, { credentials: 'include' });
+  if (!res.ok) throw await errorOf(res);
+  const name = /filename\*=UTF-8''([^;]+)/i.exec(res.headers.get('Content-Disposition') || '');
+  return { blob: await res.blob(), name: name ? decodeURIComponent(name[1]) : 'document.pdf' };
 }

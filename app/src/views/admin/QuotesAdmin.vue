@@ -1,7 +1,7 @@
 <template>
   <h1>견적발급 이력</h1>
   <div id="g">
-    <AgList :cols="cols" :rows="list" pager :filter="flt" row-key="quote_no" date-key="issue_dt">
+    <AgList :cols="cols" :rows="list" pager :filter="flt" :query="query" row-key="quote_no" date-key="issue_dt">
       <template #tools
         ><input class="field" id="f-cas" v-model="cas" placeholder="CAS 번호" /><label
           class="check"
@@ -21,7 +21,7 @@
   <QuoteModal v-if="snap" :snapshot="snap" title="견적서 보기" @close="snap = null" />
 </template>
 <script setup>
-import { ref, onMounted } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 import AgList from '@/components/AgList.vue';
 import QuoteModal from '@/components/QuoteModal.vue';
 import { api } from '@/api';
@@ -45,6 +45,7 @@ const list = ref([]),
   mine = ref(false),
   snap = ref(null);
 const flt = r => (!cas.value || r.cas.includes(cas.value.trim())) && (!mine.value || r.owner_ids.includes(me.value.id));
+const query = computed(() => ({ mine: mine.value, has: { cas: cas.value } })); // 서버 목록일 때 같은 조건
 async function re(r) {
   const q = await run(() => api.getQuote({ quote_no: r.quote_no }));
   snap.value = q.snapshot;

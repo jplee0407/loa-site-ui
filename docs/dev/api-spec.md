@@ -3,7 +3,7 @@
 화면은 `app/src/api`의 `api.<기능>()`만 부릅니다. 테스트 단계에서는 같은 이름의 서비스 함수(`app/src/api/service/*.js`, 파일 DB)가 처리하고, 운영에서는 `app/src/api/routes.js`의 표대로 서버 REST를 호출합니다. **운영 서버(Spring Boot + MyBatis)는 이 표의 경로·요청·응답대로 구현하고, 서비스 로직은 테스트 단계 서비스 함수를 기준으로 옮깁니다.**
 
 - 응답 형식(운영): `{ "data": ... }`, 오류 `{ "code": "BIZ|AUTH|FORBIDDEN|LOCKED", "message": "..." }` (HTTP 4xx)
-- 목록(운영): 회원, 상품, 견적 이력, 내 견적, 문의, 내 문의, 공지, 환율 이력 3개, 판매자 변경 이력은 한 페이지씩 보낸다. 요청 `?page=1&size=20&q=찾을말&from=날짜&to=날짜&by=기준날짜칸&sort=칸이름&dir=asc&mine=true`(모두 선택, size 최대 100), 응답 `{ "rows": [...], "total": 전체 건수, "page": 1, "size": 20 }`. 카트·관리자 계정·코드·물질 검색은 한 번에 보낸다. 구매 이력(`GET /me/applications`), 구매요청(`GET /admin/requests`), 감사로그(`GET /admin/audit`)도 한 페이지씩 보내며, 앞의 둘은 `status`, 감사로그는 `action`·`actorType`을 더 쓴다. 환율·판매자 이력은 page, size, from, to만 쓴다
+- 목록(운영): 회원, 상품, 견적 이력, 내 견적, 문의, 내 문의, 공지, 환율 이력 3개, 판매자 변경 이력은 한 페이지씩 보낸다. 요청 `?page=1&size=20&q=찾을말&from=날짜&to=날짜&by=기준날짜칸&sort=칸이름&dir=asc&mine=true`(모두 선택, size 최대 1000), 응답 `{ "rows": [...], "total": 전체 건수, "page": 1, "size": 20 }`. 카트·관리자 계정·코드·물질 검색은 한 번에 보낸다. 구매 이력(`GET /me/applications`), 구매요청(`GET /admin/requests`), 감사로그(`GET /admin/audit`)도 한 페이지씩 보내며, 앞의 둘은 `status`, 감사로그는 `action`·`actorType`을 더 쓴다. 칸별 조건은 `has[칸이름]=일부 글자`(띄어쓰기 무시), `is[칸이름]=정확한 값`으로 붙이고, 쓸 수 있는 칸은 `app/src/api/server/lists.js`와 서버의 `mapper/*.xml`에 있다. 엑셀은 같은 주소를 size 1000으로 끝까지 받는다
 - 신청서와 PDF(운영 서버, 12-24)
   - `POST /applications/form`: 작성 화면을 채우는 값. `quote`(기준 견적: none, quote_no, until, expired, same, conds), `unlisted`, `document`(신청서를 그리는 값, 신청서에 적히는 가격만). 테스트 사이트의 `loadApplicationData`와 신청서용 `loadDocData`를 대신한다
   - `POST /applications`: {app_id, cart_item_id, product_id, reg, from, band, uses, cu(O/X), party, opt, buyer{co, no, addr, ceo, date}} → {app_id, from_app_id}. 오류 `QUOTE_NONE`(견적서 없음), `QUOTE_EXPIRED`(기간 지남), `QUOTE_DIFF`(조건이 다름)
@@ -60,7 +60,7 @@
 | previewAmount | POST /products/{product_id}/amount | 누구나 (정부수입인지는 회원 기업 구분). 보내는 값: reg, from, band, uses, cu, opt | + tb_stamp_fee, tb_member | FR-14, FR-62, FR-63, FR-66 | ● |
 | listProductsAdmin / getProductAdmin | GET /admin/products | 관리자 | tb_product 외. 12-21: 줄마다 `quote_nm`(견적 담당자)·`prices`({항목코드: {amt, cur}}, 엑셀 항목별 가격) 추가 | FR-41, FR-69, FR-79 | ● |
 | saveProduct (섹션별·전체) | PUT /admin/products/{id} | 관리자 | tb_product, tb_product_price(+hist), tb_product_app_text | FR-41~44, FR-62, FR-67 | ● |
-| adminDocData | GET /admin/doc-data (미리보기는 화면에서 그림) | 관리자 | | FR-68 | ● |
+| adminDocData | GET /admin/products/details, /admin/forms, /admin/forms/alphas 등을 모아 만듦(`api/server/documents.js`). 미리보기는 화면에서 그림 | 관리자 | | FR-68 | ● |
 | previewImport / commitImport | POST /admin/products/import/preview, POST /admin/products/import | 관리자 | tb_product, tb_product_price(+hist) — 12-21: 견적 담당자(quote_login)·견적서 비고(quote_note) 추가, 칸마다 검사해 kind '오류'+err | FR-40, FR-42 | ● |
 | getPriceHistory | GET /admin/products/{id}/price-history | 관리자 | tb_product_price_hist. 12-21 응답 `{ cols, items, log }`: cols = 시점(최초 등록·n차 변경, 마지막 current), items = 항목마다 시점별 `{amt, cur, changed, delta}`, log = 변경 기록(최신순) | FR-43 | ● |
 ## 견적·신청·구매 (회원)
@@ -113,8 +113,13 @@
 | listNoticesAdmin | GET /admin/notices | 공지 관리 목록 · FR-48 | ● |
 | getServiceNotice | GET /service-notice | 서비스 중지 안내(누구나): 설정 + state(OFF/WAIT/NOTICE/ACTIVE/ENDED), 수정자 제외 · FR-80 | ● |
 | saveServiceNotice | PUT /admin/service-notice | 서비스 중지 안내 저장(본부장/팀장), 감사로그 · FR-80 | ● |
-| loadApplicationData | GET /applications/doc-data | 신청서 화면 자료(기준 견적 금액) · FR-24 | ● |
-| loadDocData | GET /doc-data | 견적서·신청서 그리기 자료 · NFR-09 | ● |
+| countUploadWait | GET /me/applications/upload-wait | 날인본을 올려야 할 건수 · FR-27 | ● |
+| listPopups | GET /notices/popups | 지금 띄울 팝업 공지 · FR-08 | ● |
+| getNoticeAdmin | GET /admin/notices/{notice_id} | 공지 수정 창(본문·첨부) · FR-48 | ● |
+| listCompanies | GET /admin/members/companies | 회사별 보기 · FR-46 | ● |
+| getDocPages | GET /application-docs/{doc_no}/pages | 발급한 신청서의 쪽 그림 · FR-25 | ● |
+| loadApplicationData | POST /applications/form | 신청서 화면 자료(기준 견적 금액). 신청서에 적히지 않는 가격은 금액 없이 있는지만 보냄 · FR-24 | ● |
+| loadCart | GET /cart | 카트 화면(줄마다 금액·`expect`·`error`) · FR-16 | ● |
 | logMenu | POST /admin/audit/menu | 메뉴 접근 감사로그 · FR-55 | ● |
 | resetAdminPassword | POST /auth/admin/reset-password | 관리자 임시 비밀번호 발급(메일) · FR-58 | ● |
 | saveFile | POST /files | 파일 올리기(storeFile 검사) | ● |

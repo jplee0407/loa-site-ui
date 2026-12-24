@@ -33,10 +33,10 @@
             <th
               v-for="(c, i) in cols"
               :key="i"
-              :data-sort="c.nosort ? null : i"
+              :data-sort="sortable(c) ? i : null"
               :class="[sortCls(i), fzCls(i)]"
               :style="i < freeze ? { left: 'var(--fz' + i + ', 0px)' } : null"
-              @click="!c.nosort && sort(i)"
+              @click="sortable(c) && sort(i)"
             >
               <slot :name="'h' + i">{{ c.label }}</slot>
             </th>
@@ -90,10 +90,11 @@
 </template>
 <script setup>
 import { useDateRange } from '@/composables/dateRange';
+import { useServerRows } from '@/composables/serverRows';
 import { ref, computed, watch, nextTick, onMounted, onUpdated, onUnmounted } from 'vue';
 const props = defineProps({
   cols: Array,
-  rows: Array,
+  rows: [Array, Object], // Object = 한 페이지씩 받는 서버 목록 (api/server/pagedRows.js)
   pager: Boolean,
   noFind: Boolean,
   findPh: String,
@@ -138,13 +139,18 @@ const q = ref(''),
   dir = ref(1),
   page = ref(1),
   size = ref(20);
+const server = useServerRows(props, { q, range, page, size });
+const sortable = c => !c.nosort && server.canSort(c);
 const val = (r, c) => (typeof c.v === 'function' ? c.v(r) : r[c.key]);
 function sort(i) {
   dir.value = key.value === i ? -dir.value : 1;
   key.value = i;
+  if (server.paged.value)
+    server.sort.value = { sort: server.serverName(props.cols[i]), dir: dir.value === 1 ? 'asc' : 'desc' };
 }
 const sortCls = i => (key.value === i ? (dir.value === 1 ? 'asc' : 'desc') : '');
 const list = computed(() => {
+  if (server.paged.value) return server.rows.value;
   let l = props.rows.filter(r => (!props.filter || props.filter(r)) && inDate(r));
   const s = q.value.trim().toLowerCase();
   if (s)
@@ -165,7 +171,7 @@ const list = computed(() => {
   }
   return l;
 });
-const total = computed(() => list.value.length),
+const total = computed(() => (server.paged.value ? server.total.value : list.value.length)),
   pages = computed(() => (props.pager ? Math.max(1, Math.ceil(total.value / size.value)) : 1));
 watch(pages, p => {
   if (page.value > p) page.value = p;
@@ -175,5 +181,7 @@ watch([q, d1, d2, dk], () => {
 });
 const from = computed(() => (props.pager ? (Math.min(Math.max(page.value, 1), pages.value) - 1) * size.value : 0));
 defineExpose({ visible: list, range }); // visible: 화면에 걸러진 줄 전체(엑셀 내려받기 등이 같은 조건을 쓰도록), range: 지금 기간 조회 값
-const paged = computed(() => (props.pager ? list.value.slice(from.value, from.value + size.value) : list.value));
+const paged = computed(() =>
+  props.pager && !server.paged.value ? list.value.slice(from.value, from.value + size.value) : list.value
+);
 </script>
