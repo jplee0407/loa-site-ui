@@ -434,14 +434,7 @@ table.grid td.wrap {
 }
 /* 아래 버튼 줄이 늘 보이는 창 (물질 상세, 12-24) */
 .modal.stick {
-  width: min(1100px, 100%);
-}
-.modal.stick header,
-.modal.stick footer {
-  padding: 9px 16px;
-}
-.modal.stick .mbody {
-  padding: 10px 16px;
+  width: min(980px, 100%);
 }
 .modal.stick footer {
   position: sticky;

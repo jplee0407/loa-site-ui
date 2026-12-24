@@ -74,3 +74,14 @@ export function changedAmounts(before, after) {
     })
     .filter(l => l.before != null || l.after != null);
 }
+
+const HIDE_KEY = { EXP: 'exp', RISK: 'risk', DOC: 'doc', REDOC: 'doc', ADM: 'adm' };
+/** 견적 항목이 신청서 양식에 어떻게 나오는지 (FR-24, FR-87). '' 그대로 나옴 / NONE 신청서에 없음 / AMOUNT 동의만 적고 금액은 견적서에만
+ * @param {string} item_cd @param {{kcia: boolean, reg: import('./order').RegKind, hide?: string[]}} form 화산협 양식인지, 등록 구분, 양식에서 뺀 항목
+ * @returns {''|'NONE'|'AMOUNT'} */
+export function formMark(item_cd, { kcia, reg, hide = [] }) {
+  if (['STAMP', 'F26', 'ETC'].includes(item_cd) || hide.includes(HIDE_KEY[item_cd])) return 'NONE';
+  if (item_cd === 'EXP') return kcia ? 'AMOUNT' : 'NONE'; // 티오이십일 양식에는 노출평가 줄이 없음
+  if (item_cd === 'RISK' && !kcia && reg === 'NEW') return 'AMOUNT'; // 원본 양식에 금액 대신 α
+  return '';
+}

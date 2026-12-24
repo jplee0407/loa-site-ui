@@ -149,23 +149,18 @@
             </table>
           </div>
           <p v-if="orderErr" class="err" id="ag-err" role="alert">{{ orderErr.msg }}</p>
-          <QuoteChange
-            v-if="needQuote"
+          <QuotePanel
+            v-if="requote.base.value && qok && !orderErr"
             :quote-no="qinfo.quote_no"
-            :product="requote.product.value"
+            :material="m"
             :base="requote.base.value"
             :order="nowOrder"
+            :changed="needQuote"
             :next="requote.next.value"
             :busy="busy"
             @requote="getQuote"
+            @view="viewQuote"
           />
-          <div class="qonly" id="q-only">
-            <b>견적서와 신청서 금액이 다를 수 있습니다</b>
-            <p>신청서에는 정해진 양식의 항목만 들어갑니다. 아래 항목은 <b>견적서에만</b> 표시됩니다.</p>
-            <ul>
-              <li v-for="x in Q_ONLY" :key="x">{{ x }}</li>
-            </ul>
-          </div>
           <div v-if="st.reg !== 'NEW'" class="party" id="party">
             <b>구매자 구분</b>
             <label class="check"
@@ -360,7 +355,7 @@ import Modal from '@/components/Modal.vue';
 import UploadModal from '@/components/UploadModal.vue';
 import UploadDone from '@/components/UploadDone.vue';
 import QuoteModal from '@/components/QuoteModal.vue';
-import QuoteChange from '@/components/QuoteChange.vue';
+import QuotePanel from '@/components/QuotePanel.vue';
 import { api } from '@/api';
 import { run, toast } from '@/composables/ui';
 import { useRequote } from '@/composables/requote';
@@ -462,8 +457,6 @@ async function openPreview() {
     busy.value = false;
   }
 }
-// 양식에 없어 견적서에만 나오는 항목 (FR-87)
-const Q_ONLY = ['별지 26호 서식 작성', '정부수입인지', '정부생산자료 참조권', '별도 시험 비용', '노출평가 계산 금액'];
 const me = ref(null),
   quoteView = ref(null);
 // 업체명·대표이사가 회원 정보와 다르면 안내만 (주소는 비교하지 않음, 저장은 그대로 됨, 12-23)
@@ -735,32 +728,6 @@ async function download() {
 .regbar-v.chg {
   background: #fff1e0;
   color: #b45309;
-}
-.qonly {
-  margin-top: 12px;
-  padding: 12px 16px;
-  border-left: 4px solid #f59e0b;
-  border-radius: 6px;
-  background: #fffbeb;
-  font-size: 14px;
-}
-.qonly p {
-  margin: 4px 0 8px;
-}
-.qonly ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.qonly li {
-  padding: 2px 10px;
-  border: 1px solid #fcd34d;
-  border-radius: 999px;
-  background: #fff;
-  font-size: 13px;
 }
 .co-diff {
   margin: 8px 0 0;

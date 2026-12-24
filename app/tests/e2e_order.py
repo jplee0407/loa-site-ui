@@ -177,7 +177,7 @@ async def fixes2(b):
     ok('TC-ORD-64 견적서 담당자: 이메일 한 줄, 번호 안 끊김, 칸 안에 들어감, 대표 전화는 사업자번호 옆', q['mails'] == 2 and q['one'] and q['inside'] and not q['tel'], q); await close(pg)
     # 신청서 작성
     await pg.locator('#cart a.btn:has-text("신청서")').first.click(); await W(pg, 1500); bar = await pg.inner_text('#reg-bar'); await S('app')
-    ok('TC-ORD-65 신청서 위에 등록 구분, 견적서에만 나오는 항목 안내', '후발등록' in bar and '10~100톤' in bar and '정부수입인지' in await pg.inner_text('#q-only'))
+    ok('TC-ORD-65 신청서 위에 등록 구분, 기준 견적서 내용이 늘 보이고 신청서에 없는 항목 표시', '후발등록' in bar and '10~100톤' in bar and '정부수입인지' in await pg.inner_text('#q-panel') and '견적서에만' in await pg.inner_text('#q-panel [data-item=STAMP]') and await pg.locator('#q-panel [data-item=ADM] .only').count() == 0)
     await pg.click('#qb-no'); await W(pg, 1500); ok('TC-ORD-66 견적번호를 누르면 화면으로만 보기(PDF 버튼 없음)', await pg.locator('.modal .qdoc').count() == 1 and await pg.locator('.modal footer button:has-text("PDF")').count() == 0); await close(pg)
     await pg.click('#save'); await W(pg, 1100); ok('TC-ORD-67 견적서와 같으면 묻지 않고 저장', await pg.locator('#q-change').count() == 0 and not await pg.is_disabled('#preview'))
     # 조건을 바꾸면 견적서를 다시 받아야 저장 (FR-24, 12-24)

@@ -50,7 +50,7 @@ async def main():
         ok('TC-INQ-07 톤수 상향에서 문의: 등록 구분·기존 톤수 표시', '변경등록(톤수 상향)' in ft and '10~100톤 → 1,000톤 이상' in ft, ft.replace('\n', ' ')); await shot(pg, '3-inquiry-up')
         await pg.click('[data-act=ask-send]'); await W(pg, 1000); ok('TC-INQ-10 내용 없이도 접수', '접수되었습니다' in await pg.inner_text('.modal')); await pg.click('.modal footer .btn'); await W(pg, 300)
         # ── 기존 등록 톤수에 가격이 없을 때도 그 구간 옆에 [문의하기]
-        await detail(pg, '50-00-0'); await pg.check('input[name=reg][value=CHG]'); await W(pg, 500); n = await pg.locator('#tons-from input[value="2"]').count(); await shot(pg, '3b-from-ask'); vs = pg.viewport_size; await pg.set_viewport_size({'width': 1366, 'height': 650}); await W(pg, 300); over = await pg.eval_on_selector('.modal', 'm => m.scrollHeight - m.clientHeight'); await pg.set_viewport_size(vs); ok('TC-INQ-22 노트북(1366×650)에서 물질 상세가 한 화면(톤수 상향)', over <= 0, over); await pg.click('#tons-from [data-act=ask][data-band="2"]'); await W(pg, 300); ft = await pg.inner_text('#inq-band')
+        await detail(pg, '50-00-0'); await pg.check('input[name=reg][value=CHG]'); await W(pg, 500); n = await pg.locator('#tons-from input[value="2"]').count(); await shot(pg, '3b-from-ask'); await pg.click('#tons-from [data-act=ask][data-band="2"]'); await W(pg, 300); ft = await pg.inner_text('#inq-band')
         ok('TC-INQ-21 기존 톤수에 가격이 없으면 고르는 칸 대신 [문의하기]', n == 0 and ft == '100~1,000톤 → 1,000톤 이상', ft)
         # ── 1,000톤 미만인데 가격이 없는 구간
         await detail(pg, '50-00-0'); await pg.click('#tons [data-act=ask][data-band="2"]'); await W(pg, 300)
