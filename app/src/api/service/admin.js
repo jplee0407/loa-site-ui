@@ -33,6 +33,7 @@ import { canEditPrice, DENY } from '@/domain/permission';
 import { BANDS, short, REQ_ST_NM as ST } from '@/domain/format';
 import { COMPANY_KEYS } from '@/domain/company';
 import { parseCas, normCas, CAS_ERR } from '@/domain/search';
+import { isWonOnly } from '@/domain/priceGroups';
 import { countSeries } from '@/domain/dashboard';
 const byId = (list, k, v) => list.find(x => x[k] === v);
 // 목록·상세에 보여 줄 신청 조건 (FR-83): 등록 구분, 톤수(상향이면 기등록 → 변경), 용도 수, 소비자 용도
@@ -953,6 +954,8 @@ export async function saveProduct({ section = 'ALL', product, prices, app_texts 
         .replace(/,/g, '')
         .trim();
       if (v && !/^\d+$/.test(v)) throw new BizError('금액은 숫자로만 입력해 주세요.');
+      if (isWonOnly(pr.item_cd) && pr.currency_cd !== 'KRW')
+        throw new BizError('협의체 운영비용과 정부생산자료 참조권은 원화로만 입력해 주세요.');
       pr.price_amt = v;
     });
   // 가격 입력 권한 (FR-86): 본부장·팀장. 정부생산자료·별도 시험·재작성·용도 추가·별지 26호는 실무 담당자도. 바뀐 항목만 검사
@@ -1081,6 +1084,15 @@ export async function deleteProduct({ product_id }) {
 // 엑셀 일괄 등록 (FR-40, FR-42): items = [{cas_no, name_ko, name_en, ke_no, max_band, sale_yn, kcia_yn, owner_login, quote_login, quote_note, prices:{ITEM:[amt,cur]}}]
 // 2026-12-21: 견적 담당자·견적서 비고 추가, 칸마다 검사해 '오류' 줄로 보여 준다(오류가 있으면 등록하지 않음). 견적 담당자·비고를 비우면 갱신은 기존 값, 신규는 기본값
 const CURS = ['KRW', 'EUR', 'USD'];
+function importPriceErr(prices) {
+  for (const [k, [a, cur]] of Object.entries(prices)) {
+    if (a != null && a !== '' && !/^\d+$/.test(String(a).replace(/,/g, '')))
+      return k + ' 금액은 숫자로만 입력해 주세요.';
+    if (cur && !CURS.includes(cur)) return k + ' 통화는 KRW, EUR, USD 중 하나로 입력해 주세요.';
+    if (cur && cur !== 'KRW' && isWonOnly(k)) return k + ' 금액은 원화(KRW)로만 입력해 주세요.';
+  }
+  return '';
+}
 function importErr(it, AD) {
   const c = parseCas(it.cas_no);
   if (!c.ok) return CAS_ERR;
@@ -1091,12 +1103,7 @@ function importErr(it, AD) {
   const who = v => AD.find(a => a.login_id === v || a.admin_nm === v);
   if (it.owner_login && !who(it.owner_login)) return '실무 담당자 아이디(' + it.owner_login + ')를 찾을 수 없습니다.';
   if (it.quote_login && !who(it.quote_login)) return '견적 담당자 아이디(' + it.quote_login + ')를 찾을 수 없습니다.';
-  for (const [k, [a, cur]] of Object.entries(it.prices || {})) {
-    if (a != null && a !== '' && !/^\d+$/.test(String(a).replace(/,/g, '')))
-      return k + ' 금액은 숫자로만 입력해 주세요.';
-    if (cur && !CURS.includes(cur)) return k + ' 통화는 KRW, EUR, USD 중 하나로 입력해 주세요.';
-  }
-  return '';
+  return importPriceErr(it.prices || {});
 }
 export async function previewImport({ items }) {
   requireAdmin(true); // 일괄 등록은 본부장·팀장만 (FR-86)

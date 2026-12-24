@@ -1,11 +1,16 @@
 // 가격 항목 묶음 (FR-43): 가격 등록 화면과 가격 변동 이력이 견적서와 같은 순서·이름을 쓴다(12-24). cds = tb_price_item.item_cd
 import { BANDS } from './format';
-import { LINE_NM, ORDER_GROUPS } from './order';
+import { LINE_NM, ORDER_GROUPS, bandState, calcOrder } from './order';
+import { toKRW } from './pricing';
 /** @typedef {{n: string, note?: string, cds: string[]}} PriceRow 한 줄: 이름과 항목 코드(칸 제목 cols 순서) */
 /** @typedef {{key: string, top: string, t: string, note?: string, cols?: string[], rows: PriceRow[]}} PriceGroup */
 /** 견적서의 큰 묶음 제목 @param {1|2|3} n @returns {string} */
 const topNm = n => n + '. ' + ORDER_GROUPS[n];
 export const PRICE_TOPS = [topNm(1), topNm(2), topNm(3)];
+/** 견적서에 '협의체 참조권' 한 줄로 합쳐지는 묶음: 가격 등록 화면에서 한 상자로 보여 준다 (12-24) */
+export const REF_GROUP_KEYS = ['op', 'ref'];
+/** 원화로만 받는 항목인지: 운영비용과 정부생산자료 @param {string} item_cd */
+export const isWonOnly = item_cd => /^(OP|G[0-3])$/.test(item_cd);
 /** 정부수입인지가 들어가는 묶음 (물질별 가격이 아니라 보기만) */
 export const STAMP_TOP = topNm(2);
 /** @type {PriceGroup[]} */
@@ -66,3 +71,20 @@ export const PRICE_GROUPS = [
 ];
 /** 묶음 안에서 항목 이름 (예: 신규 작성 · 발암) @param {PriceGroup} g @param {PriceRow} r @param {number} i @returns {string} */
 export const priceRowName = (g, r, i) => r.n + (g.cols ? ' · ' + g.cols[i] : '');
+
+/** 입력 중인 가격으로 계산한 톤수별 협의체 참조권 (후발등록, 견적서와 같은 계산)
+ * @param {import('./types').PriceMap} prices @param {number} maxBand 최대 톤수 @param {import('./types').FxMap} fx
+ * @returns {{state: 'OK'|'INQUIRY'|'OFF', total: number | null, testKrw: number | null}[]} testKrw 시험자료가 외화일 때의 원화 금액 */
+export function referenceTotals(prices, maxBand, fx) {
+  const product = { max_band: maxBand };
+  return BANDS.map((_, band) => {
+    const state = bandState(product, prices, band),
+      test = prices['T' + band];
+    const foreign = test && test.price_amt != null && test.currency_cd !== 'KRW';
+    return {
+      state,
+      total: state === 'OK' ? calcOrder({ product, prices, order: { reg: 'NEW', band }, fx }).lines[0].krw : null,
+      testKrw: foreign ? toKRW(test.price_amt, test.currency_cd, fx) : null
+    };
+  });
+}

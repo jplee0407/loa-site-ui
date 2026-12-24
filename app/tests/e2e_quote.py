@@ -27,12 +27,12 @@ async def main():
         await pg.click('#get-quote'); await W(pg, 2200)
         ok('TC-M6-06 신청서 화면에서 견적서 받기', await pg.query_selector('.modal .qdoc') is not None); await pg.locator('.modal:has(.qdoc) footer .btn.ghost').click(); await W(pg, 300)
         qb = await pg.inner_text('#quote-basis'); ok('TC-M6-06 받은 뒤 금액 기준 견적번호 표시·저장 가능', 'Q-' in qb and '까지' in qb and not await pg.is_disabled('#save'), qb[:80])
-        sum1 = await pg.inner_text('#agree tfoot')
+        sum1 = await pg.inner_text('#amounts tfoot')
 
         # 견적 뒤 관리자가 가격 변경 → 신청서는 견적 금액 유지
         await patch(pg, 'tb_product_price', "t.rows.find(r => r.product_id === 1 && r.item_cd === 'OP').price_amt = 10800000")  # 저장소에는 암호문이 있으므로 평문 값으로 덮어씀(평문도 읽힘)
         await pg.goto(U + ''); await W(pg, 300); await pg.goto(U + 'cart'); await W(pg, 1200); await pg.click('#cart tbody tr >> nth=0 >> a.btn'); await W(pg, 1500)
-        sum2 = await pg.inner_text('#agree tfoot'); ok('TC-M6-07 유효기간 안: 가격이 바뀌어도 견적 금액 유지', sum1 == sum2, (sum1.strip()[-30:], sum2.strip()[-30:]))
+        sum2 = await pg.inner_text('#amounts tfoot'); ok('TC-M6-07 유효기간 안: 가격이 바뀌어도 견적 금액 유지', sum1 == sum2, (sum1.strip()[-30:], sum2.strip()[-30:]))
         await pg.check('input[name=ag-cu][value=O]'); await save_app(pg); await W(pg, 1200)
         app = json.loads(await pg.evaluate("localStorage.getItem('loadb:tb_application')"))['rows'][-1]
         ok('TC-M6-07 저장된 신청서에 기준 견적번호', (app.get('quote_no') or '').startswith('Q-'), app.get('quote_no'))
@@ -55,7 +55,7 @@ async def main():
         await pg.goto(U + ''); await W(pg, 300); await pg.goto(U + 'cart'); await W(pg, 1200); await pg.click('#cart tbody tr >> nth=0 >> a.btn'); await W(pg, 1500)
         qb = await pg.inner_text('#quote-basis'); ok('TC-M6-08 견적유효기간 지남: 안내·저장·미리보기 막힘', '지났습니다' in qb and await pg.is_disabled('#save') and await pg.is_disabled('#preview'), qb[:70])
         await pg.click('#get-quote'); await W(pg, 2200); await pg.locator('.modal:has(.qdoc) footer .btn.ghost').click(); await W(pg, 300)
-        ok('TC-M6-08 다시 받으면 새 금액(합계 14,700,000)으로 작성 가능', not await pg.is_disabled('#save') and '14,700,000' in (await pg.inner_text('#agree')).replace('\n', ''))
+        ok('TC-M6-08 다시 받으면 새 금액(정부수입인지를 넣은 견적금액 14,800,000)으로 작성 가능', not await pg.is_disabled('#save') and '14,800,000' in (await pg.inner_text('#amounts')).replace('\n', ''))
 
         # 환율 안내 고정 문구 (외화 상품)
         await pg.goto(U + 'search?q=108-88-3'); await W(pg); await pg.click('#results tbody tr >> nth=0 >> .btn'); await W(pg, 900); await pg.click('.modal [data-act=add]'); await W(pg, 900)

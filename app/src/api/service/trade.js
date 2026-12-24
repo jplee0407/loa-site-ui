@@ -358,9 +358,15 @@ function quoteLine(snap, product_id, o) {
   const want = availableOrder(orderProduct(m), pricesOf(m), o);
   return snap.items.find(i => i.mid === +product_id && sameOrder(orderProduct(m), i, want));
 }
+/** 신청서의 값 → 신청 조건. 정부수입인지를 저장하지 않던 신청서(v0.80 전)는 값을 비워 두어 견적서와 비교하지 않는다 */
+function applicationOrder(input) {
+  const order = orderOf(input),
+    stamp = (input.opt || {}).stamp;
+  return { ...order, opt: { ...order.opt, stamp: stamp == null ? undefined : !!stamp } };
+}
 /** 저장된 신청서 → 신청 조건 */
 const orderFromApp = a =>
-  orderOf({
+  applicationOrder({
     reg: a.reg_cd,
     from: a.from_band_no,
     band: a.band_no,
@@ -434,7 +440,7 @@ function requireValidQuote(lq) {
 export async function loadApplicationData({ product_id, ...input }) {
   const s = requireMember();
   const data = await loadDocData();
-  const o = orderOf(input),
+  const o = applicationOrder(input),
     lq = await latestQuote(s.id, product_id, o);
   return {
     data: lq.none || lq.expired ? data : applyQuote(data, lq.snap, product_id),
@@ -455,7 +461,13 @@ export async function saveApplication(input) {
   const data = applyQuote(await loadDocData(), lq.snap, p.product_id);
   const m = data.products.find(x => x.id === p.product_id);
   const o = requireOrder(orderProduct(m), pricesOf(m), want);
-  const opt = { doc: o.opt.doc, exp: o.opt.exp, f26: o.opt.f26, risk: o.band >= 1 && (input.opt || {}).risk !== false };
+  const opt = {
+    doc: o.opt.doc,
+    exp: o.opt.exp,
+    f26: o.opt.f26,
+    risk: o.band >= 1 && (input.opt || {}).risk !== false,
+    stamp: o.opt.stamp
+  };
   if (!quoteLine(lq.snap, p.product_id, o))
     throw new BizError('견적서와 신청 조건이 다릅니다. 견적서를 다시 받은 뒤 저장해 주세요.', 'QUOTE_DIFF');
   const amt = calcDoc(data, m, orderOfSt({ ...o, cu: input.cu, opt })).krw; // 수입인지는 신청서 금액에 넣지 않음

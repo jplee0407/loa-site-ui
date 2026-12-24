@@ -1,0 +1,44 @@
+/* 상품 가격 설정의 상자 하나 (ProductEdit·ReferencePrice 가 함께 씀) */
+.pg {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 14px 8px;
+  min-width: 0;
+}
+.pg.wide {
+  grid-column: 1 / -1;
+}
+.pg h4 {
+  margin: 0 0 6px;
+  font-size: 14px;
+}
+.pg h4 small {
+  font-weight: 400;
+  margin-left: 4px;
+}
+.pg table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+.pg th {
+  text-align: left;
+  font-weight: 500;
+  padding: 4px 10px 4px 0;
+}
+.pg th small {
+  display: block;
+  font-weight: 400;
+}
+.pg thead th {
+  color: var(--muted);
+  font-size: 12.5px;
+  padding-left: 4px;
+}
+.pg td {
+  padding: 4px;
+  width: 230px;
+}
+.pg.wide td {
+  width: 38%;
+}

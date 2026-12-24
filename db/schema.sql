@@ -362,7 +362,7 @@ CREATE TABLE tb_application (
   form_cd       varchar(10)  NOT NULL,
   form_version_no integer    NOT NULL,
   band_no       integer      NOT NULL,
-  opt_json      text         NOT NULL,           -- 구매 동의 항목 {doc, exp, risk}
+  opt_json      text         NOT NULL,           -- 구매 동의 항목 {doc, exp, f26, risk, stamp}. stamp(정부수입인지)는 v0.80부터
   cu_cd         char(1)      NOT NULL,           -- 소비자용도 O / X (FR-70)
   buyer_json    text         NOT NULL,           -- 신청 시점 구매자 정보 (FR-47)
   amount_krw    varchar(200),                    -- 금액(숫자) -- 암호문 enc:v1 (AES-256-GCM, db/crypto-columns.json)

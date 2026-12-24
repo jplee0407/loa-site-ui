@@ -1607,33 +1607,80 @@ body.admin {
   margin: 0;
   height: 8mm;
 } /* 쪽 나눔 오차 흡수 */
-#agree tfoot th {
+/* 신청서 작성 화면의 표 (FR-24): 구매 동의사항·금액 확인·견적서 비교. 이름 칸만 줄을 바꿔 휴대폰에서도 옆으로 넘치지 않음 */
+.sheet {
+  width: 100%;
+  border: 1px solid #cbd5e1;
+  border-collapse: collapse;
+  background: #fff;
+  font-size: 14.5px;
+}
+.sheet th,
+.sheet td {
+  padding: 8px 12px;
+  border-bottom: 1px solid #e2e8f0;
+  text-align: left;
+}
+.sheet thead th {
+  background: #f0f5ff;
+}
+.sheet .right {
+  text-align: right;
+  white-space: nowrap;
+}
+.sheet .center {
+  text-align: center;
+  white-space: nowrap;
+}
+.sheet small {
+  color: #475569;
+  font-size: 13px;
+  font-weight: 400;
+}
+.sheet tbody tr:not(.group) td small {
+  display: block;
+}
+.sheet .group td {
+  padding: 6px 12px;
+  background: #e3ecff;
+  color: #1e3a8a;
+  font-weight: 700;
+}
+.sheet .group.extra td {
+  background: #f1f5f9;
+  color: #334155;
+}
+.sheet tfoot th {
   background: #eff6ff;
   font-size: 15px;
 }
-#agree tfoot #appsum {
-  font-size: 16px;
-  color: #1e3a8a;
+.sheet tfoot .vat th {
+  font-weight: 400;
 }
-/* 구매 동의사항: 협의체 참조권 / 컨설팅 수수료 색 구분 */
-#agree tr.g-ref td {
-  background: #f5f9ff;
+.sheet tfoot .due th {
+  background: #1e3a8a;
+  color: #fff;
+  font-size: 17px;
 }
-#agree tr.g-con td {
-  background: #fffaf0;
+.sheet .due small {
+  color: #dbeafe;
 }
-#agree tr.g-ref td:first-child[rowspan] {
-  background: #e3edfd;
-  color: #1e3a8a;
-  font-weight: 700;
-}
-#agree tr.g-con td:first-child[rowspan] {
-  background: #fdefd5;
-  color: #92400e;
-  font-weight: 700;
-}
-#agree tr.g-start td {
-  border-top: 2px solid #94a3b8;
+@media (max-width: 600px) {
+  .sheet {
+    font-size: 13.5px;
+  }
+  .sheet th,
+  .sheet td,
+  .sheet .group td {
+    padding-left: 7px;
+    padding-right: 7px;
+  }
+  .sheet td:first-child {
+    word-break: keep-all;
+  }
+  .sheet small {
+    font-size: 12px;
+  }
 }
 .a4doc .ftab tr.g-start td {
   border-top: 2px solid #475569;
@@ -1709,13 +1756,6 @@ body.admin {
 }
 .a4doc .abox td {
   padding: 8px 12px;
-}
-.g-cu td {
-  background: #f8fafc;
-}
-#agree tr.g-cu td {
-  background: #f1f5f9;
-  border-top: 2px solid #94a3b8;
 }
 .cu-pick {
   display: inline-flex;
@@ -2120,14 +2160,6 @@ body:not(.admin) .subpanel > .seg.tabs {
   margin-top: 30px;
 }
 /* 참조권 구매신청서 화면: 동의표 가운데 정렬, 구매자 입력칸 정렬 */
-#agree th,
-#agree td {
-  text-align: center;
-}
-#agree .check,
-#agree .cu-pick {
-  justify-content: center;
-}
 .cu-pick {
   display: inline-flex;
   gap: 14px;

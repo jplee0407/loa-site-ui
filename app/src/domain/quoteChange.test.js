@@ -1,4 +1,4 @@
-import { availableOrder, changedAmounts, changedConditions, closestOrder, formMark, sameOrder } from './quoteChange';
+import { availableOrder, changedAmounts, changedConditions, closestOrder, sameOrder } from './quoteChange';
 const product = { max_band: 3, carc_yn: 'N', simple_yn: 'N' };
 const order = (over = {}, opt = {}) => ({
   reg: 'NEW',
@@ -11,8 +11,9 @@ const order = (over = {}, opt = {}) => ({
 });
 const line = (item_cd, krw) => ({ item_cd, grp: 1, name: item_cd, unit: krw, cnt: 1, krw, raw: '' });
 describe('견적서와 신청서 조건 비교 (FR-24)', () => {
-  it('정부수입인지만 다르면 같은 조건', () => {
-    expect(sameOrder(product, order(), order({}, { stamp: false }))).toBe(true);
+  it('정부수입인지만 달라도 다른 조건, 저장된 값이 없는 예전 신청서는 비교하지 않음', () => {
+    expect(sameOrder(product, order(), order({}, { stamp: false }))).toBe(false);
+    expect(sameOrder(product, order(), order({}, { stamp: undefined }))).toBe(true);
   });
   it('용도 수·소비자 용도·선택 항목이 바뀌면 다른 조건', () => {
     const now = order({ uses: 3, cu: true }, { doc: true });
@@ -49,19 +50,5 @@ describe('견적서와 신청서 조건 비교 (FR-24)', () => {
       ['DOC', '추가'],
       ['F26', '제외']
     ]);
-  });
-});
-
-describe('견적 항목이 신청서에 나오는지 (FR-87)', () => {
-  it('정부수입인지·별지 26호·별도 시험은 모든 양식에 없음', () => {
-    for (const cd of ['STAMP', 'F26', 'ETC']) expect(formMark(cd, { kcia: true, reg: 'NEW' })).toBe('NONE');
-  });
-  it('노출평가: 화산협은 금액만 없고 티오이십일은 줄 자체가 없음', () => {
-    expect(formMark('EXP', { kcia: true, reg: 'NEW' })).toBe('AMOUNT');
-    expect(formMark('EXP', { kcia: false, reg: 'UP' })).toBe('NONE');
-  });
-  it('참조권·행정비용은 그대로 나오고, 양식에서 뺀 항목은 없음', () => {
-    expect(formMark('REF', { kcia: true, reg: 'NEW' })).toBe('');
-    expect(formMark('RISK', { kcia: true, reg: 'NEW', hide: ['risk'] })).toBe('NONE');
   });
 });

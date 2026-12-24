@@ -57,6 +57,7 @@ export function createDocs(ctx) {
     quoteDoc: doc.quoteDoc,
     fullApp: doc.fullApp,
     calcOrder: doc.calc,
+    costRows: doc.costRows,
     appDiff,
     bandOk,
     paginateQuote,

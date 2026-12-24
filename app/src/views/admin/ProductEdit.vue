@@ -142,8 +142,26 @@
                     </tbody>
                   </table>
                 </div>
+                <ReferencePrice
+                  v-if="top === PRICE_TOPS[0]"
+                  v-slot="{ item, label }"
+                  :price="price"
+                  :max-band="Number(p.max_band)"
+                  :fx="data.FX"
+                >
+                  <PriceInput
+                    v-if="price[item]"
+                    v-model:cur="price[item].currency_cd"
+                    v-model:amt="price[item].price_amt"
+                    :item="item"
+                    :label="label"
+                    :format="comma"
+                    :disabled="!canEditPrice(role, editCd[item])"
+                    :won-only="isWonOnly(item)"
+                  />
+                </ReferencePrice>
                 <div
-                  v-for="g in PRICE_GROUPS.filter(x => x.top === top)"
+                  v-for="g in PRICE_GROUPS.filter(x => x.top === top && !REF_GROUP_KEYS.includes(x.key))"
                   :key="g.key"
                   class="pg"
                   :class="{ wide: g.cols }"
@@ -476,8 +494,9 @@ import { useTabTitle } from '@/composables/adminTabs';
 import Modal from '@/components/Modal.vue';
 import PriceHistView from '@/components/PriceHistView.vue';
 import PriceInput from '@/components/PriceInput.vue';
+import ReferencePrice from '@/components/ReferencePrice.vue';
 import SectionNav from '@/components/SectionNav.vue';
-import { PRICE_GROUPS, PRICE_TOPS, STAMP_TOP, priceRowName } from '@/domain/priceGroups';
+import { PRICE_GROUPS, PRICE_TOPS, REF_GROUP_KEYS, STAMP_TOP, isWonOnly, priceRowName } from '@/domain/priceGroups';
 import { api } from '@/api';
 import { short } from '@/domain/format';
 import { run, toast } from '@/composables/ui';
@@ -758,6 +777,7 @@ async function del() {
 }
 onMounted(load);
 </script>
+<style scoped src="@/styles/price-box.css"></style>
 <style scoped>
 .pe-cols {
   display: grid;
@@ -789,49 +809,6 @@ onMounted(load);
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 12px;
-}
-.pg {
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 10px 14px 8px;
-  min-width: 0;
-}
-.pg.wide {
-  grid-column: 1 / -1;
-}
-.pg h4 {
-  margin: 0 0 6px;
-  font-size: 14px;
-}
-.pg h4 small {
-  font-weight: 400;
-  margin-left: 4px;
-}
-.pg table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 13.5px;
-}
-.pg th {
-  text-align: left;
-  font-weight: 500;
-  padding: 4px 10px 4px 0;
-}
-.pg th small {
-  display: block;
-  font-weight: 400;
-}
-.pg thead th {
-  color: var(--muted);
-  font-size: 12.5px;
-  padding-left: 4px;
-}
-.pg td {
-  padding: 4px;
-  width: 230px;
-}
-.pg.wide td {
-  width: 38%;
 }
 @media (max-width: 1000px) {
   .pg-list {

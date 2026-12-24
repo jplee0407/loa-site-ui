@@ -66,6 +66,25 @@ describe('신청서 조건을 바꾸면 견적서를 다시 받음 (FR-24)', () 
     expect(snapshot.items[0].lines.find(l => l.item_cd === 'RISK').krw).toBe(null);
     expect(store.tb_cart_item[0].opt_risk_yn).toBe('N');
   });
+  it('정부수입인지만 바꿔도 견적서를 다시 받아야 저장', async () => {
+    await issueQuote({ kind: 'SINGLE', items: [ONE_USE] });
+    const noStamp = { ...ONE_USE, opt: { ...ONE_USE.opt, stamp: false } };
+    await expect(saveApplication(application(noStamp))).rejects.toMatchObject({ code: 'QUOTE_DIFF' });
+    const { snapshot } = await reissueQuote(noStamp);
+    const { app_id } = await saveApplication(application(noStamp));
+    const { quote, amount_krw, opt } = await getApplication({ app_id });
+    expect(opt.stamp).toBe(false);
+    expect(quote.bill_krw).toBe(snapshot.items[0].krw);
+    expect(quote.bill_krw).toBe(amount_krw);
+  });
+  it('정부수입인지를 저장하지 않던 예전 신청서도 PDF를 받을 수 있음', async () => {
+    await issueQuote({ kind: 'SINGLE', items: [ONE_USE] });
+    const { app_id } = await saveApplication(application(ONE_USE));
+    const { stamp, ...old } = JSON.parse(store.tb_application[0].opt_json);
+    expect(stamp).toBe(true);
+    store.tb_application[0].opt_json = JSON.stringify(old);
+    await expect(issueApplicationDoc({ app_id })).resolves.toHaveProperty('doc_no');
+  });
   it('다른 회원의 견적번호로는 다시 받을 수 없음', async () => {
     const { quote_no } = await issueQuote({ kind: 'SINGLE', items: [ONE_USE] });
     member.id = 2;

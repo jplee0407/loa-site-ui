@@ -550,5 +550,7 @@ export function createV2(ctx, h) {
       '</div>'
     );
   }
-  return { quoteDoc, fullApp, calc: (m, o) => calcDoc(ctx, m, o) };
+  /** 신청서 화면이 [별지 2] 표시를 비교할 때 쓰는 비용 줄 (FR-24) */
+  const costRows = (m, st) => formRows(m, st, formKey(m.kcia, st.reg), true);
+  return { quoteDoc, fullApp, costRows, calc: (m, o) => calcDoc(ctx, m, o) };
 }

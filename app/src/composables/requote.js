@@ -15,8 +15,6 @@ export function useRequote({ material, quoteInfo, order, blocked, useBasis }) {
   const matched = computed(() => quoted.value.find(q => sameOrder(product.value, q, order.value)) || null);
   const base = computed(() => matched.value || closestOrder(product.value, quoted.value, order.value));
   const needed = computed(() => !!product.value && !blocked.value && !!base.value && !matched.value);
-  // 정부수입인지는 신청서에서 고르지 않으므로 기존 견적서를 따름
-  const wanted = computed(() => ({ ...order.value, opt: { ...order.value.opt, stamp: base.value?.opt.stamp } }));
 
   let turn = 0;
   async function refresh() {
@@ -31,7 +29,7 @@ export function useRequote({ material, quoteInfo, order, blocked, useBasis }) {
       await useBasis(found);
       return;
     }
-    const amount = await api.previewAmount({ product_id, ...wanted.value });
+    const amount = await api.previewAmount({ product_id, ...order.value });
     if (!stale()) next.value = amount.error ? null : amount;
   }
   let timer = 0;
@@ -46,7 +44,7 @@ export function useRequote({ material, quoteInfo, order, blocked, useBasis }) {
   );
   /** 발급 요청에 넣을 값: 화면에 보인 금액을 같이 보내 그 사이 가격이 바뀌었으면 서버가 멈춤 */
   const request = () => ({
-    ...wanted.value,
+    ...order.value,
     ...(next.value ? { expect: orderSig(next.value), shown_krw: next.value.krw } : {})
   });
   return { next, product, matched, base, needed, refresh, request };

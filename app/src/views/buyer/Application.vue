@@ -60,107 +60,97 @@
               ><span class="nm1" style="--nmw: 40%" :title="m.en">{{ m.en }}</span> · CAS No. {{ m.cas }}</small
             >
           </h2>
-          <h3 class="center" style="margin: 6px 0">&lt; 구매 동의사항 &gt;</h3>
-          <p class="muted" style="font-size: 13px; margin: 0 0 8px">
-            견적 카트에서 고른 값으로 미리 체크했습니다. 바꾸면 금액이 다시 계산됩니다.
-            <template v-if="st.reg !== 'NEW'"
-              >변경등록의 톤수는 견적서와 같아야 하므로 견적 카트에서 다시 골라 주세요.</template
-            >
+          <h3 class="step-h"><i>1</i>구매 동의사항 <small class="muted">구매신청서 원본과 같은 순서</small></h3>
+          <p v-if="st.reg !== 'NEW'" class="muted agree-help">
+            변경등록의 톤수는 견적서와 같아야 하므로 견적 카트에서 다시 골라 주세요.
           </p>
-          <div class="grid-wrap">
-            <table class="grid agree" id="agree">
-              <thead>
-                <tr>
-                  <th>구매항목</th>
-                  <th></th>
-                  <th>등록 톤수구간</th>
-                  <th class="right">비용(원)</th>
-                  <th class="center">구매동의</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr class="g-cu">
-                  <td rowspan="2"><b>등록 조건</b></td>
-                  <td class="nm">용도 수</td>
-                  <td colspan="3" class="left">
-                    <input
-                      id="ag-uses"
-                      class="field"
-                      type="number"
-                      min="1"
-                      :max="USES_MAX"
-                      v-model="st.uses"
-                      aria-label="용도 수"
-                    />
-                    개 <small class="muted">노출평가와 별지 26호에만 곱합니다.</small>
-                  </td>
-                </tr>
-                <tr class="g-cu">
-                  <td class="nm">소비자 용도 (필수)</td>
-                  <td colspan="3" class="left">
-                    <span class="cu-pick"
-                      ><label class="check"><input type="radio" name="ag-cu" value="O" v-model="st.cu" /> 있음</label
-                      ><label class="check"
-                        ><input type="radio" name="ag-cu" value="X" v-model="st.cu" /> 없음</label
-                      ></span
-                    >
-                  </td>
-                </tr>
-                <tr
-                  v-for="(x, i) in agree"
-                  :key="x.k"
-                  :class="[x.g ? 'g-con' : 'g-ref', { 'g-start': i === 0 || agree[i - 1].g !== x.g }]"
-                >
-                  <td v-if="i === 0 || agree[i - 1].g !== x.g" :rowspan="agree.filter(y => y.g === x.g).length">
-                    {{ x.g ? '컨설팅 비용' : '참조권 비용' }}
-                  </td>
-                  <td v-if="x.span !== 0" class="nm" :rowspan="x.span > 1 ? x.span : null">{{ x.n }}</td>
-                  <td>{{ x.t }}</td>
-                  <td class="right">{{ num(x.krw) }}</td>
-                  <td class="center">
-                    <label v-if="x.ctl === 'band'" class="check"
-                      ><input type="radio" name="ag-band" :value="x.band" v-model="st.band" /> 동의</label
-                    >
-                    <span v-else-if="x.ctl === 'ask'" class="muted">별도 문의</span>
-                    <label v-else-if="x.ctl === 'must'" class="check" title="필수 항목은 바꿀 수 없습니다"
-                      ><input type="checkbox" checked disabled /> 동의 <small class="muted">(필수)</small></label
-                    >
-                    <label v-else-if="x.ctl === 'opt'" class="check"
-                      ><input type="checkbox" :name="'ag-' + x.k" v-model="st.opt[x.k]" :disabled="!x.can" />
-                      동의</label
-                    >
-                    <span v-else>-</span>
-                  </td>
-                </tr>
-              </tbody>
-              <tfoot>
-                <tr>
-                  <th colspan="3" class="right">
-                    이번 신청 금액 합계
-                    <small class="muted"
-                      >(구매 동의 항목, 부가세 별도{{ needQuote ? ', 기존 견적서 단가 기준' : '' }})</small
-                    >
-                  </th>
-                  <th class="right" colspan="2" id="appsum">
-                    {{ calc ? num(calc.krw) + '원' : '-' }}
-                  </th>
-                </tr>
-              </tfoot>
-            </table>
+          <table class="sheet" id="agree">
+            <thead>
+              <tr>
+                <th>구매항목</th>
+                <th>등록 톤수구간</th>
+                <th class="center">구매동의</th>
+              </tr>
+            </thead>
+            <tbody v-for="g in agree" :key="g.key">
+              <tr class="group" :class="{ extra: g.note }">
+                <td colspan="3">
+                  {{ g.name }} <small v-if="g.note">{{ g.note }}</small>
+                </td>
+              </tr>
+              <tr v-for="x in g.rows" :key="x.key">
+                <td v-if="x.rowspan !== 0" :rowspan="x.rowspan">
+                  {{ x.name }} <small v-if="x.note">{{ x.note }}</small>
+                </td>
+                <td>{{ x.bandName }}</td>
+                <td class="center">
+                  <label v-if="x.control === 'band'" class="check"
+                    ><input type="radio" name="ag-band" :value="x.band" v-model="st.band" /> 동의</label
+                  >
+                  <span v-else-if="x.control === 'ask'" class="muted">별도 문의</span>
+                  <label v-else-if="x.control === 'must'" class="check" title="필수 항목은 바꿀 수 없습니다"
+                    ><input type="checkbox" checked disabled /> 필수</label
+                  >
+                  <label v-else class="check"
+                    ><input type="checkbox" :name="'ag-' + x.key" v-model="st.opt[x.key]" />
+                    {{ g.note ? '선택' : '동의' }}</label
+                  >
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          <h3 class="step-h"><i>2</i>용도</h3>
+          <div class="use-box">
+            <label
+              >용도 수
+              <input
+                id="ag-uses"
+                class="field"
+                type="number"
+                min="1"
+                :max="USES_MAX"
+                v-model="st.uses"
+                aria-label="용도 수"
+              />
+              개</label
+            >
+            <span class="cu-pick"
+              >소비자 용도
+              <label class="check"><input type="radio" name="ag-cu" value="O" v-model="st.cu" /> 있음</label
+              ><label class="check"><input type="radio" name="ag-cu" value="X" v-model="st.cu" /> 없음</label></span
+            >
+            <small class="muted">용도 수는 노출평가와 별지 26호에만 곱합니다.</small>
           </div>
           <p v-if="orderErr" class="err" id="ag-err" role="alert">{{ orderErr.msg }}</p>
-          <QuotePanel
-            v-if="requote.base.value && qok && !orderErr"
-            :quote-no="qinfo.quote_no"
-            :material="m"
-            :base="requote.base.value"
-            :order="nowOrder"
-            :changed="needQuote"
-            :next="requote.next.value"
-            :busy="busy"
-            @requote="getQuote"
-            @view="viewQuote"
-          />
+          <template v-else>
+            <h3 class="step-h">
+              <i>3</i>금액 확인
+              <small v-if="!needQuote" class="muted">{{
+                qok ? '견적서와 같은 항목·금액' : '견적서를 받기 전 예상 금액'
+              }}</small>
+            </h3>
+            <QuoteChange
+              v-if="needQuote"
+              :quote-no="qinfo.quote_no"
+              :material="m"
+              :base="requote.base.value"
+              :order="nowOrder"
+              :next="requote.next.value"
+              :busy="busy"
+              @requote="getQuote"
+              @view="viewQuote"
+            />
+            <AmountTable
+              v-else
+              :lines="amounts.lines"
+              :krw="amounts.krw"
+              :order="nowOrder"
+              :cost-rows="costRows"
+              :unlisted="hasUnlistedData(pricesOf(m), nowOrder)"
+              :quoted="qok"
+              @view="viewQuote"
+            />
+          </template>
           <div v-if="st.reg !== 'NEW'" class="party" id="party">
             <b>구매자 구분</b>
             <label class="check"
@@ -355,15 +345,18 @@ import Modal from '@/components/Modal.vue';
 import UploadModal from '@/components/UploadModal.vue';
 import UploadDone from '@/components/UploadDone.vue';
 import QuoteModal from '@/components/QuoteModal.vue';
-import QuotePanel from '@/components/QuotePanel.vue';
+import AmountTable from '@/components/AmountTable.vue';
+import QuoteChange from '@/components/QuoteChange.vue';
 import { api } from '@/api';
 import { run, toast } from '@/composables/ui';
 import { useRequote } from '@/composables/requote';
 import { savePdf } from '@/domain/docs';
 import { orderOfSt, orderProduct, pricesOf } from '@/domain/docs-v2';
-import { bandState, bandText, optAvail, orderError, regFullNm, riskDue, USES_MAX } from '@/domain/order';
+import { AGREE_GROUPS, agreeRows, hasUnlistedData } from '@/domain/applicationTable';
+import { bandText, optAvail, orderError, regFullNm, USES_MAX } from '@/domain/order';
+import { closestOrder } from '@/domain/quoteChange';
 import { docsFor } from '@/composables/docs';
-import { BANDS, num, ymdhm, docFileName, docCompany, localYmd, localDt } from '@/domain/format';
+import { ymdhm, docFileName, docCompany, localYmd, localDt } from '@/domain/format';
 const route = useRoute();
 const qinfo = ref(null),
   newQuote = ref(null);
@@ -400,9 +393,7 @@ async function getQuote() {
         product_id: m.value.id,
         cart_item_id: cartId.value,
         prev_quote_no: qinfo.value.quote_no || '',
-        ...(requote.base.value
-          ? requote.request()
-          : { ...nowOrder.value, opt: { ...nowOrder.value.opt, stamp: stamp.value } })
+        ...requote.request()
       })
     );
     dirty.value = true; // 새 견적서를 기준으로 다시 저장해야 함
@@ -425,13 +416,12 @@ const m = ref(null),
     uses: 1,
     cu: 'X',
     party: 'NONPARTY',
-    opt: { doc: false, exp: false, f26: false, risk: true },
+    opt: { doc: false, exp: false, f26: false, risk: true, stamp: true },
     b: { co: '', no: '', addr: '', ceo: '', date: localYmd(new Date()) }
   });
 const router = useRouter(),
   canceled = ref(false);
-const stamp = ref(true), // 정부수입인지: 견적서에만 넣고 신청서 금액에는 넣지 않음 (FR-87)
-  msg = ref(''),
+const msg = ref(''),
   tried = ref(false),
   dirty = ref(true),
   busy = ref(false),
@@ -476,7 +466,6 @@ const order = computed(() => orderOfSt({ ...st, uses: st.uses === '' ? NaN : Num
 const orderErr = computed(() =>
   m.value ? orderError(orderProduct(m.value), pricesOf(m.value), { ...order.value, uses: Number(st.uses) }) : null
 );
-const calc = computed(() => (m.value && !orderErr.value ? D.value.calcOrder(m.value, order.value) : null));
 // 문서에 넣을 값: 고를 수 없는 선택 항목은 뺀다
 const docSt = () => {
   const a = can.value;
@@ -484,7 +473,13 @@ const docSt = () => {
     JSON.stringify({
       ...st,
       uses: Number(st.uses),
-      opt: { doc: st.opt.doc && a.doc, exp: st.opt.exp && a.exp, f26: st.opt.f26 && a.f26, risk: st.opt.risk }
+      opt: {
+        doc: st.opt.doc && a.doc,
+        exp: st.opt.exp && a.exp,
+        f26: st.opt.f26 && a.f26,
+        risk: st.opt.risk,
+        stamp: st.opt.stamp
+      }
     })
   );
 };
@@ -499,65 +494,21 @@ const requote = useRequote({
 });
 const needQuote = requote.needed;
 const can = computed(() => (m.value ? optAvail(orderProduct(m.value), pricesOf(m.value), order.value) : {}));
-// 구매 동의 표: 금액은 견적서와 같은 계산(FR-84)
+// ③ 금액 확인: 기준 견적서의 줄 그대로. 견적서를 받기 전에는 지금 가격으로 계산한 예상 금액
+const amounts = computed(() => (qok.value && requote.matched.value) || D.value.calcOrder(m.value, nowOrder.value));
+const costRows = computed(() => D.value.costRows(m.value, docSt()));
+// ① 구매 동의사항: 묶음마다 해당하는 줄만
 const agree = computed(() => {
   if (!m.value) return [];
-  const p = orderProduct(m.value),
-    pr = pricesOf(m.value),
-    o = order.value,
-    line = (cd, x = o) => D.value.calcOrder(m.value, x).lines.find(l => l.item_cd === cd).krw;
-  const due = riskDue(p, o),
-    hide = (m.value.app && m.value.app.hide) || [];
-  const R = [];
-  if (o.reg === 'NEW')
-    [0, 1, 2, 3].forEach(b => {
-      const s = bandState(p, pr, b);
-      if (s !== 'OFF')
-        R.push({
-          k: 't' + b,
-          g: 0,
-          n: '협의체 참조권 (구간 1개 선택)',
-          span: 0,
-          t: BANDS[b],
-          krw: s === 'OK' ? line('REF', { ...o, band: b }) : null,
-          ctl: s === 'OK' ? 'band' : 'ask',
-          band: b
-        });
-    });
-  else
-    R.push({ k: 'ref', g: 0, n: '협의체 참조권', t: bandText(o), krw: line('REF'), ctl: o.reg === 'UP' ? 'must' : '' });
-  const adm = line('ADM'),
-    etc = line('ETC');
-  R.push({ k: 'adm', g: 0, n: '협의체 참조권 판매 행정비용', t: '-', krw: adm, ctl: adm ? 'must' : '' });
-  R.push({
-    k: 'risk',
-    g: 0,
-    n: '위해성에 관한 자료(유해성 파트)',
-    t: '10톤 이상',
-    krw: due ? line('RISK', { ...o, opt: { ...o.opt, risk: true } }) : null,
-    ctl: due ? 'opt' : '',
-    can: due
+  const all = D.value.calcOrder(m.value, { ...order.value, opt: { ...order.value.opt, stamp: true } }).lines;
+  const rows = agreeRows({
+    product: orderProduct(m.value),
+    prices: pricesOf(m.value),
+    order: order.value,
+    formKeys: costRows.value.map(r => r.k),
+    hasAmount: item_cd => all.some(l => l.item_cd === item_cd && l.krw != null)
   });
-  if (etc) R.push({ k: 'etc', g: 0, n: '별도 시험 비용', t: '-', krw: etc, ctl: 'must' });
-  const opt = (k, cd, n, t) => {
-    const ok = can.value[k] && !(k === 'exp' && hide.includes('exp'));
-    R.push({
-      k,
-      g: 1,
-      n,
-      t,
-      krw: ok ? line(cd, { ...o, opt: { ...o.opt, [k]: true } }) : null,
-      ctl: ok ? 'opt' : '',
-      can: ok
-    });
-  };
-  opt('exp', 'EXP', '위해성에 관한 자료(노출평가) (선택)', '10톤 이상');
-  opt('doc', 'DOC', o.reg === 'NEW' ? '개별등록서류 작성 대행(선택)' : '변경등록 서류 작성 대행(선택)', '-');
-  opt('f26', 'F26', '별지 26호 서식 작성(화학물질안전정보(위해성정보) 자료) (선택)', '-');
-  // 톤수 구간 줄은 이름 칸 하나로 묶고, 해당 없는 줄은 뺀다 (12-23)
-  const bandN = R.filter(x => x.span === 0).length;
-  if (bandN) R[0].span = bandN;
-  return R.filter(x => x.ctl || x.krw != null);
+  return AGREE_GROUPS.map(g => ({ ...g, rows: rows.filter(r => r.group === g.key) })).filter(g => g.rows.length);
 });
 watch(
   () => [st.band, st.uses, st.cu, st.party, { ...st.opt }],
@@ -576,7 +527,6 @@ onMounted(async () => {
       const o = c.order;
       Object.assign(st, { reg: o.reg, from: o.from, band: o.band, uses: o.uses, cu: o.cu ? 'O' : 'X' });
       opt = o.opt;
-      stamp.value = o.opt.stamp;
       if (c.open_app_id) {
         appQ = c.open_app_id;
         router.replace({ query: { app: c.open_app_id } });
@@ -607,11 +557,22 @@ onMounted(async () => {
     msg.value = '견적 카트에서 신청서를 작성할 물질을 선택해 주세요.';
     return;
   }
-  st.opt = { doc: !!opt.doc, exp: !!opt.exp, f26: !!opt.f26, risk: st.band < 1 || opt.risk !== false };
+  // stamp 가 없으면 정부수입인지를 저장하지 않던 때(v0.80 전)의 신청서 → 기준 견적서의 선택을 따름
+  st.opt = {
+    doc: !!opt.doc,
+    exp: !!opt.exp,
+    f26: !!opt.f26,
+    risk: st.band < 1 || opt.risk !== false,
+    stamp: opt.stamp
+  };
   const data = await loadData(pid);
   if (!m.value) {
     msg.value = '선택한 물질 정보를 찾을 수 없습니다. 견적 카트에서 다시 선택해 주세요.';
     return;
+  }
+  if (st.opt.stamp == null) {
+    const quoted = closestOrder(orderProduct(m.value), (qinfo.value && qinfo.value.conds) || [], nowOrder.value);
+    st.opt.stamp = quoted ? quoted.opt.stamp : true;
   }
   if (!appQ) {
     // 새 신청서만 회원 정보로 처음 채움. 그 뒤에는 신청서에 저장한 값 (12-23)
@@ -767,9 +728,41 @@ async function download() {
   display: block;
   margin-top: 10px;
 }
-#agree td.nm,
-#agree td.left {
-  text-align: left;
+.step-h {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 20px 0 8px;
+  font-size: 17px;
+}
+.step-h i {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #2563eb;
+  color: #fff;
+  font-size: 14px;
+  font-style: normal;
+}
+.step-h small {
+  font-size: 13px;
+  font-weight: 400;
+}
+.agree-help {
+  margin: 0 0 8px;
+  font-size: 13px;
+}
+.use-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 28px;
+  padding: 10px 12px;
+  border: 1px solid #cbd5e1;
+  font-size: 14.5px;
 }
 #ag-uses {
   width: 72px;
@@ -780,7 +773,10 @@ async function download() {
 }
 .cu-pick {
   display: inline-flex;
-  gap: 16px;
+  align-items: center;
+  gap: 12px;
+  font-size: inherit;
+  padding: 0;
 }
 .party {
   display: flex;
