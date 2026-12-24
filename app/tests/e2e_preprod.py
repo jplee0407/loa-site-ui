@@ -4,7 +4,7 @@
 import asyncio, base64, json, os, sys, datetime
 from playwright.async_api import async_playwright
 sys.path.insert(0, os.path.dirname(__file__)); from fakegh import FakeGH
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from conf import target, ROW_JS, ROWS_JS, HEADS_JS, save_app
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from conf import target, ROW_JS, ROWS_JS, HEADS_JS, save_app, pdf_down
 U = target(); R = []
 def until(n):  # 오늘 + n개월, 달 끝은 그달 마지막 날 (domain/quoteValid.js 와 같은 규칙)
     import calendar; t = datetime.date.today(); y, m = t.year + (t.month - 1 + n) // 12, (t.month - 1 + n) % 12 + 1
@@ -15,7 +15,7 @@ async def W(pg, ms=800): await pg.wait_for_timeout(ms)
 def seed(t): return json.load(open(os.path.join(DATA, t + '.json'), encoding='utf-8'))
 async def patch(pg, table, js):  # 저장소 표를 직접 바꿈(다른 사람이 바꾼 것과 같음, 로컬 데이터)
     await pg.evaluate("([k, seed, js]) => { let t = JSON.parse(localStorage.getItem(k) || 'null') || seed; (new Function('t', js))(t); localStorage.setItem(k, JSON.stringify(t)); }", ['loadb:' + table, seed(table), js]); await W(pg, 3300)
-async def logout(pg): await pg.evaluate("sessionStorage.removeItem('loa.session'); sessionStorage.removeItem('loa.session.last')")
+async def logout(pg): await pg.evaluate("sessionStorage.removeItem('loa.session'); sessionStorage.removeItem('loa.session.admin')")
 async def admin_login(pg, uid):
     await logout(pg); await pg.goto(U + 'admin/login'); await W(pg, 500)
     await pg.fill('#alogin input[autocomplete=username]', uid); await pg.fill('#apw', 'test1234!'); await pg.click('#alogin .btn.primary'); await W(pg, 900)
@@ -52,7 +52,7 @@ async def local_part(b):
     await pg.goto(U + 'signup'); await W(pg); await pg.check('#agree-all'); await pg.click('.step >> nth=0 >> .btn.primary'); await W(pg, 300)
     await pg.fill('#bizno', '111-22-39995'); await pg.click('#biz-check'); await W(pg, 600)
     await pg.fill('#company', '만료시험(주)'); await pg.fill('#ceo', '이대표'); await pg.select_option('#csize', 'LARGE')
-    await pg.click('#addr-btn'); await W(pg, 300); await pg.click('#ares tbody tr >> nth=0 >> button'); await W(pg, 200); await pg.fill('#addr2', '5층')
+    await pg.click('#addr-btn'); await W(pg, 300); await pg.click('#aq .btn'); await pg.click('#ares li >> nth=0 >> button'); await W(pg, 200); await pg.fill('#addr2', '5층')
     await pg.set_input_files('#bizfile', {'name': 'biz.pdf', 'mimeType': 'application/pdf', 'buffer': b'%PDF-1.4 test'})
     await pg.click('.step >> nth=1 >> .btn.primary'); await W(pg, 400)
     await pg.fill('#email', 'expire9@test.co.kr'); await pg.click('#code-send'); await W(pg, 900); code = (await pg.inner_text('#ecode-test .tcode')).strip()
@@ -120,10 +120,10 @@ async def local_part(b):
     await pg.click('#cart tbody tr:has-text("1330-20-7") [data-quote-one]'); await W(pg, 2200); await close_modals(pg)
     await pg.click('#cart tbody tr:has-text("1330-20-7") a.btn'); await W(pg, 1500)
     tpl = await pg.inner_text('#tpl'); await pg.check('input[name=ag-cu][value=O]'); await save_app(pg); await W(pg, 1200)
-    await pg.click('#preview'); await W(pg, 1500); pv = await pg.inner_text('.modal'); bg = await pg.eval_on_selector('.modal .a4doc', 'e => getComputedStyle(e).backgroundImage'); await close_modals(pg)
+    await pg.click('#pdf'); await W(pg, 1500); pv = await pg.inner_text('.modal'); bg = await pg.eval_on_selector('.modal .a4doc', 'e => getComputedStyle(e).backgroundImage'); await close_modals(pg)
     ok('TC-M6-03 비화산협 신청서: 티오이십일 양식·워터마크 티오이십일', '티오이십일 양식' in tpl and '티오이십일(TO21)' in tpl and bg.startswith('url('), tpl)
     ok('TC-A4-05 구매자 신청서 미리보기에 개별 비고, 각주 없음', '개별비고-자동 첫째' in pv and all(f[:30] not in pv for f in feet))
-    async with pg.expect_download(timeout=90000) as dl: await pg.click('#pdf')
+    async with pg.expect_download(timeout=90000) as dl: await pdf_down(pg)
     await dl.value; await W(pg, 800); dm = await pg.inner_text('.modal'); await close_modals(pg); hist = await pg.inner_text('main')
     ok('TC-M6-03 신청서 PDF: 안내에 문서번호, 발급 이력에 티오이십일 양식', '문서번호 A-' in dm and '다운로드 · 티오이십일 양식' in hist, dm.replace('\n', ' ')[:120])
 

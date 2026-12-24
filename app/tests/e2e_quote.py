@@ -53,7 +53,7 @@ async def main():
         # 견적유효기간 지남 → 안내, 저장·PDF 막힘, 다시 받기 (FR-24)
         await patch(pg, 'tb_quote', "t.rows.forEach(q => { q.issue_dt = '2026-09-01T10:00:00'; })")
         await pg.goto(U + ''); await W(pg, 300); await pg.goto(U + 'cart'); await W(pg, 1200); await pg.click('#cart tbody tr >> nth=0 >> a.btn'); await W(pg, 1500)
-        qb = await pg.inner_text('#quote-basis'); ok('TC-M6-08 견적유효기간 지남: 안내·저장·미리보기 막힘', '지났습니다' in qb and await pg.is_disabled('#save') and await pg.is_disabled('#preview'), qb[:70])
+        qb = await pg.inner_text('#quote-basis'); ok('TC-M6-08 견적유효기간 지남: 안내·저장·미리보기 막힘', '지났습니다' in qb and await pg.is_disabled('#save') and await pg.is_disabled('#pdf'), qb[:70])
         await pg.click('#get-quote'); await W(pg, 2200); await pg.locator('.modal:has(.qdoc) footer .btn.ghost').click(); await W(pg, 300)
         ok('TC-M6-08 다시 받으면 새 금액(정부수입인지를 넣은 견적금액 14,800,000)으로 작성 가능', not await pg.is_disabled('#save') and '14,800,000' in (await pg.inner_text('#amounts')).replace('\n', ''))
 

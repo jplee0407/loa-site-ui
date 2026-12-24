@@ -79,17 +79,42 @@
 <script setup>
 import { computed } from 'vue';
 import MockGrid from './MockGrid.vue';
-import { money, ymd, ymdhm } from '@/domain/format';
-import { PRICE_GROUPS } from '@/domain/priceGroups';
-const props = defineProps({ data: Object, brief: { type: Boolean, default: false } }); // brief: 현재 가격만 (상품 수정 화면)
+import { SIZE_NM, money, ymd, ymdhm } from '@/domain/format';
+import { LINE_NM } from '@/domain/order';
+import { PRICE_GROUPS, PRICE_TOPS, STAMP_TOP } from '@/domain/priceGroups';
+const props = defineProps({
+  data: Object,
+  brief: { type: Boolean, default: false },
+  stamps: { type: Array, default: () => [] }
+}); // brief: 현재 가격만 (상품 수정 화면)
 const shown = computed(() =>
   (props.data?.cols || []).map((c, i) => ({ c, i })).filter(x => !props.brief || x.c.current)
 );
 const cellCls = (x, c) => (props.brief ? {} : { chg: x.changed, up: x.delta > 0, down: x.delta < 0, cur: c.current });
+// 정부수입인지: 물질별 가격이 아니라 모든 물질이 같은 기업 구분별 금액 (FR-66)
+const STAMP_KINDS = [
+  ['fee_amt', '후발등록'],
+  ['chg_fee_amt', '변경등록']
+];
+const stampGroup = () => ({
+  key: 'stamp',
+  top: STAMP_TOP,
+  t: LINE_NM.STAMP,
+  note: '모든 물질이 같은 금액',
+  items: STAMP_KINDS.flatMap(([col, kind]) =>
+    props.stamps.map(f => ({
+      item_cd: 'STAMP-' + col + f.company_size_cd,
+      item_nm: LINE_NM.STAMP,
+      sub: kind,
+      label: SIZE_NM[f.company_size_cd],
+      cells: props.data.cols.map(() => ({ amt: f[col], cur: 'KRW' }))
+    }))
+  )
+});
 // 가격 등록 화면과 같은 묶음 (domain/priceGroups.js). 금액이 한 번도 없던 항목은 나오지 않음
 const groups = computed(() => {
   const by = Object.fromEntries((props.data?.items || []).map(i => [i.item_cd, i]));
-  return PRICE_GROUPS.map(g => ({
+  const list = PRICE_GROUPS.map(g => ({
     ...g,
     items: g.rows.flatMap(r =>
       // 비발암·발암이 있는 항목(노출평가)은 신규 작성 / 용도 추가 / 재작성으로 한 번 더 묶음
@@ -98,6 +123,9 @@ const groups = computed(() => {
         .filter(Boolean)
     )
   })).filter(g => g.items.length);
+  const at = list.findIndex(g => g.top === PRICE_TOPS[2]);
+  if (props.stamps.length) list.splice(at < 0 ? list.length : at, 0, stampGroup());
+  return list;
 });
 const cols = [
   { key: 'reg_dt', label: '변경일' },

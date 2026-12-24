@@ -8,7 +8,7 @@ def ok(tc, cond, info=''): R.append((tc, bool(cond))); print(('PASS ' if cond el
 async def W(pg, ms=700): await pg.wait_for_timeout(ms)
 async def shot(pg, nm):
     if SHOT: await pg.screenshot(path=os.path.join(SHOT, nm + '.png'))
-async def out(pg): await pg.evaluate("sessionStorage.removeItem('loa.session'); sessionStorage.removeItem('loa.session.last')")
+async def out(pg): await pg.evaluate("sessionStorage.removeItem('loa.session'); sessionStorage.removeItem('loa.session.admin')")
 async def member(pg):
     await out(pg); await pg.goto(U + 'login'); await W(pg, 500); await pg.fill('#uid', 'hong01'); await pg.fill('#pw', 'test1234!'); await pg.click('#login-form .btn.primary'); await W(pg, 1000)
 async def admin(pg, uid):

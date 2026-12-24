@@ -2,20 +2,20 @@
 import asyncio, sys, os
 GH = os.environ.get('GH_LAG')  # 값이 있으면 GitHub 저장소 흉내(읽기 지연 초)로 실행
 from playwright.async_api import async_playwright
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from conf import target, ROW_JS, ROWS_JS, HEADS_JS, save_app
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from conf import target, ROW_JS, ROWS_JS, HEADS_JS, save_app, pdf_down
 U = target()  # 대상 주소: 명령 뒤 주소 > APP_URL > localhost:4173 (conf.py)
 R = []
 def ok(tc, cond, info=''): R.append((tc, bool(cond))); print(('PASS ' if cond else 'FAIL ') + tc, info)
 async def W(pg, ms=800): await pg.wait_for_timeout(ms)
 # 로그아웃은 로그인 정보만 지운다 (sessionStorage 전체를 지우면 GitHub 저장 지연 대비 기록 loa.recent 까지 지워짐)
 async def admin_login(pg, uid, pw='test1234!'):
-    await pg.evaluate("sessionStorage.removeItem('loa.session'); sessionStorage.removeItem('loa.session.last')")
+    await pg.evaluate("sessionStorage.removeItem('loa.session'); sessionStorage.removeItem('loa.session.admin')")
     await pg.goto(U + 'admin/login'); await W(pg, 500)
     await pg.fill('#alogin input[autocomplete=username]', uid); await pg.fill('#apw', pw); await pg.click('#alogin .btn.primary'); await W(pg, 700)
     if await pg.query_selector('.tcode'):
         code = (await pg.inner_text('.tcode')).strip(); await pg.fill('#acodev', code); await pg.click('#acode .btn.primary'); await W(pg, 900)
 async def member_login(pg):
-    await pg.evaluate("sessionStorage.removeItem('loa.session'); sessionStorage.removeItem('loa.session.last')")
+    await pg.evaluate("sessionStorage.removeItem('loa.session'); sessionStorage.removeItem('loa.session.admin')")
     await pg.goto(U + 'login'); await W(pg, 500); await pg.fill('#uid', 'hong01'); await pg.fill('#pw', 'test1234!'); await pg.click('#login-form .btn.primary'); await W(pg, 900)
 async def detail(pg, q):
     await pg.goto(U + 'search?q=' + q); await W(pg); await pg.click('#results tbody tr >> nth=0 >> .btn'); await W(pg, 900); return await pg.inner_text('.modal')
@@ -35,7 +35,7 @@ async def main():
         await pg.goto(U + 'cart'); await W(pg, 1200); await pg.click('[data-quote=all]'); await W(pg, 2000); await pg.click('.modal footer .btn.ghost'); await W(pg, 300)
         await pg.click('#cart tbody tr >> nth=0 >> a.btn'); await W(pg, 1500)
         await pg.check('input[name=ag-cu][value=O]'); await save_app(pg); await W(pg, 1200)
-        async with pg.expect_download(timeout=90000) as d: await pg.click('#pdf')
+        async with pg.expect_download(timeout=90000) as d: await pdf_down(pg)
         await d.value; await W(pg, 800); await pg.click('[data-act=upnow]'); await W(pg, 500)
         await pg.set_input_files('#upf', {'name': 'signed.pdf', 'mimeType': 'application/pdf', 'buffer': b'%PDF-1.4 signed'}); await pg.click('.modal footer .btn.primary'); await W(pg, 1500)
         ok('준비: 구매신청 접수', '업로드 완료' in await pg.inner_text('body'))
@@ -179,7 +179,7 @@ async def main():
         if os.environ.get('SHOT'):
             await pg.screenshot(path=os.environ['SHOT'] + '/pop-pc.png'); vs = pg.viewport_size; await pg.set_viewport_size({'width': 390, 'height': 800}); await pop.scroll_into_view_if_needed(); await pg.screenshot(path=os.environ['SHOT'] + '/pop-m.png'); await pg.set_viewport_size(vs)
         await pg.goto(U + 'terms'); await W(pg); ok('반영: 판매자 전화번호(바닥글)', '02-9999-0000' in await pg.inner_text('footer'))
-        await pg.evaluate("sessionStorage.removeItem('loa.session'); sessionStorage.removeItem('loa.session.last')"); await pg.goto(U + 'notices'); await W(pg); ok('반영: 비회원은 회원 공지 안 보임', '회원 전용 팝업' not in await pg.inner_text('main'))
+        await pg.evaluate("sessionStorage.removeItem('loa.session'); sessionStorage.removeItem('loa.session.admin')"); await pg.goto(U + 'notices'); await W(pg); ok('반영: 비회원은 회원 공지 안 보임', '회원 전용 팝업' not in await pg.inner_text('main'))
         # 새로 추가한 관리자 로그인
         await admin_login(pg, 'choi'); ok('반영: 새 관리자 로그인', '/admin/dashboard' in pg.url, pg.url)
 

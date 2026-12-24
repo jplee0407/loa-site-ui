@@ -29,7 +29,7 @@ async def run(p,w):
     for s,n in (('[data-quote-one]','견적개별'),('[data-quote=all]','견적통합')):
         await g.locator(s).first.click(); await W(g,2000); await snap(n,'.modal .qdoc'); await snap(n+'창'); await g.locator('.modal footer .btn.ghost').click(); await W(g,300)
     await g.locator('#cart a.btn:has-text("신청서")').first.click(); await W(g,1800); await snap('신청서작성')
-    await save_app(g); await W(g,2500); await g.click('#preview'); await W(g,2000); await snap('신청서문서','.modal .a4doc'); await snap('신청서창'); await g.locator('.modal footer .btn.ghost').first.click()
+    await save_app(g); await W(g,2500); await g.click('#pdf'); await W(g,2000); await snap('신청서문서','.modal .a4doc'); await snap('신청서창'); await g.locator('.modal footer .btn.ghost').first.click()
     for n in ('mypage','myinfo','myinquiries'): await g.goto(U+n); await W(g,1200); await snap(n)
     await b.close()
 

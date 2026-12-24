@@ -9,6 +9,7 @@ import * as notices from './service/notices';
 import * as member from './service/member';
 import * as trade from './service/trade';
 import * as files from './service/files';
+import * as address from './service/address';
 import * as context from './service/context';
 import * as admin from './service/admin';
 import { fileUrl as fUrl, writable, resetLocal, invalidate } from './store/db';
@@ -21,6 +22,7 @@ const SERVICE = {
   ...member,
   ...trade,
   ...files,
+  ...address,
   ...context,
   ...admin
 };

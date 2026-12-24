@@ -49,7 +49,7 @@ async def sample(g, chk):  # 대표 화면만
     await g.locator('[data-quote-one]').first.click(); await W(g, 1800); await chk('견적서개별', '.modal')
     await g.locator('.modal footer .btn.ghost').click(); await W(g, 300)
     await g.locator('#cart a.btn:has-text("신청서")').first.click(); await W(g, 1800); await save_app(g); await W(g, 1200)
-    await g.click('#preview'); await W(g, 1500); await chk('신청서미리보기', '.modal')
+    await g.click('#pdf'); await W(g, 1500); await chk('신청서미리보기', '.modal')
     await g.goto(U + 'myinfo'); await W(g, 1100); await chk('내정보')
 
 
@@ -74,12 +74,12 @@ async def run(p,w):
     await g.locator('[data-quote-one]').first.click(); await W(g,1800); await chk('견적서개별','.modal'); await g.locator('.modal footer .btn.ghost').click(); await W(g,300)
     await g.check('#chk-all'); await g.locator('[data-quote=all]').first.click(); await W(g,1800); await chk('견적서통합','.modal'); await g.locator('.modal footer .btn.ghost').click(); await W(g,300)
     await g.locator('#cart a.btn:has-text("신청서")').first.click(); await W(g,1800); await chk('신청서작성')
-    await save_app(g); await W(g,1200); await g.click('#preview'); await W(g,1500); await chk('신청서미리보기','.modal'); await g.locator('.modal footer .btn.ghost').first.click()
+    await save_app(g); await W(g,1200); await g.click('#pdf'); await W(g,1500); await chk('신청서미리보기','.modal'); await g.locator('.modal footer .btn.ghost').first.click()
     for cas in ('108-88-3','50-00-0'):
         await detail(g,cas); await g.check('input[name=reg][value=CHG]'); await W(g,300); await g.check('input[name=from][value="0"]'); await g.check('input[name=band][value="1"]'); await W(g,300); await g.click('.modal [data-act=add]'); await W(g,900)
         if await g.locator('[data-dup=add]').count(): await g.click('[data-dup=add]'); await W(g,700)
         await g.goto(U+'cart'); await W(g,1200); r=g.locator(f'#cart tbody tr:has-text("{cas}"):has-text("변경등록")'); await r.locator('[data-quote-one]').click(); await W(g,1500); await g.locator('.modal footer .btn.ghost').first.evaluate('e=>e.click()'); await W(g,300)
-        await r.locator('a.btn').click(); await W(g,1700); await chk('변경신청작성'+cas); await save_app(g); await W(g,1200); await g.click('#preview'); await W(g,1500); await chk('변경신청서'+cas,'.modal'); await g.locator('.modal footer .btn.ghost').first.click()
+        await r.locator('a.btn').click(); await W(g,1700); await chk('변경신청작성'+cas); await save_app(g); await W(g,1200); await g.click('#pdf'); await W(g,1500); await chk('변경신청서'+cas,'.modal'); await g.locator('.modal footer .btn.ghost').first.click()
     for nm,u in (('마이페이지','mypage'),('내문의','myinquiries'),('내정보','myinfo')):
         await g.goto(U+u); await W(g,1100); await chk(nm)
     print(f'{w}px: 화면 {n}개, 문제 {bad}건'); await b.close(); return bad

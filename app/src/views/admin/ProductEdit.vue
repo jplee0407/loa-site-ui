@@ -455,7 +455,7 @@
             {{ histAll ? '현재 가격만 보기' : '세부 변경이력 보기' }}
           </button>
         </h2>
-        <div id="ph"><PriceHistView :data="hist" :brief="!histAll" /></div>
+        <div id="ph"><PriceHistView :data="hist" :brief="!histAll" :stamps="histAll ? [] : stamps" /></div>
       </div>
     </div>
   </div>

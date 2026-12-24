@@ -4,10 +4,8 @@
       <h1>견적 카트</h1>
       <ul v-if="items.length" class="note note-list" id="cart-note">
         <li>여러 물질을 골라 <b>[통합 견적서]</b>로 한 장에, 또는 줄마다 <b>[개별 견적서]</b>로 받을 수 있습니다.</li>
-        <li v-if="onlyNew">방금 담은 물질만 선택되어 있습니다. 모두 고르려면 표 왼쪽 위 네모를 누르세요.</li>
         <li>참조권 구매신청서는 물질별로 작성하며, 같은 물질도 다시 신청할 수 있습니다.</li>
         <li>견적금액은 원화·부가세 별도입니다. 신청을 마친 품목은 <b>신청 완료</b>로 표시됩니다.</li>
-        <li>금액이 <b>별도 문의</b>인 품목은 견적서 대신 <b>[문의하기]</b>로 진행합니다.</li>
       </ul>
       <div id="cart">
         <div v-if="loaded && !items.length" class="cart-empty" id="cart-empty">
@@ -40,8 +38,7 @@
           pager
           find-ph="물질명·CAS 번호로 찾기"
           row-key="cart_item_id"
-          :freeze="3"
-          :date-key="[{ key: 'reg_dt', label: '담은 날짜' }]"
+          :freeze="2"
         >
           <template #h0
             ><input
@@ -64,68 +61,69 @@
               aria-label="선택"
           /></template>
           <template #c1="{ row }"
-            ><span class="nw">{{ ymdhm(row.reg_dt).slice(0, 10) }}</span
-            ><br /><small class="muted">{{ ymdhm(row.reg_dt).slice(11) }}</small></template
+            ><b class="nm1" style="--nmw: 170px" :title="row.product.name_ko">{{ row.product.name_ko }}</b>
+            <span class="cas"
+              ><small class="muted">{{ row.product.cas_no }}</small
+              ><span
+                v-if="row.done_yn === 'Y'"
+                class="tag ok"
+                title="날인본을 올려 접수된 품목입니다. 필요하지 않으면 삭제해 주세요."
+                >신청 완료</span
+              ></span
+            ></template
           >
           <template #c2="{ row }"
-            ><span style="white-space: nowrap">{{ row.product.cas_no }}</span></template
+            ><span class="nw">{{ regFullNm(row.order.reg) }}</span></template
           >
           <template #c3="{ row }"
-            ><b class="nm1" style="--nmw: 140px" :title="row.product.name_ko">{{ row.product.name_ko }}</b>
-            <span
-              v-if="row.done_yn === 'Y'"
-              class="tag ok"
-              title="날인본을 올려 접수된 품목입니다. 필요하지 않으면 삭제해 주세요."
-              >신청 완료</span
-            ></template
+            ><span class="nw">{{ bandText(row.order) }}</span></template
           >
-          <template #c4="{ row }"
-            ><b class="nw">{{ regFullNm(row.order.reg) }}</b
-            ><br /><span class="nw">{{ bandText(row.order) }}</span></template
-          >
+          <template #c4="{ row }">{{ row.order.uses }}개</template>
           <template #c5="{ row }"
-            ><span class="nw">용도 {{ row.order.uses }}개 · 소비자 {{ cuText(row.order.cu) }}</span
-            ><br /><small class="optx">{{ optText(row.order) }}</small></template
-          >
-          <template #c6="{ row }"
             ><b>{{ amtTxt(row) }}</b></template
           >
-          <template #c7="{ row }"
-            ><button v-if="bulk(row)" class="btn sm" type="button" :data-ask="row.cart_item_id" @click="asking = row">
-              문의하기</button
-            ><button
-              v-else
-              class="btn sm btn-quote"
-              type="button"
-              :data-quote-one="row.cart_item_id"
-              title="이 줄 물질의 견적서만 발급합니다"
-              @click="issue([row], 'SINGLE')"
-            >
-              <svg
-                width="14"
-                height="14"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                aria-hidden="true"
+          <template #c6="{ row }"
+            ><div class="flow">
+              <button v-if="bulk(row)" class="btn sm" type="button" :data-ask="row.cart_item_id" @click="asking = row">
+                문의하기</button
+              ><button
+                v-else
+                class="btn sm btn-quote"
+                type="button"
+                :data-quote-one="row.cart_item_id"
+                title="이 줄 물질의 견적서만 발급합니다"
+                @click="issue([row], 'SINGLE')"
               >
-                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                <path d="M14 2v6h6M8 13h8M8 17h5" /></svg
-              >개별 견적서
-            </button></template
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  aria-hidden="true"
+                >
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                  <path d="M14 2v6h6M8 13h8M8 17h5" /></svg
+                >개별 견적서</button
+              ><span v-if="!bulk(row)" class="next" aria-hidden="true">→</span
+              ><router-link
+                v-if="!bulk(row)"
+                class="btn sm"
+                :to="row.open_app_id ? '/application?app=' + row.open_app_id : '/application?cart=' + row.cart_item_id"
+                >참조권 구매신청서 작성</router-link
+              >
+            </div></template
           >
-          <template #c8="{ row }"
-            ><router-link
-              v-if="!bulk(row)"
-              class="btn sm"
-              :to="row.open_app_id ? '/application?app=' + row.open_app_id : '/application?cart=' + row.cart_item_id"
-              >참조권 구매신청서 작성</router-link
-            ></template
-          >
-          <template #c9="{ row }"
-            ><button class="btn sm ghost" @click="row.done_yn === 'Y' ? (delAsk = row) : del(row)">
-              삭제
+          <template #c7="{ row }"
+            ><button
+              class="btn sm ghost del"
+              type="button"
+              aria-label="카트에서 삭제"
+              title="카트에서 삭제"
+              @click="row.done_yn === 'Y' ? (delAsk = row) : del(row)"
+            >
+              ×
             </button></template
           >
         </MockGrid>
@@ -215,24 +213,21 @@ import QuoteModal from '@/components/QuoteModal.vue';
 import { api } from '@/api';
 import { run, toast, errMsg } from '@/composables/ui';
 import { justAddedIds } from '@/composables/justAdded';
-import { regFullNm, bandText, cuText, optText } from '@/domain/order';
-import { num, ymdhm } from '@/domain/format';
+import { regFullNm, bandText } from '@/domain/order';
+import { num } from '@/domain/format';
 const cols = [
   { label: '', nosort: true },
-  { key: 'reg_dt', label: '담은 일시' },
-  { label: 'CAS', v: r => r.product.cas_no },
-  { label: '물질명', v: r => r.product.name_ko },
-  { label: '등록 구분·톤수', v: r => regFullNm(r.order.reg) + ' ' + bandText(r.order) },
-  { label: '용도·선택 항목', v: r => '용도 ' + r.order.uses + '개 ' + optText(r.order) },
+  { label: '물질명', v: r => r.product.name_ko + ' ' + r.product.cas_no },
+  { label: '등록 구분', v: r => regFullNm(r.order.reg) },
+  { label: '톤수', v: r => bandText(r.order) },
+  { label: '용도 수', v: r => r.order.uses },
   { label: '견적금액', cls: 'right', v: r => (bulk(r) ? null : r.amount.krw) },
-  { label: '', nosort: true },
   { label: '', nosort: true },
   { label: '', nosort: true }
 ];
 const items = ref([]),
   sel = ref([]),
   loaded = ref(false),
-  onlyNew = ref(false), // 방금 담은 물질만 골라 둔 상태(안내 문구용)
   quote = ref(null),
   asking = ref(null),
   delAsk = ref(null), // 신청 완료한 물질 삭제 확인 (12-23)
@@ -245,7 +240,6 @@ const amtTxt = r => (bulk(r) ? '별도 문의' : num(r.amount.krw) + '원'); // 
 function firstSelection() {
   const all = quotable.value.map(i => i.cart_item_id),
     added = justAddedIds().filter(id => all.includes(id));
-  onlyNew.value = added.length > 0 && added.length < all.length;
   return added.length ? added : all;
 }
 async function load() {
@@ -329,10 +323,29 @@ onMounted(load);
 .nw {
   white-space: nowrap;
 }
-.optx {
-  display: inline-block;
-  max-width: 170px;
-  white-space: normal;
-  color: var(--muted);
+.cas {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.del {
+  padding: 0 9px;
+  font-size: 17px;
+  line-height: 1;
+}
+/* 휴대폰: 고정 칸이 넓어 버튼을 가리므로 고정을 푼다 */
+@media (max-width: 600px) {
+  :deep(.fzc) {
+    position: static !important;
+  }
+}
+.flow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.next {
+  color: var(--navy);
+  font-weight: 700;
 }
 </style>

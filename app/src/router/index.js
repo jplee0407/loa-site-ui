@@ -2,6 +2,7 @@ import { browserIsPhone } from '@/domain/device';
 import { createRouter, createWebHistory } from 'vue-router';
 import { applyRouteSeo } from '@/seo';
 import { api } from '@/api';
+import { setLoginArea } from '@/api/area';
 import BuyerLayout from '@/layouts/BuyerLayout.vue';
 import AdminLayout from '@/layouts/AdminLayout.vue';
 import { loadServiceNotice } from '@/composables/serviceNotice';
@@ -270,6 +271,7 @@ async function signedInUser() {
   }
 }
 router.beforeEach(async (to, from) => {
+  setLoginArea(to.path);
   if (from.matched.some(r => r.meta.admin)) rememberScroll(from.path); // 관리자 탭: 떠나는 화면의 스크롤 위치 기억 (FR-77)
   // 관리자 화면은 PC 전용 (NFR-03): 휴대폰이면 로그인 화면을 포함한 모든 관리자 주소에서 안내만 보여 준다
   if (to.path.startsWith('/admin') && to.name !== 'a-mobile' && browserIsPhone()) return { name: 'a-mobile' };
@@ -289,6 +291,7 @@ router.beforeEach(async (to, from) => {
   }
 });
 router.afterEach((to, from, failure) => {
+  if (failure) setLoginArea(from.path); // 이동이 취소되면 있던 화면의 칸으로
   applyRouteSeo(to);
   if (failure) return;
   // 관리자 탭 (FR-77): 연 화면을 탭으로 기록. 로그인 화면에 오면(로그아웃·자동 로그아웃) 탭을 비운다

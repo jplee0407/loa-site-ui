@@ -239,9 +239,8 @@
         >
           변경한 내용으로 견적서 다시 받기</button
         ><button v-else class="btn primary" id="save" :disabled="busy || !qok" @click="save">저장</button
-        ><button class="btn" id="preview" :disabled="dirty || needQuote || !qok" @click="openPreview">미리보기</button
-        ><button class="btn" id="pdf" :disabled="dirty || needQuote || busy || !qok" @click="download">
-          PDF 다운로드
+        ><button class="btn" id="pdf" :disabled="dirty || needQuote || busy || !qok" @click="openPreview">
+          신청서 다운로드
         </button>
       </div>
       <p class="muted right" id="savemsg" style="font-size: 13px; margin: 6px 0 0">
@@ -250,9 +249,9 @@
             ? '견적서와 조건이 달라졌습니다. 견적서를 다시 받은 뒤 저장해 주세요.'
             : dirty
               ? appId
-                ? '바뀐 내용이 있습니다. 다시 저장해야 미리보기와 PDF 다운로드를 할 수 있습니다.'
-                : '저장하면 미리보기와 PDF 다운로드를 할 수 있습니다.'
-              : '저장했습니다. 미리보기로 확인하고 PDF로 내려받을 수 있습니다.'
+                ? '바뀐 내용이 있습니다. 다시 저장해야 신청서를 내려받을 수 있습니다.'
+                : '저장하면 신청서를 내려받을 수 있습니다.'
+              : '저장했습니다. [신청서 다운로드]를 눌러 내용을 확인한 뒤 PDF로 받으세요.'
         }}
       </p>
       <div class="panel" style="margin-top: 16px">
@@ -268,7 +267,7 @@
   </section>
   <Modal
     v-if="preview"
-    :title="'미리보기 – ' + tplNm + ' · 워터마크 ' + D.watermark(m) + ' (A4)'"
+    :title="'신청서 확인 – ' + tplNm + ' · 워터마크 ' + D.watermark(m) + ' (A4)'"
     wide
     a4
     @close="preview = false"
@@ -277,6 +276,7 @@
       ><button class="btn ghost" @click="preview = false">닫기</button
       ><button
         class="btn primary"
+        id="pdf-ok"
         @click="
           preview = false;
           download();

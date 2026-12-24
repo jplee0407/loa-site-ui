@@ -117,7 +117,15 @@
           <h3><span class="no">3</span>용도</h3>
           <div class="uses">
             <label for="uses">{{ reg === 'ADD' ? '추가할 용도 수' : '용도 수' }}</label>
-            <input id="uses" class="field" type="number" min="1" :max="USES_MAX" step="1" v-model="uses" /> 개
+            <input id="uses" class="field" type="number" min="1" :max="USES_MAX" step="1" v-model="uses" />
+            <span class="step-btns"
+              ><button type="button" aria-label="용도 수 늘리기" :disabled="uses >= USES_MAX" @click="addUse(1)">
+                ▲</button
+              ><button type="button" aria-label="용도 수 줄이기" :disabled="uses <= 1" @click="addUse(-1)">
+                ▼
+              </button></span
+            >
+            개
             <span class="cu"
               >소비자 용도
               <label class="check"><input type="radio" name="cu" :value="true" v-model="cu" /> 있음</label>
@@ -185,26 +193,27 @@
       </button></template
     >
   </Modal>
-  <Modal v-if="dup" title="이미 견적 카트에 있는 물질입니다" @close="dup = null"
+  <Modal v-if="dup" title="이미 담은 물질입니다" @close="dup = null"
     ><div id="cart-dup">
-      <p>
-        <span class="nm1" style="--nmw: 60%" :title="d.name_ko">{{ d.name_ko }}</span>(CAS No. {{ d.cas_no }})은 이미
-        견적 카트에 담겨 있습니다.
+      <p class="dup-nm">
+        <b class="nm1" style="--nmw: 100%" :title="d.name_ko">{{ d.name_ko }}</b><small class="muted"
+          >CAS No. {{ d.cas_no }}</small
+        >
       </p>
       <ul class="dup-list">
         <li v-for="(c, i) in dup" :key="i">
-          {{ c.reg_nm }} · {{ c.band }}<template v-if="c.opt_txt !== '-'"> · {{ c.opt_txt }}</template> ({{
-            ymd(c.reg_dt)
-          }}
-          담음)<b v-if="c.done_yn === 'Y'" class="done"> (신청 완료)</b>
+          <span class="dup-c"
+            ><b>{{ c.reg_nm }}</b> {{ c.band }}</span
+          ><span v-if="c.done_yn === 'Y'" class="tag ok done">신청 완료</span
+          ><small class="muted">{{ ymd(c.reg_dt) }}</small>
         </li>
       </ul>
-      <p>그래도 하나 더 담을까요?</p>
+      <p class="dup-ask">추가로 담을까요?</p>
     </div>
     <template #foot
       ><button class="btn ghost" data-dup="cancel" @click="dup = null">취소</button
-      ><router-link class="btn" data-dup="cart" to="/cart">견적 카트 보기</router-link
-      ><button class="btn primary" data-dup="add" :disabled="busy" @click="add(true)">그래도 담기</button></template
+      ><router-link class="btn" data-dup="cart" to="/cart">카트 보기</router-link
+      ><button class="btn primary" data-dup="add" :disabled="busy" @click="add(true)">추가로 담기</button></template
     ></Modal
   >
   <Modal v-if="added" title="견적 카트에 담았습니다" @close="$emit('close')"
@@ -403,6 +412,7 @@ onMounted(async () => {
 watch([reg, from], pickBands);
 watch(reg, () => (amt.value = null)); // 등록 구분을 바꾸면 다른 견적이므로 앞 금액과 비교하지 않음
 watch([reg, from, band, uses, cu, () => ({ ...opt })], calc);
+const addUse = n => (uses.value = Math.min(USES_MAX, Math.max(1, (Number(uses.value) || 0) + n)));
 // 같은 물질이 이미 카트에 있으면 확인 창(dup)을 띄우고, [그래도 담기]일 때만 confirm으로 담음 (FR-14)
 async function add(confirm) {
   busy.value = true;
@@ -424,6 +434,34 @@ async function add(confirm) {
 }
 </script>
 <style scoped>
+.dup-nm {
+  margin: 0 0 12px;
+}
+.dup-nm b {
+  display: block;
+  font-size: 17px;
+}
+.dup-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dup-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--tint);
+}
+.dup-list small {
+  margin-left: auto;
+}
+.dup-ask {
+  margin: 16px 0 0;
+  font-weight: 600;
+}
 .added-nm {
   display: flex;
   gap: 12px;
@@ -660,6 +698,31 @@ async function add(confirm) {
   min-height: 0;
   padding: 2px 8px;
   text-align: right;
+}
+.uses .field {
+  appearance: textfield;
+}
+.uses .field::-webkit-inner-spin-button {
+  display: none;
+}
+.step-btns {
+  display: inline-flex;
+  gap: 6px;
+  margin: 0 4px 0 6px;
+}
+.step-btns button {
+  width: 38px;
+  height: 34px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--navy);
+  font-size: 13px;
+  cursor: pointer;
+}
+.step-btns button:disabled {
+  color: #cbd5e1;
+  cursor: default;
 }
 .uses .cu {
   display: inline-flex;

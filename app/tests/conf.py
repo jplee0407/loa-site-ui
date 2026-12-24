@@ -31,3 +31,8 @@ async def save_app(pg):
     if await pg.locator('#requote').count():
         await pg.click('#requote'); await pg.wait_for_selector('.modal .qdoc'); await pg.locator('.modal footer .btn.ghost').click(); await pg.wait_for_timeout(200)
     await pg.click('#save'); await pg.wait_for_timeout(250)
+
+
+# 신청서 PDF 받기: [신청서 다운로드] → 내용 확인 창 → [PDF 다운로드] (FR-24, 12-25)
+async def pdf_down(pg):
+    await pg.click('#pdf'); await pg.click('#pdf-ok')

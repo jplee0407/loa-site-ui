@@ -28,6 +28,7 @@ export const ROUTES = {
   listPopups: ['GET', '/notices/popups'], // 메인 팝업
   getNotice: ['GET', '/notices/{notice_id}'],
   checkLoginId: ['GET', '/auth/signup/check-id'],
+  searchAddress: ['GET', '/addresses'],
   checkBizNo: ['GET', '/auth/signup/check-biz'],
   sendSignupCode: ['POST', '/auth/signup/code'],
   verifyCode: ['POST', '/auth/code/verify'],

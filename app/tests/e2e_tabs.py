@@ -1,18 +1,18 @@
 # 관리자 대시보드(FR-76)·탭·새로고침(FR-77) 자동 테스트 (로컬 데이터 모드)
 import asyncio, sys, os
 from playwright.async_api import async_playwright
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from conf import target, ROW_JS, ROWS_JS, HEADS_JS, save_app
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from conf import target, ROW_JS, ROWS_JS, HEADS_JS, save_app, pdf_down
 U = target()  # 대상 주소: 명령 뒤 주소 > APP_URL > localhost:4173 (conf.py)
 R = []
 def ok(tc, cond, info=''): R.append((tc, bool(cond))); print(('PASS ' if cond else 'FAIL ') + tc, info)
 async def W(pg, ms=800): await pg.wait_for_timeout(ms)
 async def admin_login(pg, uid):
-    await pg.evaluate("sessionStorage.removeItem('loa.session'); sessionStorage.removeItem('loa.session.last')")
+    await pg.evaluate("sessionStorage.removeItem('loa.session'); sessionStorage.removeItem('loa.session.admin')")
     await pg.goto(U + 'admin/login'); await W(pg, 500)
     await pg.fill('#alogin input[autocomplete=username]', uid); await pg.fill('#apw', 'test1234!'); await pg.click('#alogin .btn.primary'); await W(pg, 700)
     code = (await pg.inner_text('.tcode')).strip(); await pg.fill('#acodev', code); await pg.click('#acode .btn.primary'); await W(pg, 1200)
 async def member_login(pg):
-    await pg.evaluate("sessionStorage.removeItem('loa.session'); sessionStorage.removeItem('loa.session.last')")
+    await pg.evaluate("sessionStorage.removeItem('loa.session'); sessionStorage.removeItem('loa.session.admin')")
     await pg.goto(U + 'login'); await W(pg, 500); await pg.fill('#uid', 'hong01'); await pg.fill('#pw', 'test1234!'); await pg.click('#login-form .btn.primary'); await W(pg, 900)
 async def detail(pg, q):
     await pg.goto(U + 'search?q=' + q); await W(pg); await pg.click('#results tbody tr >> nth=0 >> .btn'); await W(pg, 900)
@@ -37,7 +37,7 @@ async def main():
         await pg.goto(U + 'cart'); await W(pg, 1200); await pg.click('[data-quote=all]'); await W(pg, 2000); await pg.click('.modal footer .btn.ghost'); await W(pg, 300)
         await pg.click('#cart tbody tr >> nth=0 >> a.btn'); await W(pg, 1500)
         await pg.check('input[name=ag-cu][value=O]'); await save_app(pg); await W(pg, 1200)
-        async with pg.expect_download(timeout=90000) as d: await pg.click('#pdf')
+        async with pg.expect_download(timeout=90000) as d: await pdf_down(pg)
         await d.value; await W(pg, 800); await pg.click('[data-act=upnow]'); await W(pg, 500)
         await pg.set_input_files('#upf', {'name': 'signed.pdf', 'mimeType': 'application/pdf', 'buffer': b'%PDF-1.4 signed'}); await pg.click('.modal footer .btn.primary'); await W(pg, 1500)
         ok('준비: 구매신청 접수', '업로드 완료' in await pg.inner_text('body'))

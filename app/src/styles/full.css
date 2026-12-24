@@ -1497,6 +1497,30 @@ body.admin {
     border: 0;
     width: 210mm;
   }
+  /* 견적서·신청서 창을 연 채로 출력하면 문서만 A4 크기로 나온다: 뒤 화면과 안내는 숨긴다 (12-25) */
+  body:has(> .modal-back .modal.a4m) > :not(.modal-back),
+  .modal-back:has(~ .modal-back),
+  .modal.a4m .note {
+    display: none !important;
+  }
+  .modal-back:has(.modal.a4m),
+  .modal.a4m .mbody {
+    padding: 0;
+  }
+  .modal.a4m,
+  .modal.a4m .a4-frame {
+    height: auto !important;
+    overflow: visible;
+    border-radius: 0;
+  }
+  .modal.a4m .a4-fit {
+    transform: none !important;
+  }
+  .modal.a4m .a4doc,
+  .modal.a4m .qdoc {
+    max-width: none;
+    margin: 0;
+  }
 }
 /* v1.0.1: PDF 쪽 여백, 상품 등록 구분 */
 .a4doc.pdfmode,

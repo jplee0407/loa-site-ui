@@ -61,7 +61,7 @@ async def check(p, cas):
         row = g.locator(f'#cart tbody tr:has-text("{cas}"):has-text("{reg}")').first
         await row.locator('[data-quote-one]').click(); await W(g, 1800); await download('견적서', reg, 1)
         await row.locator('a.btn').click(); await W(g, 1800); await save_app(g); await W(g, 1300)
-        await g.click('#preview'); await W(g, 1800); await download('신청서', reg, PAGES[cas])
+        await g.click('#pdf'); await W(g, 1800); await download('신청서', reg, PAGES[cas])
     if not FULL:
         await browser.close(); return bad
     await g.goto(U + 'cart'); await W(g, 1300); await g.check('#chk-all'); await g.locator('[data-quote=all]').first.click(); await W(g, 1800)

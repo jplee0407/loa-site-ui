@@ -1,5 +1,6 @@
 // 서비스 공통 (테스트 단계 파일 DB 구현 = 운영 Spring Boot 서비스의 기준 구현)
 import { rows, mutate, now } from '../store/db';
+import { loginArea } from '../area';
 import { accessCheck } from '@/domain/permission';
 import { hashPassword, verifyPassword, needsRehash, randomInt, randomDigits } from '../secure/crypto.js';
 export class BizError extends Error {
@@ -8,20 +9,21 @@ export class BizError extends Error {
     this.code = code || 'BIZ';
   }
 }
-const SKEY = 'loa.session';
+const SKEYS = { MEMBER: 'loa.session', ADMIN: 'loa.session.admin' }; // 관리자와 회원 로그인을 따로 둔다 (NFR-12)
 // 자동 로그아웃: 마지막 사용 후 30분 (회원·관리자 공통). 운영: Spring server.servlet.session.timeout=30m / Node express-session rolling + maxAge 30분
 export const IDLE_MS = 30 * 60 * 1000;
 function readS() {
   try {
-    return JSON.parse(sessionStorage.getItem(SKEY) || 'null');
+    return JSON.parse(sessionStorage.getItem(SKEYS[loginArea()]) || 'null');
   } catch (e) {
     return null;
   }
 }
 function writeS(s) {
+  const key = SKEYS[s ? s.type : loginArea()];
   try {
-    if (s) sessionStorage.setItem(SKEY, JSON.stringify(s));
-    else sessionStorage.removeItem(SKEY);
+    if (s) sessionStorage.setItem(key, JSON.stringify(s));
+    else sessionStorage.removeItem(key);
   } catch (e) {}
 }
 export function sessionExpired() {

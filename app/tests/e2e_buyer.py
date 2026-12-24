@@ -1,7 +1,7 @@
 # 구매자 화면 자동 테스트 (로컬 데이터 모드)
-import asyncio, json, sys, os
+import asyncio, json, re, sys, os
 from playwright.async_api import async_playwright
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from conf import target, save_app
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from conf import target, save_app, pdf_down
 U = target()  # 대상 주소: 명령 뒤 주소 > APP_URL > localhost:4173 (conf.py)
 R = []
 def ok(tc, cond, info=''): R.append((tc, bool(cond))); print(('PASS ' if cond else 'FAIL ') + tc, info)
@@ -28,7 +28,7 @@ async def main():
         order = await pg.evaluate("() => { const f = [...document.querySelectorAll('.step')[1].querySelectorAll('input,select')].map(e => e.id); return [f.indexOf('bizno'), f.indexOf('bizfile'), f.indexOf('company'), f.indexOf('addr2'), f.indexOf('ctel'), f.indexOf('curl')]; }")
         ok('TC-M2-06 입력 순서: 사업자번호 → 사업자등록증 → 필수 → 선택', order == sorted(order) and -1 not in order and await pg.is_visible('.step >> nth=1 >> .optsep'), order)
         await pg.fill('#company', '테스트화학(주)'); await pg.fill('#ceo', '이대표'); await pg.select_option('#csize', 'LARGE')
-        await pg.click('#addr-btn'); await W(pg, 300); await pg.click('#ares tbody tr >> nth=0 >> button'); await W(pg, 200); ok('TC-M2-07 주소 검색: 참고항목은 상세주소 옆에 따로 표시', await pg.input_value('#addr1') == '서울특별시 서초구 서초대로 350' and '(서초동, 동아빌라트)' in await pg.inner_text('#addr-ref')); await pg.fill('#addr2', '5층'); await pg.fill('#ctel', '02-111-2222')  # 홈페이지는 비워 둠 → 견적서 '-'
+        await pg.click('#addr-btn'); await W(pg, 300); await pg.click('#aq .btn'); await pg.click('#ares li >> nth=0 >> button'); await W(pg, 200); ok('TC-M2-07 주소 검색: 참고항목은 상세주소 옆에 따로 표시', await pg.input_value('#addr1') == '서울특별시 서초구 서초대로 350' and '(서초동, 동아빌라트)' in await pg.inner_text('#addr-ref')); await pg.fill('#addr2', '5층'); await pg.fill('#ctel', '02-111-2222')  # 홈페이지는 비워 둠 → 견적서 '-'
         await pg.set_input_files('#bizfile', {'name': 'biz.pdf', 'mimeType': 'application/pdf', 'buffer': b'%PDF-1.4 test'})
         await pg.click('.step >> nth=1 >> .btn.primary'); await W(pg, 300)
         await pg.fill('#uid', 'hong01'); await pg.click('#idcheck'); await W(pg, 500); ok('TC-M2 아이디 중복', '이미 사용' in await pg.inner_text('#idmsg'))
@@ -85,13 +85,13 @@ async def main():
         await pg.goto(U + 'search?q=7440-02-0'); await W(pg); await pg.click('#results tbody tr >> nth=0 >> .btn'); await W(pg, 900)
         ok('대기업 수입인지 20만원', '200,000' in await pg.inner_text('.modal [data-item=STAMP]'))
         await pg.click('.modal [data-act=add]'); await W(pg, 900); ok('TC-M5-01 카트 담기', '담았습니다' in await pg.inner_text('.modal'))
-        # 같은 물질을 다시 담으면 확인 창 (FR-14): 취소하면 안 담기고, [그래도 담기]면 담김
+        # 같은 물질을 다시 담으면 확인 창 (FR-14): 취소하면 안 담기고, [추가로 담기]면 담김
         await pg.goto(U + 'search?q=7440-02-0'); await W(pg); await pg.click('#results tbody tr >> nth=0 >> .btn'); await W(pg, 900); await pg.click('.modal [data-act=add]'); await W(pg, 900)
-        dt = await pg.inner_text('.modal'); ok('견적 카트 중복: 확인 창(담긴 줄 표시)', '이미 견적 카트에 있는 물질입니다' in dt and '7440-02-0' in dt and '담음' in dt, dt[:80])
+        dt = await pg.inner_text('.modal'); ok('견적 카트 중복: 확인 창(담긴 줄 표시)', '이미 담은 물질입니다' in dt and '7440-02-0' in dt and '후발등록' in dt, dt[:80])
         await pg.click('[data-dup=cancel]'); await W(pg, 400); ok('견적 카트 중복: 취소하면 상세로 돌아감', await pg.query_selector('.modal [data-act=add]') is not None)
-        await pg.click('.modal [data-act=add]'); await W(pg, 900); await pg.click('[data-dup=add]'); await W(pg, 900); ok('견적 카트 중복: 그래도 담기', '담았습니다' in await pg.inner_text('.modal'))
+        await pg.click('.modal [data-act=add]'); await W(pg, 900); await pg.click('[data-dup=add]'); await W(pg, 900); ok('견적 카트 중복: 추가로 담기', '담았습니다' in await pg.inner_text('.modal'))
         await pg.goto(U + 'cart'); await W(pg, 1200); nk = await pg.locator('#cart tbody tr:has-text("7440-02-0")').count(); ok('견적 카트 중복: 2줄', nk == 2, nk); na = await pg.locator('#cart tbody .chk').count(); nc = await pg.locator('#cart tbody .chk:checked').count(); ok('TC-M5-31 이어서 담은 물질은 모두 선택', na == nc >= 2, (na, nc))
-        await pg.locator('#cart tbody tr:has-text("7440-02-0") >> nth=0 >> button:has-text("삭제")').click(); await W(pg, 1200)  # 뒤 시험을 위해 하나 지움
+        await pg.locator('#cart tbody tr:has-text("7440-02-0") >> nth=0 >> button.del').click(); await W(pg, 1200)  # 뒤 시험을 위해 하나 지움
         ok('견적 카트 중복: 하나 지우면 1줄', await pg.locator('#cart tbody tr:has-text("7440-02-0")').count() == 1)
 
         await pg.goto(U + 'search?q=108-88-3'); await W(pg); await pg.click('#results tbody tr >> nth=0 >> .btn'); await W(pg, 900); await pg.click('.modal [data-act=add]'); await W(pg, 900)
@@ -113,29 +113,29 @@ async def main():
         async with pg.expect_download(timeout=90000) as d: await pg.click('.modal footer .btn.primary')
         qf = (await d.value).suggested_filename; ok('견적서 PDF 파일 이름(견적서_회사명_CAS_번호)', __import__('re').search(r'^견적서_[^_]*화학\(주\)_\d+-\d+-\d_Q-\d{8}-\d{3}\.pdf$', qf) is not None, qf)
         await pg.click('.modal footer .btn.ghost'); await W(pg, 300)
-        cas0 = (await pg.inner_text('#cart tbody tr >> nth=0')).split('\t')[2].strip(); await pg.click('#cart tbody tr >> nth=0 >> [data-quote-one]'); await W(pg, 2000)
+        cas0 = (await pg.inner_text('#cart tbody tr >> nth=0 >> .cas small')).strip(); await pg.click('#cart tbody tr >> nth=0 >> [data-quote-one]'); await W(pg, 2000)
         ok('TC-M5-24 줄의 [물질별 견적서] = 그 줄 물질 견적서 1장', await pg.query_selector('.modal .qdoc.q1') is not None and await pg.locator('.modal .qdoc').count() == 1 and cas0 in await pg.inner_text('.modal .qdoc'), cas0)
         ch = [h.rstrip('▲▼↕ ').strip() for h in await pg.eval_on_selector_all('#cart thead th', 'e => e.map(x => x.textContent)')]
-        ok('TC-M5-26 견적 카트 칸 순서(담은 일시·CAS·물질명·등록 구분과 톤수·용도와 선택 항목·견적금액, 양식 칸 없음 12-23)', ch[1:7] == ['담은 일시', 'CAS', '물질명', '등록 구분·톤수', '용도·선택 항목', '견적금액'] and '양식' not in ch, ch)
-        b1 = pg.locator('#cart tbody tr >> nth=0 >> [data-quote-one]'); amts = await pg.eval_on_selector_all('#cart tbody tr', 'e => e.map(r => r.cells[6].innerText.trim())')
+        ok('TC-M5-26 견적 카트 칸은 핵심만(물질명·등록 구분·톤수·용도 수·견적금액, 12-25)', ch[1:] == ['물질명', '등록 구분', '톤수', '용도 수', '견적금액', '', ''], ch)
+        b1 = pg.locator('#cart tbody tr >> nth=0 >> [data-quote-one]'); amts = await pg.eval_on_selector_all('#cart tbody tr', 'e => e.map(r => r.cells[5].innerText.trim())')
         ok('TC-M5-27 [개별 견적서] 이름·파란 테두리 버튼, 견적금액에 \'약\' 없음', (await b1.inner_text()).strip() == '개별 견적서' and 'btn-quote' in (await b1.get_attribute('class')) and amts and all(not x.startswith('약') and x.endswith(('원', 'α')) for x in amts), amts)
         fz = await pg.evaluate("[...document.querySelectorAll('#cart thead th')].map(t => t.classList.contains('fz-last'))")
-        ok('TC-M5-28 담은 일시·CAS까지 틀 고정', fz.index(True) == 2 if True in fz else False, fz)
+        ok('TC-M5-28 선택·물질명까지 틀 고정', fz.index(True) == 1 if True in fz else False, fz)
         ok('TC-M5-25 아래 [개별 견적서] 버튼 없음(줄마다 있음)', await pg.locator('[data-quote=each]').count() == 0 and await pg.locator('#cart tbody [data-quote-one]').count() == await pg.locator('#cart tbody tr').count())
         await pg.locator('.modal:has(.qdoc) footer .btn.ghost').click(); await W(pg, 300); await pg.locator('#cart tbody tr:has-text("7440-02-0") [data-quote-one]').first.click(); await W(pg, 2000)
         ok('TC-M5-10 원화만인 물질은 환율 문구 없음', '한국수출입은행' not in await pg.inner_text('.modal .qnotes'))
         await pg.goto(U + ''); await W(pg, 300); await pg.goto(U + 'cart'); await W(pg, 1200); await pg.click('#cart tbody tr >> nth=0 >> a.btn'); await W(pg, 1500)
         await save_app(pg); await W(pg, 800); ok('TC-M6-01 소비자 용도는 기본 없음으로 저장됨 (FR-83)', await pg.is_checked('input[name=ag-cu][value=X]') and not (await pg.inner_text('#app-msg')).strip())
         await pg.check('input[name=ag-cu][value=O]'); await save_app(pg); await W(pg, 1200); ok('신청서 저장', not await pg.is_disabled('#pdf'))
-        await pg.click('#preview'); await W(pg, 900); ok('신청서 미리보기', await pg.query_selector('.modal .a4doc') is not None); await pg.click('.modal footer .btn.ghost')
-        async with pg.expect_download(timeout=90000) as d: await pg.click('#pdf')
+        await pg.click('#pdf'); await W(pg, 900); ok('신청서 미리보기', await pg.query_selector('.modal .a4doc') is not None); await pg.click('.modal footer .btn.ghost')
+        async with pg.expect_download(timeout=90000) as d: await pdf_down(pg)
         fn = (await d.value).suggested_filename; ok('TC-M6-02 신청서 PDF v1 (참조권 구매신청서_회사명_CAS_A-날짜-순번3자리-v1)', __import__('re').search(r'^참조권 구매신청서_[^_]*화학\(주\)_\d+-\d+-\d_A-\d{8}-\d{3}-v1\.pdf$', fn) is not None, fn); await W(pg, 800)
         # 내용을 바꾸지 않고 다시 받으면 같은 번호, 고친 뒤 받으면 v2 (FR-25)
         await pg.click('.modal footer .btn.ghost'); await W(pg, 300)
-        async with pg.expect_download(timeout=90000) as d: await pg.click('#pdf')
+        async with pg.expect_download(timeout=90000) as d: await pdf_down(pg)
         fn2 = (await d.value).suggested_filename; ok('신청서: 바꾸지 않고 다시 받으면 같은 번호', fn2 == fn, fn2); await W(pg, 800); await pg.click('.modal footer .btn.ghost'); await W(pg, 300)
         await pg.fill('[data-k=ceo]', '홍대표'); await save_app(pg); await W(pg, 1200)
-        async with pg.expect_download(timeout=90000) as d: await pg.click('#pdf')
+        async with pg.expect_download(timeout=90000) as d: await pdf_down(pg)
         fn3 = (await d.value).suggested_filename; ok('신청서: 고친 뒤 받으면 v2 (앞부분 같음)', fn3 == fn.replace('-v1.pdf', '-v2.pdf'), fn3); await W(pg, 800)
         nt = await pg.inner_text('#next-todo')
         if os.environ.get('SHOT_DIR'): await pg.screenshot(path=os.path.join(os.environ['SHOT_DIR'], 'shot_pdf_done.png'))
@@ -157,23 +157,22 @@ async def main():
         ok('TC-M7-21 접수완료 건 자세히 보기에 이후 절차·비용(참고) (FR-82)', '담당자 확인 전화' in ap and '합계' in ap, ap[-200:].replace('\n', ' '))
         await pg.goto(U + 'mypage'); await W(pg, 1200)
         bh = [h.rstrip('▲▼↕ ').strip() for h in await pg.eval_on_selector_all('#buy thead th', 'e => e.map(x => x.textContent)')]
-        ok('TC-M7-13 문서번호는 글자(링크 아님), 상세는 [자세히]', await pg.locator('#buy tbody td:nth-child(9) a').count() == 0 and await pg.locator('#buy tbody a.btn:has-text("자세히")').count() > 0)
+        ok('TC-M7-13 상세는 [자세히]', await pg.locator('#buy tbody a.btn:has-text("자세히")').count() > 0)
         ok('TC-M7-12 구매 이력 엑셀 다운로드 버튼 없음', await pg.locator('#buy button:has-text("엑셀")').count() == 0)
-        ok('TC-M7-10 구매 이력 칸 순서(신청일·CAS·물질명·등록 구분과 톤수·용도·견적금액·상태·날인본·문서번호·자세히)', bh[:9] == ['신청일', 'CAS', '물질명', '등록 구분·톤수', '용도', '견적금액', '상태', '날인본', '문서번호'], bh)
+        ok('TC-M7-10 구매 이력 칸은 핵심만(12-25)', bh == ['신청일', '물질명', '등록 구분', '톤수', '견적금액', '상태', ''], bh)
         await pg.click('.seg button >> nth=1'); await W(pg, 300); q = len(await pg.query_selector_all('#quo tbody tr')); ok('견적 이력 4건(신청서에서 다시 받은 1건 포함)', q == 4, q)
         hd = [h.strip() for h in await pg.eval_on_selector_all('#quo thead th', 'e => e.map(x => x.textContent)')]
-        ok('견적 이력 칸 순서(발행일·CAS·물질명·등록 구분과 톤수·용도·견적금액·견적번호·구분), 다시 보기 버튼 없음', [h.rstrip('▲▼↕ ') for h in hd][:8] == ['발행일', 'CAS', '물질명', '등록 구분·톤수', '용도', '견적금액', '견적번호', '구분'] and await pg.query_selector('#quo [data-qv]') is None, hd)
+        ok('견적 이력 칸은 핵심만(12-25), 다시 보기 버튼 없음', [h.rstrip('▲▼↕ ') for h in hd] == ['발행일', '물질명', '등록 구분', '톤수', '견적금액', '견적번호', '유효기간'] and await pg.query_selector('#quo [data-qv]') is None, hd)
         rs = await pg.eval_on_selector_all('#quo tbody tr', 'e => e.map(r => [...r.cells].map(c => c.textContent.trim()))')
-        cb = [r for r in rs if r[7] == '통합']; ok('통합 견적은 첫 물질 + CAS에 …', bool(cb) and cb[0][1].endswith('…') and cb[0][2] != '', cb[:1])
-        ok('TC-M7-11 견적 이력 구분은 개별/통합', {r[7] for r in rs} <= {'개별', '통합'} and '개별' in {r[7] for r in rs}, [r[7] for r in rs])
+        cb = [r for r in rs if re.search(r'외 \d+건', r[1])]; ok('TC-M7-11 통합 견적은 첫 물질과 외 n건, 개별 견적은 물질만', 0 < len(cb) < len(rs), [r[1] for r in rs])
         await pg.click('#quo tbody tr >> nth=0 >> a.qno'); await W(pg, 1500); ok('견적번호를 누르면 견적서', await pg.query_selector('.modal .qdoc') is not None)
         await pg.locator('.modal:has(.qdoc) footer .btn.ghost').click(); await W(pg, 300)
         # 견적 유효기간·만료 표시 (FR-29, 12-22): 지금 견적은 'YYYY-MM-DD까지', 발급일을 옛날로 바꾼 견적은 '만료' + 열면 안내 띠
-        vd = await pg.eval_on_selector_all('#quo tbody tr', 'e => e.map(r => r.cells[8] ? r.cells[8].textContent.trim() : "")')
+        vd = await pg.eval_on_selector_all('#quo tbody tr', 'e => e.map(r => r.cells[6] ? r.cells[6].textContent.trim() : "")')
         ok('TC-M7-22 견적 이력 유효기간 칸: YYYY-MM-DD까지', bool(vd) and all(v.endswith('까지') for v in vd), vd)
         await pg.evaluate("""() => { const k = 'loadb:tb_quote'; const t = JSON.parse(localStorage.getItem(k)); const q = t.rows.reduce((a, b) => (a.quote_id < b.quote_id ? a : b)); q.issue_dt = '2026-01-05T10:00:00'; localStorage.setItem(k, JSON.stringify(t)); }""")
         await pg.reload(); await W(pg, 1200); await pg.click('.seg button >> nth=1'); await W(pg, 300)
-        vd = await pg.eval_on_selector_all('#quo tbody tr', 'e => e.map(r => r.cells[8].textContent.trim())')
+        vd = await pg.eval_on_selector_all('#quo tbody tr', 'e => e.map(r => r.cells[6].textContent.trim())')
         await pg.click('#quo tbody tr:has(.tag.no) >> a.qno'); await W(pg, 1500); bn = await pg.inner_text('#q-expired') if await pg.locator('#q-expired').count() else ''
         if os.environ.get('SHOT_DIR'): await pg.screenshot(path=os.path.join(os.environ['SHOT_DIR'], 'shot_quote_expired.png'))
         ok('TC-M7-23 유효기간이 지난 견적은 만료 표시, 열면 다시 발급 안내', '만료' in vd and '유효기간' in bn and '다시 발급' in bn, [vd, bn[:60]])

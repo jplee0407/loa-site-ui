@@ -25,29 +25,24 @@
             empty-text="구매 이력이 없습니다."
           >
             <template #c0="{ row }">{{ ymd(row.reg_dt) }}</template><template #c1="{ row }"
-              ><span style="white-space: nowrap">{{ row.product.cas_no }}</span></template
-            >
-            <template #c2="{ row }"
-              ><span class="nm1" :title="row.product.name_ko">{{ row.product.name_ko }}</span></template
+              ><b class="nm1" style="--nmw: 200px" :title="row.product.name_ko">{{ row.product.name_ko }}</b
+              ><small class="muted cas">{{ row.product.cas_no }}</small></template
+            ><template #c2="{ row }"
+              ><span class="nw">{{ regNm(row) }}</span></template
             ><template #c3="{ row }"
-              >{{ row.reg_full }}<br /><span style="white-space: nowrap">{{ row.band }}</span></template
-            ><template #c4="{ row }">용도 {{ row.uses }}개 · 소비자 {{ row.cu }}</template
-            ><template #c5="{ row }">{{ num(row.amount_krw) }}원</template>
+              ><span class="nw">{{ row.band }}</span></template
+            ><template #c4="{ row }">{{ num(row.amount_krw) }}원</template>
+            <template #c5="{ row }"
+              ><button
+                v-if="row.status_cd !== 'CANCELED' && !row.uploaded"
+                class="btn sm primary"
+                :data-upl="row.app_id"
+                @click="up = row"
+              >
+                날인본 업로드</button
+              ><span v-else class="tag" :class="stCls(row.status_cd)">{{ ST[row.status_cd] }}</span></template
+            >
             <template #c6="{ row }"
-              ><span class="tag" :class="stCls(row.status_cd)">{{ ST[row.status_cd] }}</span></template
-            >
-            <template #c7="{ row }"
-              ><span v-if="row.status_cd === 'CANCELED'" class="muted">-</span
-              ><span v-else-if="row.uploaded" class="tag ok">업로드 완료</span
-              ><button v-else class="btn sm primary" :data-upl="row.app_id" @click="up = row">
-                날인본 업로드
-              </button></template
-            >
-            <template #c8="{ row }"
-              ><span v-if="row.doc_no">{{ row.doc_no }}</span
-              ><span v-else class="muted">PDF 발급 전</span></template
-            >
-            <template #c9="{ row }"
               ><router-link class="btn sm ghost" :to="'/mypage/' + row.app_id">자세히</router-link></template
             ></MockGrid
           >
@@ -63,24 +58,20 @@
           >
             <template #c0="{ row }">{{ ymd(row.issue_dt) }}</template>
             <template #c1="{ row }"
-              ><span style="white-space: nowrap" :title="row.count > 1 ? row.items : ''"
-                >{{ row.cas_no
-                }}<b v-if="row.count > 1" class="more" :aria-label="'외 ' + (row.count - 1) + '개 물질'">…</b></span
-              ></template
-            >
-            <template #c2="{ row }"
-              ><span class="nm1" :title="row.count > 1 ? row.items : row.name">{{ row.name }}</span></template
-            ><template #c5="{ row }">{{ num(row.total_krw) }}원{{ row.alpha_yn === 'Y' ? ' + α' : '' }}</template
+              ><b class="nm1" style="--nmw: 200px" :title="row.count > 1 ? row.items : row.name">{{ row.name }}</b
+              ><span v-if="row.count > 1" class="more" :title="row.items"> 외 {{ row.count - 1 }}건</span
+              ><small class="muted cas">{{ row.cas_no }}</small></template
+            ><template #c2="{ row }"
+              ><span class="nw">{{ regNm(row) }}</span></template
             ><template #c3="{ row }"
-              >{{ row.reg_full }}<br /><span style="white-space: nowrap">{{ row.band }}</span></template
-            ><template #c4="{ row }">용도 {{ row.uses }}개 · 소비자 {{ row.cu }}</template
-            ><template #c8="{ row }"
-              ><span v-if="row.expired" class="tag no" :title="row.valid_until + '까지였습니다'">만료</span
-              ><span v-else>{{ row.valid_until }}까지</span></template
-            >
-            <template #c6="{ row }"
+              ><span class="nw">{{ row.band }}</span></template
+            ><template #c4="{ row }">{{ num(row.total_krw) }}원{{ row.alpha_yn === 'Y' ? ' + α' : '' }}</template
+            ><template #c5="{ row }"
               ><a href="#" class="qno" title="견적서 보기" @click.prevent="view(row)">{{ row.quote_no }}</a></template
-            ><template #c7="{ row }">{{ row.kind_cd === 'COMBINED' ? '통합' : '개별' }}</template></MockGrid
+            ><template #c6="{ row }"
+              ><span v-if="row.expired" class="tag no" :title="row.valid_until + '까지였습니다'">만료</span
+              ><span v-else class="nw">{{ row.valid_until }}까지</span></template
+            ></MockGrid
           >
         </div>
       </div>
@@ -113,28 +104,24 @@ import QuoteModal from '@/components/QuoteModal.vue';
 import { api } from '@/api';
 import { run } from '@/composables/ui';
 import { num, ymd, BUY_ST_NM as ST, buyStCls as stCls } from '@/domain/format';
-// 칸 순서(12-21): 신청일·CAS·물질명·등록 구분·톤수, 용도·견적금액·상태·날인본·문서번호·자세히 / 견적 이력: 발행일·CAS·물질명·등록 구분·톤수, 용도·견적금액·견적번호·구분
+const regNm = r => r.reg_full.replace('(톤수 상향)', ''); // 옆의 톤수 칸에 '10~100톤 → 100~1,000톤'으로 보인다
+// 핵심 칸만 보여 준다(12-25). 용도·문서번호는 [자세히], 견적 조건은 견적서에서 본다
 const bcols = [
   { key: 'reg_dt', label: '신청일' },
-  { label: 'CAS', srv: 'cas_no', v: r => r.product.cas_no },
-  { label: '물질명', srv: 'name_ko', v: r => r.product.name_ko },
-  { label: '등록 구분·톤수', srv: 'order', v: r => r.reg_full + ' ' + r.band },
-  { key: 'uses', label: '용도' },
+  { label: '물질명', srv: 'name_ko', v: r => r.product.name_ko + ' ' + r.product.cas_no },
+  { label: '등록 구분', srv: 'order', v: regNm },
+  { label: '톤수', nosort: true, v: r => r.band },
   { key: 'amount_krw', label: '견적금액', cls: 'right' },
   { key: 'status_cd', label: '상태' },
-  { label: '날인본', v: r => (r.uploaded ? 1 : 0) },
-  { key: 'doc_no', label: '문서번호' },
   { label: '', nosort: true }
 ];
 const qcols = [
   { key: 'issue_dt', label: '발행일' },
-  { key: 'cas_no', srv: 'cas', label: 'CAS' },
-  { key: 'name', srv: 'products', label: '물질명' },
-  { label: '등록 구분·톤수', v: r => r.reg_full + ' ' + r.band },
-  { key: 'uses', label: '용도' },
+  { key: 'name', srv: 'products', label: '물질명', v: r => r.name + ' ' + r.cas_no },
+  { label: '등록 구분', v: regNm },
+  { label: '톤수', nosort: true, v: r => r.band },
   { key: 'total_krw', label: '견적금액', cls: 'right' },
   { key: 'quote_no', label: '견적번호' },
-  { key: 'kind_cd', label: '구분' },
   { key: 'valid_until', label: '유효기간', v: r => (r.expired ? '만료 ' : '') + r.valid_until }
 ];
 const tab = ref('buy'),
@@ -168,5 +155,11 @@ onMounted(load);
   margin-left: 3px;
   color: var(--navy);
   cursor: help;
+}
+.cas {
+  display: block;
+}
+.nw {
+  white-space: nowrap;
 }
 </style>

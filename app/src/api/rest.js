@@ -1,11 +1,15 @@
 // 서버(REST) 연결: 화면이 부른 기능(op) → HTTP 요청. 테스트 사이트에서는 쓰지 않는다
 import { API_BASE } from '@/config';
+import { loginArea } from './area';
 import { ROUTES } from './routes';
 import { ADAPTERS } from './server/adapters';
 
 /** 로그아웃됨·서비스 중지처럼 화면 전체가 알아야 할 오류를 알리는 이벤트 이름 (App.vue 가 받는다) */
 export const SERVER_STATE_EVENT = 'server-state';
 const STATE_CODES = ['AUTH', 'SIGNED_OUT', 'SERVICE_STOP'];
+
+/** 관리자 화면인지 회원 화면인지 알려, 서버가 그 로그인으로 처리하게 한다 */
+const areaHeader = () => ({ 'X-Loa-Area': loginArea() });
 
 export async function restCall(op, payload) {
   const adapt = ADAPTERS[op];
@@ -17,12 +21,13 @@ async function send(op, payload = {}) {
   const [method, path] = ROUTES[op];
   const body = { ...payload };
   const url = API_BASE + fillPath(path, body);
-  if (method === 'GET') return readData(await fetch(url + queryOf(body), { credentials: 'include' }));
+  if (method === 'GET')
+    return readData(await fetch(url + queryOf(body), { credentials: 'include', headers: areaHeader() }));
   return readData(
     await fetch(url, {
       method,
       credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...areaHeader() },
       body: JSON.stringify(body)
     })
   );
@@ -59,11 +64,11 @@ async function errorOf(res) {
   return error;
 }
 
-export const serverFileUrl = file => API_BASE + '/files/' + file.file_id + '/content';
+export const serverFileUrl = file => API_BASE + '/files/' + file.file_id + '/content?area=' + loginArea();
 
 /** 서버가 만든 PDF 내려받기. 파일 이름은 서버가 정한다 */
 export async function downloadPdf(path) {
-  const res = await fetch(API_BASE + path, { credentials: 'include' });
+  const res = await fetch(API_BASE + path, { credentials: 'include', headers: areaHeader() });
   if (!res.ok) throw await errorOf(res);
   const name = /filename\*=UTF-8''([^;]+)/i.exec(res.headers.get('Content-Disposition') || '');
   return { blob: await res.blob(), name: name ? decodeURIComponent(name[1]) : 'document.pdf' };

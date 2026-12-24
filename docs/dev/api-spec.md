@@ -26,6 +26,7 @@
 | me | GET /auth/me | 누구나 | | 세션 사용자 또는 null | | | ● |
 | idleState | GET /auth/idle | 누구나 | | {expired} — 30분 미사용이면 세션을 끝내고 true. 세션 시간을 늘리지 않음 | | NFR-12 | ● |
 | touch | POST /auth/touch | 로그인 | | 화면 사용 알림(세션 시간 연장) | | NFR-12 | ● |
+| searchAddress | GET /addresses | 누구나(횟수 제한) | q, page | {total, page, size, list:[{zip, road, ref, jibun}]}. 정부 서버 오류는 503 `ADDRESS_FAIL` | | FR-57 | ● |
 | getCodes | GET /codes | 누구나 | code_grp | 코드 목록 | tb_code | | ● |
 | sendSignupCode / verifyCode / signup | POST /auth/signup/code, POST /auth/signup | 누구나 | 이메일 / 가입 정보·코드·사업자등록증 | 회원 | tb_member, tb_company, tb_auth_code, tb_file | FR-09~11, FR-54, FR-60 | ● |
 | findId / resetPassword | POST /auth/find-id, POST /auth/reset-password | 누구나 | 이메일 | | tb_member, tb_mail_log | FR-12, FR-58 | ● |

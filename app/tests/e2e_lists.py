@@ -1,20 +1,20 @@
 # 목록 공통 기간 조회·수신메일·관리자 계정·구매요청 상태·로그인 안내 (2026-12-20 보완) 자동 테스트 (로컬 데이터 모드)
-import asyncio, sys, io, openpyxl, os
+import re, asyncio, sys, io, openpyxl, os
 from playwright.async_api import async_playwright
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from conf import target, ROW_JS, ROWS_JS, HEADS_JS, save_app
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from conf import target, ROW_JS, ROWS_JS, HEADS_JS, save_app, pdf_down
 U = target()  # 대상 주소: 명령 뒤 주소 > APP_URL > localhost:4173 (conf.py)
 R = []
 def ok(tc, cond, info=''): R.append((tc, bool(cond))); print(('PASS ' if cond else 'FAIL ') + tc, info)
 async def W(pg, ms=800): await pg.wait_for_timeout(ms)
 LONG = '포름알데히드' * 12
 async def admin_login(pg, uid, check=None):
-    await pg.evaluate("sessionStorage.removeItem('loa.session'); sessionStorage.removeItem('loa.session.last')")
+    await pg.evaluate("sessionStorage.removeItem('loa.session'); sessionStorage.removeItem('loa.session.admin')")
     await pg.goto(U + 'admin/login'); await W(pg, 500)
     await pg.fill('#alogin input[autocomplete=username]', uid); await pg.fill('#apw', 'test1234!'); await pg.click('#alogin .btn.primary'); await W(pg, 700)
     if check: await check(pg)
     code = (await pg.inner_text('.tcode')).strip(); await pg.fill('#acodev', code); await pg.click('#acode .btn.primary'); await W(pg, 1200)
 async def member_login(pg):
-    await pg.evaluate("sessionStorage.removeItem('loa.session'); sessionStorage.removeItem('loa.session.last')")
+    await pg.evaluate("sessionStorage.removeItem('loa.session'); sessionStorage.removeItem('loa.session.admin')")
     await pg.goto(U + 'login'); await W(pg, 500); await pg.fill('#uid', 'hong01'); await pg.fill('#pw', 'test1234!'); await pg.click('#login-form .btn.primary'); await W(pg, 900)
 async def main():
     async with async_playwright() as p:
@@ -71,11 +71,10 @@ async def main():
         await pg.goto(U + 'admin/members'); await W(pg, 900)
         ok('TC-COM-04 날짜 칸이 여럿이면 기준 선택(가입일/최근 로그인)', await pg.eval_on_selector_all('#g .drange .dk option', 'e => e.map(x => x.innerText)') == ['가입일', '최근 로그인'])
         await member_login(pg); miss = []
-        for path, sel in [('cart', '#cart'), ('mypage', '#buy'), ('notices', '#ngrid')]:
+        for path, sel in [('mypage', '#buy'), ('notices', '#ngrid')]:
             await pg.goto(U + path); await W(pg, 1000)
-            if path == 'cart' and await pg.locator('#cart table').count() == 0: continue  # 견적 카트가 비면 표 대신 안내만
             if await pg.locator(sel + ' .drange').count() < 1: miss.append(path)
-        ok('TC-COM-05 회원 화면 목록(견적 카트·마이페이지·공지사항)도 같은 기간 조회', not miss, miss)
+        ok('TC-COM-05 회원 화면 목록(마이페이지·공지사항)도 같은 기간 조회', not miss, miss)
         # TC-M5-02 견적 카트 머리글 정렬·페이지 크기 (카트 23줄을 브라우저 저장소에 직접 넣어 시험, 끝나면 지움)
         await pg.evaluate("""() => { const rows = []; for (let i = 0; i < 23; i++) { const d = new Date(Date.now() - i * 3600e3), z = x => ('0' + x).slice(-2);
             rows.push({ cart_item_id: 9000 + i, member_id: 1, product_id: (i % 8) + 1, band_no: 1, opt_doc_yn: 'N', opt_exp_yn: 'N', done_yn: 'N', reg_dt: `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())}` }); }
@@ -86,13 +85,14 @@ async def main():
         await pg.click('#cart .pnav button[aria-label=마지막]'); await W(pg, 300); plast = await pinfo()
         await pg.select_option('#cart .psize', '50'); await W(pg, 300); p50 = await pinfo()
         ok('TC-M5-02a 견적 카트 페이지 크기: 기본 20줄(2쪽) → 10줄(3쪽, 마지막 쪽 3줄) → 50줄(1쪽)', p20 == (20, '1 ~ 20 / 23', '2') and p10 == (10, '1 ~ 10 / 23', '3') and plast == (3, '21 ~ 23 / 23', '3') and p50 == (23, '1 ~ 23 / 23', '1'), [p20, p10, plast, p50])
+        def won(x): return int(re.sub(r'\D', '', x) or 0)
         async def col(i): return [x.strip() for x in await pg.eval_on_selector_all(f'#cart tbody tr td:nth-child({i + 1})', 'e => e.map(x => x.innerText)')]
-        await pg.click('#cart thead th[data-sort="2"]'); await W(pg, 300); up = await col(2); cls1 = await pg.get_attribute('#cart thead th[data-sort="2"]', 'class') or ''
-        await pg.click('#cart thead th[data-sort="2"]'); await W(pg, 300); down = await col(2); cls2 = await pg.get_attribute('#cart thead th[data-sort="2"]', 'class') or ''
-        ok('TC-M5-02b 머리글(CAS) 누르면 오름차순, 한 번 더 누르면 내림차순', len(up) == 23 and up == sorted(up) and down == sorted(up, reverse=True) and 'asc' in cls1 and 'desc' in cls2, [up[:3], down[:3]])
-        await pg.click('#cart thead th[data-sort="1"]'); await W(pg, 300); t1 = await col(1)
-        await pg.click('#cart thead th[data-sort="1"]'); await W(pg, 300); t2 = await col(1)
-        ok('TC-M5-02c 머리글(담은 일시) 정렬: 오래된 순 ↔ 최근 순', t1 == sorted(t1) and t2 == sorted(t1, reverse=True) and t1 != t2, [t1[0], t2[0]])
+        await pg.click('#cart thead th[data-sort="1"]'); await W(pg, 300); up = await col(1); cls1 = await pg.get_attribute('#cart thead th[data-sort="1"]', 'class') or ''
+        await pg.click('#cart thead th[data-sort="1"]'); await W(pg, 300); down = await col(1); cls2 = await pg.get_attribute('#cart thead th[data-sort="1"]', 'class') or ''
+        ok('TC-M5-02b 머리글(물질명) 누르면 오름차순, 한 번 더 누르면 내림차순', len(up) == 23 and up == sorted(up) and down == sorted(up, reverse=True) and 'asc' in cls1 and 'desc' in cls2, [up[:3], down[:3]])
+        await pg.click('#cart thead th[data-sort="5"]'); await W(pg, 300); t1 = [won(x) for x in await col(5)]
+        await pg.click('#cart thead th[data-sort="5"]'); await W(pg, 300); t2 = [won(x) for x in await col(5)]
+        ok('TC-M5-02c 머리글(견적금액) 정렬: 낮은 순 ↔ 높은 순', t1 == sorted(t1) and t2 == sorted(t1, reverse=True) and t1 != t2, [t1[0], t2[0]])
         await pg.evaluate("localStorage.removeItem('loadb:tb_cart_item')")
 
         # 2. 구매요청 상태 3가지
@@ -147,7 +147,7 @@ async def main():
         ok('TC-M7-NP PDF를 안 받은 건도 [날인본 업로드] 표시, 올리면 "PDF를 먼저 내려받아" 안내', upb == 1 and 'PDF를 먼저 내려받아' in em, em.replace('\n', ' ')[-80:])
         await pg.click('#buy tbody tr >> nth=0 >> a.btn'); await W(pg, 1200); app_url = pg.url
         await pg.goto(app_url.replace('/mypage/', '/application?app=')); await W(pg, 1500)
-        async with pg.expect_download(timeout=90000) as d: await pg.click('#pdf')
+        async with pg.expect_download(timeout=90000) as d: await pdf_down(pg)
         await d.value; await W(pg, 800); await pg.click('.modal footer .btn.ghost'); await W(pg, 300)
         d1 = await dash()
         ok('TC-A15-W1 PDF를 내려받으면 대시보드 날인본 대기 1', d1['UPLOAD_WAIT'] == 1 and d1['CANCELED'] == 0, d1)
@@ -175,7 +175,7 @@ async def main():
         await pg.check('input[name=ag-cu][value=O]'); await save_app(pg); await W(pg, 1500)
         ok('TC-M7-RN 취소 건 다시 작성: 안내 후 저장하면 새 구매건(주소의 번호가 바뀜)', note == 1 and pg.url != old_q and 'app=' in pg.url, [old_q[-8:], pg.url[-8:]])
         app_url2 = U + 'mypage/' + pg.url.split('app=')[1]
-        async with pg.expect_download(timeout=90000) as d: await pg.click('#pdf')
+        async with pg.expect_download(timeout=90000) as d: await pdf_down(pg)
         await d.value; await W(pg, 800); await pg.click('[data-act=upnow]'); await W(pg, 500)
         await pg.set_input_files('#upf', {'name': 'signed.pdf', 'mimeType': 'application/pdf', 'buffer': b'%PDF-1.4 signed'}); await pg.click('.modal footer .btn.primary'); await W(pg, 1500)
         d3 = await dash()
@@ -200,12 +200,12 @@ async def main():
         # 업로드 뒤 취소한 건을 다시 작성해도 예전 건은 '취소'로 남음
         await member_login(pg); await pg.goto(app_url2); await W(pg, 1200); await pg.click('.btns a:has-text("새 구매건")'); await W(pg, 1500)
         await pg.check('input[name=ag-cu][value=O]'); await save_app(pg); await W(pg, 1500)
-        async with pg.expect_download(timeout=90000) as d: await pg.click('#pdf')
+        async with pg.expect_download(timeout=90000) as d: await pdf_down(pg)
         await d.value; await W(pg, 800); await pg.click('.modal footer .btn.ghost'); await W(pg, 300)
-        await pg.goto(U + 'mypage'); await W(pg, 1200); sts = await pg.eval_on_selector_all('#buy tbody tr td:nth-child(7)', 'e => e.map(x => x.innerText.trim())')
+        await pg.goto(U + 'mypage'); await W(pg, 1200); sts = await pg.eval_on_selector_all('#buy tbody tr td:nth-child(6)', 'e => e.map(x => x.innerText.trim())')
         d5 = await dash()
         ok('TC-A15-W5 다시 작성해도 예전 건은 취소로 남고(취소 1), 새 건은 날인본 대기 1', d5['CANCELED'] == 1 and d5['UPLOAD_WAIT'] == 1, d5)
-        ok('TC-M7-RN2 구매목록: 취소 2건(업로드 전·뒤) + 새 건 1건', sorted(sts) == sorted(['취소', '취소', '업로드 대기']), sts)
+        ok('TC-M7-RN2 구매목록: 취소 2건(업로드 전·뒤) + 새 건 1건', sorted(sts) == sorted(['취소', '취소', '날인본 업로드']), sts)
         # 10. 상품 목록 엑셀(보고서 형식): 범위를 묻는 창 — 전체(기본) / 기간 선택 (12-21)
         await admin_login(pg, 'lead'); await pg.goto(U + 'admin/products'); await W(pg, 1200); await pg.select_option('#f-k', 'Y'); await W(pg, 300)
         await pg.click('#p-xls'); await W(pg, 400); dflt = await pg.eval_on_selector('input[name=pm][value=all]', 'e => e.checked')
