@@ -4,6 +4,13 @@
 
 - 응답 형식(운영): `{ "data": ... }`, 오류 `{ "code": "BIZ|AUTH|FORBIDDEN|LOCKED", "message": "..." }` (HTTP 4xx)
 - 목록(운영): 회원, 상품, 견적 이력, 내 견적, 문의, 내 문의, 공지, 환율 이력 3개, 판매자 변경 이력은 한 페이지씩 보낸다. 요청 `?page=1&size=20&q=찾을말&from=날짜&to=날짜&by=기준날짜칸&sort=칸이름&dir=asc&mine=true`(모두 선택, size 최대 100), 응답 `{ "rows": [...], "total": 전체 건수, "page": 1, "size": 20 }`. 카트·관리자 계정·코드·물질 검색은 한 번에 보낸다. 구매 이력(`GET /me/applications`), 구매요청(`GET /admin/requests`), 감사로그(`GET /admin/audit`)도 한 페이지씩 보내며, 앞의 둘은 `status`, 감사로그는 `action`·`actorType`을 더 쓴다. 환율·판매자 이력은 page, size, from, to만 쓴다
+- 신청서와 PDF(운영 서버, 12-24)
+  - `POST /applications/form`: 작성 화면을 채우는 값. `quote`(기준 견적: none, quote_no, until, expired, same, conds), `unlisted`, `document`(신청서를 그리는 값, 신청서에 적히는 가격만). 테스트 사이트의 `loadApplicationData`와 신청서용 `loadDocData`를 대신한다
+  - `POST /applications`: {app_id, cart_item_id, product_id, reg, from, band, uses, cu(O/X), party, opt, buyer{co, no, addr, ceo, date}} → {app_id, from_app_id}. 오류 `QUOTE_NONE`(견적서 없음), `QUOTE_EXPIRED`(기간 지남), `QUOTE_DIFF`(조건이 다름)
+  - `POST /applications/{id}/docs` → {doc_no}. `GET /applications/{id}/preview`, `GET /application-docs/{doc_no}/pages` → {pages: [쪽 그림 PNG base64]}
+  - `GET /application-docs/{doc_no}/pdf`, `GET /quotes/{quote_no}/pdf`: PDF 파일. 만들 수 없으면 503 `PDF_FAIL`
+  - 양식 관리: `GET /admin/forms`, `GET /admin/forms/{양식}/versions/{버전}`, `POST /admin/forms/{양식}/versions` {body, common}, `POST /admin/forms/{양식}/files` {kind: SRC(원본 docx)/WM(워터마크), file}
+  - 메일 이력: `GET /admin/mails?group=BIZ|SYS&kind=종류`. 한 페이지씩 보낸다. 받는 주소는 암호문이라 찾기에서 빠진다
 - 서비스 중지 시간(운영): 구매자·비회원 요청은 503 `SERVICE_STOP`. 관리자는 그대로 쓴다
 - 인증(운영): 세션 쿠키. `/admin/**`은 관리자, 회원 기능은 회원 로그인 필요. 표의 권한 칸 참고
 - 상태: ● 구현·테스트 완료 / ○ 예정. **2026-12-21 현행화**: 테스트 앱의 기능 전부 ●(자동 테스트 통과). 경로는 `app/src/api/routes.js`가 기준
