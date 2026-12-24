@@ -263,7 +263,7 @@ export async function listMyQuotes() {
 }
 // 견적 유효기간 (FR-29, 12-22): 발급 당시 설정(스냅숏)으로 마지막 날, 오늘이 지났으면 expired — 신청서 금액 기준 견적(latestQuote)과 같은 규칙
 function validInfo(q) {
-  let v = '';
+  let v;
   try {
     const sn = JSON.parse(q.snapshot_json || '{}');
     v = sn.QSET && sn.QSET.valid;

@@ -23,7 +23,7 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(); c = await b.new_context(viewport={'width': 1400, 'height': 900}, accept_downloads=True)
         if GH:
-            sys.path.insert(0, os.path.dirname(__file__)); from fakegh import FakeGH; g = FakeGH(os.environ.get('GH_DATA', '../data'), float(GH)); await c.route('https://api.github.com/**', g.handle)
+            sys.path.insert(0, os.path.dirname(__file__)); from fakegh import FakeGH; g = FakeGH(os.environ.get('GH_DATA', '../data'), float(GH)); await c.route('https://api.github.com/**', g.handle); await c.route('https://raw.githubusercontent.com/**', g.handle_raw)
         await c.add_init_script(("try{localStorage.setItem('loa.ghtoken','fake');localStorage.removeItem('loa.datamode');" if GH else "try{localStorage.setItem('loa.datamode','local');") + "Object.keys(localStorage).filter(k=>k.startsWith('loa.notice')).forEach(k=>localStorage.setItem(k,new Date().toISOString().slice(0,10)))}catch(e){}")
         pg = await c.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
         await pg.goto(U); await W(pg, 500); await pg.evaluate("Object.keys(localStorage).filter(k=>k.startsWith('loadb:')||k.startsWith('loadf:')).forEach(k=>localStorage.removeItem(k)); sessionStorage.clear()")

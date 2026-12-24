@@ -448,6 +448,7 @@ python tests/run_all.py --skip-slow                      # 보안(40초)·운영
 
 | 날짜 | 범위 | 결과 |
 |---|---|---|
+| 2026-12-24 | v0.76 (화면 도구 최신화) | 화면 테스트 14묶음 546건 통과: admin 63, admin-gh3 63, aggrid 17, buyer 84, inquiry 27, lists 77, ops 23, order 73, phase1 15, preprod 29, quote 17, security 16, seo 16, tabs 26. 단위 205. order 1건은 메모리 부족 때 실패 후 다시 돌려 통과, admin-gh3은 가짜 GitHub에 파일 주소를 더해 통과 |
 | 2026-12-23 | v0.69 (수정 요청 20건) | 화면 테스트 13묶음 472건 모두 통과: order 66, buyer 81, admin 62, quote 17, inquiry 27, lists 77, ops 23, tabs 26, preprod 29, phase1 15, security 16, seo 16, aggrid 17. 단위 211, 코드 모양·형태 검사·schema(33개 테이블)·빌드 통과 |
 
 그 전 결과는 Git 이력에 있습니다.

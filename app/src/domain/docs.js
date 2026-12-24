@@ -259,7 +259,9 @@ export async function savePdf(el, name, frame) {
         location.reload();
       }
     } catch (x) {}
-    throw new Error('새 버전이 배포되어 화면을 다시 불러옵니다. 다시 안 되면 Ctrl+F5로 새로고침해 주세요.');
+    throw new Error('새 버전이 배포되어 화면을 다시 불러옵니다. 다시 안 되면 Ctrl+F5로 새로고침해 주세요.', {
+      cause: e
+    });
   }
   let target = el,
     box = null;

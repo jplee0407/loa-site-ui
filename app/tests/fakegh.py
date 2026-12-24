@@ -26,3 +26,9 @@ class FakeGH:
             s._set(path, base64.b64decode(b['content'])); s.log.append(('PUT', path, b.get('message')))
             return await route.fulfill(status=200, content_type='application/json', body=json.dumps({'content': {'sha': s.v[path]['sha']}}))
         return await route.continue_()
+    async def handle_raw(s, route):
+        """올린 파일의 원본 주소(raw.githubusercontent.com). 여기서 올린 적 없는 파일은 진짜 GitHub에서 읽는다 (12-24)"""
+        path = unquote(urlparse(route.request.url).path).split('/', 4)[-1]
+        e = s.v.get(path)
+        if not e: return await route.continue_()
+        return await route.fulfill(status=200, content_type='application/octet-stream', body=e['data'])
