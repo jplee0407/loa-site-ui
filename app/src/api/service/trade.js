@@ -6,9 +6,10 @@ import { storeFile } from './files';
 import { memberWithCompany } from './company';
 import { quoteValidUntil } from '@/domain/docs';
 import { calcDoc, orderOfSt, orderProduct, pricesOf, formKey, FORM_CDS } from '@/domain/docs-v2';
-import { bandState, orderError, optAvail, orderSig, bandText, regFullNm, regNm, cuText, optText } from '@/domain/order';
+import { bandState, orderError, orderSig, bandText, regFullNm, regNm, cuText, optText } from '@/domain/order';
 import { BANDS, short } from '@/domain/format'; // 메일 제목의 물질명은 30자까지(…), 본문은 전체 (12-20)
 import { priceMap } from '@/domain/pricing';
+import { availableOrder, closestOrder, sameOrder } from '@/domain/quoteChange';
 import { checkInquiry } from '@/domain/inquiry';
 import { nextQuoteNo, nextAppDocNo } from '@/domain/numbering'; // 번호 규칙 (rules/numbering.json)
 async function product(id) {
@@ -27,15 +28,14 @@ export function orderOf(i) {
     band: i.band === '' || i.band == null ? NaN : +i.band,
     uses: i.uses == null || i.uses === '' ? 1 : +i.uses,
     cu: !!i.cu,
-    opt: { exp: !!o.exp, doc: !!o.doc, f26: !!o.f26, stamp: !!o.stamp }
+    opt: { exp: !!o.exp, doc: !!o.doc, f26: !!o.f26, stamp: !!o.stamp, risk: o.risk !== false }
   };
 }
 // 신청 조건이 맞는지: 가격이 없는 구간은 INQUIRY_BAND(별도 문의, FR-16)
 function requireOrder(prod, prices, o) {
   const bad = orderError(prod, prices, o);
   if (bad) throw new BizError(bad.msg, bad.code === 'INQUIRY' ? 'INQUIRY_BAND' : undefined);
-  const av = optAvail(prod, prices, o); // 고를 수 없는 선택 항목은 뺌 (금액 없음, 10톤 미만 노출평가 등)
-  return { ...o, opt: { ...o.opt, exp: o.opt.exp && av.exp, doc: o.opt.doc && av.doc, f26: o.opt.f26 && av.f26 } };
+  return availableOrder(prod, prices, o); // 고를 수 없는 선택 항목은 뺌 (금액 없음, 10톤 미만 노출평가 등)
 }
 /** 카트·견적 줄의 DB 칸 */
 const orderCols = o => ({
@@ -44,7 +44,8 @@ const orderCols = o => ({
   use_cnt: o.uses,
   cu_yn: yn(o.cu),
   opt_f26_yn: yn(o.opt.f26),
-  opt_stamp_yn: yn(o.opt.stamp)
+  opt_stamp_yn: yn(o.opt.stamp),
+  opt_risk_yn: yn(o.opt.risk !== false)
 });
 /** DB 줄 → 신청 조건 */
 const orderFromRow = r => ({
@@ -57,7 +58,8 @@ const orderFromRow = r => ({
     exp: r.opt_exp_yn === 'Y',
     doc: r.opt_doc_yn === 'Y',
     f26: r.opt_f26_yn === 'Y',
-    stamp: r.opt_stamp_yn !== 'N'
+    stamp: r.opt_stamp_yn !== 'N',
+    risk: r.opt_risk_yn !== 'N'
   }
 });
 // ---- 견적 카트
@@ -136,6 +138,34 @@ export async function removeCart({ cart_item_ids }) {
 }
 // ---- 견적서 발급: 발급 당시 값(snapshot) 저장 (NFR-09)
 export async function issueQuote({ items, kind }) {
+  return createQuote({ items, kind });
+}
+// 신청서에서 바꾼 조건으로 견적서를 다시 받음: 새 번호의 개별 견적서, 이전 견적서는 그대로 둠. 카트 줄도 같은 조건으로 (FR-24)
+export async function reissueQuote({ prev_quote_no, cart_item_id, ...item }) {
+  const s = requireMember();
+  if (prev_quote_no) await getQuote({ quote_no: prev_quote_no }); // 본인 견적서가 아니면 여기서 멈춤
+  const issued = await createQuote({ items: [item], kind: 'SINGLE', prev_no: prev_quote_no || '' });
+  const o = issued.snapshot.items[0];
+  if (cart_item_id)
+    await mutate(
+      'tb_cart_item',
+      r => {
+        const c = r.find(
+          x => x.cart_item_id === +cart_item_id && x.member_id === s.id && x.product_id === +item.product_id
+        );
+        if (c)
+          Object.assign(c, {
+            band_no: o.band,
+            opt_doc_yn: yn(o.opt.doc),
+            opt_exp_yn: yn(o.opt.exp),
+            ...orderCols(o)
+          });
+      },
+      'cart requote ' + cart_item_id
+    );
+  return issued;
+}
+async function createQuote({ items, kind, prev_no = '' }) {
   const s = requireMember();
   if (!items || !items.length) throw new BizError('견적서를 발급할 물질을 선택해 주세요.');
   const data = await loadDocData();
@@ -191,6 +221,7 @@ export async function issueQuote({ items, kind }) {
     now()
   );
   snap.no = no;
+  if (prev_no) snap.prev_no = prev_no; // 신청서에서 다시 받은 견적서의 이전 번호 (FR-24)
   let qid;
   await mutate(
     'tb_quote',
@@ -292,7 +323,7 @@ function firstItem(its, P) {
   };
 }
 // ---- 참조권 구매신청서
-// 신청서 금액 기준 견적: 그 물질·등록 구분이 같은 가장 최근 견적서. 변경등록은 톤수까지 같아야 함. 견적유효기간이 지났으면 expired (FR-24)
+// 신청서 금액 기준 견적: 그 물질·등록 구분이 같은 견적서 중 조건까지 같은 가장 최근 것, 없으면 가장 최근 것. 변경등록은 톤수까지 같아야 함. 견적유효기간이 지났으면 expired (FR-24)
 async function latestQuote(member_id, product_id, o = { reg: 'NEW' }) {
   const ids = new Set(
     (await rows('tb_quote_item'))
@@ -304,12 +335,13 @@ async function latestQuote(member_id, product_id, o = { reg: 'NEW' }) {
       )
       .map(i => i.quote_id)
   );
-  const q = (await rows('tb_quote'))
+  const quotes = (await rows('tb_quote'))
     .filter(x => x.member_id === member_id && ids.has(x.quote_id))
-    .sort((a, b) => (a.issue_dt < b.issue_dt ? 1 : -1))[0];
-  if (!q) return { none: true };
-  const snap = JSON.parse(q.snapshot_json),
-    until = quoteValidUntil(q.issue_dt, snap.QSET && snap.QSET.valid);
+    .sort((a, b) => b.quote_id - a.quote_id)
+    .map(q => ({ q, snap: JSON.parse(q.snapshot_json) }));
+  if (!quotes.length) return { none: true };
+  const { q, snap } = quotes.find(x => quoteLine(x.snap, product_id, o)) || quotes[0];
+  const until = quoteValidUntil(q.issue_dt, snap.QSET && snap.QSET.valid);
   return {
     quote_no: q.quote_no,
     issue_dt: q.issue_dt,
@@ -317,6 +349,47 @@ async function latestQuote(member_id, product_id, o = { reg: 'NEW' }) {
     until,
     expired: now().slice(0, 10) > until,
     snap
+  };
+}
+// 견적서에서 신청 조건이 같은 줄. 없으면 undefined
+function quoteLine(snap, product_id, o) {
+  const m = snap.products.find(p => p.id === +product_id);
+  if (!m) return undefined;
+  const want = availableOrder(orderProduct(m), pricesOf(m), o);
+  return snap.items.find(i => i.mid === +product_id && sameOrder(orderProduct(m), i, want));
+}
+/** 저장된 신청서 → 신청 조건 */
+const orderFromApp = a =>
+  orderOf({
+    reg: a.reg_cd,
+    from: a.from_band_no,
+    band: a.band_no,
+    uses: a.use_cnt,
+    cu: a.cu_cd === 'O',
+    opt: JSON.parse(a.opt_json)
+  });
+// 신청서의 기준 견적서와 청구 금액(정부수입인지 포함, VAT 별도) (FR-35, FR-82)
+function quoteOfApp(a, quotes) {
+  const q = quotes.find(x => x.quote_no === a.quote_no && x.member_id === a.member_id);
+  if (!q) return { quote_no: a.quote_no || '', prev_quote_no: '', bill_krw: a.amount_krw };
+  const snap = JSON.parse(q.snapshot_json),
+    m = snap.products.find(p => p.id === a.product_id),
+    order = orderFromApp(a),
+    same = quoteLine(snap, a.product_id, order);
+  // 12-24 이전에 견적서와 다른 조건으로 저장한 신청서: 신청서 금액 + 가장 비슷한 줄의 정부수입인지
+  const near =
+    same ||
+    (m &&
+      closestOrder(
+        orderProduct(m),
+        snap.items.filter(i => i.mid === a.product_id),
+        order
+      ));
+  const stamp = near && near.lines.find(l => l.item_cd === 'STAMP');
+  return {
+    quote_no: q.quote_no,
+    prev_quote_no: snap.prev_no || '',
+    bill_krw: same ? same.krw : a.amount_krw + ((stamp && stamp.krw) || 0)
   };
 }
 function applyQuote(data, snap, pid) {
@@ -338,7 +411,7 @@ function quoteMeta(lq, pid, o) {
   // 견적서에서 고른 조건: 신청서에서 바꾼 내용을 알려 줄 때 비교 (FR-24)
   const conds = lq.snap.items
     .filter(i => i.mid === +pid && (i.reg || 'NEW') === o.reg)
-    .map(i => ({ ...orderOf(i), opt: { exp: false, doc: false, f26: false, ...i.opt } }));
+    .map(i => ({ ...orderOf(i), lines: i.lines, krw: i.krw }));
   return {
     quote_no: lq.quote_no,
     issue_dt: lq.issue_dt,
@@ -383,6 +456,8 @@ export async function saveApplication(input) {
   const m = data.products.find(x => x.id === p.product_id);
   const o = requireOrder(orderProduct(m), pricesOf(m), want);
   const opt = { doc: o.opt.doc, exp: o.opt.exp, f26: o.opt.f26, risk: o.band >= 1 && (input.opt || {}).risk !== false };
+  if (!quoteLine(lq.snap, p.product_id, o))
+    throw new BizError('견적서와 신청 조건이 다릅니다. 견적서를 다시 받은 뒤 저장해 주세요.', 'QUOTE_DIFF');
   const amt = calcDoc(data, m, orderOfSt({ ...o, cu: input.cu, opt })).krw; // 수입인지는 신청서 금액에 넣지 않음
   const fc = FORM_CDS[formKey(p.kcia_yn === 'Y', o.reg)];
   const ver = data.forms.find(f => f.form_cd === fc).version_no;
@@ -440,8 +515,11 @@ export async function issueApplicationDoc({ app_id }) {
   if (a.status_cd === 'CANCELED')
     throw new BizError('취소된 신청입니다. 신청서를 다시 작성해 저장한 뒤 내려받아 주세요.');
   const ao = { reg: a.reg_cd || 'NEW', from: a.from_band_no ?? null, band: a.band_no, uses: a.use_cnt || 1 };
-  const lq = await latestQuote(a.member_id, a.product_id, ao);
+  const order = orderFromApp(a);
+  const lq = await latestQuote(a.member_id, a.product_id, order);
   requireValidQuote(lq); // PDF를 받을 때도 유효기간 확인
+  if (!quoteLine(lq.snap, a.product_id, order))
+    throw new BizError('견적서와 신청 조건이 다릅니다. 견적서를 다시 받고 저장한 뒤 내려받아 주세요.', 'QUOTE_DIFF');
   const data = applyQuote(await loadDocData({ member_id: a.member_id }), lq.snap, a.product_id);
   const m = data.products.find(x => x.id === a.product_id);
   // 문서번호 A-처음 발급일-그날 순번(3자리)-v버전 (FR-25). 같은 신청 건은 앞부분 유지, 내용이 바뀐 뒤 받을 때만 v+1
@@ -535,6 +613,7 @@ export async function getApplication({ app_id }) {
   const ad = (await rows('tb_admin')).find(x => x.admin_id === a.owner_admin_id);
   return {
     ...a,
+    quote: quoteOfApp(a, await rows('tb_quote')),
     opt: JSON.parse(a.opt_json),
     buyer: JSON.parse(a.buyer_json),
     product: p,
@@ -548,7 +627,8 @@ export async function listMyApplications() {
   const s = requireMember();
   const P = await rows('tb_product'),
     U = await rows('tb_application_upload'),
-    Dd = await rows('tb_application_doc');
+    Dd = await rows('tb_application_doc'),
+    Q = await rows('tb_quote');
   return (await rows('tb_application'))
     .filter(a => a.member_id === s.id)
     .sort((x, y) => y.app_id - x.app_id)
@@ -565,6 +645,7 @@ export async function listMyApplications() {
         uses: a.use_cnt || 1,
         cu: cuText(a.cu_cd === 'O'),
         amount_krw: a.amount_krw,
+        bill_krw: quoteOfApp(a, Q).bill_krw,
         reg_dt: a.reg_dt,
         status_cd: a.status_cd,
         uploaded: !!up

@@ -13,25 +13,28 @@
     >
   </Modal>
   <Modal v-else-if="d && !added && !ask && !dup" title="물질 상세" :wide="sale" :stick="sale" @close="$emit('close')">
-    <div class="pd-head">
-      <b class="nm1" style="--nmw: 100%" :title="d.name_ko + (d.name_en ? ' · ' + d.name_en : '')"
-        >{{ d.name_ko }} <small class="muted">{{ d.name_en }}</small></b
-      >
-      <dl class="kv pd-kv">
-        <div>
-          <dt>CAS 번호</dt>
-          <dd>{{ d.cas_no }}</dd>
-        </div>
-        <div>
-          <dt>KE 번호</dt>
-          <dd>{{ d.ke_no }}</dd>
-        </div>
-        <div>
-          <dt>최대 등록톤수</dt>
-          <dd>{{ BANDS[d.max_band] }}</dd>
-        </div>
-      </dl>
-    </div>
+    <!-- 물질 정보를 창 제목 자리에 두어 높이를 줄임 (FR-14, 12-24) -->
+    <template #head>
+      <div class="pd-head">
+        <h2 class="nm1" style="--nmw: 100%" :title="d.name_ko + (d.name_en ? ' · ' + d.name_en : '')">
+          {{ d.name_ko }} <small class="muted">{{ d.name_en }}</small>
+        </h2>
+        <dl class="kv pd-kv">
+          <div>
+            <dt>CAS 번호</dt>
+            <dd>{{ d.cas_no }}</dd>
+          </div>
+          <div>
+            <dt>KE 번호</dt>
+            <dd>{{ d.ke_no }}</dd>
+          </div>
+          <div>
+            <dt>최대 등록톤수</dt>
+            <dd>{{ BANDS[d.max_band] }}</dd>
+          </div>
+        </dl>
+      </div>
+    </template>
     <!-- 문의로만 진행하는 물질: 톤수마다 [문의하기] (FR-19) -->
     <template v-if="!sale">
       <p class="note">이 물질은 문의로 진행합니다. 필요한 톤수의 [문의하기]를 누르면 담당자가 연락드립니다.</p>
@@ -49,18 +52,20 @@
       <div class="pd-in">
         <section class="card">
           <h3><span class="no">1</span>등록 구분</h3>
-          <div class="picks" id="pick-reg">
-            <label
-              ><input type="radio" name="reg" value="NEW" v-model="kind" />
-              <span>후발등록 <small>처음 등록</small></span></label
-            ><label
-              ><input type="radio" name="reg" value="CHG" v-model="kind" />
-              <span>변경등록 <small>톤수 상향·용도 추가</small></span></label
-            >
-          </div>
-          <div v-if="kind === 'CHG'" class="picks sub" id="pick-chg">
-            <label><input type="radio" name="chg" value="UP" v-model="chg" /> <span>톤수 상향</span></label
-            ><label><input type="radio" name="chg" value="ADD" v-model="chg" /> <span>용도 추가</span></label>
+          <div class="regs" :class="{ both: kind === 'CHG' }">
+            <div class="picks" id="pick-reg">
+              <label
+                ><input type="radio" name="reg" value="NEW" v-model="kind" />
+                <span>후발등록 <small>처음 등록</small></span></label
+              ><label
+                ><input type="radio" name="reg" value="CHG" v-model="kind" />
+                <span>변경등록 <small>톤수 상향·용도 추가</small></span></label
+              >
+            </div>
+            <div v-if="kind === 'CHG'" class="picks sub" id="pick-chg">
+              <label><input type="radio" name="chg" value="UP" v-model="chg" /> <span>톤수 상향</span></label
+              ><label><input type="radio" name="chg" value="ADD" v-model="chg" /> <span>용도 추가</span></label>
+            </div>
           </div>
         </section>
         <section class="card">
@@ -68,7 +73,7 @@
             <span class="no">2</span>{{ reg === 'ADD' ? '현재 등록 톤수' : '등록 톤수' }}
             <small class="muted">톤/년<template v-if="reg === 'UP'"> · 금액은 시험자료 참조권 가격</template></small>
           </h3>
-          <div :class="{ two: reg === 'UP' }">
+          <div class="ton-lists" :class="{ two: reg === 'UP' }">
             <div v-for="l in tonLists" :key="l.id">
               <p v-if="l.title" class="sub-t">{{ l.title }}</p>
               <div class="tons" :id="l.id">
@@ -96,6 +101,46 @@
               </div>
             </div>
           </div>
+        </section>
+        <section class="card">
+          <h3><span class="no">3</span>용도</h3>
+          <div class="uses">
+            <label for="uses">{{ reg === 'ADD' ? '추가할 용도 수' : '용도 수' }}</label>
+            <input id="uses" class="field" type="number" min="1" :max="USES_MAX" step="1" v-model="uses" /> 개
+            <span class="cu"
+              >소비자 용도
+              <label class="check"><input type="radio" name="cu" :value="true" v-model="cu" /> 있음</label>
+              <label class="check"><input type="radio" name="cu" :value="false" v-model="cu" /> 없음</label></span
+            >
+          </div>
+        </section>
+        <section class="card" id="opts">
+          <h3><span class="no">4</span>선택 항목 <small class="muted">필요한 것만 고르세요</small></h3>
+          <label
+            v-for="o in optList"
+            :key="o.k"
+            class="opt"
+            :class="{ off: !o.can, on: o.can && opt[o.k] }"
+            :data-opt="o.k"
+            ><input type="checkbox" :name="'o-' + o.k" v-model="opt[o.k]" :disabled="!o.can" />
+            <span class="opt-nm"
+              >{{ o.nm }} <small v-if="o.note" class="muted">{{ o.note }}</small></span
+            >
+            <span v-if="o.price" class="opt-krw"
+              >{{ num(o.price.krw) }}원<small v-if="o.price.cnt > 1" class="muted"
+                >{{ num(o.price.unit) }}원 × {{ o.price.cnt }}</small
+              ></span
+            ></label
+          >
+        </section>
+      </div>
+      <aside class="pd-sum" aria-label="금액">
+        <h3>금액</h3>
+        <p v-if="band == null || (reg === 'UP' && from == null)" class="note" id="no-band">
+          고를 수 있는 톤수 구간이 없습니다. 필요한 구간의 [문의하기]를 이용해 주세요.
+        </p>
+        <p v-else-if="amt && amt.error" class="err" id="order-err" role="alert">{{ amt.error.msg }}</p>
+        <template v-else-if="amt">
           <dl v-if="up" class="cmp" id="up-cmp">
             <div>
               <dt>변경 {{ BANDS[band] }}</dt>
@@ -112,49 +157,6 @@
               <dd>{{ num(up.diff) }}원</dd>
             </div>
           </dl>
-        </section>
-        <section class="card">
-          <h3><span class="no">3</span>용도</h3>
-          <div class="uses">
-            <label for="uses">{{ reg === 'ADD' ? '추가할 용도 수' : '용도 수' }}</label>
-            <input id="uses" class="field" type="number" min="1" :max="USES_MAX" step="1" v-model="uses" /> 개
-            <span class="cu"
-              >소비자 용도
-              <label class="check"><input type="radio" name="cu" :value="true" v-model="cu" /> 있음</label>
-              <label class="check"><input type="radio" name="cu" :value="false" v-model="cu" /> 없음</label></span
-            >
-          </div>
-        </section>
-        <section class="card" id="opts">
-          <h3><span class="no">4</span>선택 항목 <small class="muted">필요한 것만 고르세요</small></h3>
-          <template v-for="g in optGroups" :key="g.t">
-            <p class="sub-t">{{ g.t }}</p>
-            <label
-              v-for="o in g.list"
-              :key="o.k"
-              class="opt"
-              :class="{ off: !o.can, on: o.can && opt[o.k] }"
-              :data-opt="o.k"
-              ><input type="checkbox" :name="'o-' + o.k" v-model="opt[o.k]" :disabled="!o.can" />
-              <span class="opt-nm"
-                >{{ o.nm }} <small v-if="o.note" class="muted">{{ o.note }}</small></span
-              >
-              <span v-if="o.price" class="opt-krw"
-                >{{ num(o.price.krw) }}원<small v-if="o.price.cnt > 1" class="muted"
-                  >{{ num(o.price.unit) }}원 × {{ o.price.cnt }}</small
-                ></span
-              ></label
-            >
-          </template>
-        </section>
-      </div>
-      <aside class="pd-sum" aria-label="금액">
-        <h3>금액</h3>
-        <p v-if="band == null || (reg === 'UP' && from == null)" class="note" id="no-band">
-          고를 수 있는 톤수 구간이 없습니다. 필요한 구간의 [문의하기]를 이용해 주세요.
-        </p>
-        <p v-else-if="amt && amt.error" class="err" id="order-err" role="alert">{{ amt.error.msg }}</p>
-        <template v-else-if="amt">
           <div id="brk"><OrderLines :lines="amt.lines" :krw="amt.krw" flash /></div>
           <p v-if="delta" class="delta" :class="{ down: delta < 0 }" id="delta" role="status">{{ deltaTxt }}</p>
           <p class="muted pd-note">
@@ -248,6 +250,7 @@ import InquiryForm from './InquiryForm.vue';
 import OrderLines from './OrderLines.vue';
 import { api } from '@/api';
 import { run } from '@/composables/ui';
+import { rememberAdded } from '@/composables/justAdded';
 import { BANDS, num, ymd } from '@/domain/format';
 import { bandText, cuText, optText, regFullNm, USES_MAX } from '@/domain/order';
 const props = defineProps({ productId: Number });
@@ -320,7 +323,7 @@ const can = computed(() => {
   const a = (amt.value && amt.value.avail) || {};
   return { exp: !!a.exp && !hide.value.includes('EXP'), doc: !!a.doc, f26: !!a.f26, stamp: true };
 });
-const optGroups = computed(() => {
+const optList = computed(() => {
   const price = (amt.value && amt.value.opt_price) || {},
     re = amt.value && amt.value.exp_kind === 'RE';
   const item = (k, nm, note = '') => ({
@@ -332,15 +335,10 @@ const optGroups = computed(() => {
   });
   const expNote = can.value.exp ? '' : band.value < 1 ? '10톤 이상만 해당합니다' : '이 조건에서는 필요하지 않습니다';
   return [
-    { t: '행정수수료', list: [item('stamp', '정부수입인지 구매대행')] },
-    {
-      t: '컨설팅 비용',
-      list: [
-        item('exp', '위해성에 관한 자료 ' + (re ? '재작성' : '작성') + '(노출평가)', expNote),
-        item('doc', reg.value === 'NEW' ? '개별등록서류 작성 대행' : '변경등록 서류 작성 대행'),
-        item('f26', '별지 26호 서식 작성', '(화학물질안전정보(위해성정보) 자료)')
-      ]
-    }
+    item('stamp', '정부수입인지 구매대행'),
+    item('exp', '위해성에 관한 자료 ' + (re ? '재작성' : '작성') + '(노출평가)', expNote),
+    item('doc', reg.value === 'NEW' ? '개별등록서류 작성 대행' : '변경등록 서류 작성 대행'),
+    item('f26', '별지 26호 서식 작성', '(화학물질안전정보(위해성정보) 자료)')
   ];
 });
 const deltaTxt = computed(
@@ -406,9 +404,10 @@ watch([reg, from, band, uses, cu, () => ({ ...opt })], calc);
 async function add(confirm) {
   busy.value = true;
   try {
-    await api.addCart({ product_id: d.value.product_id, ...order.value, confirm });
+    const r = await api.addCart({ product_id: d.value.product_id, ...order.value, confirm });
     dup.value = null;
     added.value = true;
+    rememberAdded(r.cart_item_id);
     window.dispatchEvent(new Event('cart-changed'));
   } catch (e) {
     if (e && e.code === 'CART_DUP') dup.value = e.items || [];
@@ -477,25 +476,30 @@ async function add(confirm) {
   margin: 14px 0 6px;
 }
 .pd-head {
-  background: var(--tint);
-  border-radius: 10px;
-  padding: 12px 16px;
-  margin-bottom: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 20px;
+  min-width: 0;
 }
-.pd-head > b {
-  display: block;
+.pd-head h2 {
+  margin: 0;
   font-size: 18px;
+}
+.pd-head h2 small {
+  font-size: 14px;
+  font-weight: 400;
 }
 .pd-kv {
   display: flex;
   flex-wrap: wrap;
-  gap: 2px 22px;
-  margin: 6px 0 0;
-  font-size: 13.5px;
+  gap: 2px 16px;
+  margin: 0;
+  font-size: 13px;
 }
 .pd-kv div {
   display: flex;
-  gap: 8px;
+  gap: 6px;
 }
 /* 금액 표: 긴 항목 이름은 줄을 바꾸고 금액은 늘 한 줄로 */
 .pd-sum :deep(table) {
@@ -515,35 +519,59 @@ async function add(confirm) {
 .pd-cols {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 372px;
-  gap: 16px;
+  gap: 12px;
   align-items: start;
 }
 .card,
 .pd-sum {
   border: 1px solid var(--line);
   border-radius: 10px;
-  padding: 12px 14px 14px;
+  padding: 8px 12px;
+}
+/* PC: 묶음 제목을 왼쪽에 두어 위아래 길이를 줄임 (12-24) */
+.card {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  gap: 0 10px;
+}
+.card > h3 {
+  grid-row: 1 / span 9;
+  align-content: flex-start;
+  padding-top: 5px;
+}
+.card > :not(h3) {
+  grid-column: 2;
+}
+.card > :not(h3) ~ :not(h3) {
+  margin-top: 5px;
+}
+.card .btn.sm {
+  padding: 2px 9px;
+  min-height: 28px;
 }
 .card + .card {
-  margin-top: 12px;
+  margin-top: 6px;
 }
 .card h3,
 .pd-sum h3 {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 4px 8px;
-  margin: 0 0 10px;
-  font-size: 15px;
+  gap: 2px 6px;
+  margin: 0;
+  font-size: 14px;
+}
+.pd-sum h3 {
+  margin-bottom: 6px;
 }
 .card h3 small {
   font-weight: 400;
-  font-size: 12.5px;
+  font-size: 12px;
 }
 .no {
   flex: none;
-  width: 22px;
-  height: 22px;
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
   background: var(--navy);
   color: #fff;
@@ -561,14 +589,22 @@ async function add(confirm) {
   margin: 10px 0 0;
 }
 .sub-t {
-  margin: 10px 0 6px;
+  margin: 0 0 4px;
   font-size: 13px;
   font-weight: 600;
   color: var(--navy);
 }
-.card h3 + .sub-t,
-.two .sub-t {
-  margin-top: 0;
+.regs {
+  display: grid;
+  gap: 5px 8px;
+}
+@media (min-width: 801px) {
+  .regs.both {
+    grid-template-columns: 1fr 1fr;
+  }
+  .regs.both small {
+    display: none;
+  }
 }
 .picks {
   display: grid;
@@ -581,7 +617,8 @@ async function add(confirm) {
   align-items: center;
   border: 1px solid var(--line);
   border-radius: 8px;
-  padding: 9px 12px;
+  padding: 5px 10px;
+  font-size: 14px;
   cursor: pointer;
 }
 .picks label:has(input:checked) {
@@ -591,13 +628,21 @@ async function add(confirm) {
 .picks small {
   color: var(--muted);
 }
-.picks.sub {
-  margin-top: 8px;
-}
 .two {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 0 12px;
+}
+.tons {
+  gap: 5px;
+}
+.tons label {
+  padding: 5px 10px;
+  gap: 2px 8px;
+  flex-wrap: wrap;
+}
+.ton-lists:not(.two) .tons {
+  grid-template-columns: 1fr 1fr;
 }
 .tons label.off {
   opacity: 0.5;
@@ -611,16 +656,16 @@ async function add(confirm) {
   gap: 4px 10px;
   border: 1px dashed var(--line);
   border-radius: 8px;
-  padding: 6px 8px 6px 12px;
+  padding: 2px 4px 2px 10px;
   font-size: 14px;
 }
 .cmp {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 10px;
-  margin: 12px 0 0;
-  padding: 10px 12px;
+  gap: 4px 8px;
+  margin: 0 0 8px;
+  padding: 6px 10px;
   background: var(--tint);
   border-radius: 8px;
   font-size: 13.5px;
@@ -667,12 +712,9 @@ async function add(confirm) {
   gap: 8px;
   border: 1px solid var(--line);
   border-radius: 8px;
-  padding: 8px 12px;
+  padding: 5px 10px;
   font-size: 14px;
   cursor: pointer;
-}
-.opt + .opt {
-  margin-top: 6px;
 }
 .opt.on {
   border-color: var(--navy);
@@ -697,7 +739,7 @@ async function add(confirm) {
   font-weight: 700;
 }
 .opt-krw small {
-  display: block;
+  margin-left: 6px;
   font-weight: 400;
   font-size: 12px;
 }
@@ -722,6 +764,16 @@ async function add(confirm) {
   .pd-cols {
     grid-template-columns: minmax(0, 1fr);
   }
+  .card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .card > h3 {
+    grid-row: auto;
+    padding: 0 0 6px;
+  }
+  .card > :not(h3) {
+    grid-column: 1;
+  }
   .pd-sum {
     position: static;
   }
@@ -741,8 +793,14 @@ async function add(confirm) {
 }
 @media (max-width: 560px) {
   .two {
-    grid-template-columns: 1fr;
-    gap: 12px;
+    gap: 0 8px;
+  }
+  .picks small,
+  .ask-row small {
+    display: none;
+  }
+  .opt-krw small {
+    display: block;
   }
   .uses .cu {
     margin-left: 0;

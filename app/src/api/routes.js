@@ -41,6 +41,7 @@ export const ROUTES = {
   addCart: ['POST', '/cart'],
   removeCart: ['DELETE', '/cart'],
   issueQuote: ['POST', '/quotes'],
+  reissueQuote: ['POST', '/quotes/reissue'],
   getQuote: ['GET', '/quotes/{quote_no}'],
   listMyQuotes: ['GET', '/me/quotes'],
   listMyInquiries: ['GET', '/me/inquiries'],

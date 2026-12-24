@@ -318,7 +318,8 @@ CREATE TABLE tb_cart_item (
   use_cnt       integer      NOT NULL DEFAULT 1, -- 용도 수 1~99
   cu_yn         char(1)      NOT NULL DEFAULT 'N', -- 소비자 용도 있음 Y
   opt_f26_yn    char(1)      NOT NULL DEFAULT 'N', -- 별지 26호 서식 작성
-  opt_stamp_yn  char(1)      NOT NULL DEFAULT 'Y'  -- 정부수입인지 구매대행
+  opt_stamp_yn  char(1)      NOT NULL DEFAULT 'Y', -- 정부수입인지 구매대행
+  opt_risk_yn   char(1)      NOT NULL DEFAULT 'Y'  -- 유해성 파트 동의 (신청서에서 빼면 N, FR-24)
 );
 
 -- 견적서: 발급 당시 값(판매자·조건·담당자·환율·금액)을 snapshot_json 에 함께 저장 (NFR-09)
@@ -347,6 +348,7 @@ CREATE TABLE tb_quote_item (
   cu_yn         char(1)      NOT NULL DEFAULT 'N', -- 소비자 용도 있음 Y
   opt_f26_yn    char(1)      NOT NULL DEFAULT 'N', -- 별지 26호 서식 작성
   opt_stamp_yn  char(1)      NOT NULL DEFAULT 'Y', -- 정부수입인지 구매대행
+  opt_risk_yn   char(1)      NOT NULL DEFAULT 'Y', -- 유해성 파트 동의 (신청서에서 빼면 N, FR-24)
   PRIMARY KEY (quote_id, seq)
 );
 

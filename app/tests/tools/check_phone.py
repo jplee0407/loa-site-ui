@@ -72,7 +72,7 @@ async def run(p,w):
     await g.check('input[name=reg][value=CHG]'); await W(g,400); await chk('물질상세-변경','.modal'); await g.check('input[name=reg][value=NEW]'); await g.check('input[name=band][value="1"]'); await W(g,300); await g.click('.modal [data-act=add]'); await W(g,900); await chk('담은뒤안내','.modal')
     await g.goto(U+'cart'); await W(g,1200); await chk('카트')
     await g.locator('[data-quote-one]').first.click(); await W(g,1800); await chk('견적서개별','.modal'); await g.locator('.modal footer .btn.ghost').click(); await W(g,300)
-    await g.locator('[data-quote=all]').first.click(); await W(g,1800); await chk('견적서통합','.modal'); await g.locator('.modal footer .btn.ghost').click(); await W(g,300)
+    await g.check('#chk-all'); await g.locator('[data-quote=all]').first.click(); await W(g,1800); await chk('견적서통합','.modal'); await g.locator('.modal footer .btn.ghost').click(); await W(g,300)
     await g.locator('#cart a.btn:has-text("신청서")').first.click(); await W(g,1800); await chk('신청서작성')
     await save_app(g); await W(g,1200); await g.click('#preview'); await W(g,1500); await chk('신청서미리보기','.modal'); await g.locator('.modal footer .btn.ghost').first.click()
     for cas in ('108-88-3','50-00-0'):

@@ -12,6 +12,8 @@ export const BUY_ST_NM = { ...REQ_ST_NM, UPLOAD_WAIT: '업로드 대기' };
 /** 구매자 화면 상태 표시 색 @param {string} s 상태 코드 */
 export const buyStCls = s => (s === 'CANCELED' ? 'no' : s === 'RECEIVED' ? 'ok' : 'blue');
 export const SIZE_NM = { SMALL: '중소기업(소기업)', MEDIUM: '중소기업(중기업)', LARGE: '대기업(중견기업)' };
+/** 부가세 10%를 더한 금액 (FR-82) */
+export const withVat = krw => krw + Math.round(krw * 0.1);
 export function num(n) {
   return n == null || n === '' ? '-' : Number(n).toLocaleString('ko-KR');
 }

@@ -4,6 +4,7 @@
       <h1>견적 카트</h1>
       <ul v-if="items.length" class="note note-list" id="cart-note">
         <li>여러 물질을 골라 <b>[통합 견적서]</b>로 한 장에, 또는 줄마다 <b>[개별 견적서]</b>로 받을 수 있습니다.</li>
+        <li v-if="onlyNew">방금 담은 물질만 선택되어 있습니다. 모두 고르려면 표 왼쪽 위 네모를 누르세요.</li>
         <li>참조권 구매신청서는 물질별로 작성하며, 같은 물질도 다시 신청할 수 있습니다.</li>
         <li>견적금액은 원화·부가세 별도입니다. 신청을 마친 품목은 <b>신청 완료</b>로 표시됩니다.</li>
         <li>금액이 <b>별도 문의</b>인 품목은 견적서 대신 <b>[문의하기]</b>로 진행합니다.</li>
@@ -213,6 +214,7 @@ import InquiryForm from '@/components/InquiryForm.vue';
 import QuoteModal from '@/components/QuoteModal.vue';
 import { api } from '@/api';
 import { run, toast, errMsg } from '@/composables/ui';
+import { justAddedIds } from '@/composables/justAdded';
 import { docs } from '@/domain/docs';
 import { orderProduct, pricesOf } from '@/domain/docs-v2';
 import { orderError, orderSig, regFullNm, bandText, cuText, optText } from '@/domain/order';
@@ -232,6 +234,7 @@ const cols = [
 const items = ref([]),
   sel = ref([]),
   loaded = ref(false),
+  onlyNew = ref(false), // 방금 담은 물질만 골라 둔 상태(안내 문구용)
   quote = ref(null),
   asking = ref(null),
   delAsk = ref(null), // 신청 완료한 물질 삭제 확인 (12-23)
@@ -249,13 +252,18 @@ function D_m(id) {
 }
 const amtTxt = r => (bulk(r) ? '별도 문의' : num(amt(r).krw) + '원');
 let data = null;
+// 처음 열 때의 선택: 방금 담은 물질만, 없으면 전체 (FR-16)
+function firstSelection() {
+  const all = quotable.value.map(i => i.cart_item_id),
+    added = justAddedIds().filter(id => all.includes(id));
+  onlyNew.value = added.length > 0 && added.length < all.length;
+  return added.length ? added : all;
+}
 async function load() {
   data = await api.loadDocData({});
   D = docs(data);
   items.value = (await api.listCart()).sort((a, b) => b.cart_item_id - a.cart_item_id); // 최근에 담은 것이 위 (12-23)
-  sel.value = loaded.value
-    ? sel.value.filter(id => quotable.value.some(i => i.cart_item_id === id))
-    : quotable.value.map(i => i.cart_item_id);
+  sel.value = loaded.value ? sel.value.filter(id => quotable.value.some(i => i.cart_item_id === id)) : firstSelection();
   loaded.value = true;
 }
 const selected = () => items.value.filter(i => sel.value.includes(i.cart_item_id));

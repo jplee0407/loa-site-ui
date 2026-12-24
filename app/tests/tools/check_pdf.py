@@ -64,7 +64,7 @@ async def check(p, cas):
         await g.click('#preview'); await W(g, 1800); await download('신청서', reg, PAGES[cas])
     if not FULL:
         await browser.close(); return bad
-    await g.goto(U + 'cart'); await W(g, 1300); await g.locator('[data-quote=all]').first.click(); await W(g, 1800)
+    await g.goto(U + 'cart'); await W(g, 1300); await g.check('#chk-all'); await g.locator('[data-quote=all]').first.click(); await W(g, 1800)
     await download('견적서', '통합', 1); await browser.close(); return bad
 
 

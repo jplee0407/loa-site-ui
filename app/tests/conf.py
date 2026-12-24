@@ -25,7 +25,9 @@ ROWS_JS = "e => e.map(" + ROW_JS + ")"
 HEADS_JS = "e => e.map(x => x.innerText.trim())"
 
 
-# 신청서 저장: 견적서와 조건이 다르면 뜨는 확인 창(FR-24, 12-23)에서 [계속 진행]까지
+# 신청서 저장: 견적서와 조건이 다르면 견적서를 다시 받은 뒤(FR-24, 12-24) 저장
 async def save_app(pg):
+    await pg.wait_for_timeout(200)
+    if await pg.locator('#requote').count():
+        await pg.click('#requote'); await pg.wait_for_selector('.modal .qdoc'); await pg.locator('.modal footer .btn.ghost').click(); await pg.wait_for_timeout(200)
     await pg.click('#save'); await pg.wait_for_timeout(250)
-    if await pg.locator('#q-diff-ok').count(): await pg.click('#q-diff-ok')

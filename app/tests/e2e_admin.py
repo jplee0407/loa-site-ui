@@ -162,7 +162,7 @@ async def main():
         ok('TC-M5-12 물질별 [비고]: 공통 비고 → 견적서 비고 순서, 입력한 줄 그대로(같은 줄 2번도 2번)', -1 not in p1 and p1 == sorted(p1) and n1.count('공통비고-자동2') == 2 and n1.count('중복줄-자동') == 2 and '포름비고' not in n1 and '부가세는 별도' not in n1, n1.replace('\n', ' / ')[:200])
         await pg.locator('.modal:has(.qdoc) footer .btn.ghost').click(); await W(pg, 300)
         while await pg.locator('.modal footer .btn.ghost').count(): await pg.locator('.modal footer .btn.ghost').first.click(); await W(pg, 300)
-        await pg.click('[data-quote=all]'); await W(pg, 2200)
+        await pg.check('#chk-all'); await pg.click('[data-quote=all]'); await W(pg, 2200)
         n2 = await pg.inner_text('.modal .qnotes'); p2 = pos(n2, '공통비고-자동1', '공용줄-자동', '니켈비고-자동', '포름비고-자동')
         ok('TC-M5-13 통합 [비고]: 공통 비고 → 물질별(소제목, 물질마다 입력한 줄 그대로) 순서 (FR-85)', -1 not in p2 and p2 == sorted(p2) and n2.count('공용줄-자동') == 2 and n2.count('공통비고-자동2') == 2 and n2.count('중복줄-자동') == 2 and 'CAS No. 50-00-0' in n2, n2.replace('\n', ' / ')[:260])
         await pg.locator('.modal:has(.qdoc) footer .btn.ghost').click(); await W(pg, 300)

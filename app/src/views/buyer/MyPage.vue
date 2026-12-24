@@ -94,7 +94,7 @@
     :band="up.band"
     @close="up = null"
     @done="
-      doneAmt = up.amount_krw;
+      doneAmt = up.bill_krw;
       up = null;
       done = true;
       load();

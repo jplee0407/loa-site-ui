@@ -184,7 +184,13 @@ export const orderSig = c => c.lines.map(l => l.item_cd + ':' + (l.krw == null ?
 export function optText(o) {
   const opt = o.opt || {};
   return (
-    [opt.exp && '노출평가', opt.doc && '서류 작성', opt.f26 && '별지 26호', opt.stamp && '정부수입인지']
+    [
+      opt.exp && '노출평가',
+      opt.doc && '서류 작성',
+      opt.f26 && '별지 26호',
+      opt.stamp && '정부수입인지',
+      opt.risk === false && '유해성 파트 제외'
+    ]
       .filter(Boolean)
       .join(', ') || '-'
   );

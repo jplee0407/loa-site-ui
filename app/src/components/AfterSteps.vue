@@ -7,7 +7,7 @@
       <template v-if="amount != null"
         ><dt>합계 금액</dt>
         <dd id="after-cost">
-          <b>{{ num(amount + vat) }}원</b> <small class="muted">부가세 포함</small>
+          <b>{{ num(total) }}원</b> <small class="muted">부가세 포함</small>
         </dd></template
       >
     </dl>
@@ -22,7 +22,8 @@
       </ol>
       <p class="muted total">{{ AFTER_TOTAL }}</p>
       <p v-if="amount != null" class="muted total">
-        신청 금액 {{ num(amount) }}원 + 부가세 {{ num(vat) }}원. 정부수입인지 구매대행을 고른 경우 그 금액이 더해집니다.
+        견적서 금액 {{ num(amount) }}원 + 부가세 {{ num(total - amount) }}원. 정부수입인지 구매대행을 고른 경우 그
+        금액도 들어 있습니다.
       </p>
     </details>
   </div>
@@ -30,9 +31,9 @@
 <script setup>
 import { computed } from 'vue';
 import { AFTER_STEPS, AFTER_NEXT, AFTER_TOTAL } from '@/content/guide';
-import { num } from '@/domain/format';
-const props = defineProps({ amount: { type: Number, default: null } }); // amount: 신청 금액(원, VAT 별도, 수입인지 제외) — 주면 부가세·합계를 보여 줌
-const vat = computed(() => Math.round((props.amount || 0) * 0.1));
+import { num, withVat } from '@/domain/format';
+const props = defineProps({ amount: { type: Number, default: null } }); // amount: 견적서의 그 물질 금액(원, VAT 별도, 고른 정부수입인지 포함) — 주면 부가세·합계를 보여 줌
+const total = computed(() => withVat(props.amount || 0));
 </script>
 <style scoped>
 .after-steps {

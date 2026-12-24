@@ -23,8 +23,14 @@
               </dd>
               <dt>용도</dt>
               <dd>{{ a.use_cnt || 1 }}개 · 소비자 용도 {{ cuText(a.cu_cd === 'O') }}</dd>
-              <dt>금액</dt>
-              <dd>{{ num(a.amount_krw) }}원</dd>
+              <dt>신청서 금액</dt>
+              <dd>{{ num(a.amount_krw) }}원 <small class="muted">부가세·정부수입인지 별도</small></dd>
+              <dt>합계 금액</dt>
+              <dd id="bill">
+                {{ num(withVat(a.quote.bill_krw)) }}원 <small class="muted">정부수입인지·부가세 포함</small>
+              </dd>
+              <dt>기준 견적서</dt>
+              <dd><QuoteBasis :quote="a.quote" /></dd>
               <dt>상태</dt>
               <dd>
                 <span class="tag" :class="stCls(a.status_cd)">{{ ST[a.status_cd] }}</span>
@@ -76,7 +82,7 @@
           </div>
           <div v-if="a.status_cd === 'RECEIVED'" class="panel" id="after-panel">
             <h2>이후 절차</h2>
-            <AfterSteps :amount="a.amount_krw" />
+            <AfterSteps :amount="a.quote.bill_krw" />
           </div>
           <div class="panel">
             <h2>이력</h2>
@@ -89,7 +95,7 @@
       <p class="btn-row"><router-link class="btn" to="/mypage">구매목록</router-link></p>
     </div>
   </section>
-  <UploadDone v-if="done" :amount="a ? a.amount_krw : null" @close="done = false" />
+  <UploadDone v-if="done" :amount="a ? a.quote.bill_krw : null" @close="done = false" />
   <Modal v-if="cancelAsk" title="구매신청을 취소할까요?" @close="cancelAsk = false"
     ><p v-if="curUp">담당자에게 취소 메일이 가며, 다시 작성하면 새 구매건이 됩니다.</p>
     <p v-else>접수 전이라 담당자에게는 알리지 않으며, 다시 작성하면 새 구매건이 됩니다.</p>
@@ -105,11 +111,12 @@ import { useRoute } from 'vue-router';
 import Modal from '@/components/Modal.vue';
 import UploadDone from '@/components/UploadDone.vue';
 import AfterSteps from '@/components/AfterSteps.vue';
+import QuoteBasis from '@/components/QuoteBasis.vue';
 import { api, fileUrl } from '@/api';
 import { run, errMsg } from '@/composables/ui';
 import { readFile } from '@/composables/file';
 import { bandText, cuText, regFullNm } from '@/domain/order';
-import { num, ymdhm, BUY_ST_NM as ST, buyStCls as stCls } from '@/domain/format';
+import { num, withVat, ymdhm, BUY_ST_NM as ST, buyStCls as stCls } from '@/domain/format';
 const route = useRoute();
 const a = ref(null),
   file = ref(null),

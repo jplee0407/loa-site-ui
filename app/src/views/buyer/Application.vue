@@ -136,7 +136,10 @@
               <tfoot>
                 <tr>
                   <th colspan="3" class="right">
-                    이번 신청 금액 합계 <small class="muted">(구매 동의 항목, 부가세 별도)</small>
+                    이번 신청 금액 합계
+                    <small class="muted"
+                      >(구매 동의 항목, 부가세 별도{{ needQuote ? ', 기존 견적서 단가 기준' : '' }})</small
+                    >
                   </th>
                   <th class="right" colspan="2" id="appsum">
                     {{ calc ? num(calc.krw) + '원' : '-' }}
@@ -146,6 +149,16 @@
             </table>
           </div>
           <p v-if="orderErr" class="err" id="ag-err" role="alert">{{ orderErr.msg }}</p>
+          <QuoteChange
+            v-if="needQuote"
+            :quote-no="qinfo.quote_no"
+            :product="requote.product.value"
+            :base="requote.base.value"
+            :order="nowOrder"
+            :next="requote.next.value"
+            :busy="busy"
+            @requote="getQuote"
+          />
           <div class="qonly" id="q-only">
             <b>견적서와 신청서 금액이 다를 수 있습니다</b>
             <p>신청서에는 정해진 양식의 항목만 들어갑니다. 아래 항목은 <b>견적서에만</b> 표시됩니다.</p>
@@ -232,17 +245,29 @@
       <p id="app-msg" class="err" style="margin-top: 10px">{{ msg }}</p>
       <div class="btns end" style="margin-top: 10px">
         <router-link class="btn ghost" to="/cart">견적 카트</router-link
-        ><button class="btn primary" id="save" :disabled="busy || !qok" @click="askSave">저장</button
-        ><button class="btn" id="preview" :disabled="dirty || !qok" @click="openPreview">미리보기</button
-        ><button class="btn" id="pdf" :disabled="dirty || busy || !qok" @click="download">PDF 다운로드</button>
+        ><button
+          v-if="needQuote"
+          class="btn primary"
+          id="requote"
+          :disabled="busy || !requote.next.value"
+          @click="getQuote"
+        >
+          변경한 내용으로 견적서 다시 받기</button
+        ><button v-else class="btn primary" id="save" :disabled="busy || !qok" @click="save">저장</button
+        ><button class="btn" id="preview" :disabled="dirty || needQuote || !qok" @click="openPreview">미리보기</button
+        ><button class="btn" id="pdf" :disabled="dirty || needQuote || busy || !qok" @click="download">
+          PDF 다운로드
+        </button>
       </div>
       <p class="muted right" id="savemsg" style="font-size: 13px; margin: 6px 0 0">
         {{
-          dirty
-            ? appId
-              ? '바뀐 내용이 있습니다. 다시 저장해야 미리보기와 PDF 다운로드를 할 수 있습니다.'
-              : '저장하면 미리보기와 PDF 다운로드를 할 수 있습니다.'
-            : '저장했습니다. 미리보기로 확인하고 PDF로 내려받을 수 있습니다.'
+          needQuote
+            ? '견적서와 조건이 달라졌습니다. 견적서를 다시 받은 뒤 저장해 주세요.'
+            : dirty
+              ? appId
+                ? '바뀐 내용이 있습니다. 다시 저장해야 미리보기와 PDF 다운로드를 할 수 있습니다.'
+                : '저장하면 미리보기와 PDF 다운로드를 할 수 있습니다.'
+              : '저장했습니다. 미리보기로 확인하고 PDF로 내려받을 수 있습니다.'
         }}
       </p>
       <div class="panel" style="margin-top: 16px">
@@ -308,51 +333,6 @@
       ><router-link class="btn primary" to="/mypage">마이페이지 구매 이력</router-link></template
     ></Modal
   >
-  <Modal v-if="diff" title="견적서와 내용이 다릅니다" @close="diff = null"
-    ><div id="q-diff">
-      <p style="margin-top: 0">견적서({{ qinfo.quote_no }})에서 고른 내용과 아래 항목이 다릅니다.</p>
-      <table class="grid">
-        <thead>
-          <tr>
-            <th>항목</th>
-            <th>견적서</th>
-            <th>이번 신청서</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="x in diff.rows" :key="x.n">
-            <td>{{ x.n }}</td>
-            <td>{{ x.a }}</td>
-            <td>
-              <b>{{ x.b }}</b>
-            </td>
-          </tr>
-        </tbody>
-        <tfoot>
-          <tr>
-            <th>금액</th>
-            <th>{{ num(diff.qAmt) }}원</th>
-            <th>{{ num(amt) }}원</th>
-          </tr>
-        </tfoot>
-      </table>
-      <p class="muted" style="font-size: 12.5px">정부수입인지를 뺀 금액 · 부가세 별도</p>
-      <p style="margin-bottom: 0"><b>이대로 계속 진행할까요?</b></p>
-    </div>
-    <template #foot
-      ><button class="btn ghost" @click="diff = null">취소</button
-      ><button
-        class="btn primary"
-        id="q-diff-ok"
-        @click="
-          diff = null;
-          save();
-        "
-      >
-        계속 진행
-      </button></template
-    ></Modal
-  >
   <QuoteModal v-if="quoteView" :snapshot="quoteView" title="금액 기준 견적서" view-only @close="quoteView = null" />
   <UploadModal
     v-if="upOpen"
@@ -366,7 +346,11 @@
       upDone = true;
     "
   />
-  <UploadDone v-if="upDone" :amount="amt" @close="upDone = false" />
+  <UploadDone
+    v-if="upDone"
+    :amount="requote.matched.value ? requote.matched.value.krw : null"
+    @close="upDone = false"
+  />
   <QuoteModal v-if="newQuote" :snapshot="newQuote" title="견적서 (신청서 금액 기준)" @close="newQuote = null" />
 </template>
 <script setup>
@@ -376,11 +360,13 @@ import Modal from '@/components/Modal.vue';
 import UploadModal from '@/components/UploadModal.vue';
 import UploadDone from '@/components/UploadDone.vue';
 import QuoteModal from '@/components/QuoteModal.vue';
+import QuoteChange from '@/components/QuoteChange.vue';
 import { api } from '@/api';
 import { run, toast } from '@/composables/ui';
+import { useRequote } from '@/composables/requote';
 import { savePdf } from '@/domain/docs';
 import { orderOfSt, orderProduct, pricesOf } from '@/domain/docs-v2';
-import { bandState, bandText, cuText, optAvail, orderError, regFullNm, riskDue, USES_MAX } from '@/domain/order';
+import { bandState, bandText, optAvail, orderError, regFullNm, riskDue, USES_MAX } from '@/domain/order';
 import { docsFor } from '@/composables/docs';
 import { BANDS, num, ymdhm, docFileName, docCompany, localYmd, localDt } from '@/domain/format';
 const route = useRoute();
@@ -389,7 +375,21 @@ const qinfo = ref(null),
 const qok = computed(() => !!(qinfo.value && !qinfo.value.none && !qinfo.value.expired));
 // 신청서 금액 = 유효기간 안의 최근 견적서 금액 (FR-24). 화면을 열 때·미리보기·견적서를 받은 뒤 서버에서 다시 읽음
 async function loadData(pid) {
-  const r = await api.loadApplicationData({ product_id: pid, reg: st.reg, from: st.from, band: st.band });
+  return showBasis(
+    await api.loadApplicationData({
+      product_id: pid,
+      reg: st.reg,
+      from: st.from,
+      band: st.band,
+      uses: Number(st.uses) || 1,
+      cu: st.cu === 'O',
+      opt: st.opt
+    }),
+    pid
+  );
+}
+// 기준 견적서와 그 단가를 화면에 넣음
+async function showBasis(r, pid = m.value.id) {
   qinfo.value = r.quote;
   D.value = await docsFor(r.data);
   me.value = r.data.ME;
@@ -401,14 +401,22 @@ async function getQuote() {
   busy.value = true;
   try {
     const r = await run(() =>
-      api.issueQuote({
-        kind: 'SINGLE',
-        items: [{ product_id: m.value.id, ...order.value, opt: { ...order.value.opt, stamp: stamp.value } }]
+      api.reissueQuote({
+        product_id: m.value.id,
+        cart_item_id: cartId.value,
+        prev_quote_no: qinfo.value.quote_no || '',
+        ...(requote.base.value
+          ? requote.request()
+          : { ...nowOrder.value, opt: { ...nowOrder.value.opt, stamp: stamp.value } })
       })
     );
+    dirty.value = true; // 새 견적서를 기준으로 다시 저장해야 함
     await loadData(m.value.id);
     newQuote.value = r.snapshot;
-    toast('견적서 ' + r.quote_no + '를 받았습니다. 이 금액으로 신청서를 작성합니다.');
+    toast('견적서 ' + r.quote_no + '를 받았습니다. 내용을 확인한 뒤 신청서를 저장해 주세요.');
+  } catch (e) {
+    // 그 사이 관리자가 가격을 바꿨으면 새 금액을 다시 보여 주고, 확인한 뒤 누르게 함
+    if (e.code === 'PRICE_CHANGED') await requote.refresh();
   } finally {
     busy.value = false;
   }
@@ -457,7 +465,6 @@ async function openPreview() {
 // 양식에 없어 견적서에만 나오는 항목 (FR-87)
 const Q_ONLY = ['별지 26호 서식 작성', '정부수입인지', '정부생산자료 참조권', '별도 시험 비용', '노출평가 계산 금액'];
 const me = ref(null),
-  diff = ref(null),
   quoteView = ref(null);
 // 업체명·대표이사가 회원 정보와 다르면 안내만 (주소는 비교하지 않음, 저장은 그대로 됨, 12-23)
 const coDiff = computed(() => {
@@ -469,36 +476,6 @@ const coDiff = computed(() => {
 async function viewQuote() {
   quoteView.value = (await run(() => api.getQuote({ quote_no: qinfo.value.quote_no }))).snapshot;
 }
-// 견적서에서 고른 조건과 비교: 다르면 두 금액을 보여 주고 물어본 뒤 저장 (FR-24, 12-23)
-function quoteDiff() {
-  const yn = v => (v ? '선택' : '선택 안 함'),
-    now = { ...order.value, opt: docSt().opt },
-    due = riskDue(orderProduct(m.value), now);
-  const one = c => {
-    const F = [
-      ['등록 톤수', bandText(c), bandText(now)],
-      ['용도 수', c.uses + '개', now.uses + '개'],
-      ['소비자 용도', cuText(c.cu), cuText(now.cu)],
-      ['유해성 파트', yn(due), yn(due && now.opt.risk)],
-      ['노출평가', yn(c.opt.exp), yn(now.opt.exp)],
-      ['서류 작성 대행', yn(c.opt.doc), yn(now.opt.doc)],
-      ['별지 26호', yn(c.opt.f26), yn(now.opt.f26)]
-    ];
-    const o = { ...c, opt: { ...c.opt, stamp: false } };
-    return {
-      rows: F.filter(x => x[1] !== x[2]).map(([n, a, b]) => ({ n, a, b })),
-      qAmt: D.value.calcOrder(m.value, o).krw
-    };
-  };
-  // 같은 물질이 견적서에 여러 줄이면 가장 비슷한 줄과 비교
-  const l = (qinfo.value.conds || []).map(one).sort((a, b) => a.rows.length - b.rows.length);
-  return l.length && (l[0].rows.length || l[0].qAmt !== amt.value) ? l[0] : null;
-}
-function askSave() {
-  if (!check()) return;
-  diff.value = quoteDiff();
-  if (!diff.value) save();
-}
 const partyNm = computed(() => (m.value && m.value.kcia ? '규약당사자' : '협약당사자'));
 const buyerFirst = computed(() => !!m.value && !m.value.kcia && st.reg !== 'NEW'); // 원본: 티오이십일 변경등록만 <참조권 구매자>가 위
 const tplNm = computed(() => D.value.template(m.value) + (st.reg === 'NEW' ? '' : '(변경등록)'));
@@ -507,7 +484,6 @@ const orderErr = computed(() =>
   m.value ? orderError(orderProduct(m.value), pricesOf(m.value), { ...order.value, uses: Number(st.uses) }) : null
 );
 const calc = computed(() => (m.value && !orderErr.value ? D.value.calcOrder(m.value, order.value) : null));
-const amt = computed(() => (calc.value ? calc.value.krw : null)); // 업로드 완료 창의 비용(참고, FR-82)
 // 문서에 넣을 값: 고를 수 없는 선택 항목은 뺀다
 const docSt = () => {
   const a = can.value;
@@ -519,6 +495,16 @@ const docSt = () => {
     })
   );
 };
+// 신청서의 지금 조건: 고를 수 없는 선택 항목은 뺌 (FR-24 견적서와 비교)
+const nowOrder = computed(() => ({ ...order.value, opt: docSt().opt }));
+const requote = useRequote({
+  material: m,
+  quoteInfo: qinfo,
+  order: nowOrder,
+  blocked: computed(() => !qok.value || !!orderErr.value),
+  useBasis: showBasis
+});
+const needQuote = requote.needed;
 const can = computed(() => (m.value ? optAvail(orderProduct(m.value), pricesOf(m.value), order.value) : {}));
 // 구매 동의 표: 금액은 견적서와 같은 계산(FR-84)
 const agree = computed(() => {
@@ -619,6 +605,7 @@ onMounted(async () => {
       party: a.buyer_type_cd || 'NONPARTY'
     });
     opt = a.opt;
+    cartId.value = a.cart_item_id;
     Object.assign(st.b, a.buyer);
     issued.value = a.docs.slice().reverse();
     dirty.value = a.status_cd === 'CANCELED';
@@ -627,12 +614,12 @@ onMounted(async () => {
     msg.value = '견적 카트에서 신청서를 작성할 물질을 선택해 주세요.';
     return;
   }
+  st.opt = { doc: !!opt.doc, exp: !!opt.exp, f26: !!opt.f26, risk: st.band < 1 || opt.risk !== false };
   const data = await loadData(pid);
   if (!m.value) {
     msg.value = '선택한 물질 정보를 찾을 수 없습니다. 견적 카트에서 다시 선택해 주세요.';
     return;
   }
-  st.opt = { doc: !!opt.doc, exp: !!opt.exp, f26: !!opt.f26, risk: st.band < 1 || opt.risk !== false };
   if (!appQ) {
     // 새 신청서만 회원 정보로 처음 채움. 그 뒤에는 신청서에 저장한 값 (12-23)
     st.b.co = data.ME.company;

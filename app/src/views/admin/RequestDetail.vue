@@ -45,11 +45,17 @@
             <dd>
               {{ regFullNm(a.reg_cd) }} · {{ bandText({ reg: a.reg_cd, from: a.from_band_no, band: a.band_no }) }}
             </dd>
-            <dt>금액</dt>
+            <dt>신청서 금액</dt>
             <dd>
               {{ num(a.amount_krw) }}원
               <small class="muted">({{ FORM_NM[a.form_cd] || a.form_cd }} v{{ a.form_version_no }})</small>
             </dd>
+            <dt>합계 금액</dt>
+            <dd id="bill">
+              {{ num(withVat(a.quote.bill_krw)) }}원 <small class="muted">정부수입인지·부가세 포함</small>
+            </dd>
+            <dt>기준 견적서</dt>
+            <dd><QuoteBasis :quote="a.quote" /></dd>
             <dt>업로드일</dt>
             <dd>{{ lastUp && a.status_cd !== 'UPLOAD_WAIT' ? ymdhm(lastUp.reg_dt) : '-' }}</dd>
             <dt>상태</dt>
@@ -112,6 +118,7 @@ import { ref, computed, onMounted } from 'vue';
 import { useRoute } from 'vue-router';
 import { useTabTitle } from '@/composables/adminTabs';
 import Modal from '@/components/Modal.vue';
+import QuoteBasis from '@/components/QuoteBasis.vue';
 import { api, fileUrl } from '@/api';
 import { run, toast } from '@/composables/ui';
 import { useAdmin } from '@/composables/admin';
@@ -119,7 +126,7 @@ import { docsFor } from '@/composables/docs';
 import { savePdf } from '@/domain/docs';
 import { FORM_NM } from '@/composables/admin';
 import { bandText, cuText, regFullNm } from '@/domain/order';
-import { num, ymdhm, docFileName, docCompany, REQ_ST_NM as ST } from '@/domain/format';
+import { num, withVat, ymdhm, docFileName, docCompany, REQ_ST_NM as ST } from '@/domain/format';
 const { lead } = useAdmin();
 const route = useRoute();
 const setTab = useTabTitle();
