@@ -80,7 +80,7 @@ async def members(p):
     await p.click('#g [data-ed] >> nth=0'); await p.fill('#me-pos', '차장' + str(random.randint(1, 999))); await p.click('#me-save'); ok('회원 정보 수정', await wait(p, 'body', '저장했습니다: 직책'))
     await p.wait_for_timeout(500); await p.click('#g [data-ed] >> nth=0'); await p.click('#me-temp-btn'); mail = await text(p, '.modal >> nth=-1'); ok('임시 비밀번호: 등록된 이메일 안내', '@example.com' in mail, mail)
     await p.click('#me-temp-ok-btn'); await p.wait_for_selector('#me-temp-ok'); ok('임시 비밀번호 발송', True); await p.locator('.modal footer .btn.ghost').first.click()
-    await p.click('#m-view button >> nth=1'); await p.wait_for_selector('#gc .ag-row'); got = await rows(p, '#gc'); ok('회사별 보기', got and any('예시화학' in r[0] for r in got), got[:2])
+    await p.click('#m-view button >> nth=1'); await p.wait_for_selector('#gc .ag-row'); await p.fill('#gc .gq', '예시화학'); await p.wait_for_selector('#gc [data-co="123-45-67890"]'); got = await rows(p, '#gc'); ok('회사별 보기', got and any('예시화학' in r[0] for r in got), got[:2])
     await p.click('#gc [data-co="123-45-67890"]'); ok('회사 소속 회원', await wait(p, '#co-members', 'hong01'))
 
 
