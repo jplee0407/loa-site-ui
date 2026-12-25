@@ -8,7 +8,7 @@
 # 지금 테스트는 '로컬 데이터 모드'(브라우저 localStorage = 파일 DB)에서 돌며, 일부 검사는 저장된 표를
 # localStorage 에서 직접 읽어 확인한다. 운영(REST) 서버를 대상으로 할 때는 그 검사를 테스트 환경 전용
 # 조회 API로 바꿔야 한다 → docs/dev/test-cases.md '대상 주소 바꿔 실행'.
-import os, sys
+import asyncio, os, sys, time
 
 DEFAULT_URL = 'http://localhost:4173/loa-site-ui/app/'
 
@@ -36,3 +36,47 @@ async def save_app(pg):
 # 신청서 PDF 받기: [신청서 다운로드] → 내용 확인 창 → [PDF 다운로드] (FR-24, 12-25)
 async def pdf_down(pg):
     await pg.click('#pdf'); await pg.click('#pdf-ok')
+
+
+# 화면이 멈출 때까지 기다림 (2026-12-25): 정해진 시간을 다 쓰지 않고, 화면 내용이 QUIET ms 동안 바뀌지 않으면 바로 돌아온다.
+# 늦어도 ms 뒤에는 돌아온다(예전 고정 기다림과 같음). 로그인처럼 화면이 멈춘 채 계산하는 곳은 wait_for_selector 로 결과를 직접 기다린다
+QUIET = 300
+SETTLE_JS = """([quiet, max]) => new Promise(done => {
+  const end = () => { clearTimeout(idle); clearTimeout(limit); watch.disconnect(); done() };
+  let idle = setTimeout(end, quiet); const limit = setTimeout(end, max);
+  const watch = new MutationObserver(() => { clearTimeout(idle); idle = setTimeout(end, quiet) });
+  watch.observe(document, { subtree: true, childList: true, attributes: true, characterData: true }) })"""
+
+
+async def settle(pg, ms):
+    if ms <= QUIET:
+        await pg.wait_for_timeout(ms); return
+    until = time.monotonic() + ms / 1000
+    while (left := (until - time.monotonic()) * 1000) > 0:
+        try:
+            await pg.evaluate(SETTLE_JS, [min(QUIET, left), left]); return
+        except Exception as e:  # 기다리는 사이 다른 화면으로 넘어가면 새 화면에서 이어서 기다림
+            if 'context was destroyed' not in str(e) and 'navigation' not in str(e): raise
+            await pg.wait_for_load_state()
+
+
+# 묶음을 주제별로 나눠 돌림 (2026-12-25): '--part 이름,이름'이 있으면 그 주제만. 주제마다 새 브라우저 창(빈 자료)에서 시작해 서로 영향을 주지 않는다
+async def run_parts(parts, url, ok, results, init):
+    from playwright.async_api import async_playwright
+    a = sys.argv; pick = a[a.index('--part') + 1].split(',') if '--part' in a[:-1] else list(parts)
+    if set(pick) - set(parts):
+        print('없는 주제:', ', '.join(set(pick) - set(parts)), '/ 있는 주제:', ', '.join(parts)); sys.exit(2)
+    async with async_playwright() as p:
+        b = await p.chromium.launch()
+        for name in pick:
+            t = time.monotonic(); errs = []
+            c = await b.new_context(viewport={'width': 1400, 'height': 900}, accept_downloads=True); await c.add_init_script(init)
+            c.on('page', lambda x: (x.on('pageerror', lambda e: errs.append(str(e))), x.on('dialog', lambda d: asyncio.ensure_future(d.accept()))))
+            pg = await c.new_page()
+            try:
+                await pg.goto(url); await parts[name](c, pg)
+            except Exception as e:  # 한 주제가 멈춰도 나머지는 계속
+                ok(f'{name} 진행 중 멈춤', False, (pg.url, str(e)[:300]))
+            ok(f'화면 오류 없음({name})', not errs, errs[:3]); await c.close(); print(f'  [{name}] {time.monotonic() - t:.0f}초')
+        await b.close()
+    n = sum(1 for _, x in results if x); print(f'결과: {n} / {len(results)} 통과'); sys.exit(0 if n == len(results) else 1)

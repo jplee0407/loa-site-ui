@@ -1,21 +1,22 @@
 # 목록 공통 기간 조회·수신메일·관리자 계정·구매요청 상태·로그인 안내 (2026-12-20 보완) 자동 테스트 (로컬 데이터 모드)
 import re, asyncio, sys, io, openpyxl, os
 from playwright.async_api import async_playwright
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from conf import target, ROW_JS, ROWS_JS, HEADS_JS, save_app, pdf_down
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from conf import target, ROW_JS, ROWS_JS, HEADS_JS, save_app, pdf_down, settle
 U = target()  # 대상 주소: 명령 뒤 주소 > APP_URL > localhost:4173 (conf.py)
 R = []
 def ok(tc, cond, info=''): R.append((tc, bool(cond))); print(('PASS ' if cond else 'FAIL ') + tc, info)
-async def W(pg, ms=800): await pg.wait_for_timeout(ms)
+async def W(pg, ms=800): await settle(pg, ms)
+async def saved(pg, ms): await pg.wait_for_timeout(ms)  # 저장·삭제 뒤: 화면이 멈춰도 뒤에서 자료를 쓰는 중이라 정해진 시간을 기다린다
 LONG = '포름알데히드' * 12
 async def admin_login(pg, uid, check=None):
     await pg.evaluate("sessionStorage.removeItem('loa.session'); sessionStorage.removeItem('loa.session.admin')")
     await pg.goto(U + 'admin/login'); await W(pg, 500)
-    await pg.fill('#alogin input[autocomplete=username]', uid); await pg.fill('#apw', 'test1234!'); await pg.click('#alogin .btn.primary'); await W(pg, 700)
+    await pg.fill('#alogin input[autocomplete=username]', uid); await pg.fill('#apw', 'test1234!'); await pg.click('#alogin .btn.primary'); await pg.wait_for_selector('.tcode')
     if check: await check(pg)
-    code = (await pg.inner_text('.tcode')).strip(); await pg.fill('#acodev', code); await pg.click('#acode .btn.primary'); await W(pg, 1200)
+    code = (await pg.inner_text('.tcode')).strip(); await pg.fill('#acodev', code); await pg.click('#acode .btn.primary'); await pg.wait_for_selector('#dash-cards'); await W(pg, 1200)
 async def member_login(pg):
     await pg.evaluate("sessionStorage.removeItem('loa.session'); sessionStorage.removeItem('loa.session.admin')")
-    await pg.goto(U + 'login'); await W(pg, 500); await pg.fill('#uid', 'hong01'); await pg.fill('#pw', 'test1234!'); await pg.click('#login-form .btn.primary'); await W(pg, 900)
+    await pg.goto(U + 'login'); await W(pg, 500); await pg.fill('#uid', 'hong01'); await pg.fill('#pw', 'test1234!'); await pg.click('#login-form .btn.primary'); await pg.wait_for_selector('#login-form', state='detached'); await W(pg, 900)
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(); c = await b.new_context(viewport={'width': 1400, 'height': 900})
@@ -31,9 +32,9 @@ async def main():
         await admin_login(pg, 'lead', chk)
 
         # 준비: 비판매물질(71-43-2) 이름을 아주 길게 → 회원이 문의(업무 메일)
-        await pg.goto(U + 'admin/products/3'); await W(pg, 1500); await pg.fill('#p-name', LONG); await pg.click('#c-prod .sec-save'); await W(pg, 1500)
+        await pg.goto(U + 'admin/products/3'); await W(pg, 1500); await pg.fill('#p-name', LONG); await pg.click('#c-prod .sec-save'); await saved(pg, 1500)
         await member_login(pg)
-        await pg.goto(U + 'search?q=71-43-2'); await W(pg); await pg.click('#results tbody tr >> nth=0 >> .btn'); await W(pg, 900); await pg.click('.modal [data-act=ask]'); await W(pg, 300); await pg.click('.modal [data-act=ask-send]'); await W(pg, 1200)
+        await pg.goto(U + 'search?q=71-43-2'); await W(pg); await pg.click('#results tbody tr >> nth=0 >> .btn'); await W(pg, 900); await pg.click('.modal [data-act=ask]'); await W(pg, 300); await pg.click('.modal [data-act=ask-send]'); await saved(pg, 1200)
         await admin_login(pg, 'lead')
 
         # 4. 메일 이력 (12-21): 업무메일 이력(구매·견적 맨 아래) / 시스템 메일(보안, 감사로그 아래)로 나눔
@@ -103,14 +104,14 @@ async def main():
         await pg.goto(U + 'admin/admins'); await W(pg, 900)
         heads = await pg.eval_on_selector_all('#g .ag-header-row-column .ag-header-cell', HEADS_JS)
         ok('TC-A10-01 목록에 최초 등록일·최근 갱신일', '최초 등록일' in heads and '최근 갱신일' in heads, heads)
-        await pg.click('[data-ed=lee]'); await W(pg, 400); await pg.select_option('#ad-st', 'LOCKED'); await pg.click('#ad-save'); await W(pg, 1200)
+        await pg.click('[data-ed=lee]'); await W(pg, 400); await pg.select_option('#ad-st', 'LOCKED'); await pg.click('#ad-save'); await saved(pg, 1200)
         row = await pg.eval_on_selector('#g .ag-row:has([data-ed=lee])', ROW_JS)
         cells = row.split('\t'); ok('TC-A10-02 수정 창에서 잠금 → 목록 잠금·최근 갱신일 표시', '잠금' in cells[7] and cells[9].startswith('20'), row.replace('\t', ' | '))
         await pg.click('[data-ed=lee]'); await W(pg, 400)
         note = await pg.inner_text('.ad-st-note'); await pg.select_option('#ad-st', 'ACTIVE'); await W(pg, 100); note2 = await pg.inner_text('.ad-st-note')
-        await pg.click('#ad-save'); await W(pg, 1200); row = await pg.eval_on_selector('#g .ag-row:has([data-ed=lee])', ROW_JS)
+        await pg.click('#ad-save'); await saved(pg, 1200); row = await pg.eval_on_selector('#g .ag-row:has([data-ed=lee])', ROW_JS)
         ok('TC-A10-03 수정 창에서 잠금 해제(안내 문구) → 사용', '잠긴 계정' in note and '잠금이 풀리' in note2 and '사용' in row and '잠금' not in row, [note, note2])
-        await pg.click('[data-ed=lead]'); await W(pg, 400); await pg.select_option('#ad-st', 'LOCKED'); await pg.click('#ad-save'); await W(pg, 1200)
+        await pg.click('[data-ed=lead]'); await W(pg, 400); await pg.select_option('#ad-st', 'LOCKED'); await pg.click('#ad-save'); await saved(pg, 1200)
         ok('TC-A10-04 본인 계정은 잠글 수 없음', '본인 계정은 잠글 수 없습니다' in await pg.inner_text('body')); await pg.click('.modal footer .btn.ghost'); await W(pg, 300)
         await pg.goto(U + 'admin/audit'); await W(pg, 900)
         ok('TC-A10-05 잠금·해제는 감사로그에 남음', '잠금 해제' in await pg.inner_text('#g') and '· 잠금' in await pg.inner_text('#g'))
@@ -130,19 +131,19 @@ async def main():
             await admin_login(pg, uid); await W(pg, 600)
             return {c: int(await pg.inner_text(f'#dash-mine [data-st="{c}"] b')) for c in ('', 'RECEIVED', 'UPLOAD_WAIT', 'CANCELED')}
         await member_login(pg)
-        await pg.goto(U + 'search?q=7440-02-0'); await W(pg); await pg.click('#results tbody tr >> nth=0 >> .btn'); await W(pg, 900); await pg.click('.modal [data-act=add]'); await W(pg, 900)
+        await pg.goto(U + 'search?q=7440-02-0'); await W(pg); await pg.click('#results tbody tr >> nth=0 >> .btn'); await W(pg, 900); await pg.click('.modal [data-act=add]'); await saved(pg, 900)
         await pg.goto(U + 'cart'); await W(pg, 1200); await pg.click('[data-quote=all]'); await W(pg, 2000); await pg.click('.modal footer .btn.ghost'); await W(pg, 300)
-        await pg.click('#cart tbody tr >> nth=0 >> a.btn'); await W(pg, 1500); await pg.check('input[name=ag-cu][value=O]'); await save_app(pg); await W(pg, 1200)
+        await pg.click('#cart tbody tr >> nth=0 >> a.btn'); await saved(pg, 1500); await pg.check('input[name=ag-cu][value=O]'); await save_app(pg); await saved(pg, 1200)
         d0 = await dash()
         ok('TC-A15-W0 신청서 저장만 하고 PDF를 안 받으면 구매요청 아님', d0[''] == 0, d0)
         # 카트에서 다시 [작성]: 작성 중인 신청서를 이어서 염(새로 만들지 않음)
         await member_login(pg); await pg.goto(U + 'cart'); await W(pg, 1200); btn = await pg.inner_text('#cart tbody tr >> nth=0 >> a.btn')
-        await pg.click('#cart tbody tr >> nth=0 >> a.btn'); await W(pg, 1500); cont = pg.url
-        await pg.check('input[name=ag-cu][value=O]'); await save_app(pg); await W(pg, 1200)
+        await pg.click('#cart tbody tr >> nth=0 >> a.btn'); await saved(pg, 1500); cont = pg.url
+        await pg.check('input[name=ag-cu][value=O]'); await save_app(pg); await saved(pg, 1200)
         await pg.goto(U + 'mypage'); await W(pg, 1200); nrow = await pg.locator('#buy tbody tr').count()
         ok('TC-M5-26 카트 버튼 이름은 그대로, 작성 중인 신청서가 있으면 같은 건을 엶(구매목록 1건)', btn.strip() == '참조권 구매신청서 작성' and 'app=' in cont and nrow == 1, [btn, cont[-12:], nrow])
         upb = await pg.locator('#buy tbody tr >> nth=0 >> [data-upl]').count()
-        await pg.click('#buy tbody tr >> nth=0 >> [data-upl]'); await W(pg, 500); await pg.set_input_files('#upf', {'name': 's.pdf', 'mimeType': 'application/pdf', 'buffer': b'%PDF-1.4 x'}); await pg.click('.modal footer .btn.primary'); await W(pg, 1200)
+        await pg.click('#buy tbody tr >> nth=0 >> [data-upl]'); await W(pg, 500); await pg.set_input_files('#upf', {'name': 's.pdf', 'mimeType': 'application/pdf', 'buffer': b'%PDF-1.4 x'}); await pg.click('.modal footer .btn.primary'); await saved(pg, 1200)
         em = await pg.inner_text('.modal'); await pg.click('.modal footer .btn.ghost'); await W(pg, 300)
         ok('TC-M7-NP PDF를 안 받은 건도 [날인본 업로드] 표시, 올리면 "PDF를 먼저 내려받아" 안내', upb == 1 and 'PDF를 먼저 내려받아' in em, em.replace('\n', ' ')[-80:])
         await pg.click('#buy tbody tr >> nth=0 >> a.btn'); await W(pg, 1200); app_url = pg.url
@@ -163,27 +164,27 @@ async def main():
         ok('TC-A2-1W 날인본 대기 상세: 신청서는 보이고 날인본은 "아직 올리지 않았습니다"', 'A-' in await pg.inner_text('#doc') and await pg.locator('#no-up').count() == 1)
         await member_login(pg); await pg.goto(app_url); await W(pg, 1200)
         ok('TC-M7-CW 날인본 올리기 전에도 [구매신청 취소] 보임', await pg.locator('#cancel').count() == 1)
-        await pg.click('#cancel'); await W(pg, 300); msg = await pg.inner_text('.modal'); await pg.click('.modal [data-ok]'); await W(pg, 1200)
+        await pg.click('#cancel'); await W(pg, 300); msg = await pg.inner_text('.modal'); await pg.click('.modal [data-ok]'); await saved(pg, 1200)
         ok('TC-M7-CW2 업로드 전 취소: 담당자에게 알리지 않는다는 안내, 상태 취소', '알리지 않으며' in msg and '취소' in await pg.inner_text('#pinfo'))
         d2 = await dash()
         ok('TC-A15-W2 업로드 전 취소: 날인본 대기에서만 빠지고 취소 수에 안 들어감', d2['UPLOAD_WAIT'] == 0 and d2['CANCELED'] == 0 and d2[''] == 0, d2)
         await pg.goto(U + 'admin/mails'); await W(pg, 900)
         ok('TC-A9-CW 업로드 전 취소는 취소 메일 없음', '구매신청 취소' not in await pg.inner_text('#g'))
         # 다시 작성 → 새 구매건 → PDF → 업로드 → 취소: 이것만 '취소'로 셈
-        await member_login(pg); await pg.goto(app_url); await W(pg, 1200); await pg.click('.btns a:has-text("새 구매건")'); await W(pg, 1500)
+        await member_login(pg); await pg.goto(app_url); await W(pg, 1200); await pg.click('.btns a:has-text("새 구매건")'); await saved(pg, 1500)
         note = await pg.locator('#canceled-note').count(); old_q = pg.url
-        await pg.check('input[name=ag-cu][value=O]'); await save_app(pg); await W(pg, 1500)
+        await pg.check('input[name=ag-cu][value=O]'); await save_app(pg); await saved(pg, 1500)
         ok('TC-M7-RN 취소 건 다시 작성: 안내 후 저장하면 새 구매건(주소의 번호가 바뀜)', note == 1 and pg.url != old_q and 'app=' in pg.url, [old_q[-8:], pg.url[-8:]])
         app_url2 = U + 'mypage/' + pg.url.split('app=')[1]
         async with pg.expect_download(timeout=90000) as d: await pdf_down(pg)
-        await d.value; await W(pg, 800); await pg.click('[data-act=upnow]'); await W(pg, 500)
-        await pg.set_input_files('#upf', {'name': 'signed.pdf', 'mimeType': 'application/pdf', 'buffer': b'%PDF-1.4 signed'}); await pg.click('.modal footer .btn.primary'); await W(pg, 1500)
+        await d.value; await W(pg, 800); await pg.click('[data-act=upnow]'); await saved(pg, 500)
+        await pg.set_input_files('#upf', {'name': 'signed.pdf', 'mimeType': 'application/pdf', 'buffer': b'%PDF-1.4 signed'}); await pg.click('.modal footer .btn.primary'); await saved(pg, 1500)
         d3 = await dash()
         ok('TC-A15-W3 업로드하면 접수완료(대기 0)', d3['RECEIVED'] == 1 and d3['UPLOAD_WAIT'] == 0, d3)
         # 0. 정산 보고서 엑셀: 금액 = 접수된 신청서 금액, 보고서 형식
         await pg.goto(U + 'admin/requests'); await W(pg, 1000); amt = (await pg.eval_on_selector('#g .ag-row:has-text("접수완료") >> nth=0', ROW_JS)).split('\t')[5]
         await pg.click('#xls'); await W(pg, 300); note = await pg.inner_text('#xls-note')
-        await pg.check('input[name=xm][value=custom]'); await pg.fill('#xls-d1', '2024-01-01'); await pg.click('#xls-go'); await W(pg, 500)
+        await pg.check('input[name=xm][value=custom]'); await pg.fill('#xls-d1', '2024-01-01'); await pg.click('#xls-go'); await saved(pg, 500)
         ok('TC-A2-XL4 정산 보고서 기간이 1년을 넘으면 내려받지 않고 안내', '최대 1년까지' in await pg.inner_text('body') and await pg.locator('#xls-go').count() == 1)
         await pg.check('input[name=xm][value=screen]')
         async with pg.expect_download(timeout=60000) as d: await pg.click('#xls-go')
@@ -193,7 +194,7 @@ async def main():
         want = int(amt.replace(',', '').replace('원', '').strip())
         ok('TC-A2-XL 정산 보고서: 제목·요약·소계·합계, 합계 = 접수된 신청서 금액, 건별 합계 시트', vals[0][0] == '구매요청 정산 보고서' and tot and tot[0][12] == want and '건별 합계' in wb.sheetnames and ws.freeze_panes is not None, [dl.suggested_filename, tot[0][12] if tot else None, want])
         ok('TC-A2-XL2 안내: 금액·환율은 기준 견적서 값', '기준 견적서 값' in note, note[:60])
-        await member_login(pg); await pg.goto(app_url2); await W(pg, 1200); await pg.click('#cancel'); await W(pg, 300); await pg.click('.modal [data-ok]'); await W(pg, 1200)
+        await member_login(pg); await pg.goto(app_url2); await W(pg, 1200); await pg.click('#cancel'); await W(pg, 300); await pg.click('.modal [data-ok]'); await saved(pg, 1200)
         h = await pg.inner_text('#hist')
         ok('TC-M7-H 업로드 뒤 취소 이력: "구매자 취소 · 취소 메일 발송"만, "업로드 전" 줄 없음', '취소 메일 발송' in h and '업로드 전' not in h, h.split('\n')[:3])
         d4 = await dash()
@@ -201,8 +202,8 @@ async def main():
         await pg.goto(U + 'admin/mails'); await W(pg, 900)
         ok('TC-A9-C 업로드 뒤 취소는 취소 메일', '구매신청 취소' in await pg.inner_text('#g'))
         # 업로드 뒤 취소한 건을 다시 작성해도 예전 건은 '취소'로 남음
-        await member_login(pg); await pg.goto(app_url2); await W(pg, 1200); await pg.click('.btns a:has-text("새 구매건")'); await W(pg, 1500)
-        await pg.check('input[name=ag-cu][value=O]'); await save_app(pg); await W(pg, 1500)
+        await member_login(pg); await pg.goto(app_url2); await W(pg, 1200); await pg.click('.btns a:has-text("새 구매건")'); await saved(pg, 1500)
+        await pg.check('input[name=ag-cu][value=O]'); await save_app(pg); await saved(pg, 1500)
         async with pg.expect_download(timeout=90000) as d: await pdf_down(pg)
         await d.value; await W(pg, 800); await pg.click('.modal footer .btn.ghost'); await W(pg, 300)
         await pg.goto(U + 'mypage'); await W(pg, 1200); sts = await pg.eval_on_selector_all('#buy tbody tr td:nth-child(6)', 'e => e.map(x => x.innerText.trim())')
@@ -213,7 +214,7 @@ async def main():
         await admin_login(pg, 'lead'); await pg.goto(U + 'admin/products'); await W(pg, 1200); await pg.select_option('#f-k', 'Y'); await W(pg, 300)
         await pg.click('#p-xls'); await W(pg, 400); dflt = await pg.eval_on_selector('input[name=pm][value=all]', 'e => e.checked')
         n = int((await pg.inner_text('.xl-opt:has(input[value=all]) b')).replace('개', ''))
-        await pg.check('input[name=pm][value=range]'); await pg.fill('#px-d1', '2099-01-01'); await W(pg, 200); c0 = await pg.inner_text('#px-cnt'); await pg.click('#px-go'); await W(pg, 500); none = await pg.inner_text('body')
+        await pg.check('input[name=pm][value=range]'); await pg.fill('#px-d1', '2099-01-01'); await W(pg, 200); c0 = await pg.inner_text('#px-cnt'); await pg.click('#px-go'); await saved(pg, 500); none = await pg.inner_text('body')
         await pg.fill('#px-d1', '2026-12-18'); await pg.fill('#px-d2', '2026-12-18'); await pg.select_option('#px-k', 'reg_dt'); await W(pg, 200); c1 = await pg.inner_text('#px-cnt')
         ok('TC-A4-XL5 상품 엑셀 범위 창: 전체가 기본, 기간 선택(기준 날짜) 건수, 없으면 안내', dflt and c0 == '0개' and '조건에 맞는 상품이 없습니다' in none and int(c1.replace('개', '')) >= 1, [dflt, c0, c1, n])
         await pg.check('input[name=pm][value=all]')
@@ -234,8 +235,8 @@ async def main():
         ok('TC-A3-C 견적발급 이력 칸 순서(견적번호는 맨 끝)', h3 == ['발행일', '업체명', '담당자', 'CAS', '물질명', '등록 구분·톤수·용도', '금액', '견적번호'], h3)
         await pg.goto(U + 'admin/products'); await W(pg, 1000); h4 = await H()
         ok('TC-A4-C 상품 목록 칸 순서, 최초 등록일은 화면에 없음', h4 == ['CAS No.', '물질명', 'KE 번호', '판매 구분', '실무 담당자', '최대 톤수', '최종 수정일', '가격 이력', '상태', '신청서 문구', ''] and await pg.eval_on_selector_all('#g .drange .dk option', 'e => e.map(x => x.innerText)') == ['최종 수정일', '최초 등록일'], h4)
-        await pg.goto(U + 'admin/products/2'); await W(pg, 1200); await pg.locator('#prices input[data-item]').first.fill('7,000,000'); await pg.click('[data-sec=가격]'); await W(pg, 1200)
-        await pg.locator('#prices input[data-item]').first.fill('7,500,000'); await pg.click('[data-sec=가격]'); await W(pg, 1200)
+        await pg.goto(U + 'admin/products/2'); await W(pg, 1200); await pg.locator('#prices input[data-item]').first.fill('7,000,000'); await pg.click('[data-sec=가격]'); await saved(pg, 1200)
+        await pg.locator('#prices input[data-item]').first.fill('7,500,000'); await pg.click('[data-sec=가격]'); await saved(pg, 1200)
         await pg.goto(U + 'admin/products'); await W(pg, 1000); await pg.click('[data-hist="2"]'); await W(pg, 1000)
         mh = await pg.eval_on_selector_all('#ph-matrix thead th', 'e => e.map(x => x.innerText.replace(/\\s+/g, " ").trim())')
         op = await pg.eval_on_selector_all('#ph-matrix tr[data-item=OP] td', 'e => e.map(x => [x.innerText.replace(/\\s+/g, " "), x.className])')
@@ -250,7 +251,7 @@ async def main():
         ok('TC-A9-08 업무메일 이력 칸 순서: 보낸 일시·결과·구분·요청자·받는 사람·제목', hm[:6] == ['보낸 일시', '결과', '구분', '요청자', '받는 사람', '제목'], hm)
         await pg.goto(U + 'admin/requests'); await W(pg, 1000); await pg.click('#g .dq button >> text=1개월'); await W(pg, 300); d1 = await pg.input_value('#g .d1')
         await pg.click('#xls'); await W(pg, 400); scr = await pg.inner_text('#xls-screen'); dis = await pg.is_disabled('#xls-d1'); await pg.check('input[name=xm][value=custom]'); await W(pg, 200); en = not await pg.is_disabled('#xls-d1')
-        await pg.fill('#xls-d1', '2026-12-20'); await pg.fill('#xls-d2', '2026-12-01'); await pg.click('#xls-go'); await W(pg, 500); bad = '시작일이 종료일보다 늦습니다' in await pg.inner_text('body')
+        await pg.fill('#xls-d1', '2026-12-20'); await pg.fill('#xls-d2', '2026-12-01'); await pg.click('#xls-go'); await saved(pg, 500); bad = '시작일이 종료일보다 늦습니다' in await pg.inner_text('body')
         ok('TC-A2-XL3 정산 보고서 창: 기본 = 화면 조회 기간(1개월), 직접 입력 선택 시 날짜 입력, 앞뒤가 바뀐 기간은 안내', d1 and scr.startswith(d1) and dis and en and bad, [scr, d1])
         await pg.click('.modal footer .btn.ghost'); await W(pg, 300); await pg.click('#g .dq button >> text=전체'); await W(pg, 300)
         await pg.goto(U + 'admin/members'); await W(pg, 1000); await pg.fill('#f-co', '예시'); await W(pg, 300); n1 = await pg.locator('#g .ag-row:has([data-ed])').count()
@@ -286,7 +287,7 @@ async def main():
         # 견적발급·문의 [내 담당만]: 담당자 = 물질(상품)의 담당자. 상품 목록에서 담당자별 CAS를 읽어 기대 건수를 셈. 이담당 물질(67-56-1)로 문의 1건을 더 만듦
         await pg.goto(U + 'admin/products'); await W(pg, 1200); own_cas = {}; pr = await pg.eval_on_selector_all('#g .ag-row', "e => e.map(r => [r.querySelector('.owner-sel').selectedOptions[0].text, r.querySelector('.ag-cell[col-id=c0]').innerText.trim()])")
         for nm, cas_no in pr: own_cas.setdefault(nm, set()).add(cas_no)
-        await member_login(pg); await pg.goto(U + 'search?q=67-56-1'); await W(pg); await pg.click('#results tbody tr >> nth=0 >> .btn'); await W(pg, 900); await pg.click('.modal [data-act=ask]'); await W(pg, 300); await pg.click('.modal [data-act=ask-send]'); await W(pg, 1200)
+        await member_login(pg); await pg.goto(U + 'search?q=67-56-1'); await W(pg); await pg.click('#results tbody tr >> nth=0 >> .btn'); await W(pg, 900); await pg.click('.modal [data-act=ask]'); await W(pg, 300); await pg.click('.modal [data-act=ask-send]'); await saved(pg, 1200)
         res = {'quotes': [], 'inquiries': []}
         for uid, nm in (('kim', '김담당'), ('lee', '이담당')):
             await admin_login(pg, uid)
@@ -313,14 +314,14 @@ async def main():
         # 6. 관리자 내 정보
         await admin_login(pg, 'kim'); await pg.click('#a-me'); await W(pg, 1000)
         acct = await pg.inner_text('#me-acct')
-        await pg.fill('#me-form input >> nth=1', '자동직책'); await pg.click('#me-form .btn.primary'); await W(pg, 1000); await pg.reload(); await W(pg, 1200)
+        await pg.fill('#me-form input >> nth=1', '자동직책'); await pg.click('#me-form .btn.primary'); await saved(pg, 1000); await pg.reload(); await W(pg, 1200)
         ok('TC-A16-01 내 정보: 오른쪽 위 이름으로 열림, 아이디·권한 표시, 직책 저장', 'kim' in acct and '실무 담당자' in acct and await pg.input_value('#me-form input >> nth=1') == '자동직책', acct.replace('\n', ' ')[:60])
-        await pg.fill('#me-form input[type=email]', 'kim-new@example.com'); await W(pg, 200); await pg.click('#me-form .btn.primary'); await W(pg, 800); e1 = await pg.inner_text('#me-err')
-        await pg.fill('#me-cur', 'test1234!'); await pg.click('#me-form .btn.primary'); await W(pg, 1000)
+        await pg.fill('#me-form input[type=email]', 'kim-new@example.com'); await W(pg, 200); await pg.click('#me-form .btn.primary'); await saved(pg, 800); e1 = await pg.inner_text('#me-err')
+        await pg.fill('#me-cur', 'test1234!'); await pg.click('#me-form .btn.primary'); await saved(pg, 1000)
         ok('TC-A16-02 이메일 변경은 현재 비밀번호가 있어야 저장', '현재 비밀번호' in e1 and await pg.input_value('#me-form input[type=email]') == 'kim-new@example.com' and await pg.locator('#me-cur').count() == 0, e1)
-        pws = pg.locator('#me-pw input'); await pws.nth(0).fill('wrong999!'); await pws.nth(1).fill('Newpass12!'); await pws.nth(2).fill('Newpass12!'); await pg.click('#me-pw .btn.primary'); await W(pg, 800); e2 = await pg.inner_text('#me-pw-err')
-        await pws.nth(0).fill('test1234!'); await pg.click('#me-pw .btn.primary'); await W(pg, 1200); e3 = await pg.inner_text('#me-pw-err')
-        await pg.click('header a:has-text("로그아웃")'); await W(pg, 800); await pg.goto(U + 'admin/login'); await W(pg, 600); await pg.fill('#alogin input[autocomplete=username]', 'kim'); await pg.fill('#apw', 'Newpass12!'); await pg.click('#alogin .btn.primary'); await W(pg, 1200)
+        pws = pg.locator('#me-pw input'); await pws.nth(0).fill('wrong999!'); await pws.nth(1).fill('Newpass12!'); await pws.nth(2).fill('Newpass12!'); await pg.click('#me-pw .btn.primary'); await saved(pg, 800); e2 = await pg.inner_text('#me-pw-err')
+        await pws.nth(0).fill('test1234!'); await pg.click('#me-pw .btn.primary'); await saved(pg, 1200); e3 = await pg.inner_text('#me-pw-err')
+        await pg.click('header a:has-text("로그아웃")'); await saved(pg, 800); await pg.goto(U + 'admin/login'); await W(pg, 600); await pg.fill('#alogin input[autocomplete=username]', 'kim'); await pg.fill('#apw', 'Newpass12!'); await pg.click('#alogin .btn.primary'); await saved(pg, 1200)
         ok('TC-A16-03 비밀번호 변경: 현재 비밀번호가 틀리면 안 됨, 맞으면 바뀌고 새 비밀번호로 로그인', '일치하지 않습니다' in e2 and not e3 and await pg.locator('.acode-sent').count() == 1, [e2, e3])
         ok('화면 오류 없음', not errs, errs[:3])
         await b.close()

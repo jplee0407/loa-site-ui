@@ -48,6 +48,15 @@ npm run format; npm run lint; npm test; npm run check:types; npm run check:schem
 npx vite preview --port 4173          # 다른 창에 띄워 둔 채로
 python tests/run_all.py --only buyer,admin   # 화면 테스트는 영향 범위 묶음만
 ```
+- **시험 범위는 수정 크기에 맞춘다**(12-25 상무). 작은 수정은 모아서 한 번에 시험한다. 금액·권한·보안 시험은 줄이지 않는다. 통과를 본 뒤에 커밋·push한다.
+
+| 수정 크기 | 돌릴 것 |
+|---|---|
+| 문구·색 | 코드 검사(위 첫 줄)와 화면 사진 |
+| 화면 한두 개 | + 그 화면의 묶음 1~2개 |
+| 서버·권한·금액 | + 서버 시험(`gradlew test`), 서버 연결 시험(`tests/server`) |
+| 태그 전·오픈 전 | 전체(묻고 나서) |
+
 - 휴대폰·PDF 점검(`tests/tools`)은 **샘플만**. 사용자가 **"full test"**라고 하면 `--full`과 `run_all.py` 전체를 모두 돌린다.
 - 화면 테스트 **전체**(`run_all.py`, 약 17분)는 사용자가 요청할 때나 공통 부품·저장소·라우터를 고쳤을 때(묻고 나서).
 - main에 push하면 GitHub Actions가 모양·코드(ESLint)·schema·형태·단위 검사 → 빌드 → 배포(2~3분). 배포 뒤 사용자에게 **Ctrl+F5** 안내.

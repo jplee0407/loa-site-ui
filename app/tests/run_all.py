@@ -41,6 +41,9 @@ def main():
     url = target()
     only = set((arg('--only') or '').split(',')) - {''}
     slow = '--skip-slow' not in sys.argv
+    part = arg('--part')  # 한 묶음 안의 주제만 (지금은 ops: stop, owner, import, excel)
+    if part and only != {'ops'}:
+        print('--part 는 --only ops 와 함께 씁니다'); sys.exit(2)
     try:
         urllib.request.urlopen(url, timeout=10)
     except Exception as e:
@@ -54,7 +57,7 @@ def main():
         if is_slow and not slow:
             rows.append((name, '건너뜀', '-', 0)); continue
         t = time.time()
-        p = subprocess.run([sys.executable, os.path.join(HERE, f), url], env={**os.environ, 'PYTHONIOENCODING': 'utf-8', **env},
+        p = subprocess.run([sys.executable, os.path.join(HERE, f), url, *(['--part', part] if part else [])], env={**os.environ, 'PYTHONIOENCODING': 'utf-8', **env},
                            capture_output=True, text=True, encoding='utf-8', errors='replace')
         out = p.stdout + p.stderr
         m = re.findall(r'결과:\s*(\d+)\s*/\s*(\d+)', out)
