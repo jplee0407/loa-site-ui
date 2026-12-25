@@ -11,14 +11,15 @@
 | 문서 | 내용 |
 | --- | --- |
 | [AGENTS.md](AGENTS.md) | 모든 AI 도구와 사람이 지킬 작업 규칙, 문서별로 언제 읽고 고치는지 ([CLAUDE.md](CLAUDE.md)는 이 파일을 불러옴) |
-| [docs/status.md](docs/status.md) | 지금 상태, 기다리는 것, 다음 할 일, 버전 태그. **처음이면 여기부터** |
+| [docs/status.md](docs/status.md) | 지금 상태, 다음 할 일, 버전 태그. **처음이면 여기부터** |
+| [docs/todo.md](docs/todo.md) | 남은 할 일 전부: 1차 범위, 일정, 확인할 것, 개발 항목, 운영 전 체크리스트 |
 | [docs/requirements.md](docs/requirements.md) | 요구사항: 기능(FR), 비기능(NFR), 관리자 설정 반영표(CFG), 확인 필요 사항 |
 | [docs/screen-list.md](docs/screen-list.md) | 화면 목록, 화면 ID 규칙, 이동 흐름, 구매자 화면 공통 배치 |
 | [docs/screens/](docs/screens/) | 자세한 설명이 필요한 관리자 화면 5개 |
 | [docs/decisions.md](docs/decisions.md) | 결정·이유·결정한 사람 |
 | [docs/dev-plan.md](docs/dev-plan.md) | 운영 이관 계획 |
 | [docs/dev/](docs/dev/) | 코드 안내, 작업 메모, 테스트 케이스, API, 데이터 구조, 보안, 검색 노출 |
-| [docs/meeting/](docs/meeting/), [docs/review/](docs/review/) | 회의 기록, 독립 코드 검토 결과 |
+| [docs/meeting/](docs/meeting/), [docs/review/](docs/review/) | 현업에 물을 것([field-questions-open.md](docs/meeting/field-questions-open.md)), 회의 기록, 독립 코드 검토 결과 |
 | [rules/](rules/) | 업무 규칙 시험 값(입력 → 결과 표) |
 
 ## 폴더 구조
