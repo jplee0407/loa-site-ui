@@ -100,7 +100,9 @@ function header(ws, r, cols) {
   ws.pageSetup.printTitlesRow = r + ':' + r;
 }
 function cellOut(x, v, c, extra = {}) {
-  x.value = v == null || v === '' ? (c.blank ?? null) : v === '-' ? '-' : safeCell(v); // '-'(해당 없음)는 수식이 아니므로 그대로 x.font = { name: FONT, size: 10, ...(extra.font || {}) }; x.border = box;
+  x.value = v == null || v === '' ? (c.blank ?? null) : v === '-' ? '-' : safeCell(v); // '-'(해당 없음)는 수식이 아니므로 그대로
+  x.font = { name: FONT, size: 10, ...(extra.font || {}) };
+  x.border = box;
   if (c.fmt && typeof v === 'number') x.numFmt = c.fmt;
   x.alignment = {
     vertical: 'middle',

@@ -4,19 +4,18 @@ import { BATCH, newProgress, registerInBatches } from './productImport';
 
 const items = n => Array.from({ length: n }, (_, i) => ({ cas_no: 'C' + i }));
 const allNew = async batch => ({ created: batch.length, updated: 0, failures: [] });
-const start = async (list, send, finish = vi.fn(async () => {})) => {
+const start = async (list, send) => {
   const progress = newProgress(list.length);
-  await registerInBatches(list, progress, { send, finish });
-  return { progress, finish };
+  await registerInBatches(list, progress, send);
+  return { progress };
 };
 
 describe('registerInBatches', () => {
-  it('묶음으로 나눠 모두 보내고 마지막에 한 번 마무리한다', async () => {
+  it('묶음으로 나눠 모두 보낸다', async () => {
     const send = vi.fn(allNew);
-    const { progress, finish } = await start(items(BATCH * 2 + 5), send);
+    const { progress } = await start(items(BATCH * 2 + 5), send);
     expect(send.mock.calls.map(([b]) => b.length)).toEqual([BATCH, BATCH, 5]);
     expect(progress).toMatchObject({ done: BATCH * 2 + 5, created: BATCH * 2 + 5, failures: [] });
-    expect(finish).toHaveBeenCalledTimes(1);
   });
 
   it('실패한 줄은 그 상품과 이유를 남기고 계속한다', async () => {
@@ -43,11 +42,5 @@ describe('registerInBatches', () => {
     expect(send).toHaveBeenCalledTimes(2);
     expect(progress.failures).toHaveLength(BATCH * 5);
     expect(progress.done).toBe(BATCH * 5);
-  });
-
-  it('마무리 메일이 실패해도 등록 결과는 그대로다', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {});
-    const { progress } = await start(items(3), allNew, vi.fn().mockRejectedValue(new Error('mail')));
-    expect(progress).toMatchObject({ created: 3, failures: [], mailFailed: true });
   });
 });

@@ -1112,23 +1112,24 @@ export async function previewImport({ items }) {
   });
 }
 // 한 묶음 등록: 오류·실패 줄은 건너뛰고 나머지를 저장한다. failures = [{index(묶음 안 순서), err}]
-const importOwnerChanges = []; // 묶음마다 바뀐 실무 담당자. finishImport에서 한 통으로 알린다
 export async function commitImport({ items }) {
   requireAdmin(true);
   const AD = await rows('tb_admin'),
     pv = await previewImport({ items }),
-    result = { created: 0, updated: 0, failures: [] };
+    result = { created: 0, updated: 0, failures: [] },
+    ownerChanges = [];
   for (const [index, it] of pv.entries()) {
     try {
       if (it.kind === '오류') throw new BizError(it.err);
       const saved = await saveProductOnly(await importedProduct(it, AD));
-      importOwnerChanges.push(saved.ownerChange);
+      ownerChanges.push(saved.ownerChange);
       result[it.kind === '갱신' ? 'updated' : 'created']++;
     } catch (e) {
       if (!e.code) console.error(e);
       result.failures.push({ index, err: e.code ? e.message : '저장하지 못했습니다. 다시 올려 주세요.' });
     }
   }
+  await handOverProducts(ownerChanges, { notify: false }); // 엑셀 등록은 담당자에게 메일을 보내지 않는다 (12-26 상무)
   return result;
 }
 async function importedProduct(it, AD) {
@@ -1157,12 +1158,6 @@ async function importedProduct(it, AD) {
       currency_cd: currency || 'KRW'
     }))
   };
-}
-/** 모든 묶음이 끝난 뒤 한 번: 바뀐 실무 담당자에게 한 사람당 한 통 */
-export async function finishImport() {
-  requireAdmin(true);
-  await handOverProducts(importOwnerChanges.splice(0));
-  return { ok: true };
 }
 // 신청서 미리보기용 데이터 (FR-68)
 export async function adminDocData() {

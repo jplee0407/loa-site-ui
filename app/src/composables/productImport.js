@@ -50,12 +50,11 @@ export const newProgress = (total = 0) => ({
   created: 0,
   updated: 0,
   now: null, // 지금 보낸 묶음의 첫 상품
-  failures: [], // [{ item, err }]
-  mailFailed: false
+  failures: [] // [{ item, err }]
 });
 
 /** 묶음마다 차례로 보내며 progress를 고친다. 실패한 상품이나 묶음이 있어도 끝까지 간다. */
-export async function registerInBatches(items, progress, { send, finish }) {
+export async function registerInBatches(items, progress, send) {
   let drops = 0;
   const failAll = (batch, err) => progress.failures.push(...batch.map(item => ({ item, err })));
   for (let at = 0; at < items.length; at += BATCH) {
@@ -74,11 +73,5 @@ export async function registerInBatches(items, progress, { send, finish }) {
         failAll(batch, e && e.code && e.message ? e.message : DROPPED);
       }
     progress.done += batch.length;
-  }
-  try {
-    await finish(); // 바뀐 실무 담당자에게 메일
-  } catch (e) {
-    console.error(e);
-    progress.mailFailed = true;
   }
 }

@@ -122,7 +122,7 @@ async def import_form(c, pg):
     ok('TC-A4-2-T7 등록 완료: 성공·실패 건수, 실패한 상품과 이유', '1건 성공 · 1건 실패' in done and '50-00-0' in done and '최대 톤수는 0~3' in done, done[:300])
     async with pg.expect_download(timeout=60000) as d: await pg.click('#xfailxls')
     await (await d.value).save_as(fn); wf = openpyxl.load_workbook(fn); w2 = wf.worksheets[0]
-    ok('TC-A4-2-T8 실패한 상품 엑셀: 같은 양식에 올린 값, 둘째 시트에 이유', [w2.cell(hr, cc).value for cc in range(1, ws.max_column + 1)] == [ws.cell(hr, cc).value for cc in range(1, ws.max_column + 1)] and [w2.cell(r1, col[k]).value for k in ('CAS No.', '물질명', '최대 톤수(0~3)')] == ['50-00-0', '오류줄', 5] and w2.cell(r2, 1).value is None and '0~3' in str(wf['오류 내용'].cell(2, 3).value))
+    ok('TC-A4-2-T8 실패한 상품 엑셀: 같은 양식에 올린 값, 둘째 시트에 이유', [w2.cell(hr, cc).value for cc in range(1, ws.max_column + 1)] == [ws.cell(hr, cc).value for cc in range(1, ws.max_column + 1)] and [w2.cell(r1, col[k]).value for k in ('CAS No.', '물질명', '최대 톤수(0~3)')] == ['50-00-0', '오류줄', 5] and w2.cell(r2, 1).value is None and '0~3' in str(wf['오류 내용'].cell(2, 3).value) and bool(wf['오류 내용'].cell(2, 3).border.left.style) and wf['오류 내용'].cell(2, 3).font.name == ws.cell(hr, 1).font.name)
     # 받은 파일을 고쳐 그대로 다시 올리기
     w2.protection.sheet = False; w2.cell(r1, col['CAS No.']).value = '67-64-1'; w2.cell(r1, col['물질명']).value = '자동시험아세톤'; w2.cell(r1, col['최대 톤수(0~3)']).value = 1; w2.cell(r1, col['실무 담당자 아이디']).value = 'lee'; wf.save(fn)
     await pg.click('#xdone button:has-text("다시 올리기")'); await W(pg, 300); await pg.set_input_files('#xfile', fn); await pg.click('#xcheck'); await pg.wait_for_selector('#xcommit:visible'); await pg.click('#xcommit'); await pg.wait_for_selector('#xdone', timeout=20000); again = await pg.inner_text('#xdone')

@@ -86,7 +86,6 @@
       <small class="muted">{{ n(progress.created + progress.updated) }}건 성공 · {{ n(failed.length) }}건 실패</small>
     </h2>
     <ImportCounts :total="pv.length" :created="progress.created" :updated="progress.updated" :failed="failed.length" />
-    <p v-if="progress.mailFailed" class="err">실무 담당자에게 알림 메일을 보내지 못했습니다. 직접 알려 주세요.</p>
     <template v-if="failed.length">
       <p style="margin: 0 0 6px">
         <b>실패한 상품</b>
@@ -164,10 +163,7 @@ async function register() {
   step.value = 3;
   window.addEventListener('beforeunload', askBeforeClose);
   try {
-    await registerInBatches(ready.value, progress, {
-      send: items => api.commitImport({ items }),
-      finish: () => api.finishImport({})
-    });
+    await registerInBatches(ready.value, progress, items => api.commitImport({ items }));
   } finally {
     window.removeEventListener('beforeunload', askBeforeClose);
     running.value = false;

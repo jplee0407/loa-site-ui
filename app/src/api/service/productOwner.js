@@ -1,11 +1,11 @@
-// 물질의 실무 담당자가 바뀌었을 때 (FR-36, 2026-12-25): 들어온 구매요청을 넘기고 두 담당자의 개인 메일로 알린다. 엑셀은 한 사람에게 한 통으로 모은다
+// 물질의 실무 담당자가 바뀌었을 때 (FR-36, 2026-12-25): 들어온 구매요청을 넘기고 두 담당자의 개인 메일로 알린다. 엑셀 일괄 등록은 메일 없이 넘기기만 한다(12-26)
 import { rows, mutate, now } from '../store/db';
 import { short } from '@/domain/format';
 import { audit, mail, requireAdmin } from './common';
 import { ownerMail } from './mailText';
 const MAX_ROWS = 50;
 /** changes: [{ product, before, after }] — before·after는 관리자 번호(없으면 null) */
-export async function handOverProducts(changes) {
+export async function handOverProducts(changes, { notify = true } = {}) {
   const s = requireAdmin();
   const moved = changes.filter(c => (c.before || null) !== (c.after || null));
   if (!moved.length) return;
@@ -19,7 +19,7 @@ export async function handOverProducts(changes) {
   const admins = await rows('tb_admin'),
     find = id => admins.find(a => a.admin_id === id),
     nameOf = id => (find(id) || {}).admin_nm || '지정 안 됨';
-  for (const key of ['after', 'before'])
+  for (const key of notify ? ['after', 'before'] : [])
     for (const id of new Set(moved.map(c => c[key]).filter(Boolean)))
       if (find(id))
         await tell(
