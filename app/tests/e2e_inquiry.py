@@ -13,7 +13,7 @@ async def member(pg):
     await out(pg); await pg.goto(U + 'login'); await W(pg, 500); await pg.fill('#uid', 'hong01'); await pg.fill('#pw', 'test1234!'); await pg.click('#login-form .btn.primary'); await W(pg, 1000)
 async def admin(pg, uid):
     await out(pg); await pg.goto(U + 'admin/login'); await W(pg, 500)
-    await pg.fill('#alogin input[autocomplete=username]', uid); await pg.fill('#apw', 'test1234!'); await pg.click('#alogin .btn.primary'); await W(pg, 800)
+    await pg.fill('#aid', uid); await pg.fill('#apw', 'test1234!'); await pg.click('#alogin .btn.primary'); await W(pg, 800)
     if await pg.query_selector('.tcode'):
         code = (await pg.inner_text('.tcode')).strip(); await pg.fill('#acodev', code); await pg.click('#acode .btn.primary'); await W(pg, 1000)
 async def detail(pg, cas):

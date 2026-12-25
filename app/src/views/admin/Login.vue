@@ -1,11 +1,13 @@
+<!-- 로그인 칸은 브라우저에 저장된 아이디·비밀번호가 저절로 채워지지 않게 off, new-password로 둔다 (상무 12-25) -->
 <template>
   <div class="a-login">
     <div class="card">
       <h1 style="font-size: 22px; margin: 0 0 4px"><b style="color: #2563eb">LOA</b>HUB 관리자</h1>
       <p class="muted" style="margin: 0 0 18px; font-size: 13px">관리자 전용 페이지입니다</p>
       <form v-if="!step2" id="alogin" class="form" style="grid-template-columns: 1fr" @submit.prevent="go">
-        <label>아이디</label><input v-model="id" autocomplete="username" /><label>비밀번호</label
-        ><input id="apw" type="password" v-model="pw" autocomplete="current-password" />
+        <label for="aid">아이디</label><input id="aid" v-model="id" autocomplete="off" /><label for="apw"
+          >비밀번호</label
+        ><input id="apw" type="password" v-model="pw" autocomplete="new-password" />
         <p class="err" id="aerr">{{ err }}</p>
         <button class="btn primary" :disabled="busy">로그인</button
         ><TestNote>테스트 계정: lead(본부장/팀장), kim(실무 담당자) / test1234!</TestNote>

@@ -23,7 +23,7 @@ async def main():
         ok('TC-AG-00 구매자 첫 화면에는 AG Grid 모양이 실리지 않음(감사로그를 열 때만)', n_ag == 0, n_ag)
         # 관리자 로그인
         await pg.goto(U + 'admin/login'); await W(pg, 500)
-        await pg.fill('#alogin input[autocomplete=username]', 'lead'); await pg.fill('#apw', 'test1234!'); await pg.click('#alogin .btn.primary'); await W(pg, 700)
+        await pg.fill('#aid', 'lead'); await pg.fill('#apw', 'test1234!'); await pg.click('#alogin .btn.primary'); await W(pg, 700)
         code = (await pg.inner_text('.tcode')).strip(); await pg.fill('#acodev', code); await pg.click('#acode .btn.primary'); await W(pg, 1200)
         # 감사로그 1,500건 넣기: 최근 1,000건(1분 간격) + 오래된 500건(400일 전), 30건마다 로그인 실패, 777번은 찾기용 표시
         await pg.evaluate("""() => { const k = 'loadb:tb_audit_log'; const t = JSON.parse(localStorage.getItem(k) || '{"table":"tb_audit_log","next_id":1,"rows":[]}'); const z = x => ('0' + x).slice(-2);

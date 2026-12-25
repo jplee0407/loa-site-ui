@@ -1,12 +1,13 @@
+<!-- 로그인 칸은 브라우저에 저장된 아이디·비밀번호가 저절로 채워지지 않게 off, new-password로 둔다 (상무 12-25) -->
 <template>
   <section class="page">
     <div class="wrap">
       <h1>로그인</h1>
       <div class="auth panel">
         <form id="login-form" class="form" @submit.prevent="go()">
-          <label for="uid">아이디</label><input id="uid" name="uid" v-model="id" autocomplete="username" />
+          <label for="uid">아이디</label><input id="uid" name="uid" v-model="id" autocomplete="off" />
           <label for="pw">비밀번호</label
-          ><input id="pw" name="pw" type="password" v-model="pw" autocomplete="current-password" />
+          ><input id="pw" name="pw" type="password" v-model="pw" autocomplete="new-password" />
           <p id="login-msg" class="err" style="margin: 0">{{ err }}</p>
           <button class="btn primary" type="submit" :disabled="busy">로그인</button>
         </form>

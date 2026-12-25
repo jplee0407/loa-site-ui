@@ -59,7 +59,7 @@ async def main():
         await pg.goto(U + 'mypage'); await W(pg, 800); ok('TC-S-13 로그아웃 뒤 회원 화면 차단', '/login' in pg.url)
         m = await mlogin(pg, 'test01', 'test1234!'); await pg.goto(U + 'myinfo'); await W(pg, 1200); ok('TC-S-17 시험용 회원 test01 로그인, 다른 회사(시험상사)', not m and await pg.input_value('#mc-name') == '시험상사(주)', m)
         # 6) 관리자 메일 기록 화면: 인증코드·임시 비밀번호는 ****** 로 가림
-        await pg.goto(U + 'admin/login'); await W(pg, 500); await pg.fill('#alogin input[autocomplete=username]', 'lead'); await pg.fill('#apw', 'test1234!'); await pg.click('#alogin .btn.primary'); await W(pg, 1500)
+        await pg.goto(U + 'admin/login'); await W(pg, 500); await pg.fill('#aid', 'lead'); await pg.fill('#apw', 'test1234!'); await pg.click('#alogin .btn.primary'); await W(pg, 1500)
         code = (await pg.inner_text('.tcode')).strip() if await pg.query_selector('.tcode') else ''
         code = re.sub(r'\D', '', code); await pg.fill('#acodev', code); await pg.click('#acode .btn.primary'); await W(pg, 1500)
         await pg.goto(U + 'admin/sys-mails'); await W(pg, 1500); t = await pg.inner_text('#g')  # 임시 비밀번호는 시스템 메일 화면 (12-21)
@@ -69,7 +69,7 @@ async def main():
         ok('TC-S-15 관리자 이메일·전화 암호화, 비밀번호 PBKDF2', lead['email'].startswith('enc:v1:') and lead['pwd_hash'].startswith('pbkdf2_sha256$'))
         # 7) 관리자 임시 비밀번호: 로그인하면 새 비밀번호부터, 24시간이 지나면 거절 (FR-58)
         async def akim(pw):
-            await pg.evaluate("sessionStorage.removeItem('loa.session.admin')"); await pg.goto(U + 'admin/login'); await W(pg, 500); await pg.fill('#alogin input[autocomplete=username]', 'kim'); await pg.fill('#apw', pw); await pg.click('#alogin .btn.primary'); await W(pg, 1500)
+            await pg.evaluate("sessionStorage.removeItem('loa.session.admin')"); await pg.goto(U + 'admin/login'); await W(pg, 500); await pg.fill('#aid', 'kim'); await pg.fill('#apw', pw); await pg.click('#alogin .btn.primary'); await W(pg, 1500)
             if not await pg.locator('#acode').count(): return await pg.inner_text('#aerr')
             await pg.fill('#acodev', re.sub(r'\D', '', await pg.inner_text('.tcode'))); await pg.click('#acode .btn.primary'); await W(pg, 1500); return ''
         async def atemp():

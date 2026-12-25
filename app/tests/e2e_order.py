@@ -15,7 +15,7 @@ async def member(pg):
     await pg.goto(U + 'login'); await W(pg, 500); await out(pg); await pg.goto(U + 'login'); await W(pg, 500); await pg.fill('#uid', 'hong01'); await pg.fill('#pw', 'test1234!'); await pg.click('#login-form .btn.primary'); await pg.wait_for_function("sessionStorage.getItem('loa.session')"); await W(pg, 700)  # PC가 바빠도 로그인이 끝난 뒤 다음으로
 async def admin(pg, uid):
     await pg.goto(U + 'admin/login'); await W(pg, 400); await out(pg); await pg.goto(U + 'admin/login'); await W(pg, 500)
-    await pg.fill('#alogin input[autocomplete=username]', uid); await pg.fill('#apw', 'test1234!'); await pg.click('#alogin .btn.primary'); await pg.wait_for_function("sessionStorage.getItem('loa.session.admin') || document.querySelector('.tcode')"); await W(pg, 400)
+    await pg.fill('#aid', uid); await pg.fill('#apw', 'test1234!'); await pg.click('#alogin .btn.primary'); await pg.wait_for_function("sessionStorage.getItem('loa.session.admin') || document.querySelector('.tcode')"); await W(pg, 400)
     if await pg.query_selector('.tcode'):
         code = (await pg.inner_text('.tcode')).strip(); await pg.fill('#acodev', code); await pg.click('#acode .btn.primary'); await pg.wait_for_function("sessionStorage.getItem('loa.session.admin')"); await W(pg, 700)
 async def detail(pg, cas):

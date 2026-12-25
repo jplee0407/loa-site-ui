@@ -8,7 +8,7 @@ def ok(tc, cond, info=''):
     R.append((tc, bool(cond))); print(('PASS ' if cond else 'FAIL ') + tc, info)
 async def admin_login(pg, uid):
     await pg.goto(U + 'admin/login'); await pg.wait_for_timeout(500)
-    await pg.fill('#alogin input[autocomplete=username]', uid); await pg.fill('#apw', 'test1234!'); await pg.click('#alogin .btn.primary'); await pg.wait_for_timeout(700)
+    await pg.fill('#aid', uid); await pg.fill('#apw', 'test1234!'); await pg.click('#alogin .btn.primary'); await pg.wait_for_timeout(700)
     code = (await pg.inner_text('.tcode')).strip(); await pg.fill('#acodev', code); await pg.click('#acode .btn.primary'); await pg.wait_for_timeout(900)
 async def member_login(pg):
     await pg.goto(U + 'login'); await pg.wait_for_timeout(500); await pg.fill('#uid', 'hong01'); await pg.fill('#pw', 'test1234!'); await pg.click('#login-form .btn.primary'); await pg.wait_for_timeout(900)

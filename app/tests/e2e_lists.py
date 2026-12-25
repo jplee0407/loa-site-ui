@@ -11,7 +11,7 @@ LONG = '포름알데히드' * 12
 async def admin_login(pg, uid, check=None):
     await pg.evaluate("sessionStorage.removeItem('loa.session'); sessionStorage.removeItem('loa.session.admin')")
     await pg.goto(U + 'admin/login'); await W(pg, 500)
-    await pg.fill('#alogin input[autocomplete=username]', uid); await pg.fill('#apw', 'test1234!'); await pg.click('#alogin .btn.primary'); await pg.wait_for_selector('.tcode')
+    await pg.fill('#aid', uid); await pg.fill('#apw', 'test1234!'); await pg.click('#alogin .btn.primary'); await pg.wait_for_selector('.tcode')
     if check: await check(pg)
     code = (await pg.inner_text('.tcode')).strip(); await pg.fill('#acodev', code); await pg.click('#acode .btn.primary'); await pg.wait_for_selector('#dash-cards'); await W(pg, 1200)
 async def member_login(pg):
@@ -321,7 +321,7 @@ async def main():
         ok('TC-A16-02 이메일 변경은 현재 비밀번호가 있어야 저장', '현재 비밀번호' in e1 and await pg.input_value('#me-form input[type=email]') == 'kim-new@example.com' and await pg.locator('#me-cur').count() == 0, e1)
         pws = pg.locator('#me-pw input'); await pws.nth(0).fill('wrong999!'); await pws.nth(1).fill('Newpass12!'); await pws.nth(2).fill('Newpass12!'); await pg.click('#me-pw .btn.primary'); await saved(pg, 800); e2 = await pg.inner_text('#me-pw-err')
         await pws.nth(0).fill('test1234!'); await pg.click('#me-pw .btn.primary'); await saved(pg, 1200); e3 = await pg.inner_text('#me-pw-err')
-        await pg.click('header a:has-text("로그아웃")'); await saved(pg, 800); await pg.goto(U + 'admin/login'); await W(pg, 600); await pg.fill('#alogin input[autocomplete=username]', 'kim'); await pg.fill('#apw', 'Newpass12!'); await pg.click('#alogin .btn.primary'); await saved(pg, 1200)
+        await pg.click('header a:has-text("로그아웃")'); await saved(pg, 800); await pg.goto(U + 'admin/login'); await W(pg, 600); await pg.fill('#aid', 'kim'); await pg.fill('#apw', 'Newpass12!'); await pg.click('#alogin .btn.primary'); await saved(pg, 1200)
         ok('TC-A16-03 비밀번호 변경: 현재 비밀번호가 틀리면 안 됨, 맞으면 바뀌고 새 비밀번호로 로그인', '일치하지 않습니다' in e2 and not e3 and await pg.locator('.acode-sent').count() == 1, [e2, e3])
         ok('화면 오류 없음', not errs, errs[:3])
         await b.close()

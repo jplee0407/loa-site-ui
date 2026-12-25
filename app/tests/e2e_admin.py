@@ -11,7 +11,7 @@ async def W(pg, ms=800): await pg.wait_for_timeout(ms)
 async def admin_login(pg, uid, pw='test1234!'):
     await pg.evaluate("sessionStorage.removeItem('loa.session'); sessionStorage.removeItem('loa.session.admin')")
     await pg.goto(U + 'admin/login'); await W(pg, 500)
-    await pg.fill('#alogin input[autocomplete=username]', uid); await pg.fill('#apw', pw); await pg.click('#alogin .btn.primary'); await W(pg, 700)
+    await pg.fill('#aid', uid); await pg.fill('#apw', pw); await pg.click('#alogin .btn.primary'); await W(pg, 700)
     if await pg.query_selector('.tcode'):
         code = (await pg.inner_text('.tcode')).strip(); await pg.fill('#acodev', code); await pg.click('#acode .btn.primary'); await W(pg, 900)
 async def member_login(pg):
