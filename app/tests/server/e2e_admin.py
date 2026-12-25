@@ -39,7 +39,8 @@ async def request_detail(p):
     ok('구매요청 상세', '용도' in info and '원' in info, info); own = await p.input_value('#owner')
     ok('구매요청 상세: 담당자 선택', own.isdigit(), own)
     await p.click('button:has-text("신청서 보기")'); await p.wait_for_selector('.modal img.doc-page'); n = await p.locator('.modal img.doc-page').count(); ok('발행한 신청서 보기(쪽 그림)', n >= 3, n)
-    await p.screenshot(path=os.path.join(os.environ.get('SHOTS', '.'), 'doc_pages.png')); await p.click('.modal header button')
+    if SHOTS: await p.screenshot(path=os.path.join(SHOTS, 'doc_pages.png'))
+    await p.click('.modal header button')
     name, pdf = await download(p, 'button:has-text("PDF")'); ok('신청서 PDF', name.startswith('참조권 구매신청서_') and pdf[:4] == b'%PDF', name)
 
 
