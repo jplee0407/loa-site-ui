@@ -100,6 +100,8 @@
               <span v-if="bizChanged" class="muted">{{
                 found && found.biz_file ? '그 회사에 등록된 파일을 그대로 씁니다.' : '새 회사의 파일을 올려 주세요.'
               }}</span><a v-else-if="biz" :href="fileUrl(biz)" target="_blank">{{ biz.file_nm }}</a
+              ><span v-else-if="me.biz_file_reg_dt" id="mc-file-reg"
+                >등록됨 <span class="muted">({{ me.biz_file_reg_dt.slice(0, 10) }})</span></span
               ><span v-else class="muted">등록된 파일 없음</span>
             </p>
             <input
@@ -112,7 +114,7 @@
             /><small class="muted" style="display: block">{{
               needFile
                 ? '사업자등록번호를 바꾸면 새 사업자등록증이 필요합니다.'
-                : '새 파일을 고르면 교체됩니다. 고르지 않으면 지금 파일을 그대로 씁니다.'
+                : '새 파일을 고르면 교체됩니다. 고르지 않으면 지금 파일을 그대로 씁니다. 등록된 파일은 올린 사람만 열어 볼 수 있습니다.'
             }}</small>
           </div>
         </div>
@@ -129,11 +131,16 @@
     </div>
   </section>
   <AddrPopup v-if="addr" @close="addr = false" @pick="pick" />
-  <Modal v-if="wd" title="회원 탈퇴" @close="wd = false"
+  <Modal v-if="wd" title="회원 탈퇴" @close="closeWithdraw"
     ><p>탈퇴하면 로그인할 수 없으며 이름·이메일·휴대폰 번호가 바로 삭제됩니다. 신청 기록은 법령에 따라 보관됩니다.</p>
     <label class="check"><input type="checkbox" id="wd-ok" v-model="wdOk" /> 위 내용을 확인했습니다.</label>
+    <form class="form" style="margin-top: 14px" @submit.prevent="withdraw">
+      <label class="req" for="wd-pw">현재 비밀번호</label
+      ><input id="wd-pw" v-model="wdPw" type="password" autocomplete="current-password" />
+    </form>
+    <p class="err" id="wd-err" role="alert">{{ wdErr }}</p>
     <template #foot
-      ><button class="btn ghost" @click="wd = false">취소</button
+      ><button class="btn ghost" @click="closeWithdraw">취소</button
       ><button class="btn danger" data-ok @click="withdraw">탈퇴하기</button></template
     ></Modal
   >
@@ -147,7 +154,7 @@ import AddrPreview from '@/components/AddrPreview.vue';
 import PwRules from '@/components/PwRules.vue';
 import { api, fileUrl } from '@/api';
 import { pwRules } from '@/api/service/member';
-import { run, toast, errMsg } from '@/composables/ui';
+import { toast, errMsg } from '@/composables/ui';
 import { readFile } from '@/composables/file';
 import { refreshSession } from '@/composables/session';
 import { useCompanyForm } from '@/composables/companyForm';
@@ -161,7 +168,9 @@ const me = ref(null),
   pw2 = ref(''),
   pwerr = ref(''),
   wd = ref(false),
-  wdOk = ref(false);
+  wdOk = ref(false),
+  wdPw = ref(''),
+  wdErr = ref('');
 // 기업 정보: 같은 회사가 함께 쓰는 정보라 고친 칸만 저장 (FR-88)
 const CO = ['biz_no', ...COMPANY_KEYS];
 const co = reactive({}),
@@ -182,7 +191,7 @@ async function loadCo() {
   if (!me.value) {
     me.value = m;
     savedEmail.value = m.email;
-  } else CO.concat('biz_file_id').forEach(k => (me.value[k] = m[k])); // 위 담당자 정보에 입력 중인 값은 그대로
+  } else CO.concat('biz_file_id', 'biz_file_reg_dt').forEach(k => (me.value[k] = m[k])); // 위 담당자 정보에 입력 중인 값은 그대로
   start(m);
   CO.forEach(k => (co[k] = m[k] || ''));
   biz.value = m.biz_file_id ? await api.getFile({ file_id: m.biz_file_id }) : null;
@@ -252,12 +261,22 @@ async function changePw() {
     pwerr.value = errMsg(e);
   }
 }
+function closeWithdraw() {
+  wd.value = wdOk.value = false;
+  wdPw.value = wdErr.value = '';
+}
 async function withdraw() {
+  wdErr.value = '';
   if (!wdOk.value) {
-    toast('안내 사항을 확인하고 확인란에 체크해 주세요.');
+    wdErr.value = '안내 사항을 확인하고 확인란에 체크해 주세요.';
     return;
   }
-  await run(() => api.withdraw({}));
+  try {
+    await api.withdraw({ current: wdPw.value });
+  } catch (e) {
+    wdErr.value = errMsg(e);
+    return;
+  }
   await refreshSession();
   router.push('/');
 }

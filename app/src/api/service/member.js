@@ -211,8 +211,14 @@ export async function resetPassword({ login_id, email }) {
 export async function getMyInfo() {
   const s = requireMember();
   const m = await memberWithCompany(s.id);
-  const { pwd_hash, email_bidx, fail_cnt, ...rest } = m;
-  return rest;
+  const { pwd_hash, email_bidx, fail_cnt, biz_file_login_id, ...rest } = m;
+  // 사업자등록증 번호는 본인이 올린 것일 때만, 등록한 날짜는 늘 돌려준다 (FR-10)
+  const file = m.biz_file_id && (await rows('tb_file')).find(f => f.file_id === m.biz_file_id);
+  return {
+    ...rest,
+    biz_file_id: biz_file_login_id === m.login_id ? m.biz_file_id : null,
+    biz_file_reg_dt: file ? file.reg_dt : null
+  };
 }
 const PERSON_KEYS = ['member_nm', 'phone_no', 'position_nm', 'email'];
 // 내 정보 수정 (FR-88): 담당자 정보는 본인 것, 회사 정보는 고친 항목만 회사(사업자등록번호)에 반영
@@ -304,8 +310,12 @@ export async function changePassword({ current, password }) {
   await audit('UPDATE', '비밀번호 변경');
   return { ok: true };
 }
-export async function withdraw() {
+export async function withdraw({ current } = {}) {
   const s = requireMember();
+  // 되돌릴 수 없으므로 비밀번호를 다시 확인한다 (FR-13, 12-25)
+  if (!String(current || '').trim()) throw new BizError('탈퇴하려면 현재 비밀번호를 입력해 주세요.');
+  const cur = (await rows('tb_member')).find(x => x.member_id === s.id);
+  if (!(await checkPwd(current, cur.pwd_hash))) throw new BizError('현재 비밀번호가 일치하지 않습니다.');
   // 탈퇴 (FR-13, 12-19 결정): 연락처(이름·이메일·휴대폰·직책)는 바로 지우고, 구매 기록(신청서·발급 문서·견적·날인본)과 아이디·회사 정보는 남긴다
   // (개인정보처리방침 4장: 계약 기록은 전자상거래법에 따라 보존). 다시 되살릴 수 없다
   let email = '';

@@ -84,6 +84,10 @@ async def lists(p):
     await p.goto(U + 'myinfo'); await p.wait_for_selector('main input'); ok('내 정보', '서버시험(주)' in await p.eval_on_selector_all('main input', 'e => e.map(x => x.value)'))
     await p.fill('#mi-email', 'moved' + str(random.randint(100000, 999999)) + '@example.com'); await p.click('form.save .btn.primary >> nth=0'); ok('이메일 변경: 현재 비밀번호 필요', await wait(p, 'body', '현재 비밀번호를 입력해'))
     await layout(p, '내정보이메일변경'); await p.fill('#mi-pw', 'testpass12!'); await p.click('form.save .btn.primary >> nth=0'); await p.wait_for_selector('#mi-pw', state='detached'); ok('이메일 변경: 비밀번호가 맞으면 저장', True)
+    link = p.locator('main a[href*="/files/"]'); ok('사업자등록증: 올린 사람에게는 링크가 보임', await link.count() == 1, await text(p, 'main'))
+    ok('사업자등록증: 올린 사람은 열 수 있음', await link.count() == 1 and (await p.request.get(await link.evaluate('a => a.href'))).ok)
+    await p.click('#withdraw'); await p.check('#wd-ok'); await p.fill('#wd-pw', 'wrongpass1!'); await p.click('.modal [data-ok]'); ok('탈퇴: 틀린 비밀번호는 거절', await wait(p, '#wd-err', '일치하지'))
+    await layout(p, '탈퇴', '.modal'); await p.click('.modal footer .btn.ghost'); await p.wait_for_selector('.modal', state='detached')
 
 
 async def pdf_failure(p):

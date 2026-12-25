@@ -31,7 +31,7 @@
 | sendSignupCode / verifyCode / signup | POST /auth/signup/code, POST /auth/signup | 누구나 | 이메일 / 가입 정보·코드·사업자등록증 | 회원 | tb_member, tb_company, tb_auth_code, tb_file | FR-09~11, FR-54, FR-60 | ● |
 | findId / resetPassword | POST /auth/find-id, POST /auth/reset-password | 누구나(같은 이메일로 1분 1번·24시간 5번) | 이메일 | | tb_member, tb_mail_log | FR-12, FR-58 | ● |
 | updateMyInfo | PUT /me | 회원 | 담당자 정보 + 회사 정보(사업자등록번호·업체명·대표자·기업 구분·주소·대표전화·홈페이지), biz_file(처음 나온 번호로 바꾸면 필수). 고친 항목만 보내며 회사 정보는 같은 회사 모두에게 적용. 이메일을 바꾸면 current(현재 비밀번호) 필수 | | tb_member, tb_company, tb_file, tb_audit_log | FR-13, FR-88 | ● |
-| withdraw | DELETE /me | 회원 | | | tb_member | FR-13 | ● |
+| withdraw | DELETE /me | 회원 | current(현재 비밀번호) | | tb_member | FR-13 | ● |
 ## 관리자 설정 (CFG)
 
 | 기능 | 메서드·경로 | 권한 | 테이블 | CFG | 상태 |
@@ -114,7 +114,7 @@
 | getFile | GET /files/{file_id} | 파일 내려받기 | ● |
 | getMemberDetail | GET /admin/members/{member_id} | 회원 상세 · FR-45 | ● |
 | getMyAdmin | GET /admin/me | 관리자 내 정보 조회 · SCR-A-16 | ● |
-| getMyInfo | GET /me | 회원 내 정보 · FR-13 | ● |
+| getMyInfo | GET /me | 회원 내 정보. 사업자등록증 번호(biz_file_id)는 본인이 올린 것일 때만, 등록일(biz_file_reg_dt)은 늘 · FR-10, FR-13 | ● |
 | getPriceItems | GET /price-items | 가격 항목 목록 · FR-62 | ● |
 | listNoticesAdmin | GET /admin/notices | 공지 관리 목록 · FR-48 | ● |
 | getServiceNotice | GET /service-notice | 서비스 중지 안내(누구나): 설정 + state(OFF/WAIT/NOTICE/ACTIVE/ENDED), 수정자 제외 · FR-80 | ● |

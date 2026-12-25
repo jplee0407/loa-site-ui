@@ -48,7 +48,7 @@
 | tb_app_form_src | 신청서 원본 파일 보관 이력(docx, 자동으로 읽지 않음) | CFG-09 | FR-49 |
 | tb_notice | 공지 | CFG-10 | FR-08, FR-48, FR-52, FR-53 |
 | tb_service_notice | 서비스 중지 안내 (1행: 사용, 구분, 중지 시작·끝, 예고 일수, 제목·문구·문의, 2026-12-21) | CFG-11 | FR-80 |
-| tb_company | 회사 정보. 사업자등록번호마다 한 줄(biz_no), 사업자등록증 파일, 마지막으로 고친 사람(upd_type_cd·upd_login_id·upd_company_nm, 이름은 조회 때 붙임)·일시 (12-24) | | FR-10, FR-46, FR-88 |
+| tb_company | 회사 정보. 사업자등록번호마다 한 줄(biz_no), 사업자등록증 파일과 올린 회원(biz_file_login_id, 이 회원과 관리자만 열람. 12-25), 마지막으로 고친 사람(upd_type_cd·upd_login_id·upd_company_nm, 이름은 조회 때 붙임)·일시 (12-24) | | FR-10, FR-46, FR-88 |
 | tb_member | 회원 (이름·이메일·휴대폰 암호화, email_bidx, fail_cnt·LOCKED 잠금). 회사는 biz_no로 tb_company를 봄 | | FR-09~13, FR-74 |
 | tb_auth_code | 인증코드 (가입·관리자 로그인·찾기) | | FR-60, FR-61 |
 | tb_cart_item | 견적 카트 | | FR-14~16, FR-59, FR-71 |

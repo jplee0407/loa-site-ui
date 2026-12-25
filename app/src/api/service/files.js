@@ -125,14 +125,14 @@ export async function saveFile(file) {
   if (!session()) throw new BizError('로그인 후 이용해 주세요.', 'AUTH');
   return storeFile(file, (file && file.kind) || 'doc');
 }
-// 파일 정보 조회 (FR-46 사업자등록증 등): 관리자는 모두, 회원은 자기 사업자등록증·자기 날인본만
+// 파일 정보 조회 (FR-46 사업자등록증 등): 관리자는 모두, 회원은 자기가 올린 사업자등록증·자기 날인본만
 export async function getFile({ file_id }) {
   const s = session();
   if (!s) throw new BizError('로그인 후 이용해 주세요.', 'AUTH');
   const f = (await rows('tb_file')).find(x => x.file_id === +file_id) || null;
   if (!f || s.type === 'ADMIN') return f;
   const me = await memberWithCompany(s.id);
-  if (me && me.biz_file_id === f.file_id) return f;
+  if (me && me.biz_file_id === f.file_id && me.biz_file_login_id === me.login_id) return f;
   const mine = new Set((await rows('tb_application')).filter(a => a.member_id === s.id).map(a => a.app_id));
   if ((await rows('tb_application_upload')).some(u => u.file_id === f.file_id && mine.has(u.app_id))) return f;
   throw new BizError('파일을 열람할 권한이 없습니다.', 'FORBIDDEN');

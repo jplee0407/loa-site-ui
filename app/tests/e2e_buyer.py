@@ -186,7 +186,10 @@ async def main():
         await pg.fill('#pw0', 'testpass12!'); await pg.fill('#pw1', 'newpass34#'); await pg.fill('#pw2', 'newpass34#'); await pg.click('#pwform .btn.primary'); await W(pg, 900); ok('TC-M8 비밀번호 변경', not (await pg.inner_text('#pwerr')).strip())
         mails = json.loads(await pg.evaluate("localStorage.getItem('loadb:tb_mail_log')"))['rows']; kinds = {m['mail_kind_cd'] for m in mails}
         ok('메일 기록(문의·업로드·취소·인증)', {'INQUIRY', 'UPLOAD', 'CANCEL', 'AUTH_CODE'} <= kinds, kinds)
-        await pg.click('#withdraw'); await W(pg, 300); await pg.check('#wd-ok'); await pg.click('.modal [data-ok]'); await W(pg, 1000)
+        await pg.click('#withdraw'); await W(pg, 300); await pg.check('#wd-ok'); await pg.click('.modal [data-ok]'); await W(pg, 400); e0 = await pg.inner_text('#wd-err')
+        await pg.fill('#wd-pw', 'wrongpass1!'); await pg.click('.modal [data-ok]'); await W(pg, 1000); e1 = await pg.inner_text('#wd-err')
+        ok('TC-M8-04 탈퇴: 비밀번호가 비었거나 틀리면 안 됨', '입력해' in e0 and '일치하지' in e1 and 'myinfo' in pg.url, [e0, e1])
+        await pg.fill('#wd-pw', 'newpass34#'); await pg.click('.modal [data-ok]'); await W(pg, 1200)
         mrow = [r for r in json.loads(await pg.evaluate("localStorage.getItem('loadb:tb_member')"))['rows'] if r['login_id'] == 'tester9'][0]
         apps = [a for a in json.loads(await pg.evaluate("localStorage.getItem('loadb:tb_application')"))['rows'] if a['member_id'] == mrow['member_id']]
         ok('TC-M8-03 탈퇴: 이메일·휴대폰·직책 삭제, 이름=탈퇴회원(암호화), 구매 기록은 남음', mrow['status_cd'] == 'WITHDRAWN' and mrow['email'] == '' and mrow['phone_no'] == '' and mrow['position_nm'] == '' and mrow['email_bidx'] is None and str(mrow['member_nm']).startswith('enc:') and len(apps) >= 1, (mrow['email'], mrow['phone_no'], len(apps)))

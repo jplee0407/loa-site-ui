@@ -15,6 +15,8 @@
 | 횟수 제한(서버) | 아이디·비밀번호 찾기: 같은 이메일로 1분 1번·24시간 5번(계정이 없어도 똑같이 셈). 문의: 회원마다 1분 5건·24시간 30건. 사업자등록번호 확인: 같은 IP에서 1시간 30번. 넘으면 429 `TOO_MANY` | 서버 `SendLimit`, `InquiryService`, `RateLimitFilter` |
 | 임시 비밀번호 | 24시간만 유효. 로그인하면 새 비밀번호를 정할 때까지 서버가 다른 요청을 모두 막는다(`PW_CHANGE`) | 서버 `auth/TempPasswordFilter`, `service/common.js` |
 | 이메일 변경 | 회원·관리자 모두 현재 비밀번호를 확인한다. 임시 비밀번호가 그 이메일로 가기 때문이다 | `service/member.js`, 서버 `MyInfoService` |
+| 회원 탈퇴 | 되돌릴 수 없으므로 현재 비밀번호를 확인한다 (FR-13, 12-25) | `service/member.js`, 서버 `MyInfoService` |
+| 사업자등록증 열람 | 올린 회원과 관리자만. 올린 사람의 기록이 없으면 관리자만 (FR-10, 12-25) | `service/files.js`, 서버 `FileService` |
 | 자동 로그아웃 | 회원·관리자 모두 **30분** 미사용 | `service/common.js` `IDLE_MS`, `App.vue` |
 | 다른 기기 로그인 | 한 아이디는 한 곳에서만. 나중 로그인만 유지(회원·관리자) | 서버의 `LoginSessions`(NFR-12). 테스트 버전은 제한 없음 |
 | 브라우저 이름표 | 로그인하면 `LOA_BROWSER` 쿠키(무작위 값, 180일, `HttpOnly; SameSite=Strict`, 운영은 `Secure`)를 붙인다(12-25). 로그아웃 없이 닫은 같은 브라우저를 '다른 기기'로 묻지 않는 데만 쓰고, 이 값으로 로그인되지는 않는다. 개인정보처리방침 확정 때 법무에 알릴 것 | 서버 `BrowserCookie` |

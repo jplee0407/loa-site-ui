@@ -269,6 +269,7 @@ CREATE TABLE tb_company (
   company_tel_no varchar(30),                    -- 회사 대표전화 (선택)
   homepage_url  varchar(200),                    -- 회사 홈페이지 (선택)
   biz_file_id   bigint REFERENCES tb_file(file_id), -- 최근 사업자등록증
+  biz_file_login_id varchar(50),                 -- 그 파일을 올린 회원의 아이디. 관리자가 올렸거나 기록이 없으면 NULL (FR-10)
   reg_dt        timestamp    NOT NULL,
   upd_dt        timestamp    NOT NULL,           -- 최종 갱신일
   upd_type_cd   varchar(10)  NOT NULL,           -- 마지막으로 고친 사람: MEMBER / ADMIN

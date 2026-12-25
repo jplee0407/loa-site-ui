@@ -13,7 +13,12 @@ export async function membersWithCompany() {
   const byBizNo = new Map(C.map(c => [c.biz_no, c]));
   return M.map(m => {
     const c = byBizNo.get(m.biz_no);
-    return { ...m, ...companyFields(c), biz_file_id: c ? c.biz_file_id : null };
+    return {
+      ...m,
+      ...companyFields(c),
+      biz_file_id: c ? c.biz_file_id : null,
+      biz_file_login_id: (c && c.biz_file_login_id) || null
+    };
   });
 }
 export const memberWithCompany = async id => (await membersWithCompany()).find(m => m.member_id === +id) || null;
@@ -46,7 +51,7 @@ export async function saveCompany({ biz_no, fields, file = null, editor }) {
     r => {
       let c = r.find(x => x.biz_no === biz_no);
       if (!c) {
-        c = { biz_no, ...companyFields(null), biz_file_id: null, reg_dt: now() };
+        c = { biz_no, ...companyFields(null), biz_file_id: null, biz_file_login_id: null, reg_dt: now() };
         r.push(c);
       }
       diff = companyDiff(c, fields);
@@ -55,6 +60,7 @@ export async function saveCompany({ biz_no, fields, file = null, editor }) {
         const old = files.find(f => f.file_id === c.biz_file_id);
         diff.push({ label: '사업자등록증', before: old ? old.file_nm : '없음', after: file.file_nm });
         c.biz_file_id = file.file_id;
+        c.biz_file_login_id = editor.type === 'MEMBER' ? editor.login_id : null; // 올린 회원과 관리자만 연다 (FR-10)
       }
       if (diff.length)
         Object.assign(c, {
