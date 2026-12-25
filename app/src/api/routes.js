@@ -107,5 +107,6 @@ export const ROUTES = {
   deleteProduct: ['DELETE', '/admin/products/{product_id}'],
   previewImport: ['POST', '/admin/products/import/preview'],
   commitImport: ['POST', '/admin/products/import'],
+  finishImport: ['POST', '/admin/products/import/finish'],
   getPriceItems: ['GET', '/price-items']
 };

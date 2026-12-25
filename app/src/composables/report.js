@@ -434,12 +434,12 @@ export async function downloadProductReport(d) {
   await save(wb, '상품목록_' + stamp() + '.xlsx');
 }
 
-// ---- 상품 일괄 등록 양식 (FR-40, SCR-A-04-2, 2026-12-21): 위쪽 작성 가이드·머리글·예시 줄은 시트 보호로 고칠 수 없고, 입력 칸(머리글 아래 300줄)만 고칠 수 있다
+// ---- 상품 일괄 등록 양식 (FR-40, SCR-A-04-2, 2026-12-21): 위쪽 작성 가이드·머리글·예시 줄은 시트 보호로 고칠 수 없고, 입력 칸(머리글 아래 5,000줄)만 고칠 수 있다
 // 읽을 때는 A열이 'CAS No.'인 줄을 머리글로 찾고, 칸은 머리글 이름으로 찾는다(예전 양식도 읽힘). 'CAS No.' 칸이 '예)'로 시작하는 줄은 건너뛴다
 // 시트 보호 비밀번호는 실수로 고치는 것을 막는 용도일 뿐 보안 비밀이 아니다(공개 코드)
 export const IMPORT_SHEET = '상품 등록',
   IMPORT_PW = 'loahub-form',
-  IMPORT_ROWS = 300;
+  IMPORT_ROWS = 5000;
 export const IMPORT_BASE = [
   'CAS No.',
   '물질명',
@@ -452,7 +452,8 @@ export const IMPORT_BASE = [
   '견적 담당자 아이디',
   '견적서 비고'
 ];
-export async function downloadImportTemplate({ items, admins }) {
+// failures를 주면(실패한 상품) 같은 양식에 값을 채우고 이유는 '오류 내용' 시트에 적는다. 고쳐서 그대로 다시 올릴 수 있다
+export async function downloadImportTemplate({ items, admins, failures = [] }) {
   const wb = await book(),
     W = IMPORT_BASE.length + items.length * 2,
     ws = sheet(wb, IMPORT_SHEET, W);
@@ -484,7 +485,7 @@ export async function downloadImportTemplate({ items, admins }) {
     ],
     [
       '올리기',
-      '[엑셀 일괄 등록] 화면에서 이 파일을 올리면 [확인] 단계에서 갱신·신규·오류를 먼저 보여 줍니다. 오류가 없을 때만 등록됩니다.'
+      '[엑셀 일괄 등록] 화면에서 이 파일을 올리면 [확인] 단계에서 갱신·신규·오류를 먼저 보여 줍니다. 오류가 있는 상품은 빼고 등록합니다.'
     ]
   ];
   ws.getCell(r0, 1).value = '작성 가이드';
@@ -581,7 +582,9 @@ export async function downloadImportTemplate({ items, admins }) {
     errorTitle: '입력 확인',
     error: prompt
   });
-  for (let r = ex + 1; r <= ex + IMPORT_ROWS; r++) {
+  const first = ex + 1,
+    last = ex + Math.max(IMPORT_ROWS, failures.length);
+  for (let r = first; r <= last; r++) {
     for (let c = 1; c <= W; c++) {
       const x = ws.getCell(r, c);
       x.protection = { locked: false };
@@ -590,18 +593,19 @@ export async function downloadImportTemplate({ items, admins }) {
       if (c > 10 && c % 2 === 1) x.numFmt = KRW;
       if (c === 1 || c === 4) x.numFmt = '@';
     }
-    ws.getCell(r, 5).dataValidation = list('"0,1,2,3"', '최대 톤수는 0~3 중에서 골라 주세요.');
-    ws.getCell(r, 6).dataValidation = list('"Y,N"', 'Y 또는 N을 골라 주세요.');
-    ws.getCell(r, 7).dataValidation = list('"Y,N"', 'Y 또는 N을 골라 주세요.');
-    if (ids.length) {
-      const f = "'참고'!$A$4:$A$" + (3 + ids.length);
-      ws.getCell(r, 8).dataValidation = list(f, "'참고' 시트의 관리자 아이디를 골라 주세요.");
-      ws.getCell(r, 9).dataValidation = list(f, "'참고' 시트의 관리자 아이디를 골라 주세요.");
-    }
-    items.forEach((it, i) => {
-      ws.getCell(r, 12 + i * 2).dataValidation = list('"KRW,EUR,USD"', '통화는 KRW, EUR, USD 중에서 골라 주세요.');
-    });
   }
+  // 고르기 목록은 칸마다가 아니라 열 전체에 한 번만 건다(파일이 작고 빨리 만들어짐)
+  const choose = (c, rule) => {
+    const col = ws.getColumn(c).letter;
+    ws.dataValidations.add(`${col}${first}:${col}${last}`, rule);
+  };
+  choose(5, list('"0,1,2,3"', '최대 톤수는 0~3 중에서 골라 주세요.'));
+  for (const c of [6, 7]) choose(c, list('"Y,N"', 'Y 또는 N을 골라 주세요.'));
+  if (ids.length)
+    for (const c of [8, 9])
+      choose(c, list(`'참고'!$A$4:$A$${3 + ids.length}`, "'참고' 시트의 관리자 아이디를 골라 주세요."));
+  items.forEach((it, i) => choose(12 + i * 2, list('"KRW,EUR,USD"', '통화는 KRW, EUR, USD 중에서 골라 주세요.')));
+  fillFailures(wb, ws, first, items, failures);
   ws.views = [{ state: 'frozen', ySplit: hl, xSplit: 2, showGridLines: false }];
   ws.pageSetup.printTitlesRow = hg + ':' + hl;
   await ws.protect(IMPORT_PW, {
@@ -654,5 +658,28 @@ export async function downloadImportTemplate({ items, admins }) {
     rs.getColumn(i + 1).width = w;
   });
   await rs.protect(IMPORT_PW, { selectLockedCells: true, selectUnlockedCells: true });
-  await save(wb, '상품등록_양식.xlsx');
+  await save(wb, failures.length ? '상품등록_실패한상품.xlsx' : '상품등록_양식.xlsx');
+}
+// 실패한 상품: 양식의 입력 칸에 올렸던 값을 그대로 넣고(CAS 칸은 붉게), 이유는 둘째 시트에
+function fillFailures(wb, ws, first, items, failures) {
+  if (!failures.length) return;
+  const number = v => (/^\d+$/.test(String(v ?? '')) ? Number(v) : v);
+  failures.forEach((p, i) => {
+    const values = [p.cas_no, p.name_ko, p.name_en, p.ke_no, number(p.max_band), p.sale_yn, p.kcia_yn];
+    values.push(p.owner_login, p.quote_login, p.quote_note);
+    for (const it of items) {
+      const [amount, currency] = (p.prices || {})[it.item_cd] || [];
+      values.push(number(amount), amount == null ? '' : currency);
+    }
+    values.forEach((v, c) => {
+      if (v != null && v !== '') ws.getCell(first + i, c + 1).value = v;
+    });
+    ws.getCell(first + i, 1).fill = fill('FFFEE2E2');
+  });
+  const why = sheet(wb, '오류 내용', 3);
+  header(why, 1, [{ label: 'CAS No.' }, { label: '물질명' }, { label: '오류 내용' }]);
+  failures.forEach((p, i) => [p.cas_no, p.name_ko, p.err].forEach((v, c) => cellOut(why.getCell(2 + i, c + 1), v, {})));
+  [16, 30, 70].forEach((w, i) => {
+    why.getColumn(i + 1).width = w;
+  });
 }

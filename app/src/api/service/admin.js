@@ -1061,7 +1061,7 @@ export async function deleteProduct({ product_id }) {
   return { ok: true };
 }
 // 엑셀 일괄 등록 (FR-40, FR-42): items = [{cas_no, name_ko, name_en, ke_no, max_band, sale_yn, kcia_yn, owner_login, quote_login, quote_note, prices:{ITEM:[amt,cur]}}]
-// 2026-12-21: 견적 담당자·견적서 비고 추가, 칸마다 검사해 '오류' 줄로 보여 준다(오류가 있으면 등록하지 않음). 견적 담당자·비고를 비우면 갱신은 기존 값, 신규는 기본값
+// 2026-12-21: 견적 담당자·견적서 비고 추가, 칸마다 검사해 '오류' 줄로 보여 준다(오류 줄은 빼고 등록, 12-26). 견적 담당자·비고를 비우면 갱신은 기존 값, 신규는 기본값
 const CURS = ['KRW', 'EUR', 'USD'];
 function importPriceErr(prices) {
   for (const [k, [a, cur]] of Object.entries(prices)) {
@@ -1111,54 +1111,58 @@ export async function previewImport({ items }) {
     };
   });
 }
+// 한 묶음 등록: 오류·실패 줄은 건너뛰고 나머지를 저장한다. failures = [{index(묶음 안 순서), err}]
+const importOwnerChanges = []; // 묶음마다 바뀐 실무 담당자. finishImport에서 한 통으로 알린다
 export async function commitImport({ items }) {
   requireAdmin(true);
-  const AD = await rows('tb_admin');
-  const pv = await previewImport({ items });
-  const ownerChanges = [];
-  const bad = pv.filter(x => x.kind === '오류');
-  if (bad.length)
-    throw new BizError(
-      '오류가 있는 줄이 ' +
-        bad.length +
-        '건 있습니다(' +
-        bad.map(x => x.cas_no || '빈 CAS').join(', ') +
-        '). 엑셀을 고친 뒤 다시 올려 주세요.'
-    );
-  const who = v => v && AD.find(a => a.login_id === v || a.admin_nm === v);
-  for (const it of pv) {
-    const owner = who(it.owner_login),
-      qa = who(it.quote_login),
-      cur = (await rows('tb_product')).find(p => p.product_id === it.product_id);
-    const saved = await saveProductOnly({
-      section: 'ALL',
-      product: {
-        product_id: it.product_id,
-        name_ko: it.name_ko,
-        name_en: it.name_en,
-        cas_no: it.cas_no,
-        ke_no: it.ke_no,
-        max_band: it.max_band,
-        sale_yn: it.sale_yn,
-        kcia_yn: it.kcia_yn,
-        owner_admin_id: owner ? owner.admin_id : null,
-        quote_admin_id: qa ? qa.admin_id : (cur && cur.quote_admin_id) || 1,
-        quote_note: String(it.quote_note || '').trim() ? it.quote_note : (cur && cur.quote_note) || ''
-      },
-      prices: Object.keys(it.prices || {}).map(k => ({
-        item_cd: k,
-        price_amt: it.prices[k][0],
-        currency_cd: it.prices[k][1] || 'KRW'
-      }))
-    });
-    ownerChanges.push(saved.ownerChange);
+  const AD = await rows('tb_admin'),
+    pv = await previewImport({ items }),
+    result = { created: 0, updated: 0, failures: [] };
+  for (const [index, it] of pv.entries()) {
+    try {
+      if (it.kind === '오류') throw new BizError(it.err);
+      const saved = await saveProductOnly(await importedProduct(it, AD));
+      importOwnerChanges.push(saved.ownerChange);
+      result[it.kind === '갱신' ? 'updated' : 'created']++;
+    } catch (e) {
+      if (!e.code) console.error(e);
+      result.failures.push({ index, err: e.code ? e.message : '저장하지 못했습니다. 다시 올려 주세요.' });
+    }
   }
-  await handOverProducts(ownerChanges);
+  return result;
+}
+async function importedProduct(it, AD) {
+  const who = v => v && AD.find(a => a.login_id === v || a.admin_nm === v),
+    owner = who(it.owner_login),
+    quoter = who(it.quote_login),
+    cur = (await rows('tb_product')).find(p => p.product_id === it.product_id) || {};
   return {
-    count: pv.length,
-    updated: pv.filter(x => x.kind === '갱신').length,
-    created: pv.filter(x => x.kind === '신규').length
+    section: 'ALL',
+    product: {
+      product_id: it.product_id,
+      name_ko: it.name_ko,
+      name_en: it.name_en,
+      cas_no: it.cas_no,
+      ke_no: it.ke_no,
+      max_band: it.max_band,
+      sale_yn: it.sale_yn,
+      kcia_yn: it.kcia_yn,
+      owner_admin_id: owner ? owner.admin_id : null,
+      quote_admin_id: quoter ? quoter.admin_id : cur.quote_admin_id || 1,
+      quote_note: String(it.quote_note || '').trim() ? it.quote_note : cur.quote_note || ''
+    },
+    prices: Object.entries(it.prices || {}).map(([item_cd, [price_amt, currency]]) => ({
+      item_cd,
+      price_amt,
+      currency_cd: currency || 'KRW'
+    }))
   };
+}
+/** 모든 묶음이 끝난 뒤 한 번: 바뀐 실무 담당자에게 한 사람당 한 통 */
+export async function finishImport() {
+  requireAdmin(true);
+  await handOverProducts(importOwnerChanges.splice(0));
+  return { ok: true };
 }
 // 신청서 미리보기용 데이터 (FR-68)
 export async function adminDocData() {

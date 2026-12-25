@@ -64,7 +64,7 @@
 | listProductsAdmin / getProductAdmin | GET /admin/products | 관리자 | tb_product 외. 12-21: 줄마다 `quote_nm`(견적 담당자)·`prices`({항목코드: {amt, cur}}, 엑셀 항목별 가격) 추가 | FR-41, FR-69, FR-79 | ● |
 | saveProduct (섹션별·전체) | PUT /admin/products/{id} | 관리자 | tb_product, tb_product_price(+hist), tb_product_app_text | FR-41~44, FR-62, FR-67 | ● |
 | adminDocData | GET /admin/products/details, /admin/forms, /admin/forms/alphas 등을 모아 만듦(`api/server/documents.js`). 미리보기는 화면에서 그림 | 관리자 | | FR-68 | ● |
-| previewImport / commitImport | POST /admin/products/import/preview, POST /admin/products/import | 관리자 | tb_product, tb_product_price(+hist) — 12-21: 견적 담당자(quote_login)·견적서 비고(quote_note) 추가, 칸마다 검사해 kind '오류'+err | FR-40, FR-42 | ● |
+| previewImport / commitImport / finishImport | POST /admin/products/import/preview, POST /admin/products/import, POST /admin/products/import/finish | 관리자 | tb_product, tb_product_price(+hist) — 12-21: 견적 담당자(quote_login)·견적서 비고(quote_note) 추가, 칸마다 검사해 kind '오류'+err. 12-26: commitImport는 한 번에 200건까지, 결과 {created, updated, failures:[{index, err}]}. finishImport는 모든 묶음이 끝난 뒤 한 번(담당자 메일) | FR-40, FR-42 | ● |
 | getPriceHistory | GET /admin/products/{id}/price-history | 관리자 | tb_product_price_hist. 12-21 응답 `{ cols, items, log }`: cols = 시점(최초 등록·n차 변경, 마지막 current), items = 항목마다 시점별 `{amt, cur, changed, delta}`, log = 변경 기록(최신순) | FR-43 | ● |
 ## 견적·신청·구매 (회원)
 
