@@ -36,6 +36,7 @@
 - 데이터 저장소 **토큰은 코드·파일·커밋·대화에 절대 넣지 않는다**(테스터가 [데이터 연결]에 넣고 브라우저에만 저장).
 - 테스트 키(`app/src/api/secure/testKeys.js`)와 비밀번호 `test1234!`는 공개된 테스트 전용. 운영 키·API 키는 운영 서버 환경변수에만.
 - `v-html`에 사용자 입력을 넣을 때는 `escHtml`. 보안 난수만(`Math.random` 금지). 파일 올리기는 `storeFile(file, 용도)`만. 서비스 함수가 권한을 직접 확인.
+- **시큐어 코딩**: 새로 짜거나 고치는 코드는 `docs/dev/code-guide.md` 4-1을 지킨다(12-25 상무). 아직 고치지 않은 약점의 내용은 공개 저장소에 적지 않고 `loa-site-api/docs/open-findings.md`(비공개)에만 적는다.
 - 주소는 `#` 없는 방식(`/notices/3`). 새 공개 화면은 라우터 `meta.public: true`·`desc`, 회원·관리자 화면은 주지 않는다(noindex). 자세히 `docs/dev/seo.md`.
 - 공개 화면·이용 안내·llms.txt에 가격·회원 정보를 넣지 않는다. 테스트 전용 안내는 `<TestNote>` 상자에만(운영에서 숨김). 문구는 상용 서비스 톤.
 - 암호화 칸을 바꿀 때는 `db/crypto-columns.json`+`db/schema.sql`+데이터 전환을 함께(자세히: `docs/dev/security.md`).
