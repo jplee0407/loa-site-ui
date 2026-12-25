@@ -96,6 +96,17 @@ async def settings(p):
         ok('화면 열림: ' + path, word in body + vals and '일시적인 오류' not in body, body[:200])
 
 
+async def fx_fetch(p):
+    """[지금 환율 가져오기]: 은행 대신 정해 둔 답으로 안내 문구를 본다(실제 은행 연결은 서버 시험과 손으로 확인)"""
+    await p.goto(U + 'admin/fx'); await p.wait_for_selector('#fx-fetch'); t = await text(p, '#fx-cur')
+    ok('환율: 업데이트 시간·자동 시각·살 때·팔 때', all(w in t for w in ('영업일 오전 11시 전후', '11:10 · 11:40 · 13:00 · 15:00', '살 때', '팔 때')) and '기대 고시일' not in t, t)
+    answers = [(200, {'data': {'status': 'SAVED', 'notice_dt': '2026-12-24'}}, '12-24 환율을 가져왔습니다'), (200, {'data': {'status': 'SAME', 'notice_dt': '2026-12-24'}}, '이미 최신 환율'),
+               (200, {'data': {'status': 'NOT_YET', 'notice_dt': '2026-12-24'}}, '아직 나오지 않았습니다'), (503, {'code': 'FX_FETCH_FAIL', 'message': '연결하지 못했습니다.'}, '연결하지 못했습니다')]
+    for status, body, words in answers:
+        await p.route('**/api/admin/fx/fetch', lambda route: route.fulfill(status=status, json=body)); await p.click('#fx-fetch'); ok('환율 가져오기 안내: ' + words, await wait(p, '#fx-fetch-msg', words)); await p.unroute('**/api/admin/fx/fetch')
+    await p.wait_for_function("!document.querySelector('#fx-fetch').disabled")
+
+
 async def notices(p):
     title = '서버 시험 공지 ' + str(random.randint(1000, 9999)); await open_list(p, 'notices'); await p.click('#new'); await p.fill('#n-title', title); await p.fill('#n-content', '본문입니다')
     await p.set_input_files('#nfiles', {'name': '안내.pdf', 'mimeType': 'application/pdf', 'buffer': b'%PDF-1.4 n'}); await p.click('#n-save'); ok('공지 등록', await wait(p, '#g', title))
@@ -111,7 +122,7 @@ async def dashboard(p):
 
 
 async def main():
-    errors = []; steps = [dashboard, requests, request_detail, other_lists, audit, members, products, settings, notices]
+    errors = []; steps = [dashboard, requests, request_detail, other_lists, audit, members, products, settings, fx_fetch, notices]
     async with async_playwright() as pw:
         b = await pw.chromium.launch(); p = await new_page(b, errors); await login(p, True, 'lead')
         for step in steps:

@@ -107,6 +107,11 @@ export async function saveFxRate({ notice_dt, usd, eur, memo, src_nm }) {
   await audit('UPDATE', '환율 직접 입력(' + src + '): 고시일 ' + notice_dt + ' USD ' + u + ' EUR ' + e);
   return { fx_id: id };
 }
+// 은행에서 지금 환율 가져오기 (FR-75): 서버에 연결했을 때만 됨. 테스트 사이트 화면에는 버튼이 없음
+export async function fetchFxRate() {
+  requireAdmin();
+  throw new BizError('테스트 사이트에서는 은행 환율을 가져올 수 없습니다. 직접 입력해 주세요.', 'FX_FETCH_FAIL');
+}
 // 더하는 금액 (FR-75, 2026-12-23): 바꿀 때마다 새 행 = 이력. 환율 입력과 같이 관리자 누구나
 export async function getFxMarginHist() {
   requireAdmin();

@@ -191,6 +191,16 @@
     },
     {
       "fn": "parseEximRates",
+      "name": "null 응답(은행 안내: 고시 전·휴일)",
+      "in": {
+        "body": null
+      },
+      "out": {
+        "error": "EMPTY"
+      }
+    },
+    {
+      "fn": "parseEximRates",
       "name": "인증키 오류(result 3)",
       "in": {
         "body": [

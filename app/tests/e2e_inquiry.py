@@ -74,6 +74,7 @@ async def main():
         ok('TC-INQ-17 관리자 문의 이력: 톤수·문의 내용 칸, 문의 구분 칸 없음', '문의 구분' not in hd and '문의 내용' in hd and any('기존 10~100톤' in r for r in rs) and any('용도 추가 문의입니다.' in r for r in rs), hd)
         await pg.goto(U + 'admin/fx'); await W(pg, 1000); ft = (await pg.inner_text('#fx-table')).replace('\n', ' ')
         ok('TC-FXM-01 실제 환율·적용 환율 구분(기본 50원)', all(x in ft for x in ('1,350원', '1,400원', '1,450원', '1,500원')), ft); await shot(pg, '8-admin-fx')
+        cur = await pg.inner_text('#fx-cur'); ok('TC-FXM-08 업데이트 시간 안내, 테스트 사이트에는 가져오기 버튼 없음', '영업일 오전 11시 전후' in cur and '기대 고시일' not in cur and not await pg.locator('#fx-fetch').count(), cur)
         await pg.fill('#fx-mg', '600'); ok('TC-FXM-02 범위 밖(600원)은 저장 안 됨', not await pg.eval_on_selector('#fx-mg', 'e => e.checkValidity()'))
         await pg.fill('#fx-mg', '70'); await pg.fill('#fx-mg-memo', '시험 변경'); await pg.click('#fx-mg-save'); await W(pg, 1500); h = await pg.inner_text('#fx-mg-hist tbody tr >> nth=0'); ap = await pg.inner_text('#fx-usd-ap')
         ok('TC-FXM-03 70원으로 변경 → 적용 환율·맨 위 표시·이력(변경자)', '1,420' in ap and 'USD 1,420' in await pg.inner_text('#fx-chip') and '70원' in h and '김담당' in h and '시험 변경' in h, h.replace('\t', ' | '))

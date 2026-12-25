@@ -79,8 +79,8 @@ export function shouldFetchFx(nowIso, latestApiNoticeDt, holidays = []) {
  * @param {unknown} body
  * @returns {{usd: number, eur: number} | {error: 'EMPTY'|'DATA'|'AUTH'|'LIMIT'|'FORMAT'|'RANGE'}} */
 export function parseEximRates(body) {
+  if (body === null || (Array.isArray(body) && !body.length)) return { error: 'EMPTY' }; // 고시 전·휴일
   if (!Array.isArray(body)) return { error: 'FORMAT' };
-  if (!body.length) return { error: 'EMPTY' }; // 고시 전·휴일
   const bad = body.find(r => r && Number(r.result) !== 1);
   if (bad) return { error: { 2: 'DATA', 3: 'AUTH', 4: 'LIMIT' }[Number(bad.result)] || 'FORMAT' };
   const rate = cur => {

@@ -43,9 +43,10 @@
 | getFxCurrent | GET /admin/fx/current | 관리자 | tb_fx_rate (현재 환율·갱신 안 됨 여부) | CFG-12 | ● |
 | getFxHist | GET /admin/fx | 관리자 | tb_fx_rate (입력·갱신 이력, 입력자) | CFG-12 | ● |
 | saveFxRate | POST /admin/fx | 관리자(누구나) | tb_fx_rate, tb_audit_log | CFG-12 | ● |
+| fetchFxRate | POST /admin/fx/fetch → `{status: SAVED·SAME·NOT_YET, notice_dt}`, 못 받으면 503 `FX_FETCH_FAIL` | 관리자(누구나) | tb_fx_rate, tb_audit_log | CFG-12 | ● (서버) |
 | getFxMarginHist / saveFxMargin | GET·POST /admin/fx/margin | 관리자(누구나) | tb_fx_margin, tb_audit_log (더하는 금액 이력·변경) | CFG-12 | ● |
 | getFxBankHist / saveFxBank | GET·POST /admin/fx/bank | 관리자(누구나) | tb_fx_bank, tb_audit_log (API 연동 은행명 이력·변경) | CFG-12 | ● |
-| (서버 작업) 환율 자동 갱신 | 영업일 11:10·11:40·13:00·15:00 환율 API → tb_fx_rate (src_cd=API, src_nm=tb_fx_bank 현재 은행명) | 서버 | tb_fx_rate | CFG-12 | 운영 |
+| (서버 작업) 환율 자동 갱신 | 영업일 11:10·11:40·13:00·15:00 환율 API → tb_fx_rate (src_cd=API, src_nm=tb_fx_bank 현재 은행명) | 서버 | tb_fx_rate | CFG-12 | ● (서버) |
 | uploadSellerImage | POST /admin/settings/seller/image | 본부장/팀장 | tb_file, tb_seller | CFG-01 | ● |
 | getQuoteSetting, getStampFees | GET /settings/quote, GET /settings/stamp-fees | 누구나 | tb_quote_setting, tb_stamp_fee | CFG-02, 03 | ● |
 | saveQuoteSetting | PUT /admin/settings/quote | 관리자 | tb_quote_setting, tb_stamp_fee | CFG-02, 03 | ● |
@@ -92,7 +93,7 @@
 ## 테스트 범위 밖 (API 연동)
 
 - 도로명주소 API(FR-57): 테스트 단계는 예시 주소 목록에서 고름
-- 한국수출입은행 환율 API(FR-75): 테스트 단계는 관리자가 환율 관리에서 입력한 값(`tb_fx_rate`)
+- 한국수출입은행 현재환율 API(FR-75, 서버가 부름): `GET https://oapi.koreaexim.go.kr/site/program/financial/exchangeJSON?authkey=&searchdate=YYYYMMDD&data=AP01`. 매매기준율 `deal_bas_r`, 살 때 `tts`, 팔 때 `ttb`. 영업일 11시 전후 하루 한 번 바뀌고, 그 전과 쉬는 날은 빈 값. 하루 1,000회까지. 테스트 사이트는 관리자가 입력한 값만 쓴다
 - 메일 발송: 테스트 단계는 `tb_mail_log`에 기록하고 업무메일 이력·시스템 메일(SCR-A-09, A-09-1)에서 확인
 
 ## 그 밖의 기능

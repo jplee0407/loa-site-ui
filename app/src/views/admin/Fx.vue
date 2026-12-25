@@ -5,7 +5,7 @@
     견적서·금액 표시에는 <b>적용 환율</b>(실제 환율의 1의 자리를 올린 뒤 더하는 금액을 더한 값)을 씁니다. 이미 발급한
     견적서는 발급 당시 환율을 유지합니다.
   </p>
-  <TestNote>테스트 버전에는 API 자동 갱신이 없어 관리자가 입력한 환율만 씁니다.</TestNote>
+  <TestNote v-if="!usesServer()">테스트 버전에는 API 자동 갱신이 없어 관리자가 입력한 환율만 씁니다.</TestNote>
   <div class="two">
     <div class="panel" id="fx-cur">
       <h2>현재 환율</h2>
@@ -23,14 +23,18 @@
             <thead>
               <tr>
                 <th>통화</th>
-                <th class="right">실제 환율</th>
-                <th class="right">적용 환율 (견적서)</th>
+                <th class="right">매매기준율</th>
+                <th class="right">살 때<small>(송금 보낼 때)</small></th>
+                <th class="right">팔 때<small>(송금 받을 때)</small></th>
+                <th class="right">적용 환율<small>(견적서)</small></th>
               </tr>
             </thead>
             <tbody>
               <tr>
                 <td>USD</td>
                 <td class="right" id="fx-usd">{{ num(cur.usd_rate) }}원</td>
+                <td class="right muted" id="fx-usd-tts">{{ won(cur.usd_tts) }}</td>
+                <td class="right muted" id="fx-usd-ttb">{{ won(cur.usd_ttb) }}</td>
                 <td class="right" id="fx-usd-ap">
                   <b>{{ num(cur.usd_applied) }}원</b>
                 </td>
@@ -38,13 +42,17 @@
               <tr>
                 <td>EUR</td>
                 <td class="right" id="fx-eur">{{ num(cur.eur_rate) }}원</td>
+                <td class="right muted" id="fx-eur-tts">{{ won(cur.eur_tts) }}</td>
+                <td class="right muted" id="fx-eur-ttb">{{ won(cur.eur_ttb) }}</td>
                 <td class="right" id="fx-eur-ap">
                   <b>{{ num(cur.eur_applied) }}원</b>
                 </td>
               </tr>
             </tbody>
           </table>
-          <small class="muted">적용 환율 = 실제 환율의 1의 자리 올림 + {{ num(cur.margin) }}원</small>
+          <small class="muted"
+            >적용 환율 = 매매기준율의 1의 자리 올림 + {{ num(cur.margin) }}원. 살 때·팔 때는 참고용입니다.</small
+          >
         </dd>
         <dt>은행명</dt>
         <dd>
@@ -54,10 +62,31 @@
         </dd>
         <dt>상태</dt>
         <dd>
-          <span v-if="cur.stale" class="tag no" id="fx-state">갱신 안 됨 (영업일 {{ cur.lag }}일 지남)</span
+          <span v-if="cur.stale" class="tag no" id="fx-state">갱신 안 됨</span
           ><span v-else class="tag ok" id="fx-state">정상</span>
-          <small class="muted">기대 고시일 {{ cur.expected_dt }}</small>
+          <small class="muted" id="fx-state-note">{{ stateNote }}</small>
         </dd>
+      </dl>
+      <dl class="kv" style="margin-top: 0">
+        <dt>업데이트</dt>
+        <dd>
+          <b id="fx-when">수출입은행 환율정보 업데이트 시간: 영업일 오전 11시 전후</b>
+          <small v-if="usesServer()" class="muted" style="display: block; margin-top: 4px"
+            >자동으로 받는 시각: 영업일 {{ FX_FETCH_TIMES.join(' · ') }}</small
+          >
+        </dd>
+        <template v-if="usesServer()">
+          <dt>가져오기</dt>
+          <dd>
+            <button type="button" class="btn primary" id="fx-fetch" :disabled="busy" @click="fetchNow">
+              {{ fetching ? '가져오는 중…' : '지금 환율 가져오기' }}
+            </button>
+            <small class="muted" style="margin-left: 8px">바로 필요할 때만 누르세요.</small>
+            <p v-if="fetched.text" id="fx-fetch-msg" class="fx-msg" :class="fetched.kind" role="status">
+              {{ fetched.text }}
+            </p>
+          </dd>
+        </template>
       </dl>
     </div>
     <form class="panel" id="fx-form" @submit.prevent="save">
@@ -188,12 +217,14 @@
   </div>
 </template>
 <script setup>
-import { ref, reactive, onMounted } from 'vue';
+import { ref, reactive, computed, onMounted } from 'vue';
 import AgList from '@/components/AgList.vue';
 import TestNote from '@/components/TestNote.vue';
 import { api } from '@/api';
-import { run } from '@/composables/ui';
+import { usesServer } from '@/config';
+import { run, errMsg } from '@/composables/ui';
 import { num, ymdhm } from '@/domain/format';
+import { FX_FETCH_TIMES } from '@/domain/fx';
 const cols = [
   { key: 'reg_dt', label: '입력 일시' },
   { key: 'notice_dt', label: '고시일' },
@@ -213,6 +244,39 @@ const mg = reactive({ margin: '', memo: '' }),
 const bk = reactive({ bank_nm: '', memo: '' }),
   bkHist = ref([]);
 const f = reactive({ notice_dt: '', usd: '', eur: '', src_nm: '', memo: '' });
+// 참고 환율: 직접 입력한 환율에는 없음
+const won = rate => (rate ? num(rate) + '원' : '-');
+const stateNote = computed(() => {
+  const c = cur.value;
+  if (!c.lag) return '최신 환율입니다.';
+  const day = c.expected_dt.slice(5);
+  if (c.stale) return `${day} 환율까지 나와 있습니다 (영업일 ${c.lag}일 늦음).`;
+  const todo = usesServer() ? '[지금 환율 가져오기]를 눌러 주세요.' : '직접 입력해 주세요.';
+  return `${day} 환율이 나와 있습니다. ${todo}`;
+});
+const FETCH_TEXT = {
+  SAVED: day => `${day} 환율을 가져왔습니다. 다음에 보는 금액과 발급하는 견적서부터 적용됩니다.`,
+  SAME: day => `이미 최신 환율입니다(고시일 ${day}). 바뀐 것이 없어 새로 저장하지 않았습니다.`,
+  NOT_YET: day => `오늘 환율이 아직 나오지 않았습니다. 지금 저장된 ${day} 환율을 그대로 씁니다.`
+};
+const fetching = ref(false),
+  fetched = reactive({ kind: '', text: '' });
+async function fetchNow() {
+  busy.value = fetching.value = true;
+  fetched.text = '';
+  try {
+    const r = await api.fetchFxRate();
+    if (r.status === 'SAVED') {
+      window.dispatchEvent(new Event('fx-changed'));
+      await load();
+    }
+    Object.assign(fetched, { kind: r.status, text: FETCH_TEXT[r.status](r.notice_dt) });
+  } catch (e) {
+    Object.assign(fetched, { kind: 'FAIL', text: errMsg(e) });
+  } finally {
+    busy.value = fetching.value = false;
+  }
+}
 async function load() {
   cur.value = await api.getFxCurrent();
   hist.value = await api.getFxHist();
@@ -267,6 +331,29 @@ async function saveBank() {
 onMounted(load);
 </script>
 <style scoped>
+#fx-table th,
+#fx-table td {
+  padding: 8px 6px;
+  white-space: nowrap;
+}
+#fx-table th small {
+  display: block;
+  font-weight: 500;
+}
+.fx-msg {
+  margin: 8px 0 0;
+  font-size: 14px;
+  color: #475569;
+}
+.fx-msg.SAVED {
+  color: #166534;
+}
+.fx-msg.NOT_YET {
+  color: #92400e;
+}
+.fx-msg.FAIL {
+  color: #b91c1c;
+}
 .fx-mrow {
   display: flex;
   flex-wrap: wrap;
