@@ -7,14 +7,15 @@
       to="/admin/fx"
       id="fx-chip"
       class="fx-chip"
-      :class="{ warn: fx.stale, err: fx.none }"
+      :class="{ warn: fx.stale || fxStopped, err: fx.none }"
       :title="fxTip"
     >
       <template v-if="fx.none">⚠ 환율 미입력</template
       ><template v-else
-        >{{ fx.stale ? '⚠ ' : '' }}적용 환율 {{ fx.notice_dt.slice(5)
+        >{{ fx.stale && !fxStopped ? '⚠ ' : '' }}적용 환율 {{ fx.notice_dt.slice(5)
         }}<span class="fx-num"> · USD {{ num(fx.usd_applied) }} · EUR {{ num(fx.eur_applied) }}</span
-        ><span v-if="fx.stale" class="fx-num"> · 갱신 안 됨</span></template
+        ><span v-if="fxStopped"> · 가져오기 중단 중</span
+        ><span v-else-if="fx.stale" class="fx-num"> · 갱신 안 됨</span></template
       ></router-link
     >
     <router-link
@@ -160,6 +161,7 @@ const user = ref(null),
   route = useRoute();
 // 맨 위 환율 표시 (FR-75): 현재 적용 환율(마우스를 올리면 실제 환율)·고시일, 갱신 안 됨(주황)·미입력(빨강)
 const fx = ref(null);
+const fxStopped = computed(() => !!fx.value?.feed && !fx.value.feed.on); // 관리자가 은행 환율 가져오기를 중단함
 const fxTip = computed(() => {
   const f = fx.value;
   if (!f) return '';

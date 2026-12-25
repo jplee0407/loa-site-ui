@@ -14,6 +14,7 @@ export const ROUTES = {
   getFxHist: ['GET', '/admin/fx'],
   saveFxRate: ['POST', '/admin/fx'],
   fetchFxRate: ['POST', '/admin/fx/fetch'],
+  switchFxFeed: ['POST', '/admin/fx/feed'],
   getFxMarginHist: ['GET', '/admin/fx/margin'],
   saveFxMargin: ['POST', '/admin/fx/margin'],
   getFxBankHist: ['GET', '/admin/fx/bank'],

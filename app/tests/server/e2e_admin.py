@@ -99,12 +99,22 @@ async def settings(p):
 async def fx_fetch(p):
     """[지금 환율 가져오기]: 은행 대신 정해 둔 답으로 안내 문구를 본다(실제 은행 연결은 서버 시험과 손으로 확인)"""
     await p.goto(U + 'admin/fx'); await p.wait_for_selector('#fx-fetch'); t = await text(p, '#fx-cur')
-    ok('환율: 업데이트 시간·자동 시각·살 때·팔 때', all(w in t for w in ('영업일 오전 11시 전후', '11:10 · 11:40 · 13:00 · 15:00', '살 때', '팔 때')) and '기대 고시일' not in t, t)
-    answers = [(200, {'data': {'status': 'SAVED', 'notice_dt': '2026-12-24'}}, '12-24 환율을 가져왔습니다'), (200, {'data': {'status': 'SAME', 'notice_dt': '2026-12-24'}}, '이미 최신 환율'),
-               (200, {'data': {'status': 'NOT_YET', 'notice_dt': '2026-12-24'}}, '아직 나오지 않았습니다'), (503, {'code': 'FX_FETCH_FAIL', 'message': '연결하지 못했습니다.'}, '연결하지 못했습니다')]
+    ok('환율: 업데이트 시간·자동 시각·살 때·팔 때', all(w in t for w in ('영업일 오전 11시 전후', '11:10 (실패하면 11:40 · 13:00 · 15:00에 다시 시도)', '살 때', '팔 때')) and '기대 고시일' not in t, t)
+    answers = [(200, {'data': {'status': 'SAVED', 'notice_dt': '2026-12-24'}}, '12-24 환율로 갱신했습니다'), (200, {'data': {'status': 'SAME', 'notice_dt': '2026-12-24'}}, '이미 최신 환율'),
+               (200, {'data': {'status': 'NOT_YET', 'notice_dt': '2026-12-24'}}, '아직 나오지 않아'), (503, {'code': 'FX_FETCH_FAIL', 'message': '연결하지 못했습니다.'}, '연결하지 못했습니다')]
     for status, body, words in answers:
         await p.route('**/api/admin/fx/fetch', lambda route: route.fulfill(status=status, json=body)); await p.click('#fx-fetch'); ok('환율 가져오기 안내: ' + words, await wait(p, '#fx-fetch-msg', words)); await p.unroute('**/api/admin/fx/fetch')
     await p.wait_for_function("!document.querySelector('#fx-fetch').disabled")
+    await p.click('#fx-feed-off'); ask = await text(p, '.modal'); await p.click('.modal footer .btn:not(.primary)'); ok('가져오기 중단: 확인 창, 취소하면 그대로', '중단할까요' in ask and '적용 환율' in ask and await p.locator('#fx-feed-off').count() == 1, ask)
+    try:
+        await p.click('#fx-feed-off'); await p.click('#fx-feed-ok'); await p.wait_for_selector('#fx-feed-on'); await wait(p, '#fx-chip', '가져오기 중단 중')
+        ok('가져오기 중단: 맨 위 표시·누가 언제·버튼 막힘', '가져오기 중단 중' in await text(p, '#fx-chip') and '에 중단' in await text(p, '#fx-feed') and await p.is_disabled('#fx-fetch'), await text(p, '#fx-cur'))
+        if SHOTS: await p.screenshot(path=os.path.join(SHOTS, 'fx-stopped.png'))
+        got = await call(p, 'fetchFxRate'); ok('가져오기 중단: 서버도 거절', '중단되어' in got.get('message', ''), got)
+        await p.reload(); ok('가져오기 중단: 새로 열어도 유지', await wait(p, '#fx-feed', '중단됨'))
+    finally:
+        await call(p, 'switchFxFeed', {'on': True})
+    await p.reload(); ok('가져오기 다시 시작', await wait(p, '#fx-feed', '켜짐') and '중단 중' not in await text(p, '#fx-chip'))
 
 
 async def notices(p):

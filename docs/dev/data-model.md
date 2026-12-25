@@ -34,6 +34,7 @@
 | tb_seller, tb_seller_hist | 판매자 정보, 변경 이력 | CFG-01 | FR-73 |
 | tb_fx_rate | 환율(고시일·USD·EUR). 입력·자동 갱신마다 새 행 = 이력. 출처 src_cd: API(서버 자동, reg_admin_id 없음) / MANUAL(관리자 입력). 현재 값 = 고시일이 가장 늦은 행(같으면 마지막 입력). 서버 DB에만 살 때·팔 때 칸(`usd_tts`·`usd_ttb`·`eur_tts`·`eur_ttb`, 참고용)이 있고, 관리자가 버튼으로 받은 행은 API이면서 reg_admin_id가 있다 | CFG-12 | FR-17, FR-75 |
 | tb_fx_margin | 환율에 더하는 금액(원). 바꿀 때마다 새 행 = 이력, 현재 값 = 마지막 행. 적용 환율 = 실제 환율의 1의 자리 올림 + 이 금액 (12-23) | CFG-12 | FR-75 |
+| tb_fx_feed | 은행 환율 가져오기 중단·다시 시작 이력(서버 DB에만). 마지막 행이 현재 상태, 행이 없으면 켜짐 | CFG-12 | FR-75 |
 | tb_fx_bank | API 연동 은행명. 자동 갱신이 tb_fx_rate.src_nm에 넣는 이름. 바꿀 때마다 새 행 = 이력, 현재 값 = 마지막 행 (12-23) | CFG-12 | FR-75 |
 | tb_quote_setting | 견적 조건 (용역기간, 지불조건, 유효기간 'N개월'(기본 1개월, 견적서에는 날짜로 표시), 공통 비고(후발등록·변경등록, `common_same_yn`이 Y면 변경등록에 후발등록 내용을 복사)) | CFG-02 | FR-64 |
 | tb_stamp_fee | 기업 구분별 정부수입인지 금액 (fee_amt 후발등록, chg_fee_amt 변경등록) | CFG-03 | FR-66 |

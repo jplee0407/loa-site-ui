@@ -2,8 +2,7 @@
 <template>
   <h1>환율 관리</h1>
   <p class="muted" style="margin: -8px 0 14px; font-size: 14px">
-    견적서·금액 표시에는 <b>적용 환율</b>(실제 환율의 1의 자리를 올린 뒤 더하는 금액을 더한 값)을 씁니다. 이미 발급한
-    견적서는 발급 당시 환율을 유지합니다.
+    견적서에는 <b>적용 환율</b>을 씁니다. 이미 발급한 견적서는 바뀌지 않습니다.
   </p>
   <TestNote v-if="!usesServer()">테스트 버전에는 API 자동 갱신이 없어 관리자가 입력한 환율만 씁니다.</TestNote>
   <div class="two">
@@ -51,7 +50,7 @@
             </tbody>
           </table>
           <small class="muted"
-            >적용 환율 = 매매기준율의 1의 자리 올림 + {{ num(cur.margin) }}원. 살 때·팔 때는 참고용입니다.</small
+            >적용 환율 = 매매기준율(1원 단위로 올림) + {{ num(cur.margin) }}원 · 살 때·팔 때는 참고용</small
           >
         </dd>
         <dt>은행명</dt>
@@ -62,7 +61,8 @@
         </dd>
         <dt>상태</dt>
         <dd>
-          <span v-if="cur.stale" class="tag no" id="fx-state">갱신 안 됨</span
+          <span v-if="stopped && cur.lag" class="tag wait" id="fx-state">중단 중</span
+          ><span v-else-if="cur.stale" class="tag no" id="fx-state">갱신 안 됨</span
           ><span v-else class="tag ok" id="fx-state">정상</span>
           <small class="muted" id="fx-state-note">{{ stateNote }}</small>
         </dd>
@@ -72,16 +72,36 @@
         <dd>
           <b id="fx-when">수출입은행 환율정보 업데이트 시간: 영업일 오전 11시 전후</b>
           <small v-if="usesServer()" class="muted" style="display: block; margin-top: 4px"
-            >자동으로 받는 시각: 영업일 {{ FX_FETCH_TIMES.join(' · ') }}</small
+            >자동 갱신: 영업일 {{ firstTime }} (실패하면 {{ retryTimes.join(' · ') }}에 다시 시도)</small
           >
         </dd>
         <template v-if="usesServer()">
+          <dt>은행 연동</dt>
+          <dd id="fx-feed">
+            <template v-if="stopped"
+              ><span class="tag wait">중단됨</span>
+              <button type="button" class="btn sm primary" id="fx-feed-on" :disabled="busy" @click="switchFeed(true)">
+                다시 시작
+              </button>
+              <small class="muted"
+                >{{ cur.feed.reg_admin_nm }} · {{ ymdhm(cur.feed.reg_dt) }}에 중단. 다시 시작할 때까지 지금 환율을 계속
+                씁니다.</small
+              ></template
+            >
+            <template v-else
+              ><span class="tag ok">켜짐</span>
+              <button type="button" class="btn sm" id="fx-feed-off" :disabled="busy || !cur" @click="asking = true">
+                가져오기 중단
+              </button>
+              <small class="muted">직접 입력한 환율을 계속 쓰려면 중단하세요.</small></template
+            >
+          </dd>
           <dt>가져오기</dt>
           <dd>
-            <button type="button" class="btn primary" id="fx-fetch" :disabled="busy" @click="fetchNow">
+            <button type="button" class="btn primary" id="fx-fetch" :disabled="busy || stopped" @click="fetchNow">
               {{ fetching ? '가져오는 중…' : '지금 환율 가져오기' }}
             </button>
-            <small class="muted" style="margin-left: 8px">바로 필요할 때만 누르세요.</small>
+            <small v-if="stopped" class="muted" style="margin-left: 8px">중단 중에는 가져올 수 없습니다.</small>
             <p v-if="fetched.text" id="fx-fetch-msg" class="fx-msg" :class="fetched.kind" role="status">
               {{ fetched.text }}
             </p>
@@ -113,7 +133,7 @@
             placeholder="예) 하나은행"
             style="max-width: 260px"
           />
-          <span class="hint">견적서 비고의 '적용 환율(은행명)'에 그대로 표시됩니다.</span>
+          <span class="hint">견적서 비고에 표시</span>
         </div>
         <label>메모</label
         ><input
@@ -126,9 +146,7 @@
       </div>
       <div class="actions">
         <button class="btn primary" id="fx-save" :disabled="busy">저장</button
-        ><small class="muted" style="margin-left: 8px"
-          >저장하면 다음에 보는 금액·발급하는 견적서부터 바로 적용되고, 입력한 사람이 이력에 남습니다.</small
-        >
+        ><small class="muted" style="margin-left: 8px">저장하면 바로 적용됩니다.</small>
       </div>
     </form>
   </div>
@@ -142,8 +160,7 @@
       <button class="btn primary" id="fx-mg-save" :disabled="busy">저장</button>
     </div>
     <p class="muted" style="font-size: 13px; margin: 8px 0">
-      달러·유로에 같이 더합니다. 저장하면 다음에 보는 금액·발급하는 견적서부터 적용되고, 이미 발급한 견적서는 바뀌지
-      않습니다.
+      달러와 유로에 똑같이 더합니다. 다음 견적서부터 적용됩니다.
     </p>
     <table class="grid mini" id="fx-mg-hist">
       <thead>
@@ -174,8 +191,7 @@
       <button class="btn primary" id="fx-bk-save" :disabled="busy">저장</button>
     </div>
     <p class="muted" style="font-size: 13px; margin: 8px 0">
-      API로 자동 갱신한 환율에 이 이름이 붙고 견적서 비고에 표시됩니다. 바꾸면 다음 자동 갱신부터 적용되며, 이미 저장된
-      환율과 발급한 견적서의 은행명은 바뀌지 않습니다.
+      은행에서 받은 환율에 붙어 견적서 비고에 표시됩니다. 다음에 받는 환율부터 적용됩니다.
     </p>
     <table class="grid mini" id="fx-bk-hist">
       <thead>
@@ -215,10 +231,23 @@
       >
     </div>
   </div>
+  <Modal v-if="asking" title="은행 환율 가져오기를 중단할까요?" @close="asking = false">
+    <p>다시 시작할 때까지 자동 갱신과 [지금 환율 가져오기]가 모두 멈추고, 지금 환율을 계속 씁니다.</p>
+    <p v-if="!cur.none">
+      <b>USD {{ num(cur.usd_applied) }}원 · EUR {{ num(cur.eur_applied) }}원</b> (적용 환율)
+    </p>
+    <template #foot
+      ><button type="button" class="btn" @click="asking = false">취소</button
+      ><button type="button" class="btn primary" id="fx-feed-ok" :disabled="busy" @click="switchFeed(false)">
+        중단
+      </button></template
+    >
+  </Modal>
 </template>
 <script setup>
 import { ref, reactive, computed, onMounted } from 'vue';
 import AgList from '@/components/AgList.vue';
+import Modal from '@/components/Modal.vue';
 import TestNote from '@/components/TestNote.vue';
 import { api } from '@/api';
 import { usesServer } from '@/config';
@@ -246,18 +275,40 @@ const bk = reactive({ bank_nm: '', memo: '' }),
 const f = reactive({ notice_dt: '', usd: '', eur: '', src_nm: '', memo: '' });
 // 참고 환율: 직접 입력한 환율에는 없음
 const won = rate => (rate ? num(rate) + '원' : '-');
+const [firstTime, ...retryTimes] = FX_FETCH_TIMES;
+// 은행 환율 가져오기 중단·다시 시작: 중단한 적이 없으면 feed가 없음
+const stopped = computed(() => !!cur.value?.feed && !cur.value.feed.on),
+  asking = ref(false);
+async function switchFeed(on) {
+  busy.value = true;
+  try {
+    await run(
+      () => api.switchFxFeed({ on }),
+      on ? '환율 가져오기를 다시 시작했습니다.' : '환율 가져오기를 중단했습니다.'
+    );
+    asking.value = false;
+    fetched.text = '';
+    window.dispatchEvent(new Event('fx-changed'));
+    await load();
+  } catch (e) {
+    /* run이 알림 */
+  } finally {
+    busy.value = false;
+  }
+}
 const stateNote = computed(() => {
   const c = cur.value;
   if (!c.lag) return '최신 환율입니다.';
   const day = c.expected_dt.slice(5);
+  if (stopped.value) return `${day} 환율까지 나와 있습니다.`;
   if (c.stale) return `${day} 환율까지 나와 있습니다 (영업일 ${c.lag}일 늦음).`;
   const todo = usesServer() ? '[지금 환율 가져오기]를 눌러 주세요.' : '직접 입력해 주세요.';
   return `${day} 환율이 나와 있습니다. ${todo}`;
 });
 const FETCH_TEXT = {
-  SAVED: day => `${day} 환율을 가져왔습니다. 다음에 보는 금액과 발급하는 견적서부터 적용됩니다.`,
-  SAME: day => `이미 최신 환율입니다(고시일 ${day}). 바뀐 것이 없어 새로 저장하지 않았습니다.`,
-  NOT_YET: day => `오늘 환율이 아직 나오지 않았습니다. 지금 저장된 ${day} 환율을 그대로 씁니다.`
+  SAVED: day => `${day} 환율로 갱신했습니다.`,
+  SAME: day => `이미 최신 환율입니다 (${day}).`,
+  NOT_YET: day => `오늘 환율이 아직 나오지 않아 ${day} 환율을 그대로 씁니다.`
 };
 const fetching = ref(false),
   fetched = reactive({ kind: '', text: '' });
@@ -296,7 +347,7 @@ async function load() {
 async function save() {
   busy.value = true;
   try {
-    await run(() => api.saveFxRate({ ...f }), '환율을 저장했습니다. 다음에 보는 금액·발급하는 견적서부터 적용됩니다.');
+    await run(() => api.saveFxRate({ ...f }), '환율을 저장했습니다.');
     window.dispatchEvent(new Event('fx-changed'));
     await load();
   } catch (e) {
@@ -308,7 +359,7 @@ async function save() {
 async function saveMargin() {
   busy.value = true;
   try {
-    await run(() => api.saveFxMargin({ ...mg }), '더하는 금액을 저장했습니다. 다음에 발급하는 견적서부터 적용됩니다.');
+    await run(() => api.saveFxMargin({ ...mg }), '더하는 금액을 저장했습니다.');
     window.dispatchEvent(new Event('fx-changed'));
     await load();
   } catch (e) {
@@ -320,7 +371,7 @@ async function saveMargin() {
 async function saveBank() {
   busy.value = true;
   try {
-    await run(() => api.saveFxBank({ ...bk }), 'API 연동 은행명을 저장했습니다. 다음 자동 갱신부터 적용됩니다.');
+    await run(() => api.saveFxBank({ ...bk }), 'API 연동 은행명을 저장했습니다.');
     await load();
   } catch (e) {
     /* run이 알림 */
@@ -331,6 +382,13 @@ async function saveBank() {
 onMounted(load);
 </script>
 <style scoped>
+#fx-feed .btn {
+  margin-left: 8px;
+}
+#fx-feed small {
+  display: block;
+  margin-top: 4px;
+}
 #fx-table th,
 #fx-table td {
   padding: 8px 6px;
