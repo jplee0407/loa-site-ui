@@ -45,21 +45,53 @@
       :total="pv.length"
       :created="pv.filter(x => x.kind === '신규').length"
       :updated="pv.filter(x => x.kind === '갱신').length"
+      :extra="{ label: '주의', count: doubtful.length, note: '신규·갱신 중' }"
       :failed="wrong.length"
       failed-label="오류"
     />
-    <ul class="note note-list">
-      <li v-if="wrong.length">오류가 있는 상품은 빼고 등록합니다. 고친 뒤 따로 올릴 수 있습니다.</li>
-      <li id="xblank"><b class="err">주의: 금액을 비운 칸은 기존 가격이 지워집니다.</b></li>
-      <li>엑셀에 없는 상품은 바뀌지 않습니다.</li>
-    </ul>
-    <AgList v-if="wrong.length" id="xres" :cols="failCols('오류 내용')" :rows="wrong" no-find />
+    <template v-if="wrong.length">
+      <h3 class="xhead err">
+        오류 {{ n(wrong.length) }}건 <small>등록되지 않습니다. 엑셀에서 고친 뒤 다시 올려 주세요.</small>
+      </h3>
+      <AgList id="xres" :cols="failCols('오류 내용')" :rows="wrong" :pager="wrong.length > PAGE" no-find />
+    </template>
+    <template v-if="doubtful.length">
+      <h3 class="xhead xwarn">
+        주의 {{ n(doubtful.length) }}건
+        <small>그대로 등록할 상품만 체크해 주세요. 체크하지 않은 상품은 빼고 등록합니다.</small>
+      </h3>
+      <AgList id="xwarn" :cols="WARN_COLS" :rows="doubtful" :pager="doubtful.length > PAGE" no-find>
+        <template #tools
+          ><label class="xall"
+            ><input type="checkbox" id="xall" :checked="picked.size === doubtful.length" @change="pickAll" />
+            {{ n(doubtful.length) }}건 모두 체크</label
+          ></template
+        >
+        <template #c0="{ row }"
+          ><input
+            type="checkbox"
+            :checked="picked.has(row.row_no)"
+            :aria-label="row.name_ko + ' 등록'"
+            @change="pick(row.row_no)"
+        /></template>
+        <template #c3="{ row }"
+          ><span v-for="(w, i) in shortWarns(row)" :key="i" class="xline xwarn">{{ w.reason }}</span></template
+        >
+        <template #c4="{ row }"
+          ><span v-for="(w, i) in shortWarns(row)" :key="i" class="xline">{{ w.change }}</span></template
+        >
+      </AgList>
+    </template>
+    <p class="muted" style="margin: 10px 0 0">엑셀에 없는 상품은 바뀌지 않습니다.</p>
     <div class="btns" style="margin-top: 12px">
       <button class="btn ghost" type="button" @click="again">다시 올리기</button
+      ><button v-if="leftOut.length" class="btn" type="button" id="xfixxls" @click="downloadForm(leftOut)">
+        오류·주의 상품 엑셀 내려받기</button
       ><button class="btn primary" type="button" id="xcommit" :disabled="!ready.length" @click="register">
-        {{ wrong.length ? `오류 ${n(wrong.length)}건 빼고 ` : '' }}{{ n(ready.length) }}건 등록
+        {{ n(ready.length) }}건 등록
       </button>
     </div>
+    <p v-if="leftOut.length" class="muted" id="xleft" style="margin: 8px 0 0">{{ leftOutText }} 빼고 등록합니다.</p>
   </section>
   <section v-if="step === 3 && running" class="step panel" id="xrun">
     <h2>
@@ -83,19 +115,30 @@
   <section v-if="step === 3 && !running" class="step panel" id="xdone">
     <h2>
       4. 등록 완료
-      <small class="muted">{{ n(progress.created + progress.updated) }}건 성공 · {{ n(failed.length) }}건 실패</small>
+      <small class="muted"
+        >{{ n(progress.created + progress.updated) }}건 성공 · {{ n(failed.length) }}건 실패{{
+          excluded.length ? ` · ${n(excluded.length)}건 제외` : ''
+        }}</small
+      >
     </h2>
-    <ImportCounts :total="pv.length" :created="progress.created" :updated="progress.updated" :failed="failed.length" />
-    <template v-if="failed.length">
+    <ImportCounts
+      :total="pv.length"
+      :created="progress.created"
+      :updated="progress.updated"
+      :extra="excluded.length ? { label: '제외', count: excluded.length } : null"
+      :failed="failed.length"
+    />
+    <template v-if="notSaved.length">
       <p style="margin: 0 0 6px">
-        <b>실패한 상품</b>
+        <b>등록되지 않은 상품</b>
         <span class="muted"> 엑셀로 내려받아 고친 뒤 다시 올려 주세요.</span>
       </p>
-      <AgList id="xfail" :cols="failCols('실패 이유')" :rows="failed" no-find />
+      <AgList id="xfail" :cols="failCols('이유')" :rows="notSaved" :pager="notSaved.length > PAGE" no-find />
     </template>
     <div class="btns" style="margin-top: 12px">
-      <template v-if="failed.length"
-        ><button class="btn" type="button" id="xfailxls" @click="downloadForm(failed)">실패한 상품 엑셀 내려받기</button
+      <template v-if="notSaved.length"
+        ><button class="btn" type="button" id="xfailxls" @click="downloadForm(notSaved)">
+          등록되지 않은 상품 엑셀 내려받기</button
         ><button class="btn ghost" type="button" @click="again">다시 올리기</button></template
       ><router-link class="btn primary" to="/admin/products">상품 목록</router-link>
     </div>
@@ -114,6 +157,24 @@ const failCols = reason => [
   { key: 'name_ko', label: '물질명', nm: true },
   { key: 'err', label: reason, cls: 'wrap err' }
 ];
+const PAGE = 20; // 이보다 많으면 쪽을 나눠 보여 준다
+const MAX_LINES = 5; // 한 상품에 보여 주는 주의 수. 나머지는 '외 N건'으로 줄이고 내려받은 엑셀에 모두 적는다
+const WARN_COLS = [
+  { label: '등록', nosort: true, v: () => '' },
+  { key: 'cas_no', label: 'CAS No.' },
+  { key: 'name_ko', label: '물질명', nm: true },
+  { label: '주의 사유', v: x => x.warns.map(w => w.reason).join(', ') },
+  { label: '기존 → 엑셀', v: x => x.warns.map(w => w.change).join(', '), cls: 'wrap' }
+];
+const warnText = x => x.warns.map(w => `${w.reason} – ${w.change}`).join(' / ');
+// 오류가 있으면 등록하지 않는다. 한 번에 고칠 수 있게 주의도 함께 적는다
+const errorText = x =>
+  x.err + (x.cas_no ? '' : ` (엑셀 ${x.row_no}번째 줄)`) + (x.warns.length ? ` · 함께 볼 주의: ${warnText(x)}` : '');
+const shortWarns = x =>
+  x.warns.length <= MAX_LINES
+    ? x.warns
+    : [...x.warns.slice(0, MAX_LINES), { reason: `외 ${x.warns.length - MAX_LINES}건`, change: '…' }];
+const byRow = (a, b) => a.row_no - b.row_no;
 const n = v => v.toLocaleString('ko-KR');
 const step = ref(0),
   file = ref(null),
@@ -122,9 +183,25 @@ const step = ref(0),
   pv = ref([]), // 확인 결과: 줄마다 kind(신규·갱신·오류), err
   running = ref(false),
   progress = reactive(newProgress());
+const picked = reactive(new Set()); // 등록하기로 체크한 주의 상품(엑셀 줄 번호)
 const wrong = computed(() => pv.value.filter(x => x.kind === '오류')),
-  ready = computed(() => pv.value.filter(x => x.kind !== '오류')),
+  doubtful = computed(() => pv.value.filter(x => x.kind !== '오류' && x.warns.length)),
+  excluded = computed(() =>
+    doubtful.value.filter(x => !picked.has(x.row_no)).map(x => ({ ...x, err: '주의(등록에서 뺌): ' + warnText(x) }))
+  ),
+  leftOut = computed(() => [...wrong.value, ...excluded.value].sort(byRow)),
+  leftOutText = computed(() =>
+    [
+      wrong.value.length && `오류 ${n(wrong.value.length)}건`,
+      excluded.value.length && `체크하지 않은 주의 ${n(excluded.value.length)}건`
+    ]
+      .filter(Boolean)
+      .join('과 ')
+      .concat(excluded.value.length || wrong.value.length ? '은' : '')
+  ),
+  ready = computed(() => pv.value.filter(x => x.kind !== '오류' && (!x.warns.length || picked.has(x.row_no)))),
   failed = computed(() => [...wrong.value, ...progress.failures.map(f => ({ ...f.item, err: f.err }))]),
+  notSaved = computed(() => [...failed.value, ...excluded.value].sort(byRow)),
   percent = computed(() => (progress.total ? Math.floor((progress.done / progress.total) * 100) : 0));
 // 양식 (2026-12-21): 작성 가이드·머리글·예시 줄은 잠금, 입력 칸만 열림 (composables/report.js). 실패한 상품을 주면 같은 양식에 채워 준다
 async function downloadForm(failures = []) {
@@ -147,13 +224,20 @@ async function check() {
     return;
   }
   try {
-    pv.value = await api.previewImport({ items: await readImportFile(file.value) });
+    const rows = await api.previewImport({ items: await readImportFile(file.value) });
+    pv.value = rows.map(x => (x.kind === '오류' ? { ...x, err: errorText(x) } : x));
+    picked.clear();
     msg.value = '';
     step.value = 2;
   } catch (e) {
     msg.value = e && e.code ? errMsg(e) : '파일을 읽을 수 없습니다. 내려받은 상품 등록 양식(.xlsx)인지 확인해 주세요.';
     if (!(e && e.code)) console.error(e);
   }
+}
+const pick = no => (picked.has(no) ? picked.delete(no) : picked.add(no));
+function pickAll(e) {
+  picked.clear();
+  if (e.target.checked) doubtful.value.forEach(x => picked.add(x.row_no));
 }
 const askBeforeClose = e => e.preventDefault();
 async function register() {
@@ -177,6 +261,27 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', askBeforeClose)
   padding-left: 18px;
   font-size: 13px;
   line-height: 1.7;
+}
+.xhead {
+  margin: 16px 0 6px;
+  font-size: 15px;
+}
+.xhead small {
+  margin-left: 6px;
+  color: #64748b;
+  font-weight: 400;
+}
+.xwarn {
+  color: #b45309;
+}
+.xall {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+.xline {
+  display: block;
+  line-height: 1.6;
 }
 .xpct {
   float: right;

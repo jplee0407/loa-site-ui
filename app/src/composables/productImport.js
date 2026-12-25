@@ -1,6 +1,6 @@
 // 상품 엑셀 일괄 등록 (FR-40, FR-42): 파일 읽기와 묶음으로 나눠 등록하기. 화면은 views/admin/ProductExcel.vue
 import { readXlsx } from './xlsx';
-import { IMPORT_BASE } from './report';
+import { readHeader, readValue } from './importForm';
 
 export const BATCH = 100; // 한 번에 보내는 상품 수. 서버는 200건까지 받는다
 const MAX_DROPS = 2; // 연결이 잇달아 이만큼 끊기면 나머지는 보내지 않는다
@@ -14,34 +14,30 @@ export async function readImportFile(file) {
   const all = await readXlsx(file);
   const headAt = all.findIndex(r => /^CAS No\./.test(clean(r[0])));
   if (headAt < 0) throw guide("머리글('CAS No.')을 찾을 수 없습니다. [양식 다운로드]로 받은 양식에 입력해 주세요.");
-  const head = all[headAt].map(h => clean(h).replace(/\s*\*$/, ''));
-  const rows = all.slice(headAt + 1).filter(r => clean(r[0]) && !clean(r[0]).startsWith('예)'));
+  const head = all[headAt].map(readHeader);
+  // CAS를 빠뜨린 줄도 오류로 알려야 하므로 통화 말고 무엇이든 적힌 줄은 모두 읽는다
+  const typed = r => r.some((v, c) => clean(v) && !(head[c] && head[c].currency));
+  const rows = all
+    .map((cells, at) => ({ cells, no: at + 1 }))
+    .filter(r => r.no > headAt + 1 && typed(r.cells) && !clean(r.cells[0]).startsWith('예)'));
   if (!rows.length)
     throw guide('등록할 상품이 없습니다. 양식의 머리글 아래 칸에 상품 정보를 입력했는지 확인해 주세요.');
-  // 양식에 있는 가격 칸만 읽음: 예전 양식처럼 칸이 없는 항목은 지금 가격을 그대로 둠
-  const priceCodes = head.filter(h => / 금액$/.test(h)).map(h => h.replace(/ 금액$/, ''));
-  return rows.map(r => toItem(name => (head.includes(name) ? clean(r[head.indexOf(name)]) : ''), priceCodes));
+  return rows.map(r => ({ row_no: r.no, ...toItem(head, r.cells) })); // row_no: 엑셀 줄 번호
 }
 
-function toItem(at, priceCodes) {
-  const prices = {};
-  for (const code of priceCodes) {
-    const amount = at(code + ' 금액').replace(/,/g, '');
-    prices[code] = [amount === '' ? null : amount, (at(code + ' 통화') || 'KRW').toUpperCase()];
-  }
-  return {
-    cas_no: at(IMPORT_BASE[0]),
-    name_ko: at('물질명'),
-    name_en: at('영문명'),
-    ke_no: at('KE 번호'),
-    max_band: at('최대 톤수(0~3)'),
-    sale_yn: at('판매(Y/N)').toUpperCase(),
-    kcia_yn: at('화산협(Y/N)').toUpperCase(),
-    owner_login: at('실무 담당자 아이디'),
-    quote_login: at('견적 담당자 아이디'),
-    quote_note: at('견적서 비고'),
-    prices
-  };
+// 양식에 있는 가격 칸만 담는다: 예전 양식처럼 칸이 없는 항목은 지금 가격을 그대로 둔다
+function toItem(head, cells) {
+  const item = { prices: {} },
+    currencies = {};
+  head.forEach((h, c) => {
+    const value = clean(cells[c]);
+    if (!h) return;
+    if (h.key) item[h.key] = readValue(h.key, value);
+    else if (h.currency) currencies[h.currency] = value.toUpperCase();
+    else item.prices[h.price] = [value.replace(/,/g, '') || null, 'KRW'];
+  });
+  for (const code of Object.keys(item.prices)) item.prices[code][1] = currencies[code] || 'KRW';
+  return item;
 }
 
 export const newProgress = (total = 0) => ({

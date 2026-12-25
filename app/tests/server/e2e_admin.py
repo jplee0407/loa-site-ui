@@ -1,5 +1,5 @@
 # 관리자: 목록(검색·정렬·기간·내 담당·페이지), 엑셀, 상세·PDF, 회원, 상품, 양식, 설정, 공지 (서버 연결)
-import asyncio, io, zipfile
+import asyncio, io, time, zipfile
 from playwright.async_api import async_playwright
 from common import *
 ROWS = "e => e.map(x => [...x.querySelectorAll('.ag-cell')].sort((a, b) => a.getAttribute('col-id').slice(1) - b.getAttribute('col-id').slice(1)).map(c => c.innerText.trim()))"
@@ -80,17 +80,18 @@ async def members(p):
 
 
 async def products(p):
-    got = await open_list(p, 'products'); n = len(got); ok('상품 목록', n >= 8, n)
+    await open_list(p, 'products'); n = int((await p.inner_text('#g .prange')).split('/')[-1].replace(',', '')); ok('상품 목록', n >= 8, n)
     for sel, value, col, want in (('#f-k', 'N', 3, '비판매'), ('#f-a', 'p', 9, '개별'), ('#f-a', 'c', 9, '공통')):
         got, d = await after(p, p.select_option(sel, value)); ok(f'상품: {sel}={value}', all(r[col].startswith(want) for r in got), [r[col] for r in got]); await after(p, p.select_option(sel, ''))
     got, d = await after(p, p.select_option('#f-c', 'Y')); ok('상품: 화산협만', d['rows'] and all(r['kcia_yn'] == 'Y' for r in d['rows']), d['rows'][:1]); await after(p, p.select_option('#f-c', ''))
+    await after(p, p.fill('#g .gq', '7440-02-0')); await p.wait_for_timeout(400)  # 상품이 많으면 첫 쪽에 없다
     sel = '#g .ag-row:has-text("7440-02-0") >> .owner-sel'; own = await p.input_value(sel); other = next(v for v in await p.eval_on_selector_all(sel + ' >> option', 'e => e.map(o => o.value)') if v not in (own, ''))
     for who in (other, own):  # 물질의 담당자를 바꿨다가 되돌림. 목록을 다시 읽은 뒤에 다음 것을 고른다
         await p.select_option(sel, who); await p.wait_for_selector('#owner-confirm'); t = await text(p, '#owner-confirm'); await after(p, p.click('#owner-ok')); await p.wait_for_timeout(500); now = await p.input_value(sel); ok('상품: 담당자 변경 저장', now == who, (now, who))
     ok('상품: 담당자 변경 확인 창(건수·물질)', '구매요청 ' in t and '건과 문의' in t and '→' in t, t)
     await p.click('#p-xls'); ok('상품 엑셀 창: 전체 수', await wait(p, '.modal .xl', f'{n}개')); name, xl = await download(p, '#px-go'); ok('상품 엑셀', xl[:2] == b'PK' and len(xl) > 5000, name)
-    await p.click('#g a.btn >> nth=0'); await p.wait_for_selector('main input'); await p.wait_for_timeout(800)
-    names = await p.eval_on_selector_all('main input', 'e => e.map(x => x.value)'); ok('상품 수정 화면', any(re.match(r'\d+-\d\d-\d$', v) for v in names), names[:6])
+    await p.click('#g a.btn >> nth=0'); began = time.time(); await p.wait_for_selector('#p-owner', timeout=15000); took = time.time() - began; await p.wait_for_timeout(300)
+    names = await p.eval_on_selector_all('main input', 'e => e.map(x => x.value)'); ok('상품 수정 화면', any(re.match(r'\d+-\d\d-\d$', v) for v in names), names[:6]); ok('상품 수정 화면: 3초 안에 열림', took < 3, f'{took:.1f}초')
     d = await call(p, 'adminDocData'); ok('미리보기 자료', len(d['products']) == n and d['COMMONAPP']['kc']['notes'] and d['ALPHA']['nc'] and d['APPFORMS']['toc']['head'], str(d)[:200])
 
 

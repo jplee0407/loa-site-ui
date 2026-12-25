@@ -17,6 +17,7 @@ import { noticeState } from './serviceNotice';
 import { bizNoCheck, formatBizNo, bizNoWithCheck } from './bizno';
 import { formatTel, formatMobile } from './tel';
 import { checkInquiry } from './inquiry';
+import { importErrors, importWarnings } from './productImport';
 
 const DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../rules');
 
@@ -56,6 +57,8 @@ const RUN = {
     const { prices, ...p } = f.order.products[i.p];
     return bandState(p, i.noPrice ? { ...prices, ['T' + i.band]: undefined } : prices, i.band);
   },
+  importErrors: (i, f) => importErrors({ ...f.row, ...i.row }, i.saved && f.saved, f.admins, f.items),
+  importWarnings: (i, f) => importWarnings({ ...f.row, ...i.row }, i.saved && f.saved, f.items),
   checkInquiry: i => checkInquiry(i),
   bizNoCheck: i => bizNoCheck(i.s),
   formatBizNo: i => formatBizNo(i.s),

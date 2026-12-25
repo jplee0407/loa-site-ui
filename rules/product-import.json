@@ -1,0 +1,589 @@
+{
+  "title": "상품 엑셀 일괄 등록의 오류와 주의",
+  "ref": "FR-40, FR-42 · app/src/domain/productImport.js",
+  "note": "in.row는 fixtures.row에서 바꾼 칸만 적는다. in.saved가 'same'이면 fixtures.saved(이미 등록된 상품), null이면 신규. 오류는 등록하지 않고, 주의는 등록자가 정한다. 금액은 2배 이상 또는 절반 이하로 바뀔 때 알린다. 한 줄에 오류와 주의가 함께 있으면 오류가 우선이라 등록하지 않고, 주의는 함께 보여 준다.",
+  "fixtures": {
+    "row": {
+      "cas_no": "71-43-2",
+      "name_ko": "벤젠",
+      "name_en": "Benzene",
+      "ke_no": "KE-02150",
+      "max_band": "2",
+      "sale_yn": "Y",
+      "kcia_yn": "N",
+      "owner_login": "lee",
+      "quote_login": "",
+      "prices": {
+        "OP": [
+          "100000",
+          "KRW"
+        ],
+        "T0": [
+          "200",
+          "EUR"
+        ]
+      }
+    },
+    "saved": {
+      "name_ko": "벤젠",
+      "owner_nm": "이담당",
+      "prices": {
+        "OP": [
+          100000,
+          "KRW"
+        ],
+        "T0": [
+          200,
+          "EUR"
+        ]
+      },
+      "ke_no": "KE-02150"
+    },
+    "admins": [
+      "lee",
+      "이담당",
+      "kim"
+    ],
+    "items": {
+      "OP": "협의체 운영비용",
+      "T0": "시험자료 참조권"
+    }
+  },
+  "cases": [
+    {
+      "fn": "importErrors",
+      "name": "오류: 모두 맞음",
+      "in": {
+        "row": {},
+        "saved": "same"
+      },
+      "out": []
+    },
+    {
+      "fn": "importErrors",
+      "name": "오류: 신규도 모두 맞으면 없음",
+      "in": {
+        "row": {},
+        "saved": null
+      },
+      "out": []
+    },
+    {
+      "fn": "importErrors",
+      "name": "오류: CAS를 빠뜨림",
+      "in": {
+        "row": {
+          "cas_no": ""
+        },
+        "saved": "same"
+      },
+      "out": [
+        "CAS No.를 입력해 주세요."
+      ]
+    },
+    {
+      "fn": "importErrors",
+      "name": "오류: CAS 확인 숫자 틀림",
+      "in": {
+        "row": {
+          "cas_no": "71-43-3"
+        },
+        "saved": "same"
+      },
+      "out": [
+        "CAS 번호를 확인해 주세요. (예: 7440-02-0)"
+      ]
+    },
+    {
+      "fn": "importErrors",
+      "name": "오류: 여러 개를 한 번에",
+      "in": {
+        "row": {
+          "name_ko": " ",
+          "name_en": "",
+          "ke_no": null
+        },
+        "saved": "same"
+      },
+      "out": [
+        "물질명을 입력해 주세요.",
+        "영문명을 입력해 주세요."
+      ]
+    },
+    {
+      "fn": "importErrors",
+      "name": "오류: 글자 수 초과",
+      "in": {
+        "row": {
+          "ke_no": "KKKKKKKKKKKKKKKKKKKKKKKKKKKKKKK"
+        },
+        "saved": "same"
+      },
+      "out": [
+        "KE 번호: 30자까지 입력할 수 있습니다."
+      ]
+    },
+    {
+      "fn": "importErrors",
+      "name": "오류: 톤수와 Y/N",
+      "in": {
+        "row": {
+          "max_band": "5",
+          "kcia_yn": "O"
+        },
+        "saved": "same"
+      },
+      "out": [
+        "최대 톤수는 0~3 중 하나로 입력해 주세요.",
+        "판매·화산협은 Y 또는 N으로 입력해 주세요."
+      ]
+    },
+    {
+      "fn": "importErrors",
+      "name": "오류: 없는 담당자",
+      "in": {
+        "row": {
+          "owner_login": "nobody"
+        },
+        "saved": "same"
+      },
+      "out": [
+        "실무 담당자 아이디(nobody)를 찾을 수 없습니다."
+      ]
+    },
+    {
+      "fn": "importErrors",
+      "name": "오류: 금액에 글자",
+      "in": {
+        "row": {
+          "prices": {
+            "OP": [
+              "백만",
+              "KRW"
+            ],
+            "T0": [
+              "200",
+              "EUR"
+            ]
+          }
+        },
+        "saved": "same"
+      },
+      "out": [
+        "협의체 운영비용(OP): 금액은 숫자로만 입력해 주세요."
+      ]
+    },
+    {
+      "fn": "importErrors",
+      "name": "오류: 금액 13자리",
+      "in": {
+        "row": {
+          "prices": {
+            "OP": [
+              "1234567890123",
+              "KRW"
+            ],
+            "T0": [
+              "200",
+              "EUR"
+            ]
+          }
+        },
+        "saved": "same"
+      },
+      "out": [
+        "협의체 운영비용(OP): 금액은 12자리까지 입력할 수 있습니다."
+      ]
+    },
+    {
+      "fn": "importErrors",
+      "name": "오류: 운영비용은 원화만",
+      "in": {
+        "row": {
+          "prices": {
+            "OP": [
+              "100",
+              "EUR"
+            ],
+            "T0": [
+              "200",
+              "EUR"
+            ]
+          }
+        },
+        "saved": "same"
+      },
+      "out": [
+        "협의체 운영비용(OP): 협의체 운영비용과 정부생산자료 참조권은 원화로만 입력해 주세요."
+      ]
+    },
+    {
+      "fn": "importErrors",
+      "name": "오류: 판매인데 금액이 모두 없음",
+      "in": {
+        "row": {
+          "prices": {
+            "OP": [
+              "",
+              "KRW"
+            ],
+            "T0": [
+              "",
+              "EUR"
+            ]
+          }
+        },
+        "saved": "same"
+      },
+      "out": [
+        "판매 상품인데 금액이 없습니다."
+      ]
+    },
+    {
+      "fn": "importErrors",
+      "name": "오류: 비판매면 금액이 없어도 됨",
+      "in": {
+        "row": {
+          "sale_yn": "N",
+          "prices": {}
+        },
+        "saved": null
+      },
+      "out": []
+    },
+    {
+      "fn": "importErrors",
+      "name": "오류: 엑셀에 가격 칸이 없으면 기존 금액이 남음",
+      "in": {
+        "row": {
+          "prices": {}
+        },
+        "saved": "same"
+      },
+      "out": []
+    },
+    {
+      "fn": "importErrors",
+      "name": "오류: 신규 판매인데 가격 칸이 없음",
+      "in": {
+        "row": {
+          "prices": {}
+        },
+        "saved": null
+      },
+      "out": [
+        "판매 상품인데 금액이 없습니다."
+      ]
+    },
+    {
+      "fn": "importWarnings",
+      "name": "주의: 바뀐 것 없음",
+      "in": {
+        "row": {},
+        "saved": "same"
+      },
+      "out": []
+    },
+    {
+      "fn": "importWarnings",
+      "name": "주의: 신규이고 담당자 있음",
+      "in": {
+        "row": {},
+        "saved": null
+      },
+      "out": []
+    },
+    {
+      "fn": "importWarnings",
+      "name": "주의: 물질명이 다름",
+      "in": {
+        "row": {
+          "name_ko": "톨루엔"
+        },
+        "saved": "same"
+      },
+      "out": [
+        {
+          "reason": "물질명이 기존과 다름",
+          "change": "벤젠 → 톨루엔"
+        }
+      ]
+    },
+    {
+      "fn": "importWarnings",
+      "name": "주의: 담당자를 비움(기존)",
+      "in": {
+        "row": {
+          "owner_login": ""
+        },
+        "saved": "same"
+      },
+      "out": [
+        {
+          "reason": "실무 담당자를 비움",
+          "change": "기존 담당자(이담당) 유지"
+        }
+      ]
+    },
+    {
+      "fn": "importWarnings",
+      "name": "주의: 담당자를 비움(신규)",
+      "in": {
+        "row": {
+          "owner_login": ""
+        },
+        "saved": null
+      },
+      "out": [
+        {
+          "reason": "실무 담당자를 비움",
+          "change": "지정 안 됨으로 등록"
+        }
+      ]
+    },
+    {
+      "fn": "importWarnings",
+      "name": "주의: 10배",
+      "in": {
+        "row": {
+          "prices": {
+            "OP": [
+              "1000000",
+              "KRW"
+            ],
+            "T0": [
+              "200",
+              "EUR"
+            ]
+          }
+        },
+        "saved": "same"
+      },
+      "out": [
+        {
+          "reason": "금액이 크게 바뀜",
+          "change": "협의체 운영비용(OP) 100,000 KRW → 1,000,000 KRW (10배)"
+        }
+      ]
+    },
+    {
+      "fn": "importWarnings",
+      "name": "주의: 2배부터",
+      "in": {
+        "row": {
+          "prices": {
+            "OP": [
+              "200000",
+              "KRW"
+            ],
+            "T0": [
+              "200",
+              "EUR"
+            ]
+          }
+        },
+        "saved": "same"
+      },
+      "out": [
+        {
+          "reason": "금액이 크게 바뀜",
+          "change": "협의체 운영비용(OP) 100,000 KRW → 200,000 KRW (2배)"
+        }
+      ]
+    },
+    {
+      "fn": "importWarnings",
+      "name": "주의: 2배 미만은 알리지 않음",
+      "in": {
+        "row": {
+          "prices": {
+            "OP": [
+              "199999",
+              "KRW"
+            ],
+            "T0": [
+              "200",
+              "EUR"
+            ]
+          }
+        },
+        "saved": "same"
+      },
+      "out": []
+    },
+    {
+      "fn": "importWarnings",
+      "name": "주의: 절반부터",
+      "in": {
+        "row": {
+          "prices": {
+            "OP": [
+              "50000",
+              "KRW"
+            ],
+            "T0": [
+              "200",
+              "EUR"
+            ]
+          }
+        },
+        "saved": "same"
+      },
+      "out": [
+        {
+          "reason": "금액이 크게 바뀜",
+          "change": "협의체 운영비용(OP) 100,000 KRW → 50,000 KRW (50% 줄어듦)"
+        }
+      ]
+    },
+    {
+      "fn": "importWarnings",
+      "name": "주의: 2.5배",
+      "in": {
+        "row": {
+          "prices": {
+            "OP": [
+              "100000",
+              "KRW"
+            ],
+            "T0": [
+              "500",
+              "EUR"
+            ]
+          }
+        },
+        "saved": "same"
+      },
+      "out": [
+        {
+          "reason": "금액이 크게 바뀜",
+          "change": "시험자료 참조권(T0) 200 EUR → 500 EUR (2.5배)"
+        }
+      ]
+    },
+    {
+      "fn": "importWarnings",
+      "name": "주의: 금액을 비움",
+      "in": {
+        "row": {
+          "prices": {
+            "OP": [
+              "",
+              "KRW"
+            ],
+            "T0": [
+              "200",
+              "EUR"
+            ]
+          }
+        },
+        "saved": "same"
+      },
+      "out": [
+        {
+          "reason": "기존 금액이 지워짐",
+          "change": "협의체 운영비용(OP) 100,000 KRW → 금액 없음"
+        }
+      ]
+    },
+    {
+      "fn": "importWarnings",
+      "name": "주의: 통화가 바뀜",
+      "in": {
+        "row": {
+          "prices": {
+            "OP": [
+              "100000",
+              "KRW"
+            ],
+            "T0": [
+              "200",
+              "USD"
+            ]
+          }
+        },
+        "saved": "same"
+      },
+      "out": [
+        {
+          "reason": "통화가 바뀜",
+          "change": "시험자료 참조권(T0) 200 EUR → 200 USD"
+        }
+      ]
+    },
+    {
+      "fn": "importWarnings",
+      "name": "주의: 엑셀에 칸이 없는 항목은 알리지 않음",
+      "in": {
+        "row": {
+          "prices": {}
+        },
+        "saved": "same"
+      },
+      "out": []
+    },
+    {
+      "fn": "importWarnings",
+      "name": "주의: KE 번호를 비움(기존)",
+      "in": {
+        "row": {
+          "ke_no": ""
+        },
+        "saved": "same"
+      },
+      "out": [
+        {
+          "reason": "KE 번호를 비움",
+          "change": "기존 번호(KE-02150) 유지"
+        }
+      ]
+    },
+    {
+      "fn": "importWarnings",
+      "name": "주의: KE 번호를 비움(신규)",
+      "in": {
+        "row": {
+          "ke_no": ""
+        },
+        "saved": null
+      },
+      "out": [
+        {
+          "reason": "KE 번호를 비움",
+          "change": "KE 번호 없이 등록"
+        }
+      ]
+    },
+    {
+      "fn": "importWarnings",
+      "name": "주의: 오류가 함께 있으면 읽을 수 없는 칸은 건너뜀",
+      "in": {
+        "row": {
+          "name_ko": "",
+          "ke_no": "",
+          "prices": {
+            "OP": [
+              "백만",
+              "KRW"
+            ],
+            "T0": [
+              "500",
+              "EUR"
+            ]
+          }
+        },
+        "saved": "same"
+      },
+      "out": [
+        {
+          "reason": "KE 번호를 비움",
+          "change": "기존 번호(KE-02150) 유지"
+        },
+        {
+          "reason": "금액이 크게 바뀜",
+          "change": "시험자료 참조권(T0) 200 EUR → 500 EUR (2.5배)"
+        }
+      ]
+    }
+  ]
+}

@@ -2,6 +2,7 @@
 // 운영 이관: 같은 모양을 서버(Apache POI / exceljs)로 옮겨도 되고, 화면에서 그대로 만들어도 된다(자료는 서비스가 준다)
 import { safeCell } from './xlsx';
 import { ymd } from '@/domain/format';
+import { COLUMNS, OPTIONS, adminLabel, amountHeader, currencyHeader } from './importForm';
 const NAVY = 'FF1E3A8A',
   TINT = 'FFEFF4FF',
   LINE = 'FFCBD5E1',
@@ -442,25 +443,12 @@ export async function downloadProductReport(d) {
 export const IMPORT_SHEET = '상품 등록',
   IMPORT_PW = 'loahub-form',
   IMPORT_ROWS = 5000;
-export const IMPORT_BASE = [
-  'CAS No.',
-  '물질명',
-  '영문명',
-  'KE 번호',
-  '최대 톤수(0~3)',
-  '판매(Y/N)',
-  '화산협(Y/N)',
-  '실무 담당자 아이디',
-  '견적 담당자 아이디',
-  '견적서 비고'
-];
 // failures를 주면(실패한 상품) 같은 양식에 값을 채우고 이유는 '오류 내용' 시트에 적는다. 고쳐서 그대로 다시 올릴 수 있다
 export async function downloadImportTemplate({ items, admins, failures = [] }) {
   const wb = await book(),
-    W = IMPORT_BASE.length + items.length * 2,
+    W = COLUMNS.length + items.length * 2,
     ws = sheet(wb, IMPORT_SHEET, W);
-  const req = new Set([0, 1, 4, 5, 6]),
-    ids = admins.filter(a => a.status_cd !== 'DELETED').map(a => a.login_id);
+  const people = admins.filter(a => a.status_cd !== 'DELETED').map(adminLabel);
   const r0 = title(ws, '상품 일괄 등록 양식', [
     '작성 가이드를 읽고 머리글 아래 흰 칸에 입력해 주세요. 가이드·머리글·예시 줄은 고칠 수 없습니다.'
   ]);
@@ -470,12 +458,18 @@ export async function downloadImportTemplate({ items, admins, failures = [] }) {
       '갱신 / 신규',
       '이미 등록된 CAS No.는 새 내용으로 갱신하고(바뀐 가격은 가격 변동 이력에 남음), 없는 CAS No.는 신규 등록합니다. 엑셀에 없는 상품은 그대로 둡니다.'
     ],
-    ['필수 칸 (*)', 'CAS No., 물질명, 최대 톤수, 판매, 화산협. CAS No.는 확인 숫자까지 맞아야 합니다(예: 7440-02-0).'],
-    ['최대 톤수', '0 = 1~10톤 미만 · 1 = 10~100톤 미만 · 2 = 100~1,000톤 미만 · 3 = 1,000톤 이상'],
-    ['판매 / 화산협', '판매: Y = 판매, N = 비판매  ·  화산협: Y = 화산협 양식, N = 비화산협(티오이십일) 양식'],
+    [
+      '필수 칸 (*)',
+      'CAS No., 물질명, 영문명, 최대 톤수, 판매 여부, 화산협 여부. 판매 상품이면 금액도 하나 이상 있어야 합니다. CAS No.는 확인 숫자까지 맞아야 합니다(예: 7440-02-0).'
+    ],
+    [
+      '고르는 칸',
+      '최대 톤수·판매 여부·화산협 여부·담당자·통화는 칸을 누르면 나오는 화살표(▼)로 고릅니다. 다른 엑셀에서 옮길 때는 [값만 붙여넣기]를 해야 화살표가 남습니다(없어져도 올릴 수 있음).'
+    ],
+    ['화산협 여부', '신청서 양식이 정해집니다. Y (화산협) = 화산협 양식, N (비화산협) = 티오이십일 양식'],
     [
       '담당자',
-      "실무·견적 담당자는 관리자 아이디로 적습니다('참고' 시트). 견적 담당자·견적서 비고를 비우면 갱신은 기존 값을 두고, 신규는 기본값을 씁니다."
+      "실무·견적 담당자는 목록에서 고릅니다(권한과 상태는 '참고' 시트). 담당자·견적서 비고·KE 번호를 비우면 갱신은 기존 값을 그대로 둡니다. 신규는 실무 담당자가 '지정 안 됨'이 되고 나머지는 기본값을 씁니다."
     ],
     [
       '가격',
@@ -487,7 +481,7 @@ export async function downloadImportTemplate({ items, admins, failures = [] }) {
     ],
     [
       '올리기',
-      '[엑셀 일괄 등록] 화면에서 이 파일을 올리면 [확인] 단계에서 갱신·신규·오류를 먼저 보여 줍니다. 오류가 있는 상품은 빼고 등록합니다.'
+      '[엑셀 일괄 등록] 화면에서 이 파일을 올리면 [확인] 단계에서 갱신·신규·오류를 먼저 보여 줍니다. 오류가 있는 상품은 빼고, 주의가 있는 상품은 체크한 것만 등록합니다.'
     ]
   ];
   ws.getCell(r0, 1).value = '작성 가이드';
@@ -522,32 +516,42 @@ export async function downloadImportTemplate({ items, admins, failures = [] }) {
     c.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
     c.border = box;
   };
+  // 칸 너비와 글자 너비(한글은 두 칸)로 줄 수를 어림해, 항목 이름이 잘리지 않게 머리글 줄을 늘린다
+  const wide = t => [...t].reduce((sum, ch) => sum + (ch.charCodeAt(0) > 255 ? 2 : 1), 0);
+  const AMOUNT_W = 17,
+    currencyW = it => Math.max(9, wide(it.item_cd) + 5);
+  const nameLines = it =>
+    Math.ceil(wide(it.item_nm) / (AMOUNT_W + currencyW(it) - 4)) + (it.tonnage_txt && it.tonnage_txt !== '-' ? 1 : 0);
   grp(1, 7, '상품 기본 정보');
   grp(8, 10, '담당·견적서');
   items.forEach((it, i) =>
     grp(11 + i * 2, 12 + i * 2, it.item_nm + (it.tonnage_txt && it.tonnage_txt !== '-' ? '\n' + it.tonnage_txt : ''))
   );
-  ws.getRow(hg).height = 34;
-  const labels = [...IMPORT_BASE, ...items.flatMap(it => [it.item_cd + ' 금액', it.item_cd + ' 통화'])];
+  ws.getRow(hg).height = Math.max(34, Math.max(...items.map(nameLines)) * 16 + 12);
+  const labels = [
+    ...COLUMNS.map(x => x.label + (x.required ? ' *' : '')),
+    ...items.flatMap(it => [amountHeader(it), currencyHeader(it)])
+  ];
   labels.forEach((l, i) => {
-    const c = ws.getCell(hl, i + 1);
-    c.value = l + (req.has(i) ? ' *' : '');
-    c.font = { name: FONT, size: 9.5, bold: true, color: { argb: req.has(i) ? 'FFB91C1C' : NAVY } };
+    const c = ws.getCell(hl, i + 1),
+      required = COLUMNS[i] && COLUMNS[i].required;
+    c.value = l;
+    c.font = { name: FONT, size: 9.5, bold: true, color: { argb: required ? 'FFB91C1C' : NAVY } };
     c.fill = fill(TINT);
     c.border = { ...box, bottom: { style: 'medium', color: { argb: NAVY } } };
     c.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
   });
-  ws.getRow(hl).height = 30;
+  ws.getRow(hl).height = 50;
   const exv = [
     '예) 7440-02-0',
     '니켈',
     'Nickel',
     'KE-12345',
-    3,
-    'Y',
-    'Y',
-    ids[1] || ids[0] || '',
-    ids[0] || '',
+    OPTIONS.max_band[3],
+    OPTIONS.sale_yn.Y,
+    OPTIONS.kcia_yn.Y,
+    people[1] || people[0] || '',
+    people[0] || '',
     '본 견적은 협의체의 공동등록 비용을 기준으로 산출한 것임.',
     ...items.flatMap(it => [it.form_yn === 'N' || it.need_cd === 'OPTIONAL_ALPHA' ? '' : 1000000, 'KRW'])
   ];
@@ -563,16 +567,13 @@ export async function downloadImportTemplate({ items, admins, failures = [] }) {
   ws.getColumn(2).width = 18;
   ws.getColumn(3).width = 16;
   ws.getColumn(4).width = 12;
-  [5, 6, 7].forEach(c => {
-    ws.getColumn(c).width = 10;
-  });
-  [8, 9].forEach(c => {
-    ws.getColumn(c).width = 13;
+  [21, 13, 15, 18, 18].forEach((w, i) => {
+    ws.getColumn(5 + i).width = w;
   });
   ws.getColumn(10).width = 30;
   items.forEach((it, i) => {
-    ws.getColumn(11 + i * 2).width = 13;
-    ws.getColumn(12 + i * 2).width = 7;
+    ws.getColumn(11 + i * 2).width = AMOUNT_W;
+    ws.getColumn(12 + i * 2).width = currencyW(it);
   });
   // 입력 칸: 잠금 해제 + 고를 수 있는 값은 목록으로
   const list = (f, prompt) => ({
@@ -601,13 +602,14 @@ export async function downloadImportTemplate({ items, admins, failures = [] }) {
     const col = ws.getColumn(c).letter;
     ws.dataValidations.add(`${col}${first}:${col}${last}`, rule);
   };
-  choose(5, list('"0,1,2,3"', '최대 톤수는 0~3 중에서 골라 주세요.'));
-  for (const c of [6, 7]) choose(c, list('"Y,N"', 'Y 또는 N을 골라 주세요.'));
-  if (ids.length)
-    for (const c of [8, 9])
-      choose(c, list(`'참고'!$A$4:$A$${3 + ids.length}`, "'참고' 시트의 관리자 아이디를 골라 주세요."));
+  COLUMNS.forEach((x, i) => {
+    if (OPTIONS[x.key])
+      choose(i + 1, list(`"${Object.values(OPTIONS[x.key]).join(',')}"`, `${x.label}: 목록에서 골라 주세요.`));
+    if (people.length && ['owner_login', 'quote_login'].includes(x.key))
+      choose(i + 1, list(`'참고'!$A$4:$A$${3 + people.length}`, '담당자를 목록에서 골라 주세요.'));
+  });
   items.forEach((it, i) => choose(12 + i * 2, list('"KRW,EUR,USD"', '통화는 KRW, EUR, USD 중에서 골라 주세요.')));
-  fillFailures(wb, ws, first, items, failures);
+  fillFailures(wb, ws, first, { items, admins, failures });
   ws.views = [{ state: 'frozen', ySplit: hl, xSplit: 2, showGridLines: false }];
   ws.pageSetup.printTitlesRow = hg + ':' + hl;
   await ws.protect(IMPORT_PW, {
@@ -624,20 +626,20 @@ export async function downloadImportTemplate({ items, admins, failures = [] }) {
   const rs = sheet(wb, '참고', 4);
   rs.getCell(1, 1).value = '참고 (고칠 수 없음)';
   rs.getCell(1, 1).font = { name: FONT, size: 13, bold: true, color: { argb: NAVY } };
-  header(rs, 3, [{ label: '관리자 아이디' }, { label: '이름' }, { label: '권한' }, { label: '상태' }]);
+  header(rs, 3, [{ label: '담당자' }, { label: '이름' }, { label: '권한' }, { label: '상태' }]);
   rs.views = [{ showGridLines: false }];
   rs.autoFilter = undefined;
   admins
     .filter(a => a.status_cd !== 'DELETED')
     .forEach((a, i) =>
       [
-        a.login_id,
+        adminLabel(a),
         a.admin_nm,
         a.role_cd === 'LEAD' ? '본부장/팀장' : '실무 담당자',
         a.status_cd === 'LOCKED' ? '잠김' : '사용'
       ].forEach((v, j) => cellOut(rs.getCell(4 + i, j + 1), v, {}))
     );
-  const r2 = 6 + ids.length;
+  const r2 = 6 + people.length;
   header(rs, r2, [{ label: '항목 코드' }, { label: '항목' }, { label: '톤수' }, { label: '구분' }]);
   rs.views = [{ showGridLines: false }];
   rs.autoFilter = undefined;
@@ -660,15 +662,18 @@ export async function downloadImportTemplate({ items, admins, failures = [] }) {
     rs.getColumn(i + 1).width = w;
   });
   await rs.protect(IMPORT_PW, { selectLockedCells: true, selectUnlockedCells: true });
-  await save(wb, failures.length ? '상품등록_실패한상품.xlsx' : '상품등록_양식.xlsx');
+  await save(wb, failures.length ? '상품등록_고칠상품.xlsx' : '상품등록_양식.xlsx');
 }
 // 실패한 상품: 양식의 입력 칸에 올렸던 값을 그대로 넣고(CAS 칸은 붉게), 이유는 둘째 시트에
-function fillFailures(wb, ws, first, items, failures) {
+function fillFailures(wb, ws, first, { items, admins, failures }) {
   if (!failures.length) return;
   const number = v => (/^\d+$/.test(String(v ?? '')) ? Number(v) : v);
   failures.forEach((p, i) => {
-    const values = [p.cas_no, p.name_ko, p.name_en, p.ke_no, number(p.max_band), p.sale_yn, p.kcia_yn];
-    values.push(p.owner_login, p.quote_login, p.quote_note);
+    const values = COLUMNS.map(({ key }) => {
+      if (OPTIONS[key]) return OPTIONS[key][p[key]] || number(p[key]);
+      const admin = /_login$/.test(key) && admins.find(a => a.login_id === p[key] || a.admin_nm === p[key]);
+      return admin ? adminLabel(admin) : p[key];
+    });
     for (const it of items) {
       const [amount, currency] = (p.prices || {})[it.item_cd] || [];
       values.push(number(amount), amount == null ? '' : currency);

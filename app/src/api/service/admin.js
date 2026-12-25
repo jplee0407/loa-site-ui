@@ -40,6 +40,7 @@ import { BANDS, REQ_ST_NM as ST } from '@/domain/format';
 import { COMPANY_KEYS } from '@/domain/company';
 import { parseCas, normCas, CAS_ERR } from '@/domain/search';
 import { isWonOnly } from '@/domain/priceGroups';
+import { importErrors, importWarnings } from '@/domain/productImport';
 import { countSeries } from '@/domain/dashboard';
 const byId = (list, k, v) => list.find(x => x[k] === v);
 // 목록·상세에 보여 줄 신청 조건 (FR-83): 등록 구분, 톤수(상향이면 기등록 → 변경), 용도 수, 소비자 용도
@@ -1062,52 +1063,39 @@ export async function deleteProduct({ product_id }) {
 }
 // 엑셀 일괄 등록 (FR-40, FR-42): items = [{cas_no, name_ko, name_en, ke_no, max_band, sale_yn, kcia_yn, owner_login, quote_login, quote_note, prices:{ITEM:[amt,cur]}}]
 // 2026-12-21: 견적 담당자·견적서 비고 추가, 칸마다 검사해 '오류' 줄로 보여 준다(오류 줄은 빼고 등록, 12-26). 견적 담당자·비고를 비우면 갱신은 기존 값, 신규는 기본값
-const CURS = ['KRW', 'EUR', 'USD'];
-function importPriceErr(prices) {
-  for (const [k, [a, cur]] of Object.entries(prices)) {
-    if (a != null && a !== '' && !/^\d+$/.test(String(a).replace(/,/g, '')))
-      return k + ' 금액은 숫자로만 입력해 주세요.';
-    if (cur && !CURS.includes(cur)) return k + ' 통화는 KRW, EUR, USD 중 하나로 입력해 주세요.';
-    if (cur && cur !== 'KRW' && isWonOnly(k)) return k + ' 금액은 원화(KRW)로만 입력해 주세요.';
-  }
-  return '';
-}
-function importErr(it, AD) {
-  const c = parseCas(it.cas_no);
-  if (!c.ok) return CAS_ERR;
-  if (!String(it.name_ko || '').trim()) return '물질명을 입력해 주세요.';
-  if (!/^[0-3]$/.test(String(it.max_band ?? '').trim())) return '최대 톤수는 0~3 중 하나로 입력해 주세요.';
-  if (!['Y', 'N'].includes(it.sale_yn) || !['Y', 'N'].includes(it.kcia_yn))
-    return '판매·화산협은 Y 또는 N으로 입력해 주세요.';
-  const who = v => AD.find(a => a.login_id === v || a.admin_nm === v);
-  if (it.owner_login && !who(it.owner_login)) return '실무 담당자 아이디(' + it.owner_login + ')를 찾을 수 없습니다.';
-  if (it.quote_login && !who(it.quote_login)) return '견적 담당자 아이디(' + it.quote_login + ')를 찾을 수 없습니다.';
-  return importPriceErr(it.prices || {});
-}
+// 줄마다 kind(신규·갱신·오류), err(오류 이유), warns(등록자가 볼 것)를 붙인다. 규칙은 domain/productImport.js
 export async function previewImport({ items }) {
   requireAdmin(true); // 일괄 등록은 본부장·팀장만 (FR-86)
-  const P = (await rows('tb_product')).filter(p => p.del_yn === 'N'),
-    AD = await rows('tb_admin');
-  const seen = new Set();
-  return items.map(it => {
-    it = {
-      ...it,
-      max_band: String(it.max_band ?? '').trim(),
-      sale_yn: String(it.sale_yn || '').toUpperCase(),
-      kcia_yn: String(it.kcia_yn || '').toUpperCase()
+  const products = new Map((await rows('tb_product')).filter(p => p.del_yn === 'N').map(p => [normCas(p.cas_no), p])),
+    admins = await rows('tb_admin'),
+    adminIds = admins.flatMap(a => [a.login_id, a.admin_nm]),
+    itemNames = Object.fromEntries((await rows('tb_price_item')).map(x => [x.item_cd, x.item_nm])),
+    pricesOf = Map.groupBy(await rows('tb_product_price'), x => x.product_id);
+  const savedOf = p =>
+    p && {
+      name_ko: p.name_ko,
+      ke_no: p.ke_no,
+      owner_nm: (admins.find(a => a.admin_id === p.owner_admin_id) || {}).admin_nm,
+      prices: Object.fromEntries((pricesOf.get(p.product_id) || []).map(x => [x.item_cd, [x.price_amt, x.currency_cd]]))
     };
-    const e = importErr(it, AD);
-    if (e) return { ...it, kind: '오류', err: e, product_id: null };
-    const c = parseCas(it.cas_no);
-    if (seen.has(c.std)) return { ...it, kind: '오류', err: '같은 CAS No.가 엑셀에 두 번 있습니다.', product_id: null };
-    seen.add(c.std);
-    const ex = P.find(p => normCas(p.cas_no) === c.std);
+  const seen = new Set();
+  return items.map(item => {
+    const cas = parseCas(item.cas_no),
+      product = cas.ok ? products.get(cas.std) : null,
+      saved = savedOf(product),
+      row = { ...item };
+    for (const key of ['sale_yn', 'kcia_yn']) row[key] = String(item[key] || '').toUpperCase();
+    const errors = importErrors(row, saved, adminIds, itemNames);
+    if (cas.ok && seen.has(cas.std)) errors.push('같은 CAS No.가 엑셀에 두 번 있습니다.');
+    seen.add(cas.std);
+    row.warns = importWarnings(row, saved, itemNames);
+    if (errors.length) return { ...row, kind: '오류', err: errors.join(' / '), product_id: null };
     return {
-      ...it,
-      max_band: +it.max_band,
-      cas_no: c.std,
-      kind: ex ? '갱신' : '신규',
-      product_id: ex ? ex.product_id : null
+      ...row,
+      max_band: +row.max_band,
+      cas_no: cas.std,
+      kind: product ? '갱신' : '신규',
+      product_id: product ? product.product_id : null
     };
   });
 }
@@ -1144,11 +1132,11 @@ async function importedProduct(it, AD) {
       name_ko: it.name_ko,
       name_en: it.name_en,
       cas_no: it.cas_no,
-      ke_no: it.ke_no,
+      ke_no: it.ke_no || cur.ke_no || '',
       max_band: it.max_band,
       sale_yn: it.sale_yn,
       kcia_yn: it.kcia_yn,
-      owner_admin_id: owner ? owner.admin_id : null,
+      owner_admin_id: owner ? owner.admin_id : cur.owner_admin_id || null,
       quote_admin_id: quoter ? quoter.admin_id : cur.quote_admin_id || 1,
       quote_note: String(it.quote_note || '').trim() ? it.quote_note : cur.quote_note || ''
     },
