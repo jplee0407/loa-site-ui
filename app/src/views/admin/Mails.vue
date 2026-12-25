@@ -16,7 +16,7 @@
       :rows="list"
       pager
       :filter="flt"
-      :query="{ kind: k }"
+      :query="{ kind: k, status: result }"
       row-key="mail_id"
       date-key="reg_dt"
       find-ph="제목·요청자·받는 사람 찾기"
@@ -25,18 +25,26 @@
         ><select class="field" id="f-k" v-model="k">
           <option value="">구분 전체</option>
           <option v-for="c in kinds" :key="c" :value="c">{{ KIND[c] || c }}</option>
+        </select>
+        <select class="field" id="f-result" v-model="result" aria-label="결과">
+          <option value="">결과 전체</option>
+          <option value="SENT">보냄</option>
+          <option value="FAIL">실패</option>
         </select></template
       >
       <template #c1="{ row }"
-        ><span class="tag" :class="SYS ? '' : 'blue'">{{ KIND[row.mail_kind_cd] || row.mail_kind_cd }}</span></template
+        ><span class="tag" :class="resultOf(row).cls">{{ resultOf(row).t }}</span></template
       >
       <template #c2="{ row }"
-        ><span :class="{ muted: row.req_type_cd === 'SYSTEM' }">{{ row.req_nm }}</span></template
-      >
-      <template #c4="{ row }"
-        ><button class="link nm1 mail-subj" :title="row.subject" @click="v = row">{{ row.subject }}</button></template
+        ><span class="tag" :class="SYS ? '' : 'blue'">{{ KIND[row.mail_kind_cd] || row.mail_kind_cd }}</span></template
       >
       <template #c3="{ row }"
+        ><span :class="{ muted: row.req_type_cd === 'SYSTEM' }">{{ row.req_nm }}</span></template
+      >
+      <template #c5="{ row }"
+        ><button class="link nm1 mail-subj" :title="row.subject" @click="v = row">{{ row.subject }}</button></template
+      >
+      <template #c4="{ row }"
         ><span class="nm1 mail-to" :title="row.to_addr">{{ row.to_addr }}</span></template
       >
       <template #c0="{ row }">{{ ymdhm(row.reg_dt) }}</template></AgList
@@ -52,10 +60,26 @@
         <dd>{{ v.to_addr }}</dd>
         <dt>보낸 일시</dt>
         <dd>{{ ymdhm(v.reg_dt) }}</dd>
+        <dt>결과</dt>
+        <dd id="mail-result">
+          <span class="tag" :class="resultOf(v).cls">{{ resultOf(v).t }}</span><span
+            v-if="v.fail_reason"
+            class="err mv-reason"
+            >{{ v.fail_reason }}</span
+          >
+        </dd>
       </dl>
+      <p v-if="failed && SYS" class="muted mv-guide">
+        인증코드와 임시 비밀번호는 보안을 위해 저장하지 않으므로 다시 보낼 수 없습니다. 받는 분이 화면에서 다시 요청해야
+        합니다.
+      </p>
       <div class="note mv-body" v-html="linkify(v.body)"></div>
     </div>
-    <template #foot><button class="btn primary" @click="v = null">닫기</button></template></Modal
+    <template #foot
+      ><button v-if="failed && !SYS" class="btn" id="mail-again" type="button" :disabled="busy" @click="resend">
+        다시 보내기</button
+      ><button class="btn primary" @click="v = null">닫기</button></template
+    ></Modal
   >
 </template>
 <script setup>
@@ -65,13 +89,14 @@ const linkify = t =>
   escHtml(t).replace(/https?:\/\/[^\s<]+/g, u => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
 // 메일 이력 (FR-50). 2026-12-21: 두 화면으로 나눔 — /admin/mails = 업무메일 이력(SCR-A-09, 구매·견적 메뉴), /admin/sys-mails = 시스템 메일(SCR-A-09-1, 보안 메뉴)
 // 2026-12-20: 요청자 칸, 공통 기간 조회, 긴 제목 한 줄
-import { ref, onMounted } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 import { useRoute } from 'vue-router';
 import TestNote from '@/components/TestNote.vue';
 import { usesServer } from '@/config';
 import AgList from '@/components/AgList.vue';
 import Modal from '@/components/Modal.vue';
 import { api } from '@/api';
+import { run } from '@/composables/ui';
 import { ymdhm } from '@/domain/format';
 const KIND = {
   INQUIRY: '문의',
@@ -85,12 +110,21 @@ const KIND = {
   RESET_PWD: '비밀번호 재설정',
   TEMP_PWD: '임시비번발행'
 };
+// 보낸 결과 (12-25)
+const RESULT = {
+  SENT: { t: '보냄', cls: 'ok' },
+  FAIL: { t: '실패', cls: 'no' },
+  WAIT: { t: '보내는 중', cls: 'blue' },
+  RECORDED: { t: '기록만', cls: '' }
+};
+const resultOf = r => RESULT[r.send_status_cd] || RESULT.RECORDED;
 const SYS = useRoute().path.endsWith('/sys-mails'); // 탭마다 화면을 따로 보관하므로 처음 열린 주소로 정함
 const BIZ_K = ['INQUIRY', 'UPLOAD', 'RECEIPT', 'CANCEL', 'OWNER_CHANGE'],
   SYS_K = ['AUTH_CODE', 'ACCOUNT_LOCK', 'FIND_ID', 'RESET_PWD', 'TEMP_PWD'];
-// 칸 순서 (12-21): 보낸 일시, 구분, 요청자, 받는 사람, 제목
+// 칸 순서 (12-25): 보낸 일시, 결과, 구분, 요청자, 받는 사람, 제목
 const cols = [
   { key: 'reg_dt', label: '보낸 일시' },
+  { key: 'send_status_cd', label: '결과', v: r => resultOf(r).t },
   { key: 'mail_kind_cd', label: '구분', v: r => KIND[r.mail_kind_cd] || r.mail_kind_cd },
   { key: 'req_nm', label: '요청자' },
   { key: 'to_addr', label: '받는 사람' },
@@ -98,12 +132,30 @@ const cols = [
 ];
 const list = ref([]),
   k = ref(''),
+  result = ref(''),
+  busy = ref(false),
   v = ref(null);
 const kinds = SYS ? SYS_K : BIZ_K;
-const flt = r => !k.value || r.mail_kind_cd === k.value;
-onMounted(async () => {
+const failed = computed(() => !!v.value && v.value.send_status_cd === 'FAIL');
+const flt = r => (!k.value || r.mail_kind_cd === k.value) && (!result.value || r.send_status_cd === result.value);
+async function load() {
   list.value = await api.listMails({ group: SYS ? 'SYS' : 'BIZ' });
-});
+}
+async function resend() {
+  busy.value = true;
+  try {
+    await run(
+      () => api.resendMail({ mail_id: v.value.mail_id }),
+      '다시 보내고 있습니다. 잠시 후 목록에서 결과를 확인해 주세요.'
+    );
+    v.value = null;
+    await load();
+    setTimeout(load, 4000); // 보낸 결과가 나올 즈음 한 번 더 읽는다
+  } finally {
+    busy.value = false;
+  }
+}
+onMounted(load);
 </script>
 <style scoped>
 .mail-subj {
@@ -138,6 +190,13 @@ onMounted(async () => {
 }
 .mv-meta dd {
   margin: 0;
+}
+.mv-reason {
+  margin-left: 8px;
+}
+.mv-guide {
+  margin: 0 0 10px;
+  font-size: 13px;
 }
 .mv-body {
   white-space: pre-line;

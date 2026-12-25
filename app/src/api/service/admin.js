@@ -6,6 +6,10 @@ import {
   session,
   setSession,
   requireAdmin,
+  requireForPassword,
+  requireNotTemp,
+  finishPasswordChange,
+  hashTemp,
   audit,
   mail,
   hashPwd,
@@ -66,6 +70,7 @@ export async function listRequests() {
       const m = byId(M, 'member_id', a.member_id);
       return {
         app_id: a.app_id,
+        product_id: a.product_id,
         doc_no: a.status_cd === 'UPLOAD_WAIT' || !up ? dc.doc_no : up.doc_no,
         company: b.co,
         buyer: m ? m.member_nm : '',
@@ -82,27 +87,6 @@ export async function listRequests() {
       };
     })
     .sort((x, y) => ((x.upload_dt || x.issue_dt) < (y.upload_dt || y.issue_dt) ? 1 : -1));
-}
-// 구매요청 한 건의 담당자 변경. 담당자는 물질마다 정하기로 해서(12-25) 화면을 고칠 때 함께 뺀다
-export async function changeOwner({ app_id, admin_id }) {
-  requireAdmin(true);
-  const AD = await rows('tb_admin');
-  const ad = AD.find(x => x.admin_id === +admin_id);
-  if (!ad) throw new BizError('선택한 담당자를 찾을 수 없습니다.');
-  let old, a;
-  await mutate(
-    'tb_application',
-    r => {
-      a = r.find(x => x.app_id === +app_id);
-      old = a.owner_admin_id;
-      a.owner_admin_id = ad.admin_id;
-      a.upd_dt = now();
-    },
-    'owner change'
-  );
-  const oldNm = (AD.find(x => x.admin_id === old) || {}).admin_nm || '';
-  await audit('UPDATE', '구매요청 ' + app_id + ' 실무 담당자 ' + (oldNm || '없음') + ' → ' + ad.admin_nm);
-  return { ok: true, old_nm: oldNm, new_nm: ad.admin_nm };
 }
 // 정산 엑셀: 항목별 원래 통화·원화 (FR-37)
 // 정산 보고서 (FR-37, 2026-12-20): 금액·환율은 모두 '날인본으로 올라온 신청서'(업로드할 때의 문서번호 저장본) 그대로 — 내려받는 시점의 환율로 다시 계산하지 않는다
@@ -356,7 +340,7 @@ export async function issueMemberTempPassword({ member_id }) {
       );
   }
   const temp = tempPassword(),
-    h = await hashPwd(temp),
+    h = await hashTemp(temp),
     locked = m.status_cd === 'LOCKED';
   await mutate(
     'tb_member',
@@ -393,7 +377,14 @@ export async function listMails({ group } = {}) {
             : a
               ? a.admin_nm + ' (관리자)'
               : '-';
-      return { ...l, req_type_cd: t, req_nm, group_cd: sys ? 'SYS' : 'BIZ' };
+      return {
+        ...l,
+        req_type_cd: t,
+        req_nm,
+        group_cd: sys ? 'SYS' : 'BIZ',
+        send_status_cd: 'RECORDED',
+        fail_reason: null
+      }; // 테스트 사이트는 보내지 않고 기록만
     })
     .filter(l => !group || l.group_cd === group);
 }
@@ -511,7 +502,7 @@ export async function resetAdminPassword({ login_id, email }) {
   let t = null;
   if (a) {
     t = tempPassword();
-    const h = await hashPwd(t);
+    const h = await hashTemp(t);
     await mutate(
       'tb_admin',
       r => {
@@ -1217,11 +1208,13 @@ export async function updateMyAdmin(input) {
   return { ok: true };
 }
 export async function changeAdminPassword({ current, password }) {
-  const s = requireAdmin();
+  const s = requireForPassword('ADMIN');
   const a = (await rows('tb_admin')).find(x => x.admin_id === s.id);
-  if (!(await checkPwd(current || '', a.pwd_hash))) throw new BizError('현재 비밀번호가 일치하지 않습니다.');
+  if (!s.pw_change && !(await checkPwd(current || '', a.pwd_hash)))
+    throw new BizError('현재 비밀번호가 일치하지 않습니다.');
   if (!pwOk(password, a.login_id))
     throw new BizError('비밀번호는 영문·숫자·특수문자를 넣어 8~20자로 입력해 주세요. (공백·아이디 사용 불가)');
+  await requireNotTemp(s, password, a.pwd_hash);
   const h = await hashPwd(password);
   await mutate(
     'tb_admin',
@@ -1232,6 +1225,7 @@ export async function changeAdminPassword({ current, password }) {
     },
     'my admin pwd'
   );
+  finishPasswordChange(s);
   await audit('UPDATE', '관리자 비밀번호 변경');
   return { ok: true };
 }

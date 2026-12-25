@@ -39,7 +39,11 @@ async def request_detail(p):
     await open_list(p, 'requests'); await p.fill('#g .gq', '서버시험'); await p.wait_for_timeout(900)
     await p.click('#g .ag-cell[col-id=c8] a >> nth=0'); await p.wait_for_selector('#info'); info = await text(p, '#info')
     ok('구매요청 상세', '용도' in info and '원' in info, info); own = await p.input_value('#owner')
-    ok('구매요청 상세: 담당자 선택', own.isdigit(), own)
+    ok('구매요청 상세: 담당자 선택', own.isdigit(), own); other = next(v for v in await p.eval_on_selector_all('#owner option', 'e => e.map(o => o.value)') if v not in (own, ''))
+    for who in (other, own):  # 물질의 담당자를 바꿨다가 되돌림
+        await p.select_option('#owner', who); await p.click('#owner-save'); await p.wait_for_selector('#owner-confirm'); t = await text(p, '#owner-confirm'); await p.click('#owner-ok'); await p.wait_for_selector('#owner-confirm', state='detached')
+        await p.wait_for_function("w => document.querySelector('#owner').value === w", arg=who)
+    ok('구매요청 상세: 담당자 변경 확인 창(건수·물질)과 저장', '구매요청 ' in t and '건과 문의' in t and '→' in t, t)
     await p.click('button:has-text("신청서 보기")'); await p.wait_for_selector('.modal img.doc-page'); n = await p.locator('.modal img.doc-page').count(); ok('발행한 신청서 보기(쪽 그림)', n >= 3, n)
     if SHOTS: await p.screenshot(path=os.path.join(SHOTS, 'doc_pages.png'))
     await p.click('.modal header button')
@@ -52,7 +56,8 @@ async def other_lists(p):
     await p.click('#g a.qno >> nth=0'); ok('견적서 보기', await wait(p, '.modal .qdoc', '견적')); await p.click('.modal footer .btn.ghost')
     got = await open_list(p, 'inquiries'); ok('문의 이력', got and '서버시험' in ''.join(got[0]), got[:1])
     await p.click('#g [data-user] >> nth=0'); ok('문의자 상세', await wait(p, '.modal', '서버시험'))
-    got = await open_list(p, 'mails'); ok('업무메일 이력', bool(got)); got, d = await after(p, p.select_option('#f-k', 'INQUIRY')); ok('메일: 구분', got and all(r[1] == '문의' for r in got), got[:1])
+    got = await open_list(p, 'mails'); ok('업무메일 이력', bool(got)); got, d = await after(p, p.select_option('#f-k', 'INQUIRY')); ok('메일: 구분', got and all(r[2] == '문의' for r in got), got[:1])
+    ok('메일: 결과 칸', all(r[1] in ('보냄', '실패', '보내는 중', '기록만') for r in got), got[:1]); got, d = await after(p, p.select_option('#f-result', 'FAIL')); ok('메일: 실패만', all(r['send_status_cd'] == 'FAIL' for r in d['rows']), d['rows'][:1])
     got = await open_list(p, 'sys-mails'); ok('시스템 메일', bool(got))
 
 

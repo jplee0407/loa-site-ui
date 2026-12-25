@@ -92,12 +92,20 @@ async def pdf_failure(p):
     await p.click('.modal footer .btn.primary'); ok('PDF 만들기 실패 안내', await wait(p, 'body', 'PDF를 만들지 못했습니다'))
 
 
+async def temp_password(p, uid):
+    """임시 비밀번호로 로그인하면 새 비밀번호부터 정한다 (FR-12)"""
+    mail = (await call(p, 'getMyInfo'))['email']; await call(p, 'logout'); r = await call(p, 'resetPassword', {'login_id': uid, 'email': mail})
+    await p.goto(U + 'login'); await p.fill('#uid', uid); await p.fill('#pw', r['test_temp']); await p.click('#login-form .btn.primary'); await p.wait_for_selector('#newpw'); ok('임시 비밀번호로 로그인 → 새 비밀번호 화면', '/new-password' in p.url, p.url)
+    await layout(p, '새비밀번호'); await p.goto(U + 'mypage'); await p.wait_for_selector('#newpw'); e = await call(p, 'listCart'); ok('바꾸기 전에는 다른 화면·기능을 쓸 수 없음', '/new-password' in p.url and e.get('ERR') == 'PW_CHANGE', (p.url, e))
+    await p.fill('#np1', 'changed12!'); await p.fill('#np2', 'changed12!'); await p.click('#newpw .btn.primary'); await p.wait_for_url('**/mypage'); ok('바꾸면 가려던 화면으로', await wait(p, 'body', '마이페이지'))
+
+
 async def main():
     errors = []
     async with async_playwright() as pw:
         b = await getattr(pw, ENGINE).launch(); p = await new_page(b, errors); uid = 'srv' + str(random.randint(100000, 999999))
         for step in (lambda: signup(p, uid), lambda: login(p, False, uid, 'testpass12!'), lambda: put_in_cart(p, '7440-02-0'), lambda: put_in_cart(p, '108-88-3'),
-                     lambda: quote(p), lambda: apply(p), lambda: mypage(p), lambda: no_quote_estimate(p), lambda: lists(p), lambda: pdf_failure(p)):
+                     lambda: quote(p), lambda: apply(p), lambda: mypage(p), lambda: no_quote_estimate(p), lambda: lists(p), lambda: pdf_failure(p), lambda: temp_password(p, uid)):
             try:
                 await step()
             except Exception as e:

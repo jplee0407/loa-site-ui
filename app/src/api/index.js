@@ -12,6 +12,7 @@ import * as files from './service/files';
 import * as address from './service/address';
 import * as context from './service/context';
 import * as admin from './service/admin';
+import * as requestOwner from './service/requestOwner';
 import { fileUrl as fUrl, writable, resetLocal, invalidate } from './store/db';
 const SERVICE = {
   ...auth,
@@ -24,7 +25,8 @@ const SERVICE = {
   ...files,
   ...address,
   ...context,
-  ...admin
+  ...admin,
+  ...requestOwner
 };
 export async function call(op, payload) {
   if (usesServer()) return restCall(op, payload);

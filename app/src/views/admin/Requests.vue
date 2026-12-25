@@ -2,7 +2,7 @@
   <h1>구매요청 관리</h1>
   <p class="muted req-guide" id="req-guide">
     상태: PDF 받음 = 날인본 대기 → 날인본 올림 = 접수완료 → 올린 뒤 취소 = 취소 · 기간은 업로드일 기준(대기 건은 늘
-    보임)
+    보임) · 담당자를 바꾸면 그 물질의 담당자가 바뀜
   </p>
   <div id="g">
     <AgList
@@ -51,13 +51,14 @@
       <template #c7="{ row }"
         ><select
           class="field owner-sel"
-          :value="row.owner_admin_id"
+          :value="row.owner_admin_id || ''"
           :disabled="!lead"
           :title="lead ? '' : '본부장/팀장만 바꿀 수 있습니다'"
           aria-label="실무 담당자"
           style="min-width: 110px; padding: 6px 8px"
-          @change="change(row, $event.target.value)"
+          @change="askChange(row, $event.target)"
         >
+          <option v-if="!row.owner_admin_id" value="">지정 안 됨</option>
           <option v-for="a in admins" :key="a.admin_id" :value="a.admin_id">{{ a.admin_nm }}</option>
         </select></template
       >
@@ -103,11 +104,13 @@
       ><button class="btn primary" id="xls-go" @click="download">내려받기</button></template
     ></Modal
   >
+  <OwnerConfirm v-if="ownerChange" :change="ownerChange" @close="ownerChange = null" @done="ownerChanged" />
 </template>
 <script setup>
 import { ref, computed, onMounted } from 'vue';
 import AgList from '@/components/AgList.vue';
 import Modal from '@/components/Modal.vue';
+import OwnerConfirm from '@/components/OwnerConfirm.vue';
 import { api } from '@/api';
 import { run, toast } from '@/composables/ui';
 import { useAdmin, REQ_ST } from '@/composables/admin';
@@ -142,6 +145,7 @@ const list = ref([]),
   x2 = ref(''),
   xc = ref(false),
   xm = ref('screen'),
+  ownerChange = ref(null),
   grid = ref(null);
 // 정산 보고서 기간 (12-21): 화면 조회 기간(기본) 또는 직접 입력
 const scr = computed(() => (grid.value && grid.value.range) || { from: '', to: '' });
@@ -162,9 +166,16 @@ async function load() {
   list.value = await api.listRequests();
   admins.value = await api.listAdmins();
 }
-async function change(r, id) {
-  const res = await run(() => api.changeOwner({ app_id: r.app_id, admin_id: +id }));
-  toast(r.doc_no + ': ' + res.old_nm + ' → ' + res.new_nm + ' 담당자 변경 완료');
+// 담당자는 물질마다 정하므로 확인 창에서 함께 바뀌는 것을 보여 주고 바꾼다 (FR-36). 취소하면 선택 상자는 원래 담당자
+async function askChange(row, select) {
+  const admin = admins.value.find(a => a.admin_id === +select.value);
+  select.value = row.owner_admin_id || '';
+  if (!admin) return;
+  const info = await run(() => api.getRequestOwner({ app_id: row.app_id }));
+  ownerChange.value = { ...info, app_id: row.app_id, admin_id: admin.admin_id, new_nm: admin.admin_nm };
+}
+async function ownerChanged() {
+  ownerChange.value = null;
   await load();
 }
 async function download() {

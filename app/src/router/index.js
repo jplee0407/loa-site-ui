@@ -6,6 +6,7 @@ import { setLoginArea } from '@/api/area';
 import BuyerLayout from '@/layouts/BuyerLayout.vue';
 import AdminLayout from '@/layouts/AdminLayout.vue';
 import { loadServiceNotice } from '@/composables/serviceNotice';
+import { auth } from '@/composables/session';
 import { onAdminRoute, clearTabs, rememberScroll, restoredScroll } from '@/composables/adminTabs';
 const Todo = () => import('@/views/Todo.vue');
 // 화면 ID는 요구사항 분석서 7장(SCR-xx)과 같다
@@ -173,6 +174,12 @@ const routes = [
         component: () => import('@/views/buyer/Find.vue')
       },
       {
+        path: 'new-password',
+        name: 'new-pw',
+        meta: { id: 'SCR-M-03-1', title: '새 비밀번호 정하기', member: true },
+        component: () => import('@/views/buyer/NewPassword.vue')
+      },
+      {
         path: 'cart',
         meta: { id: 'SCR-M-05', title: '견적 카트', member: true },
         component: () => import('@/views/buyer/Cart.vue')
@@ -229,6 +236,12 @@ const routes = [
     component: () => import('@/views/admin/AdminFind.vue')
   },
   {
+    path: '/admin/new-password',
+    name: 'a-new-pw',
+    meta: { id: 'SCR-A-01-3', title: '관리자 새 비밀번호 정하기' },
+    component: () => import('@/views/admin/NewPassword.vue')
+  },
+  {
     path: '/admin/mobile',
     name: 'a-mobile',
     meta: { id: 'SCR-A-01-2', title: '관리자 휴대폰 접속 안내' },
@@ -270,6 +283,24 @@ async function signedInUser() {
     return null;
   }
 }
+/** 임시 비밀번호로 로그인했으면 새 비밀번호부터 정하고, 아니면 그 화면은 열지 않는다 (FR-12, FR-58) */
+function newPasswordStep(to, user, page, home) {
+  if (user && user.pw_change) return to.name === page || { name: page, query: { next: to.fullPath } };
+  return to.name !== page || { path: home };
+}
+const FREE_PAGES = ['maintenance', 'connect'];
+async function checkMember(to) {
+  if (FREE_PAGES.includes(to.name)) return true;
+  if (!to.meta.member) return newPasswordStep(to, auth.user, 'new-pw', '/');
+  const s = await signedInUser();
+  if (!s || s.type !== 'MEMBER') return { name: 'login', query: { next: to.fullPath } };
+  return newPasswordStep(to, s, 'new-pw', '/');
+}
+async function checkAdmin(to) {
+  const s = await signedInUser();
+  if (!s || s.type !== 'ADMIN') return { name: 'a-login', query: { next: to.fullPath } };
+  return newPasswordStep(to, s, 'a-new-pw', '/admin');
+}
 router.beforeEach(async (to, from) => {
   setLoginArea(to.path);
   if (from.matched.some(r => r.meta.admin)) rememberScroll(from.path); // 관리자 탭: 떠나는 화면의 스크롤 위치 기억 (FR-77)
@@ -280,15 +311,13 @@ router.beforeEach(async (to, from) => {
     const n = await loadServiceNotice();
     if (n.state === 'ACTIVE') return { name: 'maintenance', query: to.fullPath === '/' ? {} : { next: to.fullPath } };
   }
-  if (to.meta.member) {
-    const s = await signedInUser();
-    if (!s || s.type !== 'MEMBER') return { name: 'login', query: { next: to.fullPath } };
-  }
-  if (to.matched.some(r => r.meta.admin)) {
-    const s = await signedInUser();
-    if (!s || s.type !== 'ADMIN') return { name: 'a-login', query: { next: to.fullPath } };
+  if (!to.path.startsWith('/admin')) return checkMember(to);
+  const inAdmin = to.matched.some(r => r.meta.admin);
+  if (!inAdmin && to.name !== 'a-new-pw') return true;
+  const answer = await checkAdmin(to);
+  if (inAdmin && answer === true)
     api.logMenu({ menu: (to.meta.id || '') + ' ' + (to.meta.title || '') }).catch(() => {});
-  }
+  return answer;
 });
 router.afterEach((to, from, failure) => {
   if (failure) setLoginArea(from.path); // 이동이 취소되면 있던 화면의 칸으로

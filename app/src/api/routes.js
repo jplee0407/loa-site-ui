@@ -64,7 +64,8 @@ export const ROUTES = {
   loadApplicationData: ['POST', '/applications/form'],
   getDashboard: ['GET', '/admin/dashboard'], // 대시보드 (FR-76)
   listRequests: ['GET', '/admin/requests'],
-  changeOwner: ['PUT', '/admin/requests/{app_id}/owner'],
+  getRequestOwner: ['GET', '/admin/requests/{app_id}/owner'], // 담당자 변경 확인 창 (FR-36)
+  changeOwner: ['PUT', '/admin/requests/{app_id}/owner'], // 그 물질의 담당자를 바꾼다
   settlementRows: ['GET', '/admin/requests/settlement'],
   getMyAdmin: ['GET', '/admin/me'],
   updateMyAdmin: ['PUT', '/admin/me'],
@@ -77,6 +78,7 @@ export const ROUTES = {
   saveMember: ['PUT', '/admin/members/{member_id}'],
   issueMemberTempPassword: ['POST', '/admin/members/{member_id}/temp-password'], // 비상용 (FR-46)
   listMails: ['GET', '/admin/mails'],
+  resendMail: ['POST', '/admin/mails/{mail_id}/resend'], // 실패한 업무 메일 다시 보내기 (FR-50)
   listAudit: ['GET', '/admin/audit'],
   logMenu: ['POST', '/admin/audit/menu'],
   listAdmins: ['GET', '/admin/accounts'],

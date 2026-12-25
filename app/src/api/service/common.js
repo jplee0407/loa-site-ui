@@ -2,6 +2,7 @@
 import { rows, mutate, now } from '../store/db';
 import { loginArea } from '../area';
 import { accessCheck } from '@/domain/permission';
+import { localDt } from '@/domain/format';
 import { hashPassword, verifyPassword, needsRehash, randomInt, randomDigits } from '../secure/crypto.js';
 export class BizError extends Error {
   constructor(msg, code) {
@@ -47,6 +48,12 @@ export function setSession(s) {
 }
 // 권한 판정은 domain/permission.js (시험 값 rules/permission.json)
 function need(n) {
+  const s = requireForPassword(n);
+  if (s.pw_change) throw new BizError('새 비밀번호를 먼저 정해 주세요.', 'PW_CHANGE');
+  return s;
+}
+/** 비밀번호를 바꿀 때만 쓴다: 임시 비밀번호로 로그인한 사람도 허용 (FR-12, FR-58) */
+export function requireForPassword(n) {
   const s = session(),
     d = accessCheck(s, n);
   if (d) throw new BizError(d.msg, d.code);
@@ -60,7 +67,26 @@ export function requireAdmin(lead) {
 }
 // 비밀번호: PBKDF2-HMAC-SHA256 단방향 (docs/dev/security.md). 예전 형식은 로그인 성공 때 새 형식으로 바꾼다(needsRehash)
 export const hashPwd = pwd => hashPassword(pwd);
-export const checkPwd = (pwd, stored) => verifyPassword(pwd, stored);
+export const checkPwd = (pwd, stored) => verifyPassword(pwd, String(stored || '').split(TEMP_MARK)[0]);
+// 임시 비밀번호는 24시간만 유효 (FR-12). 서버는 temp_pwd_until 칸에 두지만, 테스트 사이트는 표를 바꾸지 않으려고 비밀번호 해시 뒤에 붙여 둔다
+const TEMP_MARK = '|until=',
+  TEMP_LIFE_MS = 24 * 60 * 60 * 1000;
+export const hashTemp = async pwd => (await hashPwd(pwd)) + TEMP_MARK + localDt(new Date(Date.now() + TEMP_LIFE_MS));
+/** 비밀번호가 맞은 뒤에 부른다. 임시 비밀번호면 true, 유효시간이 지났으면 오류 */
+export function isTempPwd(stored) {
+  const until = String(stored || '').split(TEMP_MARK)[1];
+  if (until && until < now())
+    throw new BizError('임시 비밀번호의 유효시간(24시간)이 지났습니다. [아이디·비밀번호 찾기]에서 다시 받아 주세요.');
+  return !!until;
+}
+export async function requireNotTemp(s, password, stored) {
+  if (s.pw_change && (await checkPwd(password, stored)))
+    throw new BizError('임시 비밀번호와 다른 비밀번호를 입력해 주세요.');
+}
+/** 새 비밀번호를 정했으니 다시 로그인하지 않고 이어서 쓰게 한다 */
+export function finishPasswordChange({ pw_change, ...s }) {
+  if (pw_change) setSession(s);
+}
 export { needsRehash };
 // 보안용 난수 (Math.random 금지)
 export const authCode = () => randomDigits(6);

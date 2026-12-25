@@ -1,7 +1,7 @@
 # 운영 기능 (2026-12-21 4차): 서비스 중지 안내(FR-80)·실무 담당자 변경 메일(원래·새 담당자)·상품 일괄 등록 양식(작성 가이드 잠금)·메일 칸 순서·상품 엑셀 버튼 (로컬 데이터 모드)
 import asyncio, sys, io, os, tempfile, datetime, openpyxl
 from playwright.async_api import async_playwright
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from conf import target, ROW_JS, ROWS_JS, HEADS_JS, save_app
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from conf import target, ROW_JS, ROWS_JS, HEADS_JS, save_app, pdf_down
 U = target()  # 대상 주소: 명령 뒤 주소 > APP_URL > localhost:4173 (conf.py)
 R = []
 def ok(tc, cond, info=''): R.append((tc, bool(cond))); print(('PASS ' if cond else 'FAIL ') + tc, info)
@@ -63,7 +63,7 @@ async def main():
         await member_login(pg)
         await pg.goto(U + 'search?q=7440-02-0'); await W(pg); await pg.click('#results tbody tr >> nth=0 >> .btn'); await W(pg, 900); await pg.click('.modal [data-act=add]'); await W(pg, 900)
         await pg.goto(U + 'cart'); await W(pg, 1200); await pg.click('[data-quote=all]'); await W(pg, 2000); await pg.click('.modal footer .btn.ghost'); await W(pg, 300)
-        await pg.click('#cart tbody tr >> nth=0 >> a.btn'); await W(pg, 1500); await pg.check('input[name=ag-cu][value=O]'); await save_app(pg); await W(pg, 1200)
+        await pg.click('#cart tbody tr >> nth=0 >> a.btn'); await W(pg, 1500); await pg.check('input[name=ag-cu][value=O]'); await save_app(pg); await W(pg, 1200); await pdf_down(pg); await W(pg, 2500)  # PDF를 받아야 관리자 목록에 보인다
         await admin_login(pg, 'lead'); cur = ''
         for who in ('4', '3'):  # 담당자는 물질마다 정한다(12-25): 상품 수정에서 이담당 → 김담당
             await pg.goto(U + 'admin/products/1'); await W(pg, 1500); await pg.select_option('#p-owner', who); await pg.click('.sec-save[data-sec="상품"]'); await W(pg, 1500)
@@ -76,9 +76,20 @@ async def main():
         await pg.click('#g .ag-row:has-text("실무 담당자 변경") >> nth=0 >> .mail-subj'); await W(pg, 600)
         body = await pg.inner_text('.modal .mv-body'); href = await pg.eval_on_selector('.modal .mv-body a', 'e => e.getAttribute("href")') if await pg.locator('.modal .mv-body a').count() else ''
         ok('TC-A2-OW2 본문: 원래 → 새 담당자, 물질, 바로 가기 링크 (구매업체는 넣지 않음)', '이담당 → 김담당' in body and '구매업체' not in body and href.endswith('/admin/products/1') and href.startswith('http'), [body[:160], href])
-        await pg.click('.modal footer .btn.primary'); await W(pg, 300)
-        hm = await pg.eval_on_selector_all('#g .ag-header-row-column .ag-header-cell', HEADS_JS)
-        ok('TC-A9-08 업무메일 이력 칸 순서: 보낸 일시·구분·요청자·받는 사람·제목', hm[:5] == ['보낸 일시', '구분', '요청자', '받는 사람', '제목'], hm)
+        res = await pg.inner_text('#mail-result'); again = await pg.locator('#mail-again').count(); await pg.click('.modal footer .btn.primary'); await W(pg, 300); await pg.select_option('#f-result', 'FAIL'); await W(pg, 400); nf = await pg.locator('#g .mail-subj').count(); await pg.select_option('#f-result', '')
+        ok('TC-A9-09 메일 결과: 테스트 사이트는 모두 기록만, 다시 보내기 없음', res.strip() == '기록만' and again == 0 and nf == 0, (res, again, nf))
+        # ── 2-1. 구매요청 화면에서 담당자 바꾸기 = 물질의 담당자 바꾸기 (12-25)
+        MAILS = "() => JSON.parse(localStorage.getItem('loadb:tb_mail_log')).rows.filter(m => m.mail_kind_cd === 'OWNER_CHANGE').length"
+        OWN = "() => [JSON.parse(localStorage.getItem('loadb:tb_product')).rows.find(p => p.product_id === 1).owner_admin_id, ...new Set(JSON.parse(localStorage.getItem('loadb:tb_application')).rows.filter(a => a.product_id === 1).map(a => a.owner_admin_id))].join()"
+        SEL = '#g .ag-row:has-text("7440-02-0") >> nth=0 >> .owner-sel'
+        await pg.goto(U + 'admin/requests'); await W(pg, 1200); n = await pg.locator('#g .ag-row:has-text("7440-02-0")').count(); m0 = await pg.evaluate(MAILS); await pg.select_option(SEL, '4'); await W(pg, 700); t = await pg.inner_text('#owner-confirm'); await pg.click('.modal footer .btn.ghost'); await W(pg, 300)
+        ok('TC-A2-OW4 확인 창: 물질·원래 → 새 담당자·구매요청 수, 취소하면 그대로', '(7440-02-0)' in t and '김담당 → 이담당' in t and f'구매요청 {n}건' in t and await pg.input_value(SEL) == '3' and await pg.evaluate(OWN) == '3,3' and await pg.evaluate(MAILS) == m0, (t, n, await pg.evaluate(OWN)))
+        await pg.select_option(SEL, '4'); await W(pg, 700); await pg.click('#owner-ok'); await W(pg, 1500)
+        ok('TC-A2-OW5 바꾸면 물질과 그 물질의 모든 구매요청이 바뀌고 두 담당자에게 메일', await pg.evaluate(OWN) == '4,4' and await pg.input_value(SEL) == '4' and await pg.evaluate(MAILS) == m0 + 2, (await pg.evaluate(OWN), m0, await pg.evaluate(MAILS)))
+        await pg.click('#g .ag-row:has-text("7440-02-0") >> nth=0 >> a'); await W(pg, 1200); await pg.select_option('#owner', '3'); await pg.click('#owner-save'); await W(pg, 700); await pg.click('#owner-ok'); await W(pg, 1500)
+        ok('TC-A2-OW6 구매요청 상세에서도 같음', await pg.evaluate(OWN) == '3,3' and await pg.input_value('#owner') == '3' and '물질별로 같은 담당자' in await pg.inner_text('main'), await pg.evaluate(OWN))
+        await pg.goto(U + 'admin/mails'); await W(pg, 1200); hm = await pg.eval_on_selector_all('#g .ag-header-row-column .ag-header-cell', HEADS_JS)
+        ok('TC-A9-08 업무메일 이력 칸 순서: 보낸 일시·결과·구분·요청자·받는 사람·제목', hm[:6] == ['보낸 일시', '결과', '구분', '요청자', '받는 사람', '제목'], hm)
 
         # ── 3. 상품 일괄 등록 양식: 작성 가이드·머리글·예시 줄 잠금, 입력 칸만 열림, 상품 등록 항목 모두
         await pg.goto(U + 'admin/product-excel'); await W(pg, 1000)

@@ -83,6 +83,9 @@ async def main():
 
         # 견적서 양식: 담당자 이름 바꾸기 → 견적서 반영 (판매자 정보 수정 포함)
         await pg.goto(U + 'admin/seller'); await W(pg); ok('TC-A-13 LEAD 판매자 정보 저장 가능', not await pg.is_disabled('#sform .btn.primary'))
+        old = await pg.input_value('#team-mail #s-email'); said = []
+        for v in ('', 'kim@example.com', 'team2@example.com', old): await pg.fill('#s-email', v); await pg.click('#sform .btn.primary'); await W(pg, 1200); said.append(await pg.inner_text('.toast') if await pg.locator('.toast').count() else '')
+        ok('TC-A-13-2 대표 이메일은 따로 상자에서: 비움·관리자 개인 메일은 거절, 그 밖은 저장', '입력해' in said[0] and '개인 메일' in said[1] and '저장했습니다' in said[2] and '저장했습니다' in said[3] and await pg.locator('#s-email').count() == 1, said)
         await pg.fill('#s-tel', '02-9999-0000'); await pg.fill('#s-addr2', '(서초동, 테스트빌딩)'); await pg.click('#sform .btn.primary'); await W(pg, 1200); ok('TC-A-13 판매자 정보 변경 이력', '전화' in await pg.inner_text('#s-hist'))
         ok('TC-A13-01 판매자 주소2 변경 이력', '주소2' in await pg.inner_text('#s-hist'))
         await pg.fill('#s-addr1', ''); await pg.click('#sform .btn.primary'); await W(pg, 900); ok('TC-A13-02 주소1 필수', '주소1' in await pg.inner_text('body'))

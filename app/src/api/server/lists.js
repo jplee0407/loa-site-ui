@@ -83,7 +83,10 @@ export const LISTS = {
     { sort: ['company_nm', 'biz_no', 'company_size_cd', 'cnt', 'upd_dt'], find: ['company_nm', 'biz_no'] },
     r => ({ ...r, file: fileOf(r) || null, edit: editOf(r) })
   ),
-  listMails: list('listMails', { sort: ['reg_dt', 'mail_kind_cd', 'req_nm', 'subject'], find: ['req_nm', 'subject'] }),
+  listMails: list('listMails', {
+    sort: ['reg_dt', 'send_status_cd', 'mail_kind_cd', 'req_nm', 'subject'],
+    find: ['req_nm', 'subject']
+  }),
   listAudit: list('listAudit', {
     sort: ['reg_dt', 'actor_type_cd', 'actor_id', 'action_cd', 'target', 'actor_nm', 'detail', 'ip_addr', 'result_cd'],
     find: ['actor_id', 'target', 'actor_nm', 'detail', 'ip_addr']

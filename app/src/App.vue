@@ -29,13 +29,16 @@ function goLogin(message) {
   toast(message, true);
   if (route.name !== name) router.push({ name, query: { next: route.fullPath } });
 }
-// 서버가 알려 준 상태: 다른 기기에서 로그인함·로그인이 풀림·서비스 중지 (서버에 연결했을 때만)
+// 서버가 알려 준 상태: 다른 기기에서 로그인함·로그인이 풀림·서비스 중지·임시 비밀번호로 로그인함 (서버에 연결했을 때만)
 async function onServerState({ detail: { code, message } }) {
   await router.isReady(); // 새로고침 직후에는 어느 화면인지 정해진 뒤에 처리
-  const needsLogin = route.matched.some(r => r.meta.member || r.meta.admin);
+  const needsLogin = route.matched.some(r => r.meta.member || r.meta.admin || r.name === 'a-new-pw');
   if (code === 'SERVICE_STOP') {
     await loadServiceNotice(true);
     router.push({ name: 'maintenance', query: { next: route.fullPath } });
+  } else if (code === 'PW_CHANGE') {
+    const name = route.path.startsWith('/admin') ? 'a-new-pw' : 'new-pw';
+    if (route.name !== name) router.push({ name, query: { next: route.fullPath } });
   } else if (code === 'SIGNED_OUT' || needsLogin) goLogin(message);
 }
 async function check() {

@@ -4,6 +4,18 @@
     견적서·사이트 하단의 회사 정보입니다. 수정은 본부장/팀장만 할 수 있습니다.
   </p>
   <form v-if="f" id="sform" @submit.prevent="save">
+    <div class="panel" id="team-mail">
+      <h2>대표 이메일</h2>
+      <div class="form" style="grid-template-columns: 120px minmax(0, 420px)">
+        <label class="req" for="s-email">이메일 주소</label
+        ><input id="s-email" v-model="f.email" type="email" :disabled="!lead" />
+      </div>
+      <ul class="muted tm-help">
+        <li>판매 문의, 날인본 접수, 구매신청 취소 메일을 이 주소로 받습니다.</li>
+        <li>고객이 받는 모든 메일의 문의처와 사이트 하단에도 표시됩니다.</li>
+        <li>담당자들이 함께 보는 메일을 입력해 주세요. 관리자 계정에 등록된 개인 메일은 쓸 수 없습니다.</li>
+      </ul>
+    </div>
     <div class="two">
       <div class="panel">
         <h2>회사 정보</h2>
@@ -24,8 +36,7 @@
             :disabled="!lead"
           /><label class="req">대표 전화</label><input v-tel id="s-tel" v-model="f.tel_no" :disabled="!lead" /><label
             >팩스</label
-          ><input id="s-fax" v-model="f.fax_no" :disabled="!lead" /><label>대표 이메일</label
-          ><input id="s-email" v-model="f.email" type="email" :disabled="!lead" /><label>홈페이지</label
+          ><input id="s-fax" v-model="f.fax_no" :disabled="!lead" /><label>홈페이지</label
           ><input id="s-url" v-model="f.homepage_url" :disabled="!lead" />
         </div>
       </div>
@@ -130,3 +141,14 @@ async function img(kind, e) {
 }
 onMounted(load);
 </script>
+<style scoped>
+#team-mail {
+  margin-bottom: 16px;
+}
+.tm-help {
+  margin: 12px 0 0;
+  padding-left: 18px;
+  font-size: 13px;
+  line-height: 1.7;
+}
+</style>

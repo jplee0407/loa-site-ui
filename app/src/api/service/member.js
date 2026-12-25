@@ -2,7 +2,21 @@
 import { bizNoCheck, BIZNO_MSG } from '@/domain/bizno';
 import { COMPANY_KEYS, maskName } from '@/domain/company';
 import { rows, mutate, now, bidx } from '../store/db';
-import { BizError, setSession, requireMember, hashPwd, checkPwd, authCode, tempPassword, audit, mail } from './common';
+import {
+  BizError,
+  setSession,
+  requireMember,
+  hashPwd,
+  checkPwd,
+  authCode,
+  tempPassword,
+  audit,
+  mail,
+  hashTemp,
+  requireForPassword,
+  requireNotTemp,
+  finishPasswordChange
+} from './common';
 import { signupCodeMail, memberIdMail, memberTempMail } from './mailText';
 import { storeFile } from './files';
 import { findCompany, companyFields, memberWithCompany, lastEdit, saveCompany, auditEdit } from './company';
@@ -175,7 +189,7 @@ export async function resetPassword({ login_id, email }) {
   if (m) {
     // 임시 비밀번호를 받으면 잠금도 풀린다 (5번 틀려 잠긴 계정)
     temp = tempPassword();
-    const h = await hashPwd(temp);
+    const h = await hashTemp(temp);
     await mutate(
       'tb_member',
       r => {
@@ -272,11 +286,12 @@ export async function moveMember(member, bizNo, editor) {
   await auditEdit('UPDATE', '회원 소속 회사 변경 ' + member.login_id, diff, editor);
 }
 export async function changePassword({ current, password }) {
-  const s = requireMember();
+  const s = requireForPassword('MEMBER');
   const m = (await rows('tb_member')).find(x => x.member_id === s.id);
-  if (!(await checkPwd(current, m.pwd_hash))) throw new BizError('현재 비밀번호가 일치하지 않습니다.');
+  if (!s.pw_change && !(await checkPwd(current, m.pwd_hash))) throw new BizError('현재 비밀번호가 일치하지 않습니다.');
   if (Object.values(pwRules(password, m.login_id)).some(v => !v))
     throw new BizError('비밀번호 규칙에 맞게 입력해 주세요.');
+  await requireNotTemp(s, password, m.pwd_hash);
   const h = await hashPwd(password);
   await mutate(
     'tb_member',
@@ -285,6 +300,7 @@ export async function changePassword({ current, password }) {
     },
     'change pwd'
   );
+  finishPasswordChange(s);
   await audit('UPDATE', '비밀번호 변경');
   return { ok: true };
 }

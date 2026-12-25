@@ -11,7 +11,8 @@ import {
   hashPwd,
   authCode,
   audit,
-  mail
+  mail,
+  isTempPwd
 } from './common';
 import { memberLockedMail, adminCodeMail, adminLockedMail } from './mailText';
 import { findCompany } from './company';
@@ -52,12 +53,14 @@ export async function memberLogin({ login_id, password }) {
     }
     throw new BizError(MEMBER_FAIL_MSG);
   }
+  const temp = isTempPwd(m.pwd_hash);
   const s = {
     type: 'MEMBER',
     id: m.member_id,
     login_id: m.login_id,
     name: m.member_nm,
-    company: (await findCompany(m.biz_no))?.company_nm || ''
+    company: (await findCompany(m.biz_no))?.company_nm || '',
+    ...(temp && { pw_change: true }) // 임시 비밀번호로 로그인: 새 비밀번호부터 정한다
   };
   const re = needsRehash(m.pwd_hash) ? await hashPwd(password) : null; // 예전 형식 비밀번호는 새 형식으로 바꿔 저장
   setSession(s);
@@ -84,6 +87,7 @@ export async function adminLogin({ login_id, password }) {
     await failAdmin(a);
     throw new BizError(ADMIN_FAIL_MSG);
   }
+  isTempPwd(a.pwd_hash); // 24시간이 지났으면 여기서 멈춘다
   if (needsRehash(a.pwd_hash)) {
     const re = await hashPwd(password);
     await mutate(
@@ -159,6 +163,7 @@ export async function verifyAdminCode({ login_id, code }) {
     'admin login'
   );
   const s = { type: 'ADMIN', id: a.admin_id, login_id: a.login_id, name: a.admin_nm, role: a.role_cd };
+  if (isTempPwd(a.pwd_hash)) s.pw_change = true;
   setSession(s);
   await audit('LOGIN', 'admin', 'OK', s);
   return s;

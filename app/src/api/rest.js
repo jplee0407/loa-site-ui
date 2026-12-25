@@ -4,9 +4,9 @@ import { loginArea } from './area';
 import { ROUTES } from './routes';
 import { ADAPTERS } from './server/adapters';
 
-/** 로그아웃됨·서비스 중지처럼 화면 전체가 알아야 할 오류를 알리는 이벤트 이름 (App.vue 가 받는다) */
+/** 로그아웃됨·서비스 중지·임시 비밀번호처럼 화면 전체가 알아야 할 오류를 알리는 이벤트 이름 (App.vue 가 받는다) */
 export const SERVER_STATE_EVENT = 'server-state';
-const STATE_CODES = ['AUTH', 'SIGNED_OUT', 'SERVICE_STOP'];
+const STATE_CODES = ['AUTH', 'SIGNED_OUT', 'SERVICE_STOP', 'PW_CHANGE'];
 
 /** 관리자 화면인지 회원 화면인지 알려, 서버가 그 로그인으로 처리하게 한다 */
 const areaHeader = () => ({ 'X-Loa-Area': loginArea() });

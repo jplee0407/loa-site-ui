@@ -148,7 +148,7 @@ async def fixes(b):
     ok('TC-ORD-48 시스템 메일에 임시비번발행·요청자, 비밀번호는 가림', '임시비번발행' in row and '김담당' in row and pw not in body and '******' in body, row.replace('\n', ' '))
     await pg.goto(U + 'admin/members'); await W(pg, 1500); await pg.click('[data-ed=hong01]'); await pg.fill('#me-email', 'hong2@example.com'); await pg.click('#me-save'); await W(pg, 1500)
     await send('kim'); no = '24시간' in await pg.inner_text('body') and await pg.locator('#me-temp-pw').count() == 0
-    await pg.goto(U + 'login'); await out(pg); await pg.goto(U + 'login'); await W(pg, 500); await pg.fill('#uid', 'hong01'); await pg.fill('#pw', pw); await pg.click('#login-form .btn.primary'); await W(pg, 1500); ok('TC-ORD-49 임시 비밀번호로 로그인', '로그아웃' in await pg.inner_text('body'))
+    await pg.goto(U + 'login'); await out(pg); await pg.goto(U + 'login'); await W(pg, 500); await pg.fill('#uid', 'hong01'); await pg.fill('#pw', pw); await pg.click('#login-form .btn.primary'); await W(pg, 1500); ok('TC-ORD-49 발행한 임시 비밀번호로 로그인 → 새 비밀번호 정하기 화면', '/new-password' in pg.url and '로그아웃' in await pg.inner_text('main'), pg.url)
     await send('lead'); ok('TC-ORD-50 이메일을 바꾼 지 24시간 안에는 본부장·팀장만 발행', no and await pg.locator('#me-temp-pw').count() == 1, no)
     ok('수정 요청 화면 오류 없음', not errs, errs[:3])
 # v0.68 확인 뒤 수정 요청 20건 (2026-12-23)

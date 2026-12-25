@@ -66,7 +66,7 @@
           ><span class="member pc-only" :title="who">{{ auth.user.name }} 님</span
           ><a class="pc-only" href="#" @click.prevent="out">로그아웃</a>
         </template>
-        <template v-else
+        <template v-else-if="!newPw"
           ><router-link class="pc-only" to="/login">로그인</router-link
           ><router-link class="pc-only" to="/signup">회원가입</router-link></template
         >
@@ -97,7 +97,7 @@
         </div>
         <a href="#" @click.prevent="out">로그아웃</a></template
       >
-      <template v-else
+      <template v-else-if="!newPw"
         ><router-link to="/login">로그인</router-link><router-link to="/signup">회원가입</router-link></template
       >
     </nav>
@@ -146,7 +146,8 @@ const seller = ref(null),
   waitCount = ref(0);
 const router = useRouter(),
   route = useRoute();
-const member = computed(() => auth.user && auth.user.type === 'MEMBER');
+const newPw = computed(() => !!(auth.user && auth.user.pw_change)); // 임시 비밀번호로 로그인: 새 비밀번호를 정하기 전이라 메뉴를 숨긴다 (FR-12)
+const member = computed(() => auth.user && auth.user.type === 'MEMBER' && !newPw.value);
 const menuOpen = ref(false); // 좁은 화면 ☰ 메뉴
 const who = computed(() => (member.value ? [auth.user.company, auth.user.login_id].filter(Boolean).join(' · ') : '')); // 이름에 마우스를 올리면 회사명·아이디
 function body() {
@@ -188,6 +189,10 @@ watch(
     waits();
   }
 );
+// 새로고침으로 공개 화면에 바로 들어온 때: 로그인 확인이 끝나면 새 비밀번호 화면으로
+watch(newPw, on => {
+  if (on && route.name !== 'new-pw') router.replace({ name: 'new-pw', query: { next: route.fullPath } });
+});
 onMounted(async () => {
   body();
   fitHead();

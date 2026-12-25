@@ -93,17 +93,18 @@
       </div>
     </div>
     <div class="panel">
-      <h2>실무 담당자</h2>
+      <h2>실무 담당자 <small class="muted">(물질별로 같은 담당자)</small></h2>
       <div class="inline" style="max-width: 420px">
         <select class="field" id="owner" v-model="owner" :disabled="!lead">
+          <option v-if="!a.owner_admin_id" :value="null">지정 안 됨</option>
           <option v-for="x in admins" :key="x.admin_id" :value="x.admin_id">{{ x.admin_nm }}</option></select
         ><button class="btn primary" id="owner-save" :disabled="!lead" @click="save">변경 저장</button>
       </div>
       <p class="muted" id="owner-note" style="font-size: 13px">
         {{
           lead
-            ? '이 구매요청의 담당자만 바뀝니다. 물질의 담당자는 상품 관리에서 바꿉니다.'
-            : '물질 담당자가 자동 지정됩니다. 변경은 본부장·팀장 권한이 필요한 기능입니다.'
+            ? '바꾸면 이 물질의 담당자가 바뀌고, 이 물질의 다른 구매요청에도 함께 적용됩니다.'
+            : '물질에 지정된 담당자입니다. 변경은 본부장·팀장 권한이 필요한 기능입니다.'
         }}
       </p>
     </div>
@@ -112,12 +113,14 @@
   <Modal v-if="docHtml" title="발행한 참조권 구매신청서 (A4)" wide a4 @close="docHtml = ''"
     ><div v-html="docHtml"></div
   ></Modal>
+  <OwnerConfirm v-if="ownerChange" :change="ownerChange" @close="ownerChange = null" @done="ownerChanged" />
 </template>
 <script setup>
 import { ref, computed, onMounted } from 'vue';
 import { useRoute } from 'vue-router';
 import { useTabTitle } from '@/composables/adminTabs';
 import Modal from '@/components/Modal.vue';
+import OwnerConfirm from '@/components/OwnerConfirm.vue';
 import QuoteBasis from '@/components/QuoteBasis.vue';
 import { api, fileUrl } from '@/api';
 import { run, toast } from '@/composables/ui';
@@ -135,6 +138,7 @@ const setTab = useTabTitle();
 /* 탭 이름 뒤에 문서번호 (FR-77) */ const a = ref(null),
   admins = ref([]),
   owner = ref(null),
+  ownerChange = ref(null),
   docHtml = ref('');
 const lastUp = computed(() => (a.value ? a.value.uploads[a.value.uploads.length - 1] : null));
 // 보여 줄 신청서: 날인본 대기면 최근 발행본, 그 밖에는 날인본을 올릴 때의 문서 (12-20)
@@ -146,16 +150,20 @@ const docNo = computed(() => {
 async function load() {
   a.value = await api.getApplication({ app_id: route.params.id });
   admins.value = await api.listAdmins();
-  owner.value = a.value.owner_admin_id;
+  owner.value = a.value.owner_admin_id || null;
   setTab(docNo.value);
 }
 async function save() {
-  if (owner.value === a.value.owner_admin_id) {
-    toast('이미 이 건의 담당자로 지정되어 있습니다.');
+  const admin = admins.value.find(x => x.admin_id === owner.value);
+  if (!admin || owner.value === a.value.owner_admin_id) {
+    toast(admin ? '이미 이 물질의 담당자로 지정되어 있습니다.' : '담당자를 선택해 주세요.');
     return;
   }
-  const r = await run(() => api.changeOwner({ app_id: a.value.app_id, admin_id: owner.value }));
-  toast(r.old_nm + ' → ' + r.new_nm + ' 담당자 변경 완료');
+  const info = await run(() => api.getRequestOwner({ app_id: a.value.app_id }));
+  ownerChange.value = { ...info, app_id: a.value.app_id, admin_id: admin.admin_id, new_nm: admin.admin_nm };
+}
+async function ownerChanged() {
+  ownerChange.value = null;
   await load();
 }
 async function render() {
