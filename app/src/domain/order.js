@@ -34,6 +34,8 @@ export const regNm = reg => (reg === 'UP' || reg === 'ADD' ? '변경등록' : '�
 /** 등록 구분 자세한 이름 @param {string | null | undefined} reg @returns {string} */
 export const regFullNm = reg =>
   reg === 'UP' ? '변경등록(톤수 상향)' : reg === 'ADD' ? '변경등록(용도 추가)' : '후발등록';
+/** 목록용 이름: 옆의 톤수 칸에 '10~100톤 → 100~1,000톤'으로 보이므로 (톤수 상향)은 뺀다 @param {string | null | undefined} reg @returns {string} */
+export const regListNm = reg => (reg === 'UP' ? regNm(reg) : regFullNm(reg));
 /** 톤수 글자: 톤수 상향이면 '10~100톤 → 100~1,000톤'
  * @param {{reg?: string | null, from?: number | null, band: number}} o @returns {string} */
 export const bandText = o => (o.reg === 'UP' && o.from != null ? BANDS[o.from] + ' → ' : '') + BANDS[o.band];

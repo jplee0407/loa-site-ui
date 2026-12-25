@@ -286,9 +286,9 @@
       </button></template
     ></Modal
   >
-  <Modal v-if="dlDone" title="신청서가 준비되었습니다" @close="dlDone = null"
+  <Modal v-if="dlDone" title="신청서 업로드 안내" @close="dlDone = null"
     ><div class="next-todo" id="next-todo">
-      <p class="nt-lead">사내 품의와 날인을 마친 뒤, 스캔한 날인본을 올려 주세요.</p>
+      <p class="nt-lead">스캔한 날인본을 올려 주세요.</p>
       <div class="nt-main">
         <small>올리는 곳 (로그인 후)</small>
         <p class="nt-path">

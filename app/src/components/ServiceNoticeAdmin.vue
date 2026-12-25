@@ -202,7 +202,7 @@ onMounted(async () => {
 .svc-pv-box :deep(.svc-title) {
   font-size: 20px;
 }
-@media (max-width: 1200px) {
+@media screen and (max-width: 1200px) {
   .svc-adm {
     grid-template-columns: 1fr;
   }

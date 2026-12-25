@@ -71,13 +71,18 @@
               /><button class="btn sm" id="mc-addr-btn" type="button" @click="addr = true">주소 검색</button>
             </div>
             <input class="field" id="mc-addr1" :value="co.addr1" readonly @click="addr = true" />
-            <input
-              class="field"
-              id="mc-addr2"
-              v-model="co.addr2"
-              placeholder="상세주소 (동·층·호)"
-              aria-label="상세주소"
-            />
+            <div class="inline">
+              <input
+                class="field"
+                id="mc-addr2"
+                v-model="co.addr2"
+                placeholder="상세주소 (동·층·호)"
+                aria-label="상세주소"
+              /><span v-if="co.addr_ref" class="muted" id="mc-addr-ref" style="white-space: nowrap">{{
+                co.addr_ref
+              }}</span>
+            </div>
+            <AddrPreview :zip="co.zip_cd" :road="co.addr1" :detail="co.addr2" :ref-text="co.addr_ref" />
           </div>
           <label for="mc-ctel">회사 대표전화</label
           ><input v-tel id="mc-ctel" v-model="co.company_tel_no" placeholder="선택" /><label for="mc-url"
@@ -132,6 +137,7 @@ import { ref, reactive, computed, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import Modal from '@/components/Modal.vue';
 import AddrPopup from '@/components/AddrPopup.vue';
+import AddrPreview from '@/components/AddrPreview.vue';
 import PwRules from '@/components/PwRules.vue';
 import { api, fileUrl } from '@/api';
 import { pwRules } from '@/api/service/member';
@@ -171,12 +177,15 @@ async function loadCo() {
 }
 onMounted(loadCo);
 function pick(a) {
-  Object.assign(co, { zip_cd: a.zip, addr1: a.road, addr2: a.ref || '' });
+  Object.assign(co, { zip_cd: a.zip, addr1: a.road, addr2: '', addr_ref: a.ref || '' });
   addr.value = false;
+  setTimeout(() => document.getElementById('mc-addr2').focus(), 0);
 }
 async function saveCo() {
   coErr.value = '';
   busy.value = true;
+  co.addr2 = [String(co.addr2 || '').trim(), co.addr_ref].filter(Boolean).join(' ');
+  co.addr_ref = '';
   try {
     await api.updateMyInfo({ ...changes(), biz_file: bizFile.value ? await readFile(bizFile.value) : null });
     bizFile.value = null;

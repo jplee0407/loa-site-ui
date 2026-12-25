@@ -45,7 +45,7 @@ async def main():
         await m.route('**/api/**/idle*', lambda x: x.fulfill(json={'data': {'expired': True}}))
         await m.goto(U + 'mypage'); ok('자동 로그아웃 안내', await wait(m, '.toast', '30분 동안 사용하지 않아', 20000), await text(m, 'body'))
         await m.wait_for_selector('main input[type=password]'); ok('자동 로그아웃: 로그인 화면으로', '/app/login' in m.url, m.url)
-        await b.close()
+        await close(b)
     finish(errors)
 
 

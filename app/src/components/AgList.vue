@@ -44,8 +44,8 @@
       :suppress-multi-sort="paged"
       :pagination-page-size="size"
       :suppress-pagination-panel="true"
-      :dom-layout="freeze ? 'normal' : 'autoHeight'"
-      :style="freeze ? { height: fzH + 'px' } : null"
+      :dom-layout="scrollsInside ? 'normal' : 'autoHeight'"
+      :style="scrollsInside ? { height: fzH + 'px' } : null"
       :enable-cell-text-selection="true"
       :ensure-dom-order="true"
       :suppress-column-virtualisation="true"
@@ -257,6 +257,11 @@ const winH = ref(window.innerHeight);
 useWindowEvent('resize', () => {
   winH.value = window.innerHeight;
 });
+// 출력할 때는 표 안에 가려진 줄까지 나오게 표를 끝까지 편다
+const printing = ref(false);
+useWindowEvent('beforeprint', () => (printing.value = true));
+useWindowEvent('afterprint', () => (printing.value = false));
+const scrollsInside = computed(() => props.freeze > 0 && !printing.value);
 const fzH = computed(() => {
   const n = Math.max(1, props.pager ? Math.min(size.value, total.value - from.value) : total.value);
   return Math.max(240, Math.min(42 + 36 + n * 42 + 20, winH.value - 250));

@@ -38,7 +38,6 @@
           pager
           find-ph="물질명·CAS 번호로 찾기"
           row-key="cart_item_id"
-          :freeze="2"
         >
           <template #h0
             ><input
@@ -65,7 +64,7 @@
             <span class="cas"
               ><small class="muted">{{ row.product.cas_no }}</small
               ><span
-                v-if="row.done_yn === 'Y'"
+                v-if="isDone(row)"
                 class="tag ok"
                 title="날인본을 올려 접수된 품목입니다. 필요하지 않으면 삭제해 주세요."
                 >신청 완료</span
@@ -73,7 +72,7 @@
             ></template
           >
           <template #c2="{ row }"
-            ><span class="nw">{{ regFullNm(row.order.reg) }}</span></template
+            ><span class="nw">{{ regListNm(row.order.reg) }}</span></template
           >
           <template #c3="{ row }"
             ><span class="nw">{{ bandText(row.order) }}</span></template
@@ -92,7 +91,7 @@
                 type="button"
                 :data-quote-one="row.cart_item_id"
                 title="이 줄 물질의 견적서만 발급합니다"
-                @click="issue([row], 'SINGLE')"
+                @click="isDone(row) ? (again = { row, act: 'QUOTE' }) : issue([row], 'SINGLE')"
               >
                 <svg
                   width="14"
@@ -110,7 +109,8 @@
               ><router-link
                 v-if="!bulk(row)"
                 class="btn sm"
-                :to="row.open_app_id ? '/application?app=' + row.open_app_id : '/application?cart=' + row.cart_item_id"
+                :to="applyUrl(row)"
+                @click.capture="askApplyAgain($event, row)"
                 >참조권 구매신청서 작성</router-link
               >
             </div></template
@@ -121,7 +121,7 @@
               type="button"
               aria-label="카트에서 삭제"
               title="카트에서 삭제"
-              @click="row.done_yn === 'Y' ? (delAsk = row) : del(row)"
+              @click="delAsk = row"
             >
               ×
             </button></template
@@ -168,14 +168,33 @@
       ><button class="btn primary" id="price-accept" @click="acceptChange">바뀐 금액으로 발급</button></template
     >
   </Modal>
-  <Modal v-if="delAsk" title="신청이 완료된 물질입니다" @close="delAsk = null"
+  <Modal v-if="again" title="신청이 완료된 물질입니다" @close="again = null"
+    ><div id="cart-again">
+      <p>
+        <b class="nm1" style="--nmw: 60%" :title="again.row.product.name_ko">{{ again.row.product.name_ko }}</b>
+        <span class="muted"> CAS No. {{ again.row.product.cas_no }} · {{ bandText(again.row.order) }}</span>
+      </p>
+      <p>
+        이미 구매신청을 마친 물질입니다.
+        {{ again.act === 'QUOTE' ? '개별 견적서를 다시 발급할까요?' : '구매신청서를 새로 작성할까요?' }}
+      </p>
+    </div>
+    <template #foot
+      ><button class="btn ghost" @click="again = null">취소</button
+      ><button class="btn primary" id="cart-again-ok" @click="goAgain">계속</button></template
+    ></Modal
+  >
+  <Modal
+    v-if="delAsk"
+    :title="isDone(delAsk) ? '신청이 완료된 물질입니다' : '견적 카트에서 삭제'"
+    @close="delAsk = null"
     ><div id="cart-del">
       <p>
         <b class="nm1" style="--nmw: 60%" :title="delAsk.product.name_ko">{{ delAsk.product.name_ko }}</b>
         <span class="muted"> CAS No. {{ delAsk.product.cas_no }} · {{ bandText(delAsk.order) }}</span>
       </p>
-      <p>날인한 구매신청서를 이미 올린 물질입니다. 견적 카트에서 삭제할까요?</p>
-      <p class="note">
+      <p>{{ isDone(delAsk) ? '날인한 구매신청서를 이미 올린 물질입니다. ' : '' }}견적 카트에서 정말 삭제할까요?</p>
+      <p v-if="isDone(delAsk)" class="note">
         카트에서만 지워지고 <b>신청은 취소되지 않습니다.</b> 신청 내용은 <b>[마이페이지] → 구매 이력</b>에서 확인할 수
         있습니다.
       </p>
@@ -206,6 +225,7 @@
 </template>
 <script setup>
 import { ref, computed, onMounted } from 'vue';
+import { useRouter } from 'vue-router';
 import MockGrid from '@/components/MockGrid.vue';
 import Modal from '@/components/Modal.vue';
 import InquiryForm from '@/components/InquiryForm.vue';
@@ -213,12 +233,13 @@ import QuoteModal from '@/components/QuoteModal.vue';
 import { api } from '@/api';
 import { run, toast, errMsg } from '@/composables/ui';
 import { justAddedIds } from '@/composables/justAdded';
-import { regFullNm, bandText } from '@/domain/order';
+import { regListNm, bandText } from '@/domain/order';
 import { num } from '@/domain/format';
+const router = useRouter();
 const cols = [
   { label: '', nosort: true },
   { label: '물질명', v: r => r.product.name_ko + ' ' + r.product.cas_no },
-  { label: '등록 구분', v: r => regFullNm(r.order.reg) },
+  { label: '등록 구분', v: r => regListNm(r.order.reg) },
   { label: '톤수', v: r => bandText(r.order) },
   { label: '용도 수', v: r => r.order.uses },
   { label: '견적금액', cls: 'right', v: r => (bulk(r) ? null : r.amount.krw) },
@@ -230,10 +251,12 @@ const items = ref([]),
   loaded = ref(false),
   quote = ref(null),
   asking = ref(null),
-  delAsk = ref(null), // 신청 완료한 물질 삭제 확인 (12-23)
+  delAsk = ref(null), // 삭제 확인
+  again = ref(null), // 신청 완료한 물질로 계속할지 확인: { row, act: QUOTE 견적서 / APPLY 신청서 }
   changed = ref(null);
 // 가격이 없는 구간은 금액·견적서·신청서 없이 별도 문의 (FR-16)
 const bulk = r => !!r.error;
+const isDone = r => r.done_yn === 'Y'; // 날인본을 올려 접수된 품목
 const quotable = computed(() => items.value.filter(i => !bulk(i)));
 const amtTxt = r => (bulk(r) ? '별도 문의' : num(r.amount.krw) + '원'); // 관리자 가격·저장된 환율 기준 (견적서 발급 금액과 같음)
 // 처음 열 때의 선택: 방금 담은 물질만, 없으면 전체 (FR-16)
@@ -275,6 +298,18 @@ async function issue(list, kind) {
     }
     toast(errMsg(e), true);
   }
+}
+const applyUrl = r => '/application?' + (r.open_app_id ? 'app=' + r.open_app_id : 'cart=' + r.cart_item_id);
+function askApplyAgain(event, row) {
+  if (!isDone(row)) return;
+  event.preventDefault(); // 확인하기 전에는 링크가 열리지 않게
+  again.value = { row, act: 'APPLY' };
+}
+function goAgain() {
+  const { row, act } = again.value;
+  again.value = null;
+  if (act === 'QUOTE') issue([row], 'SINGLE');
+  else router.push(applyUrl(row));
 }
 async function acceptChange() {
   const c = changed.value;
@@ -332,12 +367,6 @@ onMounted(load);
   padding: 0 9px;
   font-size: 17px;
   line-height: 1;
-}
-/* 휴대폰: 고정 칸이 넓어 버튼을 가리므로 고정을 푼다 */
-@media (max-width: 600px) {
-  :deep(.fzc) {
-    position: static !important;
-  }
 }
 .flow {
   display: flex;

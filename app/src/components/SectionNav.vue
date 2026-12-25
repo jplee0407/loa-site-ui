@@ -81,7 +81,7 @@ onUnmounted(() => window.removeEventListener('scroll', onScroll));
   background: var(--navy);
   color: #fff;
 }
-@media (max-width: 1100px) {
+@media screen and (max-width: 1100px) {
   .secnav {
     display: flex;
     flex-wrap: wrap;

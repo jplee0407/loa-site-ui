@@ -328,7 +328,7 @@ onMounted(async () => {
 .chip.on b {
   color: #fff;
 }
-@media (max-width: 1000px) {
+@media screen and (max-width: 1000px) {
   .dash-cards {
     grid-template-columns: 1fr;
   }

@@ -787,7 +787,7 @@ async function add(confirm) {
 .foot-sum {
   display: none;
 }
-@media (max-width: 800px) {
+@media screen and (max-width: 800px) {
   .pd-cols {
     grid-template-columns: minmax(0, 1fr);
   }

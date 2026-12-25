@@ -3,6 +3,7 @@ import { vBizno, vTel, vMobile } from '@/composables/inputMask';
 import { vFile } from '@/composables/fileInput';
 import App from './App.vue';
 import router from './router';
+import { usePrintFit } from '@/composables/printFit';
 // AG Grid 모양은 AG Grid를 쓰는 화면(components/AgList.vue)이 열릴 때 스스로 넣음(v33 이후 테마 방식) — 다른 화면은 받지 않음
 import './styles/style.css';
 import './styles/full.css';
@@ -34,6 +35,7 @@ router.onError((err, to) => {
     location.href = router.resolve(to.fullPath).href;
   }
 });
+usePrintFit();
 createApp(App)
   .use(router)
   .directive('bizno', vBizno)

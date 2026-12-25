@@ -782,7 +782,8 @@ body.admin {
   background: var(--navy);
 }
 
-@media (max-width: 860px) {
+/* screen: 출력할 때 종이 폭을 좁은 화면으로 보아 휴대폰 배치로 바뀌는 것을 막음 (다른 파일의 screen도 같은 뜻) */
+@media screen and (max-width: 860px) {
   .form {
     grid-template-columns: 1fr;
   }
@@ -1520,6 +1521,32 @@ body.admin {
   .modal.a4m .qdoc {
     max-width: none;
     margin: 0;
+  }
+  /* 그 밖의 화면: 보이는 폭 그대로 A4에 맞게 줄인다 (composables/printFit.js, 12-25) */
+  .print-fit body {
+    width: var(--print-w);
+    min-width: 0;
+    background: #fff;
+    zoom: var(--print-zoom);
+  }
+  .print-fit .ag-body-horizontal-scroll,
+  .print-fit :is(.a-head, .a-nav, .a-tabs, .toast, .pnav, .site-head, .site-foot) {
+    display: none !important;
+  }
+  .print-fit .a-body {
+    display: block;
+  }
+  .print-fit body.admin .a-main {
+    padding: 0;
+  }
+  .print-fit :is(.grid-wrap, .ag-grid-viewport) {
+    overflow: visible !important;
+  }
+  .print-fit table.grid th {
+    position: static;
+  }
+  .print-fit :is(tr, .ag-row, .card) {
+    break-inside: avoid;
   }
 }
 /* v1.0.1: PDF 쪽 여백, 상품 등록 구분 */
@@ -2383,7 +2410,7 @@ label.btn.disabled {
   left: 50%;
   top: 50%;
   right: auto;
-  height: 12mm;
+  height: 15mm; /* 12mm에서 키움(12-25). 더 키우면 사업자번호를 가린다 */
   width: auto;
   transform: translate(-50%, -50%);
   margin: 0;
@@ -3354,7 +3381,7 @@ textarea.locked {
   }
 }
 /* 이름표 칸 너비를 화면에 직접 적은 곳(내 정보 등)도 좁은 화면에서는 한 칸으로 */
-@media (max-width: 860px) {
+@media screen and (max-width: 860px) {
   body:not(.admin) .form {
     grid-template-columns: minmax(0, 1fr) !important;
   }

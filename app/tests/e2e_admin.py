@@ -157,7 +157,7 @@ async def main():
         await detail(pg, '7440-02-0'); await pg.click('.modal [data-act=add]'); await W(pg, 900); await detail(pg, '50-00-0'); await pg.click('.modal [data-act=add]'); await W(pg, 900)
         await pg.goto(U + 'cart'); await W(pg, 1200)
         def pos(t, *ks): return [t.find(k) for k in ks]
-        await pg.click('#cart tbody tr:has-text("7440-02-0") [data-quote-one]'); await W(pg, 2000)
+        await pg.click('#cart tbody tr:has-text("7440-02-0") [data-quote-one]'); await pg.click('#cart-again-ok'); await W(pg, 2000)  # 이미 신청한 물질이라 먼저 묻는다
         n1 = await pg.inner_text('.modal .qnotes'); p1 = pos(n1, '공통비고-자동1', '공통비고-자동2', '공용줄-자동', '니켈비고-자동')
         ok('TC-M5-12 물질별 [비고]: 공통 비고 → 견적서 비고 순서, 입력한 줄 그대로(같은 줄 2번도 2번)', -1 not in p1 and p1 == sorted(p1) and n1.count('공통비고-자동2') == 2 and n1.count('중복줄-자동') == 2 and '포름비고' not in n1 and '부가세는 별도' not in n1, n1.replace('\n', ' / ')[:200])
         await pg.locator('.modal:has(.qdoc) footer .btn.ghost').click(); await W(pg, 300)

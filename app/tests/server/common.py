@@ -50,6 +50,14 @@ async def login(p, admin, uid, pw='test1234!'):
     await p.goto(U + ('admin' if admin else ''))
 
 
+async def close(browser):
+    """모두 로그아웃하고 닫음. 그냥 닫으면 30분 동안 '다른 기기에서 사용 중'으로 남아 사람이 로그인할 때 묻는다"""
+    for c in browser.contexts:
+        if c.pages: await c.pages[0].evaluate("""async () => { const { API_BASE } = await import('/loa-site-ui/app/src/config.js');
+          for (const area of ['ADMIN', 'MEMBER']) await fetch(API_BASE + '/auth/logout?area=' + area, { method: 'POST', credentials: 'include' }) }""")
+    await browser.close()
+
+
 async def layout(p, name, root='body'):
     """휴대폰일 때만: 글자 겹침, 화면·카드 밖으로 나간 것, 옆 스크롤이 없는지"""
     if not PHONE: return

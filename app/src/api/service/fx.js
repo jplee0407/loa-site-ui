@@ -3,7 +3,7 @@
 import { rows, mutate, now } from '../store/db';
 import { BizError, requireAdmin, audit } from './common';
 import { expectedNoticeDay, fxLagDays, fxStale, appliedRate, FX_MARGIN_DEFAULT, FX_MARGIN_RANGE } from '@/domain/fx';
-const SRC = { API: 'API 자동', MANUAL: '관리자 입력' };
+const SRC = { API: 'API 가져오기', MANUAL: '관리자 입력' };
 export const FX_SRC_DEFAULT = '한국수출입은행';
 const latest = R =>
   R.slice().sort((a, b) => (a.notice_dt === b.notice_dt ? b.fx_id - a.fx_id : a.notice_dt < b.notice_dt ? 1 : -1))[0];

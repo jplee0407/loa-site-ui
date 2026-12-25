@@ -181,6 +181,7 @@
             >{{ ed.addr_ref }}</span
           >
         </div>
+        <AddrPreview :zip="ed.zip_cd" :road="ed.addr1" :detail="ed.addr2" :ref-text="ed.addr_ref" />
       </div>
       <label>회사 대표전화</label><input v-tel id="me-ctel" v-model="ed.company_tel_no" /><label>회사 홈페이지</label
       ><input id="me-url" v-model="ed.homepage_url" /> <label>사업자등록증</label>
@@ -256,6 +257,7 @@ import { ref, computed, onMounted } from 'vue';
 import AgList from '@/components/AgList.vue';
 import Modal from '@/components/Modal.vue';
 import AddrPopup from '@/components/AddrPopup.vue';
+import AddrPreview from '@/components/AddrPreview.vue';
 import TestNote from '@/components/TestNote.vue';
 import { api, fileUrl } from '@/api';
 import { run, toast, errMsg } from '@/composables/ui';

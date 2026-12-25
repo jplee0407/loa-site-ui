@@ -23,6 +23,10 @@ async def detail(pg, cas):
 async def amts(pg):  # {항목: 금액}, 해당 없는 항목은 화면에 줄이 없음(12-23) → '-'
     await W(pg, 450); d = collections.defaultdict(lambda: '-', await pg.eval_on_selector_all('.modal [data-item]', 'e => e.map(r => [r.dataset.item, r.cells[2].innerText.trim()])'))
     d['SUM'] = (await pg.inner_text('.order-lines tfoot th:last-child')).strip(); return d
+async def fits(pg, paper):  # 출력 모양으로 바꿔 표가 종이 폭 안에 다 들어가는지
+    await pg.evaluate("dispatchEvent(new Event('beforeprint'))"); await pg.emulate_media(media='print'); await W(pg, 500)
+    r = await pg.evaluate("w => { const box = [...document.querySelectorAll('.grid-wrap, .ag-grid-viewport')].filter(e => e.offsetParent); return box.length > 0 && document.body.getBoundingClientRect().width <= w && box.every(e => e.scrollWidth - e.clientWidth <= 1 && e.scrollHeight - e.clientHeight <= 1) }", (paper - 20) * 96 / 25.4 + 2)
+    await pg.emulate_media(media='screen'); await pg.evaluate("dispatchEvent(new Event('afterprint'))"); return r
 async def close(pg): await pg.locator('.modal:has(.qdoc) footer .btn.ghost').click(); await W(pg, 300)
 async def buyer(b):
     errs = []; pg = await page(b, errs); await member(pg)
@@ -211,10 +215,10 @@ async def fixes2(b):
     ok('TC-ORD-69 대표이사가 회원 정보와 다르면 안내만(주소는 비교 안 함), 신청서에만 저장', no and '대표이사가' in cd and '내 정보' in cd and keep == '다른대표' and await pg.input_value('#mc-ceo') != '다른대표', cd)
     # 내 정보: 기업 정보 전체
     await S('myinfo'); await pg.fill('#mc-bizno', '119-81-34254'); await pg.click('#mc-save'); await W(pg, 700); e1 = await pg.inner_text('#coerr')
-    await pg.fill('#mc-name', '삼화산업(주)'); await pg.fill('#mc-ceo', '다른대표'); await pg.select_option('#mc-size', 'LARGE'); await pg.click('#mc-addr-btn'); await W(pg, 400); await pg.click('#aq .btn'); await pg.click('#ares li >> nth=0 >> button'); await W(pg, 300); await pg.fill('#mc-addr2', '7층')
+    await pg.fill('#mc-name', '삼화산업(주)'); await pg.fill('#mc-ceo', '다른대표'); await pg.select_option('#mc-size', 'LARGE'); await pg.click('#mc-addr-btn'); await W(pg, 400); await pg.click('#aq .btn'); await pg.click('#ares li >> nth=0 >> button'); await W(pg, 300); await pg.fill('#mc-addr2', '7층'); rf = await pg.inner_text('#mc-addr-ref'); av = await pg.inner_text('.addr-full')
     ad = await pg.input_value('#mc-addr1'); await pg.set_input_files('#mc-file', PDF('new-biz.pdf')); await pg.click('#mc-save'); await W(pg, 1500); await pg.reload(); await W(pg, 1200)
     v = [await pg.input_value(x) for x in ('#mc-bizno', '#mc-name', '#mc-ceo', '#mc-size', '#mc-addr1', '#mc-addr2')]
-    ok('TC-ORD-70 내 정보에서 회사 정보 전체 수정, 번호를 바꾸면 새 사업자등록증 필요', '사업자등록증' in e1 and v == ['119-81-34254', '삼화산업(주)', '다른대표', 'LARGE', ad, '7층'] and 'new-biz.pdf' in await pg.inner_text('#coform'), (e1, v))
+    ok('TC-ORD-70 내 정보에서 회사 정보 전체 수정, 번호를 바꾸면 새 사업자등록증 필요', '사업자등록증' in e1 and v == ['119-81-34254', '삼화산업(주)', '다른대표', 'LARGE', ad, '7층 ' + rf] and ad + ' 7층 ' + rf in av and 'new-biz.pdf' in await pg.inner_text('#coform'), (e1, v))
     await pg.fill('#mc-bizno', '119-81-34255'); await pg.set_input_files('#mc-file', PDF('x.pdf')); await pg.click('#mc-save'); await W(pg, 900); ok('TC-ORD-71 틀린 사업자등록번호는 저장 안 됨', (await pg.inner_text('#coerr')).strip() != '')
     async def firms(): return {c['biz_no']: c for c in json.loads(await pg.evaluate("localStorage.getItem('loadb:tb_company')"))['rows']}
     f = await firms(); ok('TC-ORD-72 새 번호로 바꾸면 회사가 따로 생기고 예전 회사는 그대로', f['119-81-34254']['company_nm'] == '삼화산업(주)' and f['123-45-67890']['company_nm'] == '예시화학(주)' and f['123-45-67890']['ceo_nm'] == '김대표', list(f))
@@ -226,11 +230,16 @@ async def fixes2(b):
     async with pg.expect_download(timeout=90000) as dl: await pdf_down(pg)
     await dl.value; await W(pg, 800); nt = await pg.inner_text('#next-todo'); await S('pdfdone'); await pg.click('[data-act=upnow]'); await W(pg, 500); await pg.set_input_files('#upf', PDF('signed.pdf')); await pg.click('.modal footer .btn.primary'); await W(pg, 1500)
     ok('TC-ORD-73 PDF 받은 뒤 안내: 올리는 곳과 문서번호 중심', all(x in nt for x in ('[마이페이지]', '구매 이력', '[날인본 업로드]', '문서번호 A-')) and len(nt) < 200, len(nt))
+    await pg.goto(U + 'cart'); await W(pg, 1200); await pg.click('[data-quote-one]'); a1 = await pg.inner_text('#cart-again'); await pg.locator('.modal footer .btn.ghost').click(); await W(pg, 300)
+    await pg.click('#cart a.btn:has-text("신청서")'); a2 = await pg.inner_text('#cart-again'); stay = pg.url.endswith('/cart'); await S('cartagain'); await pg.click('#cart-again-ok'); await pg.wait_for_url('**/application?*')
+    ok('TC-ORD-94 신청 완료 물질의 견적서·신청서는 먼저 묻고, [계속]이면 진행', '견적서를 다시 발급할까요' in a1 and '새로 작성할까요' in a2 and stay, (a1, a2, stay))
     await pg.goto(U + 'cart'); await W(pg, 1200); await pg.locator('#cart tbody button.del').first.click(); await W(pg, 400); w = await pg.inner_text('#cart-del') if await pg.locator('#cart-del').count() else ''; await S('cartdel')
     await pg.locator('.modal footer .btn.ghost').click(); await W(pg, 300); n1 = await pg.locator('#cart tbody button.del').count(); await pg.locator('#cart tbody button.del').first.click(); await pg.click('#cart-del-ok'); await W(pg, 1200)
     gone = await pg.locator('#cart-empty').count(); await pg.goto(U + 'mypage'); await W(pg, 1200); ok('TC-ORD-74 신청 완료 물질은 경고 뒤 삭제, 구매 이력에는 남음', '구매 이력' in w and '취소되지 않습니다' in w and n1 == 1 and gone == 1 and '접수완료' in await pg.inner_text('#buy'), w[:80].replace('\n', ' '))
+    # 화면 출력: A4 폭에 맞게 줄어 잘리지 않음 (NFR-14)
+    ok('TC-PRN-01 구매 이력 출력: 종이 폭 안', await fits(pg, 210), pg.url)
     # 관리자: 공통 비고 복사, 가격 이력
-    await admin(pg, 'lead'); await pg.goto(U + 'admin/requests/' + str(app['app_id'])); await W(pg, 1200); ai = await pg.inner_text('#info'); await S('adm-req'); await pg.click('#q-view'); await pg.wait_for_selector('.modal .qdoc'); ok('TC-ORD-93 관리자 구매요청 상세: 기준 견적서 보기·이전 견적번호·청구 합계', q2 in ai and q1 in ai and bill in ai, ai.replace('\n', ' ')[:260]); await close(pg)
+    await admin(pg, 'lead'); await pg.goto(U + 'admin/products'); await W(pg, 1500); ok('TC-PRN-02 관리자 상품 목록 출력: 가로 종이 폭 안, 줄 모두 나옴', await fits(pg, 297), pg.url); await pg.goto(U + 'admin/requests/' + str(app['app_id'])); await W(pg, 1200); ai = await pg.inner_text('#info'); await S('adm-req'); await pg.click('#q-view'); await pg.wait_for_selector('.modal .qdoc'); ok('TC-ORD-93 관리자 구매요청 상세: 기준 견적서 보기·이전 견적번호·청구 합계', q2 in ai and q1 in ai and bill in ai, ai.replace('\n', ' ')[:260]); await close(pg)
     await pg.goto(U + 'admin/quote-setting'); await W(pg, 1200); await pg.fill('#q-notes', '※ 공통-복사시험'); await pg.check('#q-notes-same'); c1 = await pg.input_value('#q-notes-chg'); ro = await pg.get_attribute('#q-notes-chg', 'readonly'); await S('qset'); await pg.click('#qform .btn.primary'); await W(pg, 1200); await pg.reload(); await W(pg, 1200)
     on = await pg.is_checked('#q-notes-same') and await pg.input_value('#q-notes-chg') == '※ 공통-복사시험'; await pg.uncheck('#q-notes-same'); c2 = await pg.input_value('#q-notes-chg'); await pg.fill('#q-notes-chg', '※ 변경만'); await pg.click('#qform .btn.primary'); await W(pg, 1200); await pg.reload(); await W(pg, 1200)
     ok('TC-ORD-75 공통 비고: 체크하면 복사·수정 잠금, 풀면 복사된 내용부터 수정', c1 == c2 == '※ 공통-복사시험' and ro is not None and on and await pg.input_value('#q-notes-chg') == '※ 변경만' and await pg.input_value('#q-notes') == '※ 공통-복사시험', (c1, ro, on, c2))

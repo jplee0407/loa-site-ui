@@ -794,7 +794,7 @@ onMounted(load);
   grid-row: 1;
   min-width: 0;
 }
-@media (max-width: 1100px) {
+@media screen and (max-width: 1100px) {
   .pe-cols {
     display: block;
   }
@@ -810,7 +810,7 @@ onMounted(load);
   grid-template-columns: 1fr 1fr;
   gap: 12px;
 }
-@media (max-width: 1000px) {
+@media screen and (max-width: 1000px) {
   .pg-list {
     grid-template-columns: 1fr;
   }

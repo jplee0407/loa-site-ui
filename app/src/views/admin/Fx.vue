@@ -5,7 +5,7 @@
     견적서에는 <b>적용 환율</b>을 씁니다. 이미 발급한 견적서는 바뀌지 않습니다.
   </p>
   <TestNote v-if="!usesServer()">테스트 버전에는 API 자동 갱신이 없어 관리자가 입력한 환율만 씁니다.</TestNote>
-  <div class="two">
+  <div class="two" id="fx-top">
     <div class="panel" id="fx-cur">
       <h2>현재 환율</h2>
       <p v-if="cur && cur.none" class="err">
@@ -110,8 +110,8 @@
       </dl>
     </div>
     <form class="panel" id="fx-form" @submit.prevent="save">
-      <h2>실제 환율 직접 입력</h2>
-      <div class="form" style="grid-template-columns: 110px 1fr">
+      <h2>환율 직접입력(매매기준율)</h2>
+      <div class="form" style="grid-template-columns: 72px minmax(0, 1fr)">
         <label class="req">고시일</label
         ><input id="fx-dt" class="field" type="date" v-model="f.notice_dt" :max="today" style="max-width: 180px" />
         <label class="req">USD</label>
@@ -133,7 +133,7 @@
             placeholder="예) 하나은행"
             style="max-width: 260px"
           />
-          <span class="hint">견적서 비고에 표시</span>
+          <span class="hint" style="display: block; margin-top: 4px">견적서 비고에 표시</span>
         </div>
         <label>메모</label
         ><input
@@ -213,7 +213,7 @@
     </table>
   </form>
   <div class="panel" style="margin-top: 12px">
-    <h2>실제 환율 입력·갱신 이력</h2>
+    <h2>실제 환율 입력·갱신 이력(매매기준율)</h2>
     <div id="fx-hist">
       <AgList
         :cols="cols"
@@ -382,6 +382,19 @@ async function saveBank() {
 onMounted(load);
 </script>
 <style scoped>
+/* 이름 칸을 줄이고 현재 환율 쪽을 넓혀 표가 답답하지 않게 (12-25) */
+#fx-top {
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+}
+#fx-cur .kv {
+  grid-template-columns: 68px minmax(0, 1fr);
+  gap: 14px 16px;
+}
+@media screen and (max-width: 860px) {
+  #fx-top {
+    grid-template-columns: 1fr;
+  }
+}
 #fx-feed .btn {
   margin-left: 8px;
 }
@@ -391,7 +404,7 @@ onMounted(load);
 }
 #fx-table th,
 #fx-table td {
-  padding: 8px 6px;
+  padding: 10px 12px;
   white-space: nowrap;
 }
 #fx-table th small {

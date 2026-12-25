@@ -99,6 +99,7 @@ async def settings(p):
 async def fx_fetch(p):
     """[지금 환율 가져오기]: 은행 대신 정해 둔 답으로 안내 문구를 본다(실제 은행 연결은 서버 시험과 손으로 확인)"""
     await p.goto(U + 'admin/fx'); await p.wait_for_selector('#fx-fetch'); t = await text(p, '#fx-cur')
+    c = await call(p, 'getFxCurrent'); line = await p.locator('#fx-cur dd:has(#fx-src)').inner_text(); nm = c.get('reg_admin_nm'); ok('은행명 줄: 버튼·직접 입력은 관리자 이름, 자동은 API 가져오기만', (nm in line and 'API 가져오기' not in line) if nm else 'API 가져오기' in line, line)
     ok('환율: 업데이트 시간·자동 시각·살 때·팔 때', all(w in t for w in ('영업일 오전 11시 전후', '11:10 (실패하면 11:40 · 13:00 · 15:00에 다시 시도)', '살 때', '팔 때')) and '기대 고시일' not in t, t)
     answers = [(200, {'data': {'status': 'SAVED', 'notice_dt': '2026-12-24'}}, '12-24 환율로 갱신했습니다'), (200, {'data': {'status': 'SAME', 'notice_dt': '2026-12-24'}}, '이미 최신 환율'),
                (200, {'data': {'status': 'NOT_YET', 'notice_dt': '2026-12-24'}}, '아직 나오지 않아'), (503, {'code': 'FX_FETCH_FAIL', 'message': '연결하지 못했습니다.'}, '연결하지 못했습니다')]
@@ -140,6 +141,6 @@ async def main():
                 await step(p)
             except Exception as e:
                 ok(step.__name__ + ' 진행 중 멈춤', False, (p.url, str(e)[:300])); await p.screenshot(path=os.path.join(os.environ.get('SHOTS', '.'), f'fail_{step.__name__}.png'))
-        await b.close()
+        await close(b)
     finish(errors)
 asyncio.run(main())

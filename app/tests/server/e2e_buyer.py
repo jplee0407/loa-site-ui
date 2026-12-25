@@ -100,7 +100,7 @@ async def main():
                 await step()
             except Exception as e:
                 ok('진행 중 멈춤', False, (p.url, str(e)[:300])); await p.screenshot(path=os.path.join(os.environ.get('SHOTS', '.'), 'fail_buyer.png')); break
-        await b.close()
+        await close(b)
     finish([e for e in errors if 'PDF를 만들지 못했습니다' not in e])  # 일부러 낸 오류는 뺌
 
 

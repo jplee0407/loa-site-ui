@@ -180,11 +180,9 @@
                   >{{ addrRef }}</span
                 >
               </div>
+              <AddrPreview :zip="f.zip_cd" :road="f.addr1" :detail="f.addr2" :ref-text="addrRef" />
             </div>
-            <span class="hint"
-              >행정안전부 도로명주소 API로 검색합니다. 우편번호와 도로명주소는 자동으로 들어가고 상세주소만 입력합니다.
-              참고항목(동·건물명)은 상세주소 뒤에 자동으로 붙습니다.</span
-            >
+            <span class="hint">주소를 검색한 뒤 상세주소(동·층·호)만 입력해 주세요.</span>
             <div
               class="optsep"
               style="
@@ -338,6 +336,7 @@ import { bizNoWithCheck } from '@/domain/bizno';
 import { randomInt } from '@/api/secure/crypto';
 import TestNote from '@/components/TestNote.vue';
 import AddrPopup from '@/components/AddrPopup.vue';
+import AddrPreview from '@/components/AddrPreview.vue';
 import { api } from '@/api';
 import { pwRules } from '@/api/service/member';
 import { readFile } from '@/composables/file';

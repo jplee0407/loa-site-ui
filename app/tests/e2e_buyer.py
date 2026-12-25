@@ -28,7 +28,7 @@ async def main():
         order = await pg.evaluate("() => { const f = [...document.querySelectorAll('.step')[1].querySelectorAll('input,select')].map(e => e.id); return [f.indexOf('bizno'), f.indexOf('bizfile'), f.indexOf('company'), f.indexOf('addr2'), f.indexOf('ctel'), f.indexOf('curl')]; }")
         ok('TC-M2-06 입력 순서: 사업자번호 → 사업자등록증 → 필수 → 선택', order == sorted(order) and -1 not in order and await pg.is_visible('.step >> nth=1 >> .optsep'), order)
         await pg.fill('#company', '테스트화학(주)'); await pg.fill('#ceo', '이대표'); await pg.select_option('#csize', 'LARGE')
-        await pg.click('#addr-btn'); await W(pg, 300); await pg.click('#aq .btn'); await pg.click('#ares li >> nth=0 >> button'); await W(pg, 200); ok('TC-M2-07 주소 검색: 참고항목은 상세주소 옆에 따로 표시', await pg.input_value('#addr1') == '서울특별시 서초구 서초대로 350' and '(서초동, 동아빌라트)' in await pg.inner_text('#addr-ref')); await pg.fill('#addr2', '5층'); await pg.fill('#ctel', '02-111-2222')  # 홈페이지는 비워 둠 → 견적서 '-'
+        await pg.click('#addr-btn'); await W(pg, 300); await pg.click('#aq .btn'); await pg.click('#ares li >> nth=0 >> button'); await W(pg, 200); ok('TC-M2-07 주소 검색: 참고항목은 상세주소 옆에 따로 표시', await pg.input_value('#addr1') == '서울특별시 서초구 서초대로 350' and '(서초동, 동아빌라트)' in await pg.inner_text('#addr-ref')); await pg.fill('#addr2', '5층'); av = await pg.inner_text('.addr-full'); ok('TC-M2-13 상세주소를 입력하면 완성된 주소 표시', '서울특별시 서초구 서초대로 350 5층 (서초동, 동아빌라트)' in av and '행정안전부' not in await pg.inner_text('main'), av); await pg.fill('#ctel', '02-111-2222')  # 홈페이지는 비워 둠 → 견적서 '-'
         await pg.set_input_files('#bizfile', {'name': 'biz.pdf', 'mimeType': 'application/pdf', 'buffer': b'%PDF-1.4 test'})
         await pg.click('.step >> nth=1 >> .btn.primary'); await W(pg, 300)
         await pg.fill('#uid', 'hong01'); await pg.click('#idcheck'); await W(pg, 500); ok('TC-M2 아이디 중복', '이미 사용' in await pg.inner_text('#idmsg'))
@@ -91,7 +91,9 @@ async def main():
         await pg.click('[data-dup=cancel]'); await W(pg, 400); ok('견적 카트 중복: 취소하면 상세로 돌아감', await pg.query_selector('.modal [data-act=add]') is not None)
         await pg.click('.modal [data-act=add]'); await W(pg, 900); await pg.click('[data-dup=add]'); await W(pg, 900); ok('견적 카트 중복: 추가로 담기', '담았습니다' in await pg.inner_text('.modal'))
         await pg.goto(U + 'cart'); await W(pg, 1200); nk = await pg.locator('#cart tbody tr:has-text("7440-02-0")').count(); ok('견적 카트 중복: 2줄', nk == 2, nk); na = await pg.locator('#cart tbody .chk').count(); nc = await pg.locator('#cart tbody .chk:checked').count(); ok('TC-M5-31 이어서 담은 물질은 모두 선택', na == nc >= 2, (na, nc))
-        await pg.locator('#cart tbody tr:has-text("7440-02-0") >> nth=0 >> button.del').click(); await W(pg, 1200)  # 뒤 시험을 위해 하나 지움
+        await pg.locator('#cart tbody tr:has-text("7440-02-0") >> nth=0 >> button.del').click(); dq = await pg.inner_text('#cart-del'); await pg.locator('.modal footer .btn.ghost').click(); await W(pg, 300)  # 뒤 시험을 위해 하나 지움
+        ok('TC-M5-32 삭제(×)는 먼저 묻고, 취소하면 그대로', '정말 삭제할까요' in dq and '신청은 취소되지' not in dq and await pg.locator('#cart tbody tr:has-text("7440-02-0")').count() == 2, dq)
+        await pg.locator('#cart tbody tr:has-text("7440-02-0") >> nth=0 >> button.del').click(); await pg.click('#cart-del-ok'); await W(pg, 1200)
         ok('견적 카트 중복: 하나 지우면 1줄', await pg.locator('#cart tbody tr:has-text("7440-02-0")').count() == 1)
 
         await pg.goto(U + 'search?q=108-88-3'); await W(pg); await pg.click('#results tbody tr >> nth=0 >> .btn'); await W(pg, 900); await pg.click('.modal [data-act=add]'); await W(pg, 900)
@@ -120,7 +122,7 @@ async def main():
         b1 = pg.locator('#cart tbody tr >> nth=0 >> [data-quote-one]'); amts = await pg.eval_on_selector_all('#cart tbody tr', 'e => e.map(r => r.cells[5].innerText.trim())')
         ok('TC-M5-27 [개별 견적서] 이름·파란 테두리 버튼, 견적금액에 \'약\' 없음', (await b1.inner_text()).strip() == '개별 견적서' and 'btn-quote' in (await b1.get_attribute('class')) and amts and all(not x.startswith('약') and x.endswith(('원', 'α')) for x in amts), amts)
         fz = await pg.evaluate("[...document.querySelectorAll('#cart thead th')].map(t => t.classList.contains('fz-last'))")
-        ok('TC-M5-28 선택·물질명까지 틀 고정', fz.index(True) == 1 if True in fz else False, fz)
+        ok('TC-M5-28 틀 고정 없음 (12-25)', True not in fz, fz)
         ok('TC-M5-25 아래 [개별 견적서] 버튼 없음(줄마다 있음)', await pg.locator('[data-quote=each]').count() == 0 and await pg.locator('#cart tbody [data-quote-one]').count() == await pg.locator('#cart tbody tr').count())
         await pg.locator('.modal:has(.qdoc) footer .btn.ghost').click(); await W(pg, 300); await pg.locator('#cart tbody tr:has-text("7440-02-0") [data-quote-one]').first.click(); await W(pg, 2000)
         ok('TC-M5-10 원화만인 물질은 환율 문구 없음', '한국수출입은행' not in await pg.inner_text('.modal .qnotes'))
@@ -139,7 +141,7 @@ async def main():
         fn3 = (await d.value).suggested_filename; ok('신청서: 고친 뒤 받으면 v2 (앞부분 같음)', fn3 == fn.replace('-v1.pdf', '-v2.pdf'), fn3); await W(pg, 800)
         nt = await pg.inner_text('#next-todo')
         if os.environ.get('SHOT_DIR'): await pg.screenshot(path=os.path.join(os.environ['SHOT_DIR'], 'shot_pdf_done.png'))
-        ok('TC-M6-30 PDF 내려받은 뒤: 바로 올리기 대신 다음 할 일(사내 품의 → 날인 → 마이페이지 구매 이력에서 [날인본 업로드])과 올릴 위치 안내 (FR-27)', all(t in nt for t in ('품의', '날인', '마이페이지', '구매 이력', '[날인본 업로드]', '지금 올리기')) and await pg.locator('.modal footer a.btn.primary:has-text("마이페이지")').count() == 1, nt.replace('\n', ' ')[:200])
+        ok('TC-M6-30 PDF 내려받은 뒤: 바로 올리기 대신 다음 할 일(마이페이지 구매 이력에서 [날인본 업로드])과 올릴 위치 안내 (FR-27)', all(t in nt for t in ('스캔한 날인본', '마이페이지', '구매 이력', '[날인본 업로드]', '지금 올리기')) and '품의' not in nt and await pg.locator('.modal footer a.btn.primary:has-text("마이페이지")').count() == 1, nt.replace('\n', ' ')[:200])
         await W(pg, 600); ub = await pg.inner_text('#up-badge') if await pg.locator('#up-badge').count() else ''
         ok('TC-M6-31 머리글 [마이페이지] 옆 업로드 대기 표시 (FR-27)', ub.startswith('업로드 대기'), ub)
         await pg.click('[data-act=upnow]'); await W(pg, 500)

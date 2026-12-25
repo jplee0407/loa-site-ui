@@ -12,7 +12,7 @@ export function useCompanyForm(form) {
     base = {}; // 지금 화면에 채워 준 값: 이것과 다른 칸만 저장
   function fill(info) {
     base = pickCompany(info);
-    Object.assign(form(), base);
+    Object.assign(form(), base, { addr_ref: '' }); // 고르던 주소의 참고항목이 다른 회사 주소에 붙지 않게
   }
   function start(src) {
     original = { biz_no: src.biz_no, ...pickCompany(src) };

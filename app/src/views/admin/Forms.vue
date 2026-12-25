@@ -1126,7 +1126,7 @@ watch(
   align-items: center;
   gap: 10px;
 }
-@media (max-width: 1100px) {
+@media screen and (max-width: 1100px) {
   .fe-wrap {
     grid-template-columns: 1fr;
   }
