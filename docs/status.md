@@ -16,7 +16,7 @@
 2. 진행 중이던 개발은 없다. 12-25에 보안과 동시 접속을 점검했다(`loa-site-api/docs/open-findings.md`). 가입이 몰리면 서버가 멈추던 문제와 로그인이 DB 연결을 오래 쥐던 것은 고쳤고, 보안 수정은 기능 개발 뒤에 한다. 두 저장소(`loa-site-ui`, `loa-site-api`) 모두 GitHub에 반영되어 있다. v0.84 뒤에 고친 것(담당자 변경을 상품 목록으로, 사이트 하단 이메일, 구매건 이력 순서, 시험 시간 줄이기, 가입·로그인이 몰릴 때의 문제, 사업자등록증 열람 제한, 탈퇴 비밀번호 확인)은 배포했지만 **아직 태그에 없다**.
 3. 화면 시험 `run_all.py`는 옵션 없이 부르거나 `--help`를 붙여도 전체(약 17분)가 돈다. 늘 `--only 묶음`을 붙인다.
 4. **메인은 노트북의 `C:\dev\loa-site-api`다**. 서버를 고치면 `loa-site-ui`도 맞춰 고치고, 확인을 통과하면 둘 다 GitHub에 바로 반영한다(`AGENTS.md` 3장 6번). `loa-site-data`의 노트북 사본은 GitHub보다 오래되었으므로, 고칠 때는 최신본을 새로 받아서 한다.
-5. 노트북에서 켜기(PowerShell 창 2개): ① `powershell -ExecutionPolicy Bypass -File C:\dev\loa-site-api\start.ps1`(서버 8080과 PDF 8090). 이렇게 켜면 메일이 시험 주소로 실제로 나가고 인증코드는 화면에 안 보인다. 메일 없이 쓰려면 먼저 `$env:LOA_MAIL_MODE='record'` ② `cd C:\dev\loa-site-ui\app` 다음 `npm run dev:server -- --port 5180`. 화면은 http://localhost:5180/loa-site-ui/app/ . 이미 켜져 있으면 "포트를 사용 중"이라고 나온다.
+5. 노트북에서 켜기(PowerShell 창 2개): ① `powershell -ExecutionPolicy Bypass -File C:\dev\loa-site-api\start.ps1`(서버 8080과 PDF 8090). 메일은 나가지 않고 인증코드가 화면에 나온다(12-25 상무). **메일 발송은 상무가 요청할 때만** 끝에 ` -Mail`을 붙여 켠다(시험 주소로만 감) ② `cd C:\dev\loa-site-ui\app` 다음 `npm run dev:server -- --port 5180`. 화면은 http://localhost:5180/loa-site-ui/app/ . 이미 켜져 있으면 "포트를 사용 중"이라고 나온다.
 6. 노트북 메모리가 적다(15.5GB 중 1~2GB 여유). 화면 시험은 한 번에 하나씩 돌린다. 부족하면 켜 둔 서버와 화면이 저절로 꺼질 수 있다(12-25에 한 번). 쉬고 있는 Gradle은 `loa-site-api`에서 `.\gradlew.bat --stop`으로 끈다.
 
 ### 서버(노트북)에서 끝난 것
