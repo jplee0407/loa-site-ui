@@ -133,6 +133,7 @@
 import { ref, computed, onMounted, watch } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import MockBar from '@/components/MockBar.vue';
+import { keepTeamMail } from '@/composables/teamMail';
 import { api } from '@/api';
 import { auth, refreshSession } from '@/composables/session';
 import { setBodyClass } from '@/composables/body';
@@ -204,7 +205,7 @@ onMounted(async () => {
   waits();
   loadServiceNotice().then(() => setTimeout(fitHead));
   try {
-    seller.value = await api.getSeller();
+    seller.value = keepTeamMail(await api.getSeller());
   } catch (e) {
     /* 연결 전 */
   } // CFG-01 사이트 하단 회사 정보

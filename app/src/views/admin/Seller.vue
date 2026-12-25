@@ -11,7 +11,7 @@
         ><input id="s-email" v-model="f.email" type="email" :disabled="!lead" />
       </div>
       <ul class="muted tm-help">
-        <li>판매 문의, 날인본 접수, 구매신청 취소 메일을 이 주소로 받습니다.</li>
+        <li>문의(문의 이력), 날인본 접수, 구매신청 취소 메일을 이 주소로 받습니다.</li>
         <li>고객이 받는 모든 메일의 문의처와 사이트 하단에도 표시됩니다.</li>
         <li>담당자들이 함께 보는 메일을 입력해 주세요. 관리자 계정에 등록된 개인 메일은 쓸 수 없습니다.</li>
       </ul>
@@ -105,6 +105,7 @@ import { api, fileUrl } from '@/api';
 import { run, toast } from '@/composables/ui';
 import { ymdhm } from '@/domain/format';
 import { readFile } from '@/composables/file';
+import { keepTeamMail } from '@/composables/teamMail';
 const f = ref(null),
   hist = ref([]),
   lead = ref(false),
@@ -112,7 +113,7 @@ const f = ref(null),
 async function load() {
   const me = await api.me();
   lead.value = me && me.role === 'LEAD';
-  f.value = await api.getSeller();
+  f.value = keepTeamMail(await api.getSeller());
   hist.value = await api.getSellerHist();
 }
 async function save() {

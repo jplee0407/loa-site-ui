@@ -58,7 +58,7 @@
           <div v-if="g.faq" class="faq">
             <section v-for="(q, i) in g.faq" :key="i" class="faq-item">
               <h2>{{ q[0] }}</h2>
-              <p>{{ q[1] }}</p>
+              <p>{{ withTeamMail(q[1]) }}</p>
             </section>
           </div>
         </div>
@@ -74,6 +74,7 @@
 import { computed, watchEffect } from 'vue';
 import { useRoute } from 'vue-router';
 import { GUIDES, guideBySlug } from '@/content/guide';
+import { withTeamMail } from '@/composables/teamMail';
 import { setPageSeo, absUrl, ORG_LD } from '@/seo';
 const route = useRoute();
 const g = computed(() => guideBySlug(route.params.slug) || GUIDES[0]);
@@ -88,7 +89,7 @@ watchEffect(() => {
         mainEntity: x.faq.map(([q, a]) => ({
           '@type': 'Question',
           name: q,
-          acceptedAnswer: { '@type': 'Answer', text: a }
+          acceptedAnswer: { '@type': 'Answer', text: withTeamMail(a) }
         }))
       }
     : {

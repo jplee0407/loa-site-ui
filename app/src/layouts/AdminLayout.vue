@@ -137,6 +137,7 @@ import { ADMIN_MENU } from '@/router';
 import { api } from '@/api';
 import MockBar from '@/components/MockBar.vue';
 import { setBodyClass } from '@/composables/body';
+import { keepTeamMail } from '@/composables/teamMail';
 import {
   tabs,
   cacheNames,
@@ -251,6 +252,10 @@ onMounted(async () => {
     user.value = await api.me();
   });
   if (user.value) loadFx();
+  api
+    .getSeller()
+    .then(keepTeamMail)
+    .catch(() => {}); // 오류 안내에 쓰는 대표 이메일. 못 읽으면 처음 값을 쓴다
 });
 onUnmounted(() => {
   NARROW && NARROW.removeEventListener('change', onNarrow);
