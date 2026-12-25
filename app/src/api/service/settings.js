@@ -33,13 +33,15 @@ export async function getSellerHist() {
 }
 export async function saveSeller(input) {
   const s = requireAdmin(true);
-  ['corp_nm', 'biz_no', 'ceo_nm', 'addr1', 'tel_no'].forEach(k => {
+  ['corp_nm', 'biz_no', 'ceo_nm', 'addr1', 'tel_no', 'email'].forEach(k => {
     if (!String(input[k] || '').trim()) throw new BizError(SELLER_LABEL[k] + '을(를) 입력해 주세요.');
   });
   {
     const bc = bizNoCheck(input.biz_no);
     if (bc !== 'ok') throw new BizError(BIZNO_MSG[bc]);
   } // 판매자 사업자등록번호: 확인 숫자까지 (12-22)
+  if ((await rows('tb_admin')).some(a => String(a.email).toLowerCase() === input.email.trim().toLowerCase()))
+    throw new BizError('관리자 계정에 등록된 개인 메일은 대표 이메일로 쓸 수 없습니다.');
   let changed = [],
     before;
   await mutate(

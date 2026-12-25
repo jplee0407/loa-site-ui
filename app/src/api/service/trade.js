@@ -1,6 +1,7 @@
 // 견적 카트·견적서·참조권 구매신청서·날인본·문의 (FR-14~29, FR-59, FR-70, FR-71)
 import { rows, mutate, now } from '../store/db';
-import { BizError, session, requireMember, audit, mail, siteLink, yn } from './common';
+import { BizError, session, requireMember, audit, mail, yn } from './common';
+import { inquiryMail, requestMail, receiptMail } from './mailText';
 import { loadDocData } from './context';
 import { storeFile } from './files';
 import { memberWithCompany } from './company';
@@ -786,42 +787,53 @@ export async function cancelApplication({ app_id }) {
   await audit('UPDATE', '신청 취소 ' + a.app_id + (a.status_cd === 'RECEIVED' ? '' : ' (날인본 업로드 전)'));
   return { ok: true };
 }
-// 업무 메일 (NFR-13, 2026-12-21): 한 줄 요약 → 항목(이름 : 값) → 바로 가기 → 공통 꼬리말(mail())
+// 업무 메일 (NFR-13, 2026-12-25): 접수·취소는 대표 메일로만, 접수하면 구매자에게도 접수 완료를 알린다. 문구는 mailText.js
 const when = () => now().slice(0, 16).replace('T', ' ');
 const who = m => [m.member_nm, m.phone_no, m.email].filter(Boolean).join(' · ');
+const casName = p => p.name_ko + ' (CAS ' + p.cas_no + ')';
+const ownerName = async id => ((await rows('tb_admin')).find(x => x.admin_id === id) || {}).admin_nm || '지정 안 됨';
 async function notify(a, kind) {
   const seller = (await rows('tb_seller'))[0],
-    ad = (await rows('tb_admin')).find(x => x.admin_id === a.owner_admin_id),
     p = (await rows('tb_product')).find(x => x.product_id === a.product_id),
     m = await memberWithCompany(a.member_id);
   const docNo = ((await rows('tb_application_doc')).filter(d => d.app_id === a.app_id).pop() || {}).doc_no || '';
   const up = kind === 'UPLOAD',
-    what = up ? '날인본 접수' : '구매신청 취소';
-  const body = [
-    up
-      ? `${m.company_nm}에서 참조권 구매신청서 날인본을 올렸습니다.`
-      : `${m.company_nm}에서 날인본을 올린 구매신청을 취소했습니다.`,
-    '',
-    '구매업체 : ' + m.company_nm,
-    '담당자 : ' + who(m),
-    '물질 : ' + p.name_ko + ' (CAS ' + p.cas_no + ')',
-    '등록 구분 : ' + regFullNm(a.reg_cd),
-    '톤수 : ' + rowBand(a),
-    '용도 : ' + (a.use_cnt || 1) + '개 · 소비자 용도 ' + cuText(a.cu_cd === 'O'),
-    docNo ? '문서번호 : ' + docNo : null,
-    (up ? '접수 일시 : ' : '취소 일시 : ') + when(),
-    '',
-    '구매요청 바로 가기 (관리자 로그인 필요)',
-    siteLink('/admin/requests/' + a.app_id)
-  ]
-    .filter(x => x != null)
-    .join('\n');
+    title = up ? '날인본 접수' : '구매신청 취소',
+    tail = `${short(p.name_ko)} (${p.cas_no})`,
+    time = [up ? '접수 일시' : '취소 일시', when()],
+    order = [
+      ['등록 구분', regFullNm(a.reg_cd)],
+      ['톤수', rowBand(a)]
+    ];
   await mail(
     kind,
-    [seller.email, ad && ad.email].filter(Boolean).join(', '),
-    `[LOAHUB] ${what} – ${m.company_nm} / ${short(p.name_ko)} (${p.cas_no})`,
-    body
+    seller.email,
+    `[LOAHUB] ${title} – ${m.company_nm} / ${tail}`,
+    requestMail(
+      title,
+      up
+        ? '구매신청서 날인본이 접수되었습니다. 내용을 확인하고 고객에게 연락해 주세요.'
+        : '날인본까지 접수된 구매신청을 고객이 취소했습니다.',
+      [
+        ['구매업체', m.company_nm],
+        ['담당자', who(m)],
+        ['물질', casName(p)],
+        ['실무 담당자', await ownerName(a.owner_admin_id)],
+        ...order,
+        ['용도', `${a.use_cnt || 1}개 (소비자 용도 ${cuText(a.cu_cd === 'O')})`],
+        ['문서번호', docNo],
+        time
+      ],
+      a.app_id
+    )
   );
+  if (up)
+    await mail(
+      'RECEIPT',
+      m.email,
+      '[LOAHUB] 구매신청 접수 완료 – ' + tail,
+      receiptMail(m.member_nm, [['물질', casName(p)], ...order, ['문서번호', docNo], time], a.app_id)
+    );
 }
 // ---- 문의 (FR-19, FR-20): 가격이 없는 구간의 판매문의. 어느 톤수인지는 메일 제목에 적는다 (12-24)
 // 회원에게 보이는 화면·메일에는 '비판매'라는 말을 쓰지 않는다 (12-21)
@@ -846,23 +858,17 @@ export async function inquire({ product_id, band, reg = 'NEW', from_band = null,
     'INQUIRY',
     seller.email,
     `[LOAHUB] 판매문의(${bandText({ reg, from: fromBand, band: +band })}) – ${m.company_nm} / ${short(p.name_ko)} (${p.cas_no})`,
-    [
-      `${m.company_nm}에서 아래 물질의 참조권 구매를 문의했습니다. 확인 후 연락해 주세요.`,
-      '',
-      '구매업체 : ' + m.company_nm,
-      '담당자 : ' + who(m),
-      '물질 : ' + p.name_ko + ' (CAS ' + p.cas_no + ')',
-      sale ? '등록 구분 : ' + regFullNm(reg) : null,
-      fromBand != null ? '기존 등록 톤수 : ' + BANDS[fromBand] : null,
-      (fromBand != null ? '올릴 등록 톤수 : ' : '톤수 : ') + BANDS[band],
-      '문의 일시 : ' + when(),
-      ...(text ? ['', '문의 내용', text] : []),
-      '',
-      '문의 이력 바로 가기 (관리자 로그인 필요)',
-      siteLink('/admin/inquiries')
-    ]
-      .filter(x => x != null)
-      .join('\n')
+    inquiryMail([
+      ['구매업체', m.company_nm],
+      ['담당자', who(m)],
+      ['물질', casName(p)],
+      ['실무 담당자', await ownerName(p.owner_admin_id)],
+      ['등록 구분', sale && regFullNm(reg)],
+      ['기존 등록 톤수', fromBand != null && BANDS[fromBand]],
+      [fromBand != null ? '올릴 등록 톤수' : '톤수', BANDS[band]],
+      ['문의 일시', when()],
+      ['문의 내용', text]
+    ])
   );
   await mutate(
     'tb_inquiry',
@@ -885,7 +891,7 @@ export async function inquire({ product_id, band, reg = 'NEW', from_band = null,
 }
 // ---- 회원 문의 목록 (FR-81, 2026-12-21): 본인 문의만. 제목 = 그때 보낸 메일 제목
 // 예전 문의(mail_id 없음)는 같은 회원·같은 CAS 의 문의 메일 중 시각이 가장 가까운 것(1분 이내)으로 찾는다
-async function inquiryMail(i, P, ML) {
+async function findInquiryMail(i, P, ML) {
   if (i.mail_id) return ML.find(m => m.mail_id === i.mail_id) || null;
   const p = P.find(x => x.product_id === i.product_id) || {},
     t = Date.parse(i.reg_dt);
@@ -904,7 +910,7 @@ export async function listMyInquiries() {
   return Promise.all(
     mine.map(async i => {
       const p = P.find(x => x.product_id === i.product_id) || {},
-        m = await inquiryMail(i, P, ML);
+        m = await findInquiryMail(i, P, ML);
       return {
         inquiry_id: i.inquiry_id,
         reg_dt: i.reg_dt,
@@ -936,7 +942,7 @@ export async function getMyInquiryMail({ inquiry_id }) {
   const [I, P, ML] = await Promise.all(['tb_inquiry', 'tb_product', 'tb_mail_log'].map(rows));
   const i = I.find(x => x.inquiry_id === +inquiry_id && x.member_id === s.id);
   if (!i) throw new BizError('요청하신 문의를 찾을 수 없습니다.');
-  const m = await inquiryMail(i, P, ML);
+  const m = await findInquiryMail(i, P, ML);
   if (!m) throw new BizError('이 문의의 메일 기록을 찾을 수 없습니다.');
   return { reg_dt: m.reg_dt, subject: m.subject, body: memberView(m.body) };
 }

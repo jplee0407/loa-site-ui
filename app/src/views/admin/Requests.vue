@@ -2,7 +2,7 @@
   <h1>구매요청 관리</h1>
   <p class="muted req-guide" id="req-guide">
     상태: PDF 받음 = 날인본 대기 → 날인본 올림 = 접수완료 → 올린 뒤 취소 = 취소 · 기간은 업로드일 기준(대기 건은 늘
-    보임) · 담당자를 바꾸면 새 담당자에게 메일
+    보임)
   </p>
   <div id="g">
     <AgList
@@ -164,7 +164,7 @@ async function load() {
 }
 async function change(r, id) {
   const res = await run(() => api.changeOwner({ app_id: r.app_id, admin_id: +id }));
-  toast(r.doc_no + ': ' + res.old_nm + ' → ' + res.new_nm + ' · ' + res.new_nm + ' 님에게 메일을 보냈습니다.');
+  toast(r.doc_no + ': ' + res.old_nm + ' → ' + res.new_nm + ' 담당자 변경 완료');
   await load();
 }
 async function download() {

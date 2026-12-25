@@ -111,7 +111,7 @@ python tests/tools/check_pc.py after before  # 고친 뒤 다시 찍어 전과 �
 - 화면은 `api.*`만 부른다. 업무 규칙(권한·검증·번호 매기기·스냅샷)은 `src/api/service`에 둔다 → 운영 서버(Spring Boot + MyBatis) 서비스로 그대로 옮긴다.
 - 권한 검사는 화면 버튼 잠금 + 서비스 내부 검사(`requireAdmin(true)` = 본부장/팀장 전용) 둘 다.
 - 발급 문서(견적서·신청서)는 발급 당시 값을 `snapshot_json`에 저장한다(NFR-09).
-- 메일은 테스트에서 실제로 보내지 않고 `tb_mail_log`에 기록·인증코드를 화면에 표시한다. 운영에서는 실제 발송.
+- 메일: 테스트 사이트는 보내지 않고 `tb_mail_log`에 기록하고 인증코드를 화면에 표시한다. 서버는 실제로 보낸다(`loa.mail.mode`: 기록만·시험·운영). **문구는 두 곳에 있다**: 테스트 사이트 `api/service/mailText.js`, 서버 `mail/AccountMails`·`ApplicationMail`·`InquiryService`·`ProductOwnerMail`. 고칠 때 함께 고친다.
 - **공휴일 목록**: 서버 `src/main/resources/holidays.txt`. 해마다 6~7월에 다음 해 달력자료가 나오면 더한다(2027년까지 넣음). 그해 목록이 없으면 서버가 켜질 때 기록에 경고가 남는다.
 - `index.html`의 아이콘 주소는 `/favicon.svg`처럼 적는다. `%BASE_URL%`을 붙이면 노트북 개발 화면에서 앞 주소가 두 번 붙어 안 나온다(12-25).
 - 외부 API(주소 검색·환율·메일)는 테스트 사이트의 테스트 범위에서 제외한다. 주소는 예시 목록, 환율은 관리자가 환율 관리에서 입력한 값(`tb_fx_rate`)을 쓴다.

@@ -102,7 +102,7 @@
       <p class="muted" id="owner-note" style="font-size: 13px">
         {{
           lead
-            ? '변경하면 새 담당자에게 메일이 갑니다.'
+            ? '이 구매요청의 담당자만 바뀝니다. 물질의 담당자는 상품 관리에서 바꿉니다.'
             : '물질 담당자가 자동 지정됩니다. 변경은 본부장·팀장 권한이 필요한 기능입니다.'
         }}
       </p>
@@ -155,7 +155,7 @@ async function save() {
     return;
   }
   const r = await run(() => api.changeOwner({ app_id: a.value.app_id, admin_id: owner.value }));
-  toast(r.old_nm + ' → ' + r.new_nm + ' · ' + r.new_nm + ' 님에게 메일을 보냈습니다.');
+  toast(r.old_nm + ' → ' + r.new_nm + ' 담당자 변경 완료');
   await load();
 }
 async function render() {

@@ -35,7 +35,7 @@
           <button class="link sm-link" type="button" @click="go">코드 다시 받기</button
           ><button class="link sm-link" type="button" @click="reset">처음으로</button>
         </div>
-        <TestNote
+        <TestNote v-if="step2.test_code"
           >메일은 실제로 보내지 않습니다. 인증코드: <b class="tcode">{{ step2.test_code }}</b> (관리자 보안 > 시스템
           메일에도 기록)</TestNote
         >

@@ -3,6 +3,7 @@ import { bizNoCheck, BIZNO_MSG } from '@/domain/bizno';
 import { COMPANY_KEYS, maskName } from '@/domain/company';
 import { rows, mutate, now, bidx } from '../store/db';
 import { BizError, setSession, requireMember, hashPwd, checkPwd, authCode, tempPassword, audit, mail } from './common';
+import { signupCodeMail, memberIdMail, memberTempMail } from './mailText';
 import { storeFile } from './files';
 import { findCompany, companyFields, memberWithCompany, lastEdit, saveCompany, auditEdit } from './company';
 const CODE_MIN = 5;
@@ -52,15 +53,7 @@ async function issueCode(purpose, email) {
     },
     'auth code ' + purpose
   );
-  await mail(
-    'AUTH_CODE',
-    email,
-    '[LOAHUB] 이메일 인증코드 안내',
-    'LOAHUB 회원가입 이메일 인증코드를 안내해 드립니다.\n\n인증코드: ' +
-      code +
-      '\n\n인증코드는 5분간 유효합니다. 본인이 요청하지 않았다면 이 메일을 무시해 주세요.',
-    code
-  );
+  await mail('AUTH_CODE', email, '[LOAHUB] 이메일 인증코드 안내', signupCodeMail(code), code);
   return { sent: true, count: sentToday + 1, test_code: code };
 }
 export async function sendSignupCode({ email }) {
@@ -170,13 +163,7 @@ export async function findId({ member_nm, email }) {
   const m = (await rows('tb_member')).find(
     x => x.email_bidx === eb && x.member_nm === String(member_nm || '').trim() && LIVE(x.status_cd)
   );
-  if (m)
-    await mail(
-      'FIND_ID',
-      email,
-      '[LOAHUB] 아이디 안내',
-      '요청하신 LOAHUB 아이디를 안내해 드립니다.\n\n아이디: ' + m.login_id + ''
-    );
+  if (m) await mail('FIND_ID', email, '[LOAHUB] 아이디 안내', memberIdMail(m.login_id));
   return { sent: true, test_login_id: m ? m.login_id : null }; // 있든 없든 같은 안내 (계정 존재 노출 방지)
 }
 export async function resetPassword({ login_id, email }) {
@@ -199,15 +186,7 @@ export async function resetPassword({ login_id, email }) {
       },
       'reset pwd'
     );
-    await mail(
-      'RESET_PWD',
-      email,
-      '[LOAHUB] 임시 비밀번호 안내',
-      '요청하신 임시 비밀번호를 안내해 드립니다.\n\n임시 비밀번호: ' +
-        temp +
-        '\n\n보안을 위해 로그인 후 [내 정보]에서 비밀번호를 변경해 주세요. 계정이 잠겨 있었다면 잠금도 함께 해제되었습니다.',
-      temp
-    );
+    await mail('RESET_PWD', email, '[LOAHUB] 임시 비밀번호 안내', memberTempMail(temp), temp);
     await audit('UPDATE', '임시 비밀번호 발급' + (m.status_cd === 'LOCKED' ? ' · 잠금 해제' : ''), 'OK', {
       type: 'MEMBER',
       login_id: m.login_id

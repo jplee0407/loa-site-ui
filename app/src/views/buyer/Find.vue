@@ -19,7 +19,7 @@
           <form class="form find-form" @submit.prevent="resetPw">
             <label>아이디</label><input id="fp-id" v-model="b.id" required /><label>가입한 이메일</label
             ><input id="fp-email" type="email" v-model="b.email" required /><button class="btn primary">
-              재설정 링크 받기
+              임시 비밀번호 받기
             </button>
           </form>
         </div>
@@ -28,8 +28,10 @@
   </section>
   <Modal v-if="done" title="메일을 보냈습니다" @close="done = null"
     ><p>
-      입력하신 이메일로 {{ done.kind === 'id' ? '아이디를' : '임시 비밀번호를' }} 보내 드렸습니다. 메일함을 확인해
-      주세요.<template v-if="done.kind === 'pw'"> 로그인 후 [내 정보]에서 비밀번호를 변경해 주세요.</template>
+      입력하신 이메일로 {{ done.kind === 'id' ? '아이디를' : '임시 비밀번호를' }} 보내 드렸습니다. 메일이 보이지 않으면
+      스팸함도 확인해 주세요.<template v-if="done.kind === 'pw'">
+        로그인 후 [내 정보]에서 비밀번호를 변경해 주세요.</template
+      >
     </p>
     <TestNote v-if="done.test"
       >메일은 실제로 보내지 않습니다. 메일 내용: <b class="tcode">{{ done.test }}</b> (수신메일 조회에도 기록)</TestNote

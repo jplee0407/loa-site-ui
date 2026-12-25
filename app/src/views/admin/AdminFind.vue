@@ -26,7 +26,7 @@
         >메일은 실제로 보내지 않습니다. 메일 내용: <b class="tcode">{{ test }}</b></TestNote
       >
       <p class="muted" style="font-size: 12px; margin-top: 12px">
-        메일이 오지 않거나 이메일 주소가 바뀌었다면 본부장·팀장에게 요청해 주세요.
+        메일이 보이지 않으면 스팸함도 확인해 주세요. 이메일 주소가 바뀌었다면 본부장·팀장에게 요청해 주세요.
       </p>
       <p style="text-align: right; margin: 8px 0 0; font-size: 14px">
         <router-link to="/admin/login" style="color: #2563eb">로그인으로</router-link>

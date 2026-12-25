@@ -64,16 +64,18 @@ async def main():
         await pg.goto(U + 'search?q=7440-02-0'); await W(pg); await pg.click('#results tbody tr >> nth=0 >> .btn'); await W(pg, 900); await pg.click('.modal [data-act=add]'); await W(pg, 900)
         await pg.goto(U + 'cart'); await W(pg, 1200); await pg.click('[data-quote=all]'); await W(pg, 2000); await pg.click('.modal footer .btn.ghost'); await W(pg, 300)
         await pg.click('#cart tbody tr >> nth=0 >> a.btn'); await W(pg, 1500); await pg.check('input[name=ag-cu][value=O]'); await save_app(pg); await W(pg, 1200)
-        await admin_login(pg, 'lead'); await pg.goto(U + 'admin/requests/1'); await W(pg, 1500)
-        cur = await pg.eval_on_selector('#owner', 'e => e.value'); await pg.select_option('#owner', '4'); await pg.click('#owner-save'); await W(pg, 1200)
-        await pg.select_option('#owner', '3'); await pg.click('#owner-save'); await W(pg, 1200)
+        await admin_login(pg, 'lead'); cur = ''
+        for who in ('4', '3'):  # 담당자는 물질마다 정한다(12-25): 상품 수정에서 이담당 → 김담당
+            await pg.goto(U + 'admin/products/1'); await W(pg, 1500); await pg.select_option('#p-owner', who); await pg.click('.sec-save[data-sec="상품"]'); await W(pg, 1500)
+            cur += await pg.evaluate("""() => JSON.parse(localStorage.getItem('loadb:tb_application')).rows.filter(a => a.product_id === 1).map(a => a.owner_admin_id).join()""") + ' '
+        ok('TC-A2-OW3 물질 담당자를 바꾸면 들어온 구매요청도 새 담당자에게', cur.split()[-1].replace('3', '').replace(',', '') == '' and '4' in cur.split()[0], cur)
         await pg.goto(U + 'admin/mails'); await W(pg, 1200)
         rows = await pg.eval_on_selector_all('#g .ag-row', ROWS_JS)
         chg = [r for r in rows if '실무 담당자 변경' in r]; giv = [r for r in rows if '실무 담당자 지정' in r]
         ok('TC-A2-OW1 담당자 변경 메일: 새 담당자(지정)·원래 담당자(변경) 모두', len(giv) >= 2 and len(chg) >= 1 and any('lee@' in r or '이담당' in r or 'lee' in r for r in chg), [len(giv), len(chg), cur])
         await pg.click('#g .ag-row:has-text("실무 담당자 변경") >> nth=0 >> .mail-subj'); await W(pg, 600)
         body = await pg.inner_text('.modal .mv-body'); href = await pg.eval_on_selector('.modal .mv-body a', 'e => e.getAttribute("href")') if await pg.locator('.modal .mv-body a').count() else ''
-        ok('TC-A2-OW2 본문: 원래 → 새 담당자, 구매업체·물질, 바로 가기 링크', '이담당 → 김담당' in body and '구매업체' in body and href.endswith('/admin/requests/1') and href.startswith('http'), [body[:160], href])
+        ok('TC-A2-OW2 본문: 원래 → 새 담당자, 물질, 바로 가기 링크 (구매업체는 넣지 않음)', '이담당 → 김담당' in body and '구매업체' not in body and href.endswith('/admin/products/1') and href.startswith('http'), [body[:160], href])
         await pg.click('.modal footer .btn.primary'); await W(pg, 300)
         hm = await pg.eval_on_selector_all('#g .ag-header-row-column .ag-header-cell', HEADS_JS)
         ok('TC-A9-08 업무메일 이력 칸 순서: 보낸 일시·구분·요청자·받는 사람·제목', hm[:5] == ['보낸 일시', '구분', '요청자', '받는 사람', '제목'], hm)

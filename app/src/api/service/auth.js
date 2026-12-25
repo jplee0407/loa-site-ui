@@ -13,6 +13,7 @@ import {
   audit,
   mail
 } from './common';
+import { memberLockedMail, adminCodeMail, adminLockedMail } from './mailText';
 import { findCompany } from './company';
 const MAX_FAIL = 5;
 // 없는 아이디·틀린 비밀번호·잠긴 계정에 똑같이 보여 준다. 어느 쪽인지 알려 주면 가입한 아이디를 찾아낼 수 있다 (FR-74)
@@ -47,12 +48,7 @@ export async function memberLogin({ login_id, password }) {
     );
     await audit('LOGIN_FAIL', 'member:' + login_id, 'FAIL', { type: 'MEMBER', login_id });
     if (locked) {
-      await mail(
-        'ACCOUNT_LOCK',
-        m.email,
-        '[LOAHUB] 계정 잠금 안내',
-        '비밀번호를 5회 잘못 입력하여 회원님의 계정이 잠겼습니다.\n\nLOAHUB [아이디·비밀번호 찾기]에서 임시 비밀번호를 발급받으면 잠금이 해제됩니다. 본인이 시도하지 않았다면 비밀번호를 변경해 주세요.'
-      );
+      await mail('ACCOUNT_LOCK', m.email, '[LOAHUB] 계정 잠금 안내', memberLockedMail());
     }
     throw new BizError(MEMBER_FAIL_MSG);
   }
@@ -115,15 +111,7 @@ export async function adminLogin({ login_id, password }) {
     },
     'auth code'
   );
-  await mail(
-    'AUTH_CODE',
-    a.email,
-    '[LOAHUB] 관리자 로그인 인증코드',
-    '관리자 로그인 인증코드를 안내해 드립니다.\n\n인증코드: ' +
-      code +
-      '\n\n인증코드는 5분간 유효합니다. 본인이 요청하지 않았다면 본부장·팀장에게 알려 주세요.',
-    code
-  );
+  await mail('AUTH_CODE', a.email, '[LOAHUB] 관리자 로그인 인증코드', adminCodeMail(code), code);
   return { need_code: true, email: a.email, test_code: code }; // test_code: 테스트 단계에만 화면 안내 (운영 API 응답에는 없음)
 }
 async function failAdmin(a) {
@@ -142,13 +130,7 @@ async function failAdmin(a) {
     'admin login fail'
   );
   await audit('LOGIN_FAIL', 'admin:' + a.login_id, 'FAIL', { type: 'ADMIN', login_id: a.login_id });
-  if (locked)
-    await mail(
-      'ACCOUNT_LOCK',
-      a.email,
-      '[LOAHUB] 관리자 계정 잠금 안내',
-      '비밀번호 또는 인증코드를 5회 잘못 입력하여 관리자 계정이 잠겼습니다.\n\n본부장·팀장에게 잠금 해제를 요청해 주세요. 본인이 시도하지 않았다면 함께 알려 주세요.'
-    );
+  if (locked) await mail('ACCOUNT_LOCK', a.email, '[LOAHUB] 관리자 계정 잠금 안내', adminLockedMail());
 }
 export async function verifyAdminCode({ login_id, code }) {
   const a = (await rows('tb_admin')).find(r => r.login_id === login_id);

@@ -60,8 +60,8 @@ async def main():
         await admin_login(pg, 'lead')
         await pg.goto(U + 'admin/requests'); await W(pg); ok('TC-A-02 LEAD 담당자 변경 가능', not await pg.is_disabled('#g .ag-row .owner-sel >> nth=0'))
         await pg.click('#g .ag-row >> nth=0 >> a'); await W(pg, 1200); ok('TC-A-02-1 구매요청 상세', 'A-' in await pg.inner_text('main') and '/admin/requests/' in pg.url, pg.url)
-        opts = await pg.eval_on_selector_all('#owner option', 'o=>o.map(x=>x.value)'); cur = await pg.eval_on_selector('#owner', 'e=>e.value')
-        nxt = [v for v in opts if v and v != cur][0]; await pg.select_option('#owner', nxt); await pg.click('#owner-save'); await W(pg, 1200)
+        await pg.goto(U + 'admin/products/1'); await W(pg, 1200); opts = await pg.eval_on_selector_all('#p-owner option', 'o=>o.map(x=>x.value)'); cur = await pg.eval_on_selector('#p-owner', 'e=>e.value')
+        nxt = [v for v in opts if v and v != cur][0]; await pg.select_option('#p-owner', nxt); await pg.click('.sec-save[data-sec="상품"]'); await W(pg, 1500)
         await pg.goto(U + 'admin/mails'); await W(pg); ok('TC-A-09 담당자 지정 메일 기록', '담당자' in await pg.inner_text('#g'))
 
         # 상품: 가격 변경 → 구매자 상세 반영, 가격 이력

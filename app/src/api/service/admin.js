@@ -8,13 +8,14 @@ import {
   requireAdmin,
   audit,
   mail,
-  siteLink,
   hashPwd,
   checkPwd,
   tempPassword,
   yn,
   SYSTEM_MAIL
 } from './common';
+import { issuedTempMail, adminIdMail, adminTempMail } from './mailText';
+import { handOverProducts } from './productOwner';
 import { storeFile } from './files';
 import { pwOk, checkBizNo, moveMember } from './member';
 import {
@@ -31,7 +32,7 @@ import { loadDocData } from './context';
 import { FORM_CDS, calcDoc, orderOfSt } from '@/domain/docs-v2';
 import { bandText, regNm, regFullNm, cuText } from '@/domain/order';
 import { canEditPrice, DENY } from '@/domain/permission';
-import { BANDS, short, REQ_ST_NM as ST } from '@/domain/format';
+import { BANDS, REQ_ST_NM as ST } from '@/domain/format';
 import { COMPANY_KEYS } from '@/domain/company';
 import { parseCas, normCas, CAS_ERR } from '@/domain/search';
 import { isWonOnly } from '@/domain/priceGroups';
@@ -82,9 +83,9 @@ export async function listRequests() {
     })
     .sort((x, y) => ((x.upload_dt || x.issue_dt) < (y.upload_dt || y.issue_dt) ? 1 : -1));
 }
-// 실무 담당자 변경 (FR-37, 2026-12-21): 새 담당자와 원래 담당자 모두에게 메일. 본문에 누가 누구로 바뀌었는지와 구매요청 바로 가기 주소
+// 구매요청 한 건의 담당자 변경. 담당자는 물질마다 정하기로 해서(12-25) 화면을 고칠 때 함께 뺀다
 export async function changeOwner({ app_id, admin_id }) {
-  const s = requireAdmin(true);
+  requireAdmin(true);
   const AD = await rows('tb_admin');
   const ad = AD.find(x => x.admin_id === +admin_id);
   if (!ad) throw new BizError('선택한 담당자를 찾을 수 없습니다.');
@@ -99,55 +100,7 @@ export async function changeOwner({ app_id, admin_id }) {
     },
     'owner change'
   );
-  const p = (await rows('tb_product')).find(x => x.product_id === a.product_id),
-    prev = AD.find(x => x.admin_id === old),
-    oldNm = prev ? prev.admin_nm : '',
-    me = AD.find(x => x.admin_id === s.id);
-  if (old !== ad.admin_id) {
-    const docNo = ((await rows('tb_application_doc')).filter(d => d.app_id === a.app_id).pop() || {}).doc_no || '';
-    const link = siteLink('/admin/requests/' + a.app_id),
-      co = JSON.parse(a.buyer_json).co,
-      when = now().slice(0, 16).replace('T', ' ');
-    const body = head =>
-      [
-        head,
-        '',
-        '구매업체 : ' + co,
-        '물질 : ' + p.name_ko + ' (CAS ' + p.cas_no + ')',
-        '등록 구분 : ' + regFullNm(a.reg_cd),
-        '톤수 : ' + orderInfo(a).band,
-        docNo ? '문서번호 : ' + docNo : null,
-        '',
-        '실무 담당자 : ' + (oldNm || '지정 안 됨') + ' → ' + ad.admin_nm,
-        '변경한 사람 : ' + ((me && me.admin_nm) || '') + ' · ' + when,
-        '',
-        '구매요청 바로 가기 (관리자 로그인 필요)',
-        link
-      ]
-        .filter(x => x != null)
-        .join('\n');
-    const tail = short(p.name_ko) + ' (' + p.cas_no + ')';
-    await mail(
-      'OWNER_CHANGE',
-      ad.email,
-      '[LOAHUB] 실무 담당자 지정 – ' + tail,
-      body(co + ' 구매요청의 실무 담당자로 지정되었습니다.')
-    );
-    if (prev && prev.email && prev.admin_id !== ad.admin_id)
-      await mail(
-        'OWNER_CHANGE',
-        prev.email,
-        '[LOAHUB] 실무 담당자 변경 – ' + tail,
-        body(
-          co +
-            ' 구매요청의 실무 담당자가 ' +
-            ad.admin_nm +
-            '(으)로 바뀌었습니다. 이 건은 이제 ' +
-            ad.admin_nm +
-            ' 님이 처리합니다.'
-        )
-      );
-  }
+  const oldNm = (AD.find(x => x.admin_id === old) || {}).admin_nm || '';
   await audit('UPDATE', '구매요청 ' + app_id + ' 실무 담당자 ' + (oldNm || '없음') + ' → ' + ad.admin_nm);
   return { ok: true, old_nm: oldNm, new_nm: ad.admin_nm };
 }
@@ -415,17 +368,7 @@ export async function issueMemberTempPassword({ member_id }) {
     },
     'member temp pwd'
   );
-  await mail(
-    'TEMP_PWD',
-    m.email,
-    '[LOAHUB] 임시 비밀번호 안내',
-    '담당자가 회원님의 임시 비밀번호를 발행했습니다.\n\n아이디: ' +
-      m.login_id +
-      '\n임시 비밀번호: ' +
-      temp +
-      '\n\n로그인 후 [내 정보]에서 비밀번호를 변경해 주세요. 요청하신 적이 없다면 담당자에게 알려 주세요.',
-    temp
-  );
+  await mail('TEMP_PWD', m.email, '[LOAHUB] 임시 비밀번호 안내', issuedTempMail(m.login_id, temp), temp);
   await audit('UPDATE', '회원 ' + m.member_id + ' 임시비번발행' + (locked ? ' · 잠금 해제' : ''));
   return { sent: true, email: m.email, unlocked: locked, test_temp: temp };
 }
@@ -468,9 +411,16 @@ export async function listAdmins() {
   requireAdmin();
   return (await rows('tb_admin')).map(noSecret);
 }
+// 대표 메일은 여럿이 함께 보므로 인증코드를 받는 관리자 계정에 쓸 수 없다 (FR-50)
+async function requirePersonalEmail(email) {
+  const seller = (await rows('tb_seller'))[0] || {};
+  if (String(email).trim().toLowerCase() === String(seller.email || '').toLowerCase())
+    throw new BizError('대표 이메일은 관리자 계정에 쓸 수 없습니다. 본인만 보는 회사 메일을 입력해 주세요.');
+}
 export async function saveAdmin(input) {
   const s = requireAdmin(true);
   if (!input.admin_nm || !input.email || !input.login_id) throw new BizError('아이디·이름·이메일을 입력해 주세요.');
+  await requirePersonalEmail(input.email);
   const all = await rows('tb_admin');
   if (all.some(a => a.login_id === input.login_id && a.admin_id !== +input.admin_id))
     throw new BizError('이미 사용 중인 아이디입니다.');
@@ -552,15 +502,7 @@ export async function unlockAdmin({ admin_id }) {
 export async function findAdminId({ admin_nm, email }) {
   const eb = await bidx('tb_admin', 'email', email);
   const a = (await rows('tb_admin')).find(x => x.email_bidx === eb && x.admin_nm === String(admin_nm || '').trim());
-  if (a)
-    await mail(
-      'FIND_ID',
-      email,
-      '[LOAHUB] 관리자 아이디 안내',
-      '요청하신 관리자 아이디를 안내해 드립니다.\n\n아이디 : ' +
-        a.login_id +
-        '\n\n본인이 요청하지 않았다면 본부장·팀장에게 알려 주세요.'
-    );
+  if (a) await mail('FIND_ID', email, '[LOAHUB] 관리자 아이디 안내', adminIdMail(a.login_id));
   return { sent: true, test_login_id: a ? a.login_id : null };
 }
 export async function resetAdminPassword({ login_id, email }) {
@@ -575,17 +517,13 @@ export async function resetAdminPassword({ login_id, email }) {
       r => {
         const x = r.find(y => y.admin_id === a.admin_id);
         x.pwd_hash = h;
+        x.fail_cnt = 0;
+        if (x.status_cd === 'LOCKED') x.status_cd = 'ACTIVE'; // 임시 비밀번호를 받으면 잠금도 풀린다 (FR-58)
         x.upd_dt = now();
       },
       'admin reset pwd'
     );
-    await mail(
-      'RESET_PWD',
-      email,
-      '[LOAHUB] 관리자 임시 비밀번호 안내',
-      '요청하신 임시 비밀번호를 안내해 드립니다.\n\n임시 비밀번호: ' + t + '\n\n로그인 후 비밀번호를 변경해 주세요.',
-      t
-    );
+    await mail('RESET_PWD', email, '[LOAHUB] 관리자 임시 비밀번호 안내', adminTempMail(t), t);
   }
   return { sent: true, test_temp: t };
 }
@@ -964,7 +902,13 @@ export async function getPriceHistory({ product_id }) {
   return { cols, items, log };
 }
 // section: PRODUCT / PRICE / QUOTE / APP / ALL
-export async function saveProduct({ section = 'ALL', product, prices, app_texts }) {
+export async function saveProduct(input) {
+  const { ownerChange, ...saved } = await saveProductOnly(input);
+  await handOverProducts([ownerChange]);
+  return saved;
+}
+// 담당자가 바뀐 것은 돌려주기만 한다. 엑셀 일괄 등록은 모아서 한 번에 알린다
+async function saveProductOnly({ section = 'ALL', product, prices, app_texts }) {
   const s = requireAdmin();
   const all = await rows('tb_product');
   let id = +product.product_id || null;
@@ -990,6 +934,7 @@ export async function saveProduct({ section = 'ALL', product, prices, app_texts 
     });
   // 가격 입력 권한 (FR-86): 본부장·팀장. 정부생산자료·별도 시험·재작성·용도 추가·별지 26호는 실무 담당자도. 바뀐 항목만 검사
   const old = all.find(p => p.product_id === id) || {},
+    ownerBefore = old.owner_admin_id || null,
     saveP = section === 'ALL' || section === 'PRICE';
   const flags = saveP && ['carc_yn', 'simple_yn'].some(k => k in product && product[k] !== (old[k] || 'N'));
   if (saveP && !canEditPrice(s.role, 'LEAD')) {
@@ -1081,7 +1026,8 @@ export async function saveProduct({ section = 'ALL', product, prices, app_texts 
       'app text save'
     );
   await audit(product.product_id ? 'UPDATE' : 'CREATE', '상품 ' + (product.name_ko || id) + ' (' + section + ')');
-  return { product_id: id };
+  const saved = (await rows('tb_product')).find(p => p.product_id === id);
+  return { product_id: id, ownerChange: { product: saved, before: ownerBefore, after: saved.owner_admin_id } };
 }
 export async function setProductStatus({ product_id, status_cd }) {
   requireAdmin();
@@ -1166,7 +1112,7 @@ export async function commitImport({ items }) {
   requireAdmin(true);
   const AD = await rows('tb_admin');
   const pv = await previewImport({ items });
-  let n = 0;
+  const ownerChanges = [];
   const bad = pv.filter(x => x.kind === '오류');
   if (bad.length)
     throw new BizError(
@@ -1181,7 +1127,7 @@ export async function commitImport({ items }) {
     const owner = who(it.owner_login),
       qa = who(it.quote_login),
       cur = (await rows('tb_product')).find(p => p.product_id === it.product_id);
-    await saveProduct({
+    const saved = await saveProductOnly({
       section: 'ALL',
       product: {
         product_id: it.product_id,
@@ -1202,10 +1148,11 @@ export async function commitImport({ items }) {
         currency_cd: it.prices[k][1] || 'KRW'
       }))
     });
-    n++;
+    ownerChanges.push(saved.ownerChange);
   }
+  await handOverProducts(ownerChanges);
   return {
-    count: n,
+    count: pv.length,
     updated: pv.filter(x => x.kind === '갱신').length,
     created: pv.filter(x => x.kind === '신규').length
   };
@@ -1229,6 +1176,7 @@ export async function updateMyAdmin(input) {
   const v = k => String(input[k] ?? '').trim();
   if (!v('admin_nm') || !v('email')) throw new BizError('이름과 이메일을 입력해 주세요.');
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v('email'))) throw new BizError('이메일 주소를 정확히 입력해 주세요.');
+  await requirePersonalEmail(v('email'));
   const mailChg = v('email').toLowerCase() !== String(a.email).toLowerCase();
   if (mailChg && !(await checkPwd(input.current || '', a.pwd_hash)))
     throw new BizError('이메일을 바꾸려면 현재 비밀번호를 입력해 주세요.');

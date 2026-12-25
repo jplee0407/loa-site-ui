@@ -4,10 +4,10 @@
     {{
       SYS
         ? 'LOAHUB 시스템이 보낸 인증코드·계정 잠금·아이디 찾기·비밀번호 재설정·임시비번발행 메일입니다. 업무 메일은 구매·견적 > 업무메일 이력에서 봅니다.'
-        : '구매자 문의·날인본 업로드·취소·담당자 지정 때 보낸 업무 메일입니다. 인증코드 같은 시스템 메일은 보안 > 시스템 메일에서 봅니다.'
+        : '구매자 문의·날인본 업로드·접수 안내·취소·담당자 지정 때 보낸 업무 메일입니다. 인증코드 같은 시스템 메일은 보안 > 시스템 메일에서 봅니다.'
     }}
   </p>
-  <TestNote style="margin: -4px 0 12px"
+  <TestNote v-if="!usesServer()" style="margin: -4px 0 12px"
     >메일은 실제로 보내지 않고 여기에만 기록합니다(인증코드·임시 비밀번호는 가려서 기록).</TestNote
   >
   <div id="g">
@@ -68,6 +68,7 @@ const linkify = t =>
 import { ref, onMounted } from 'vue';
 import { useRoute } from 'vue-router';
 import TestNote from '@/components/TestNote.vue';
+import { usesServer } from '@/config';
 import AgList from '@/components/AgList.vue';
 import Modal from '@/components/Modal.vue';
 import { api } from '@/api';
@@ -75,6 +76,7 @@ import { ymdhm } from '@/domain/format';
 const KIND = {
   INQUIRY: '문의',
   UPLOAD: '날인본 업로드',
+  RECEIPT: '접수 안내',
   CANCEL: '취소',
   OWNER_CHANGE: '담당자 지정',
   AUTH_CODE: '인증코드',
@@ -84,7 +86,7 @@ const KIND = {
   TEMP_PWD: '임시비번발행'
 };
 const SYS = useRoute().path.endsWith('/sys-mails'); // 탭마다 화면을 따로 보관하므로 처음 열린 주소로 정함
-const BIZ_K = ['INQUIRY', 'UPLOAD', 'CANCEL', 'OWNER_CHANGE'],
+const BIZ_K = ['INQUIRY', 'UPLOAD', 'RECEIPT', 'CANCEL', 'OWNER_CHANGE'],
   SYS_K = ['AUTH_CODE', 'ACCOUNT_LOCK', 'FIND_ID', 'RESET_PWD', 'TEMP_PWD'];
 // 칸 순서 (12-21): 보낸 일시, 구분, 요청자, 받는 사람, 제목
 const cols = [

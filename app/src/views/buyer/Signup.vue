@@ -506,7 +506,7 @@ async function sendCode() {
       escHtml(f.email) +
       '</b>로 6자리 인증코드를 보내 드렸습니다. 5분 안에 입력해 주세요. (오늘 ' +
       r.count +
-      '/5회)';
+      '/5회) 메일이 보이지 않으면 스팸함도 확인해 주세요.';
     testCode.value = r.test_code || '';
   } catch (e) {
     codeMsg.value = '<span class="err">' + escHtml(errMsg(e)) + '</span>';
