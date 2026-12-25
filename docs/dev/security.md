@@ -14,7 +14,6 @@
 | 로그인 잠금 | 회원·관리자 5번 틀리면 잠금. 없는 아이디·틀린 비밀번호·잠긴 계정의 안내 문구는 모두 같다(아이디가 있는지 드러나지 않게, 12-25). 회원은 임시 비밀번호를 받으면 풀림, 관리자는 본부장/팀장이 해제하거나 임시 비밀번호를 받으면 풀림(12-24) | `service/auth.js` |
 | 횟수 제한(서버) | 아이디·비밀번호 찾기: 같은 이메일로 1분 1번·24시간 5번(계정이 없어도 똑같이 셈). 문의: 회원마다 1분 5건·24시간 30건. 사업자등록번호 확인: 같은 IP에서 1시간 30번. 넘으면 429 `TOO_MANY` | 서버 `SendLimit`, `InquiryService`, `RateLimitFilter` |
 | 임시 비밀번호 | 24시간만 유효. 로그인하면 새 비밀번호를 정할 때까지 서버가 다른 요청을 모두 막는다(`PW_CHANGE`) | 서버 `auth/TempPasswordFilter`, `service/common.js` |
-| 로그인 칸 자동 채우기 | 아이디 `autocomplete="off"`, 비밀번호 `new-password`로 브라우저가 저장된 값을 채우지 않게 한다(12-25). 브라우저에 부탁하는 표시라서 브라우저나 비밀번호 관리 프로그램이 따르지 않을 수 있다 | `views/buyer/Login.vue`, `views/admin/Login.vue` |
 | 이메일 변경 | 회원·관리자 모두 현재 비밀번호를 확인한다. 임시 비밀번호가 그 이메일로 가기 때문이다 | `service/member.js`, 서버 `MyInfoService` |
 | 회원 탈퇴 | 되돌릴 수 없으므로 현재 비밀번호를 확인한다 (FR-13, 12-25) | `service/member.js`, 서버 `MyInfoService` |
 | 사업자등록증 열람 | 올린 회원과 관리자만. 올린 사람의 기록이 없으면 관리자만 (FR-10, 12-25) | `service/files.js`, 서버 `FileService` |
