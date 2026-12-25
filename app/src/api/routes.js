@@ -64,8 +64,8 @@ export const ROUTES = {
   loadApplicationData: ['POST', '/applications/form'],
   getDashboard: ['GET', '/admin/dashboard'], // 대시보드 (FR-76)
   listRequests: ['GET', '/admin/requests'],
-  getRequestOwner: ['GET', '/admin/requests/{app_id}/owner'], // 담당자 변경 확인 창 (FR-36)
-  changeOwner: ['PUT', '/admin/requests/{app_id}/owner'], // 그 물질의 담당자를 바꾼다
+  getProductOwner: ['GET', '/admin/products/{product_id}/owner'], // 담당자 변경 확인 창 (FR-36)
+  changeProductOwner: ['PUT', '/admin/products/{product_id}/owner'], // 그 물질의 구매요청도 함께 넘어간다
   settlementRows: ['GET', '/admin/requests/settlement'],
   getMyAdmin: ['GET', '/admin/me'],
   updateMyAdmin: ['PUT', '/admin/me'],

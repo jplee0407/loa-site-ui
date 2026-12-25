@@ -117,12 +117,12 @@ async def main():
         # 1. 상품 목록 틀 고정: 물질명·CAS No. 칸과 머리글 줄
         await pg.set_viewport_size({'width': 1100, 'height': 800}); await pg.goto(U + 'admin/products'); await W(pg, 1200)
         fz = await pg.evaluate("""(() => { const g = document.querySelector('#g .ag-root'); const hv = g.querySelector('.ag-body-horizontal-scroll-viewport'), bv = g.querySelector('.ag-grid-viewport') || g.querySelector('.ag-body-vertical-scroll-viewport');
-          const H = id => g.querySelector('.ag-header-row-column .ag-header-cell[col-id=' + id + ']'); const pin = ['c0', 'c1', 'c2'].map(H); const cen = [H('c3')];
+          const H = id => g.querySelector('.ag-header-row-column .ag-header-cell[col-id=' + id + ']'); const pin = ['c0', 'c1'].map(H); const cen = [H('c2')];
           const L = e => e.getBoundingClientRect().left; const p0 = pin.map(L), c0 = L(cen[0]), h0 = g.querySelector('.ag-header').getBoundingClientRect().top;
           hv.scrollLeft = 400; hv.dispatchEvent(new Event('scroll')); bv.scrollTop = 120; bv.dispatchEvent(new Event('scroll'));
           return new Promise(res => setTimeout(() => res({ cols: pin.map(t => t.innerText.trim()), fixed: pin.every((t, i) => Math.abs(L(t) - p0[i]) < 1), moved: c0 - L(cen[0]) > 100,
             headTop: Math.round(Math.abs(g.querySelector('.ag-header').getBoundingClientRect().top - h0)), scrolled: bv.scrollTop > 0 }), 300)); })()""")
-        ok('TC-A4-FZ 상품 목록 틀 고정: 담당자·CAS No.·물질명 칸 고정, 나머지 칸만 가로로 움직임, 머리글 줄 고정', fz['fixed'] and fz['moved'] and fz['headTop'] <= 1 and fz['cols'] == ['담당자', 'CAS No.', '물질명'], fz)
+        ok('TC-A4-FZ 상품 목록 틀 고정: CAS No.·물질명 칸 고정, 나머지 칸만 가로로 움직임, 머리글 줄 고정', fz['fixed'] and fz['moved'] and fz['headTop'] <= 1 and fz['cols'] == ['CAS No.', '물질명'], fz)
         await pg.set_viewport_size({'width': 1400, 'height': 900})
 
         # 2·3·4. 날인본 대기: PDF를 내려받으면 날인본 대기 → 업로드 전 취소는 대기에서만 빠짐 → 업로드 뒤 취소만 '취소'
@@ -233,7 +233,7 @@ async def main():
         await pg.goto(U + 'admin/quotes'); await W(pg, 1000); h3 = await H()
         ok('TC-A3-C 견적발급 이력 칸 순서(견적번호는 맨 끝)', h3 == ['발행일', '업체명', '담당자', 'CAS', '물질명', '등록 구분·톤수·용도', '금액', '견적번호'], h3)
         await pg.goto(U + 'admin/products'); await W(pg, 1000); h4 = await H()
-        ok('TC-A4-C 상품 목록 칸 순서, 최초 등록일은 화면에 없음', h4 == ['담당자', 'CAS No.', '물질명', 'KE 번호', '판매 구분', '구분', '최대 톤수', '통화', '최종 수정일', '가격 이력', '상태', '신청서 문구', ''] and await pg.eval_on_selector_all('#g .drange .dk option', 'e => e.map(x => x.innerText)') == ['최종 수정일', '최초 등록일'], h4)
+        ok('TC-A4-C 상품 목록 칸 순서, 최초 등록일은 화면에 없음', h4 == ['CAS No.', '물질명', 'KE 번호', '판매 구분', '실무 담당자', '최대 톤수', '최종 수정일', '가격 이력', '상태', '신청서 문구', ''] and await pg.eval_on_selector_all('#g .drange .dk option', 'e => e.map(x => x.innerText)') == ['최종 수정일', '최초 등록일'], h4)
         await pg.goto(U + 'admin/products/2'); await W(pg, 1200); await pg.locator('#prices input[data-item]').first.fill('7,000,000'); await pg.click('[data-sec=가격]'); await W(pg, 1200)
         await pg.locator('#prices input[data-item]').first.fill('7,500,000'); await pg.click('[data-sec=가격]'); await W(pg, 1200)
         await pg.goto(U + 'admin/products'); await W(pg, 1000); await pg.click('[data-hist="2"]'); await W(pg, 1000)
@@ -276,7 +276,7 @@ async def main():
         mine_res = []  # 실무 담당자 kim·lee 로 각각 로그인해 [내 담당만] 건수 = 담당자 칸이 나인 줄 수
         for uid, nm in (('kim', '김담당'), ('lee', '이담당')):
             await admin_login(pg, uid); await pg.goto(U + 'admin/requests'); await W(pg, 1200); await grid()
-            own = await pg.eval_on_selector_all('#g .ag-row .owner-sel', 'e => e.map(s => s.options[s.selectedIndex] ? s.options[s.selectedIndex].text : "")')
+            own = await pg.eval_on_selector_all('#g .ag-row .ag-cell[col-id=c7]', 'e => e.map(x => x.innerText.trim())')
             await pg.check('.mine'); await W(pg, 400); n_mine = await pg.locator('#g .ag-row').count(); await pg.uncheck('.mine'); await W(pg, 400); n_all = await pg.locator('#g .ag-row').count()
             mine_res.append((uid, n_all, n_mine, sum(1 for t in own if nm in t), len(own)))
         ok('TC-S-03 구매요청: 내 담당만 = 실무 담당자 칸이 나인 줄 수(김담당·이담당 각각, 적어도 한 명은 1건 이상)', all(a == o and m == e for _, a, m, e, o in mine_res) and any(m > 0 for _, _, m, _, _ in mine_res), mine_res)
@@ -284,8 +284,8 @@ async def main():
         qcas = await first_cell('admin/quotes', 'CAS')
         await srch('TC-S-04 견적발급 이력: CAS 번호 검색', 'admin/quotes', lambda: pg.fill('#f-cas', qcas), 'CAS', lambda v: qcas in v, lambda: pg.fill('#f-cas', ''), need=bool(qcas))
         # 견적발급·문의 [내 담당만]: 담당자 = 물질(상품)의 담당자. 상품 목록에서 담당자별 CAS를 읽어 기대 건수를 셈. 이담당 물질(67-56-1)로 문의 1건을 더 만듦
-        await pg.goto(U + 'admin/products'); await W(pg, 1200); ph, pr = await grid(); own_cas = {}
-        for r in pr: own_cas.setdefault(r[ph.index('담당자')], set()).add(r[ph.index('CAS No.')])
+        await pg.goto(U + 'admin/products'); await W(pg, 1200); own_cas = {}; pr = await pg.eval_on_selector_all('#g .ag-row', "e => e.map(r => [r.querySelector('.owner-sel').selectedOptions[0].text, r.querySelector('.ag-cell[col-id=c0]').innerText.trim()])")
+        for nm, cas_no in pr: own_cas.setdefault(nm, set()).add(cas_no)
         await member_login(pg); await pg.goto(U + 'search?q=67-56-1'); await W(pg); await pg.click('#results tbody tr >> nth=0 >> .btn'); await W(pg, 900); await pg.click('.modal [data-act=ask]'); await W(pg, 300); await pg.click('.modal [data-act=ask-send]'); await W(pg, 1200)
         res = {'quotes': [], 'inquiries': []}
         for uid, nm in (('kim', '김담당'), ('lee', '이담당')):
@@ -301,7 +301,8 @@ async def main():
         await pg.goto(U + 'admin/mails'); await W(pg, 1000); mk = await pg.eval_on_selector('#f-k', 'e => [...e.options].filter(o => o.value).map(o => [o.value, o.text])[0] || ["", ""]')
         await srch('TC-S-07 업무메일 이력: 구분(' + mk[1] + ')', 'admin/mails', lambda: pg.select_option('#f-k', mk[0]), '구분', lambda v: v == mk[1], lambda: pg.select_option('#f-k', ''), need=bool(mk[0]))
         await srch('TC-S-08 상품 목록: 판매 구분(판매)', 'admin/products', lambda: pg.select_option('#f-k', 'Y'), '판매 구분', lambda v: v == '판매', lambda: pg.select_option('#f-k', ''))
-        await srch('TC-S-09 상품 목록: 화산협 구분(화산협)', 'admin/products', lambda: pg.select_option('#f-c', 'Y'), '구분', lambda v: v == '화산협', lambda: pg.select_option('#f-c', ''))
+        await pg.goto(U + 'admin/products'); await W(pg, 1200); await pg.select_option('#f-c', 'Y'); await W(pg, 500); kc = sorted(await pg.eval_on_selector_all('#g .ag-row .ag-cell[col-id=c0]', 'e => e.map(x => x.innerText.trim())'))
+        want = await pg.evaluate("() => JSON.parse(localStorage.getItem('loadb:tb_product')).rows.filter(p => p.del_yn !== 'Y' && p.sale_yn === 'Y' && p.kcia_yn === 'Y').map(p => p.cas_no).sort()"); ok('TC-S-09 상품 목록: 화산협 구분(화산협)', kc == sorted(want) and len(kc) > 0, (kc, want))
         await srch('TC-S-10 상품 목록: 상태(판매중지)', 'admin/products', lambda: pg.select_option('#f-s', 'STOPPED'), '상태', lambda v: '판매중지' in v, lambda: pg.select_option('#f-s', ''))
         await srch('TC-S-11 상품 목록: 신청서 문구(공통)', 'admin/products', lambda: pg.select_option('#f-a', 'c'), '신청서 문구', lambda v: v == '공통', lambda: pg.select_option('#f-a', ''), need=False)
         await srch('TC-S-12 회원 목록: 상태(정상)', 'admin/members', lambda: pg.select_option('#f-s', 'ACTIVE'), '상태', lambda v: v == '정상', lambda: pg.select_option('#f-s', ''))

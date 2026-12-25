@@ -120,7 +120,8 @@
           <p v-if="seller">
             <span>{{ seller.zip_cd }} {{ seller.addr1 }} {{ seller.addr2 }}</span
             ><span class="sep"> </span><span>Tel. {{ seller.tel_no }}</span
-            ><span class="sep"> </span><span>Fax. {{ seller.fax_no }}</span>
+            ><span class="sep"> </span><span>Fax. {{ seller.fax_no }}</span
+            ><span class="sep"> </span><span>E-mail. {{ seller.email }}</span>
           </p>
           <p>COPYRIGHT ⓒ TO21. ALL RIGHTS RESERVED.</p>
         </div>

@@ -42,9 +42,9 @@ async def main():
 
         # ── 실무 담당자(STAFF) 권한
         await admin_login(pg, 'kim'); ok('TC-A-01 실무 담당자 로그인(2단계 인증) → 대시보드', '/admin/dashboard' in pg.url, pg.url)
-        await pg.goto(U + 'admin/requests'); await W(pg, 600); n = len(await pg.query_selector_all('#g .ag-row .owner-sel'))
+        await pg.goto(U + 'admin/requests'); await W(pg, 600); n = len(await pg.query_selector_all('#g .ag-row'))
         ok('TC-A-02 구매요청 목록 표시', n >= 1, n)
-        ok('TC-A-02 STAFF 담당자 변경 불가', n >= 1 and await pg.is_disabled('#g .ag-row .owner-sel >> nth=0'))
+        await pg.goto(U + 'admin/products'); await W(pg, 900); ok('TC-A-02 STAFF 담당자 변경 불가', await pg.locator('#g .ag-row .owner-sel').count() >= 1 and await pg.is_disabled('#g .ag-row .owner-sel >> nth=0'))
         # 환율 관리 (FR-75): 맨 위 표시, 실무 담당자도 입력, 이력에 입력자
         ok('TC-A-14 맨 위 환율 표시', '환율 ' in await pg.inner_text('#fx-chip') and 'USD' in await pg.inner_text('#fx-chip'), await pg.inner_text('#fx-chip'))
         await pg.click('#fx-chip'); await W(pg); await pg.fill('#fx-in-usd', '1388.5'); await pg.fill('#fx-in-src', '한국수출입은행'); await pg.fill('#fx-memo', '자동 시험'); await pg.click('#fx-save'); await W(pg, 1500)
@@ -59,8 +59,8 @@ async def main():
         # ── 본부장/팀장(LEAD) 권한
         await pg.goto(U + 'admin/products/1'); await W(pg, 1200); ok('TC-A-02-2 실무 담당자는 상품의 담당자를 바꿀 수 없음', await pg.is_disabled('#p-owner') and '본부장·팀장만' in await pg.inner_text('#owner-hint'))
         await admin_login(pg, 'lead')
-        await pg.goto(U + 'admin/requests'); await W(pg); ok('TC-A-02 LEAD 담당자 변경 가능', not await pg.is_disabled('#g .ag-row .owner-sel >> nth=0'))
-        await pg.click('#g .ag-row >> nth=0 >> a'); await W(pg, 1200); ok('TC-A-02-1 구매요청 상세', 'A-' in await pg.inner_text('main') and '/admin/requests/' in pg.url, pg.url)
+        await pg.goto(U + 'admin/products'); await W(pg); ok('TC-A-02 LEAD 담당자 변경 가능', not await pg.is_disabled('#g .ag-row .owner-sel >> nth=0'))
+        await pg.goto(U + 'admin/requests'); await W(pg); await pg.click('#g .ag-row >> nth=0 >> a'); await W(pg, 1200); ok('TC-A-02-1 구매요청 상세', 'A-' in await pg.inner_text('main') and '/admin/requests/' in pg.url, pg.url)
         await pg.goto(U + 'admin/products/1'); await W(pg, 1200); opts = await pg.eval_on_selector_all('#p-owner option', 'o=>o.map(x=>x.value)'); cur = await pg.eval_on_selector('#p-owner', 'e=>e.value')
         nxt = [v for v in opts if v and v != cur][0]; await pg.select_option('#p-owner', nxt); await pg.click('.sec-save[data-sec="상품"]'); await W(pg, 1500)
         await pg.goto(U + 'admin/mails'); await W(pg); ok('TC-A-09 담당자 지정 메일 기록', '담당자' in await pg.inner_text('#g'))

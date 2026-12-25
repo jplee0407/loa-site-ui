@@ -94,18 +94,9 @@
     </div>
     <div class="panel">
       <h2>실무 담당자 <small class="muted">(물질별로 같은 담당자)</small></h2>
-      <div class="inline" style="max-width: 420px">
-        <select class="field" id="owner" v-model="owner" :disabled="!lead">
-          <option v-if="!a.owner_admin_id" :value="null">지정 안 됨</option>
-          <option v-for="x in admins" :key="x.admin_id" :value="x.admin_id">{{ x.admin_nm }}</option></select
-        ><button class="btn primary" id="owner-save" :disabled="!lead" @click="save">변경 저장</button>
-      </div>
-      <p class="muted" id="owner-note" style="font-size: 13px">
-        {{
-          lead
-            ? '바꾸면 이 물질의 담당자가 바뀌고, 이 물질의 다른 구매요청에도 함께 적용됩니다.'
-            : '물질에 지정된 담당자입니다. 변경은 본부장·팀장 권한이 필요한 기능입니다.'
-        }}
+      <p id="owner" style="margin: 0 0 6px; font-weight: 600">{{ a.owner ? a.owner.admin_nm : '지정 안 됨' }}</p>
+      <p class="muted" id="owner-note" style="font-size: 13px; margin: 0">
+        담당자는 <router-link to="/admin/products">상품 목록</router-link>에서 본부장·팀장이 바꿉니다.
       </p>
     </div>
   </template>
@@ -113,18 +104,15 @@
   <Modal v-if="docHtml" title="발행한 참조권 구매신청서 (A4)" wide a4 @close="docHtml = ''"
     ><div v-html="docHtml"></div
   ></Modal>
-  <OwnerConfirm v-if="ownerChange" :change="ownerChange" @close="ownerChange = null" @done="ownerChanged" />
 </template>
 <script setup>
 import { ref, computed, onMounted } from 'vue';
 import { useRoute } from 'vue-router';
 import { useTabTitle } from '@/composables/adminTabs';
 import Modal from '@/components/Modal.vue';
-import OwnerConfirm from '@/components/OwnerConfirm.vue';
 import QuoteBasis from '@/components/QuoteBasis.vue';
 import { api, fileUrl } from '@/api';
-import { run, toast } from '@/composables/ui';
-import { useAdmin } from '@/composables/admin';
+import { run } from '@/composables/ui';
 import { docsFor } from '@/composables/docs';
 import { savePdf } from '@/domain/docs';
 import { saveServerPdf } from '@/composables/file';
@@ -132,13 +120,9 @@ import { usesServer } from '@/config';
 import { FORM_NM } from '@/composables/admin';
 import { bandText, cuText, regFullNm } from '@/domain/order';
 import { num, withVat, ymdhm, docFileName, docCompany, REQ_ST_NM as ST } from '@/domain/format';
-const { lead } = useAdmin();
 const route = useRoute();
 const setTab = useTabTitle();
 /* 탭 이름 뒤에 문서번호 (FR-77) */ const a = ref(null),
-  admins = ref([]),
-  owner = ref(null),
-  ownerChange = ref(null),
   docHtml = ref('');
 const lastUp = computed(() => (a.value ? a.value.uploads[a.value.uploads.length - 1] : null));
 // 보여 줄 신청서: 날인본 대기면 최근 발행본, 그 밖에는 날인본을 올릴 때의 문서 (12-20)
@@ -149,22 +133,7 @@ const docNo = computed(() => {
 });
 async function load() {
   a.value = await api.getApplication({ app_id: route.params.id });
-  admins.value = await api.listAdmins();
-  owner.value = a.value.owner_admin_id || null;
   setTab(docNo.value);
-}
-async function save() {
-  const admin = admins.value.find(x => x.admin_id === owner.value);
-  if (!admin || owner.value === a.value.owner_admin_id) {
-    toast(admin ? '이미 이 물질의 담당자로 지정되어 있습니다.' : '담당자를 선택해 주세요.');
-    return;
-  }
-  const info = await run(() => api.getRequestOwner({ app_id: a.value.app_id }));
-  ownerChange.value = { ...info, app_id: a.value.app_id, admin_id: admin.admin_id, new_nm: admin.admin_nm };
-}
-async function ownerChanged() {
-  ownerChange.value = null;
-  await load();
 }
 async function render() {
   const d = await api.getApplicationDoc({ doc_no: docNo.value });

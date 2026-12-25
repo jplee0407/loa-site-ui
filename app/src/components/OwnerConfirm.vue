@@ -21,20 +21,20 @@
   >
 </template>
 <script setup>
-// 구매요청 화면에서 담당자를 바꿀 때의 확인 창 (FR-36). 담당자는 물질마다 정하므로 다른 구매요청에도 함께 적용된다
+// 상품 목록에서 실무 담당자를 바꿀 때의 확인 창 (FR-36). 그 물질의 구매요청도 모두 함께 넘어간다
 import { ref } from 'vue';
 import Modal from '@/components/Modal.vue';
 import { api } from '@/api';
 import { run, toast } from '@/composables/ui';
-/** change: api.getRequestOwner 의 값 + { app_id, admin_id, new_nm } */
+/** change: api.getProductOwner 의 값 + { product_id, admin_id, new_nm } */
 const props = defineProps({ change: { type: Object, required: true } });
 const emit = defineEmits(['close', 'done']);
 const busy = ref(false);
 async function save() {
   busy.value = true;
   try {
-    const { app_id, admin_id } = props.change;
-    const r = await run(() => api.changeOwner({ app_id, admin_id }));
+    const { product_id, admin_id } = props.change;
+    const r = await run(() => api.changeProductOwner({ product_id, admin_id }));
     toast(props.change.name_ko + ': ' + r.old_nm + ' → ' + r.new_nm + ' 담당자를 바꾸고 메일로 알렸습니다.');
     emit('done');
   } finally {

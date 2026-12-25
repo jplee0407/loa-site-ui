@@ -40,11 +40,14 @@ async def main():
         bar = await v.inner_text('#svc-bar') if await v.locator('#svc-bar').count() else ''
         ok('TC-A7-S5 예고 기간: 상태 \'예고 중\', 구매자 화면 위쪽에 예고 띠(기간)', '예고' in st1 and '예정' in bar and '이용하실 수 없습니다' in bar and '/maintenance' not in v.url, [st1, bar[:60]])
         await v.close()
+        w = await c.new_page(); await w.clock.install(); await w.goto(U); await W(w, 1500); w0 = w.url  # 중지 전부터 화면을 열어 둔 구매자
         # 중지 중: 시작이 지남 → 구매자·공개 화면 대신 안내, 관리자 화면은 그대로
         await pg.fill('#svc-s', dt(-5)); await pg.fill('#svc-e', dt(120)); await pg.click('#svc-save'); await W(pg, 1200); st2 = await pg.inner_text('#svc-state')
         v = await c.new_page(); await v.goto(U + 'notices'); await W(v, 1500); u1 = v.url; card = await v.inner_text('#svc-card') if await v.locator('#svc-card').count() else ''
         await v.goto(U + 'login'); await W(v, 1200); u2 = v.url
         ok('TC-P8-01 중지 중: 어느 주소로 와도 안내 화면(제목·중지 시간·문구·문의)', '중지 중' in st2 and '/maintenance' in u1 and '/maintenance' in u2 and '긴급 점검 안내' in card and '중지 시간' in card and 'Tel.' in card, [u1[-40:], card[:80]])
+        await w.clock.fast_forward(31000); await w.click('#site-head a:has-text("공지사항")'); await W(w, 1500); w1 = w.url; await w.click('#svc-retry'); await W(w, 800); w2 = w.url
+        ok('TC-P8-07 화면을 열어 둔 채 중지가 시작되면 다음 이동 때 안내 화면, 중지 중에는 [다시 확인]을 눌러도 그대로', '/maintenance' not in w0 and '/maintenance' in w1 and '/maintenance' in w2, [w0, w1, w2])
         robots = await v.eval_on_selector('meta[name=robots]', 'e => e.content') if await v.locator('meta[name=robots]').count() else ''
         ok('TC-P8-02 안내 화면은 검색 제외(noindex)', 'noindex' in robots, robots)
         await v.goto(U + 'admin/products'); await W(v, 1200); ok('TC-P8-03 중지 중에도 관리자 주소는 안내 화면이 아님(로그인 화면)', '/admin/login' in v.url, v.url)
@@ -52,6 +55,8 @@ async def main():
         await pg.goto(U + 'admin/dashboard'); await W(pg, 1000); ok('TC-P8-04 중지 중 관리자 화면 그대로 사용', '/admin/dashboard' in pg.url and await pg.locator('#dash-mine').count() > 0, pg.url)
         await pg.goto(U + 'admin/notices?tab=svc'); await W(pg, 1000)
         tag = await pg.inner_text('#n-tabs'); ok('TC-A7-S6 공지 관리 탭에 \'중지 중\' 표시', '중지 중' in tag, tag)
+        await pg.fill('#svc-s', dt(-60)); await pg.fill('#svc-e', dt(-1)); await pg.click('#svc-save'); await W(pg, 1000); await w.click('#svc-retry'); await W(w, 1500)
+        ok('TC-P8-08 끝 시각이 지나면 저절로 풀리고, [다시 확인]을 누르면 가려던 화면으로', w.url.split('?')[0].endswith('/notices'), w.url); await w.close()
         # 사용 안 함 → 바로 원래 화면
         await pg.check('input[name=svc-use][value=N]'); await pg.click('#svc-save'); await W(pg, 1000)
         v = await c.new_page(); await v.goto(U + 'notices'); await W(v, 1500); u3 = v.url; await v.goto(U + 'maintenance'); await W(v, 1200); u4 = v.url
@@ -82,12 +87,13 @@ async def main():
         MAILS = "() => JSON.parse(localStorage.getItem('loadb:tb_mail_log')).rows.filter(m => m.mail_kind_cd === 'OWNER_CHANGE').length"
         OWN = "() => [JSON.parse(localStorage.getItem('loadb:tb_product')).rows.find(p => p.product_id === 1).owner_admin_id, ...new Set(JSON.parse(localStorage.getItem('loadb:tb_application')).rows.filter(a => a.product_id === 1).map(a => a.owner_admin_id))].join()"
         SEL = '#g .ag-row:has-text("7440-02-0") >> nth=0 >> .owner-sel'
-        await pg.goto(U + 'admin/requests'); await W(pg, 1200); n = await pg.locator('#g .ag-row:has-text("7440-02-0")').count(); m0 = await pg.evaluate(MAILS); await pg.select_option(SEL, '4'); await W(pg, 700); t = await pg.inner_text('#owner-confirm'); await pg.click('.modal footer .btn.ghost'); await W(pg, 300)
+        await pg.goto(U + 'admin/requests'); await W(pg, 1200); n = await pg.locator('#g .ag-row:has-text("7440-02-0")').count(); await pg.goto(U + 'admin/products'); await W(pg, 1200); m0 = await pg.evaluate(MAILS); await pg.select_option(SEL, '4'); await W(pg, 700); t = await pg.inner_text('#owner-confirm'); await pg.click('.modal footer .btn.ghost'); await W(pg, 300)
         ok('TC-A2-OW4 확인 창: 물질·원래 → 새 담당자·구매요청 수, 취소하면 그대로', '(7440-02-0)' in t and '김담당 → 이담당' in t and f'구매요청 {n}건' in t and await pg.input_value(SEL) == '3' and await pg.evaluate(OWN) == '3,3' and await pg.evaluate(MAILS) == m0, (t, n, await pg.evaluate(OWN)))
         await pg.select_option(SEL, '4'); await W(pg, 700); await pg.click('#owner-ok'); await W(pg, 1500)
         ok('TC-A2-OW5 바꾸면 물질과 그 물질의 모든 구매요청이 바뀌고 두 담당자에게 메일', await pg.evaluate(OWN) == '4,4' and await pg.input_value(SEL) == '4' and await pg.evaluate(MAILS) == m0 + 2, (await pg.evaluate(OWN), m0, await pg.evaluate(MAILS)))
-        await pg.click('#g .ag-row:has-text("7440-02-0") >> nth=0 >> a'); await W(pg, 1200); await pg.select_option('#owner', '3'); await pg.click('#owner-save'); await W(pg, 700); await pg.click('#owner-ok'); await W(pg, 1500)
-        ok('TC-A2-OW6 구매요청 상세에서도 같음', await pg.evaluate(OWN) == '3,3' and await pg.input_value('#owner') == '3' and '물질별로 같은 담당자' in await pg.inner_text('main'), await pg.evaluate(OWN))
+        await pg.goto(U + 'admin/requests'); await W(pg, 1200); shown = await pg.inner_text('#g .ag-row:has-text("7440-02-0") >> nth=0 >> .ag-cell[col-id=c7]'); edit = await pg.locator('#g select.owner-sel').count(); await pg.click('#g .ag-row:has-text("7440-02-0") >> nth=0 >> a'); await W(pg, 1200)
+        ok('TC-A2-OW6 구매요청 목록·상세는 담당자를 보여 주기만', shown.strip() == '이담당' and edit == 0 and (await pg.inner_text('#owner')).strip() == '이담당' and await pg.locator('main select, #owner-save').count() == 0 and '상품 목록' in await pg.inner_text('#owner-note'), (shown, edit))
+        await pg.goto(U + 'admin/products'); await W(pg, 1200); await pg.select_option(SEL, '3'); await W(pg, 700); await pg.click('#owner-ok'); await W(pg, 1500)
         await pg.goto(U + 'admin/mails'); await W(pg, 1200); hm = await pg.eval_on_selector_all('#g .ag-header-row-column .ag-header-cell', HEADS_JS)
         ok('TC-A9-08 업무메일 이력 칸 순서: 보낸 일시·결과·구분·요청자·받는 사람·제목', hm[:6] == ['보낸 일시', '결과', '구분', '요청자', '받는 사람', '제목'], hm)
 

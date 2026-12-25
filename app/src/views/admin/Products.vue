@@ -34,7 +34,7 @@
       :filter="flt"
       :query="query"
       row-key="product_id"
-      :freeze="3"
+      :freeze="2"
       :date-key="[
         { key: 'upd_dt', label: '최종 수정일' },
         { key: 'reg_dt', label: '최초 등록일' }
@@ -59,28 +59,34 @@
           <option value="p">개별</option>
         </select></template
       >
-      <template #c4="{ row }">{{ row.sale_yn === 'Y' ? '판매' : '비판매' }}</template>
-      <template #c5="{ row }"
-        ><span v-if="row.sale_yn === 'Y'" class="tag" :class="row.kcia_yn === 'Y' ? 'blue' : ''">{{
-          row.kcia_yn === 'Y' ? '화산협' : '비화산협'
-        }}</span
-        ><span v-else class="muted">-</span></template
+      <template #c3="{ row }">{{ row.sale_yn === 'Y' ? '판매' : '비판매' }}</template>
+      <template #c4="{ row }"
+        ><select
+          class="field owner-sel"
+          :value="row.owner_admin_id || ''"
+          :disabled="!lead"
+          :title="lead ? '' : '본부장/팀장만 바꿀 수 있습니다'"
+          aria-label="실무 담당자"
+          style="min-width: 110px; padding: 6px 8px"
+          @change="askChange(row, $event.target)"
+        >
+          <option v-if="!row.owner_admin_id" value="">지정 안 됨</option>
+          <option v-for="x in admins" :key="x.admin_id" :value="x.admin_id">{{ x.admin_nm }}</option>
+        </select></template
       >
-      <template #c6="{ row }">{{ BANDS[row.max_band] }}</template><template #c7="{ row }">{{
-        row.sale_yn === 'Y' ? row.currencies.map(x => CUR[x]).join('+') : '-'
-      }}</template>
-      <template #c8="{ row }">{{ ymd(row.upd_dt) }}</template>
-      <template #c9="{ row }"
+      <template #c5="{ row }">{{ BANDS[row.max_band] }}</template>
+      <template #c6="{ row }">{{ ymd(row.upd_dt) }}</template>
+      <template #c7="{ row }"
         ><button v-if="row.sale_yn === 'Y'" class="btn sm ghost" :data-hist="row.product_id" @click="hist = row">
           이력 보기</button
         ><span v-else class="muted">-</span></template
       >
-      <template #c10="{ row }"
+      <template #c8="{ row }"
         ><span class="tag" :class="row.status_cd === 'ON_SALE' ? 'ok' : 'no'">{{
           row.status_cd === 'ON_SALE' ? '판매중' : '판매중지'
         }}</span></template
       >
-      <template #c11="{ row }"
+      <template #c9="{ row }"
         ><span v-if="row.sale_yn !== 'Y'" class="muted">-</span
         ><template v-else-if="row.app_diff.length"
           ><router-link class="tag warn" :to="'/admin/products/' + row.product_id" title="공통 양식과 다른 칸"
@@ -89,12 +95,13 @@
           <small>{{ row.app_diff.join('·') }}</small></template
         ><span v-else class="tag">공통</span></template
       >
-      <template #c12="{ row }"
+      <template #c10="{ row }"
         ><router-link class="btn sm" :to="'/admin/products/' + row.product_id">수정</router-link></template
       ></AgList
     >
   </div>
   <PriceHistModal v-if="hist" :p="hist" @close="hist = null" />
+  <OwnerConfirm v-if="ownerChange" :change="ownerChange" @close="ownerChange = null" @done="ownerChanged" />
   <Modal v-if="xl" title="상품 목록 엑셀" @close="xl = false"
     ><div class="xl">
       <p class="xl-lead">상품마다 [별지 2] 항목별 가격과 견적 담당자를 넣은 보고서 형식 엑셀을 내려받습니다.</p>
@@ -133,6 +140,7 @@
 import { ref, computed, watch, onMounted } from 'vue';
 import AgList from '@/components/AgList.vue';
 import Modal from '@/components/Modal.vue';
+import OwnerConfirm from '@/components/OwnerConfirm.vue';
 import PriceHistModal from '@/components/PriceHistModal.vue';
 import { api } from '@/api';
 import { isPaged, allRows } from '@/api/server/pagedRows';
@@ -140,17 +148,14 @@ import { BANDS, ymd } from '@/domain/format';
 import { run, toast } from '@/composables/ui';
 import { useAdmin } from '@/composables/admin';
 import { downloadProductReport } from '@/composables/report';
-const CUR = { KRW: '원', EUR: '유로', USD: '달러' };
-// 칸 순서 (12-21): 담당자, CAS, 물질명, KE 번호, 판매 구분, 구분, 최대 톤수, 통화, 최종 수정일, 가격 이력, 상태, 신청서 문구, [수정]. 최초 등록일은 화면에 안 보임(기간 조회 기준·엑셀에만)
+// 칸 순서 (12-25): CAS, 물질명, KE 번호, 판매 구분, 실무 담당자, 최대 톤수, 최종 수정일, 가격 이력, 상태, 신청서 문구, [수정]. 최초 등록일은 화면에 안 보임(기간 조회 기준·엑셀에만)
 const cols = [
-  { key: 'owner_nm', label: '담당자' },
   { key: 'cas_no', label: 'CAS No.' },
   { key: 'name_ko', label: '물질명', nm: true },
   { key: 'ke_no', label: 'KE 번호' },
   { key: 'sale_yn', label: '판매 구분', v: r => (r.sale_yn === 'Y' ? '판매' : '비판매') },
-  { key: 'kcia_yn', label: '구분', v: r => (r.sale_yn !== 'Y' ? '-' : r.kcia_yn === 'Y' ? '화산협' : '비화산협') },
+  { key: 'owner_nm', label: '실무 담당자' },
   { key: 'max_band', label: '최대 톤수', v: r => BANDS[r.max_band] },
-  { label: '통화', v: r => (r.sale_yn === 'Y' ? r.currencies.map(x => CUR[x]).join('+') : '-') },
   { key: 'upd_dt', label: '최종 수정일' },
   { label: '가격 이력', nosort: true },
   { key: 'status_cd', label: '상태', v: r => (r.status_cd === 'ON_SALE' ? '판매중' : '판매중지') },
@@ -161,13 +166,15 @@ const cols = [
   { label: '', nosort: true }
 ];
 const grid = ref(null),
-  { me } = useAdmin();
+  { me, lead } = useAdmin();
 const list = ref([]),
   k = ref(''),
   c = ref(''),
   s = ref(''),
   a = ref(''),
-  hist = ref(null);
+  hist = ref(null),
+  admins = ref([]),
+  ownerChange = ref(null);
 const flt = r =>
   (!k.value || r.sale_yn === k.value) &&
   (!c.value || (r.sale_yn === 'Y' && r.kcia_yn === c.value)) &&
@@ -181,9 +188,23 @@ const query = computed(() => ({
     own_text: { p: 'Y', c: 'N' }[a.value]
   }
 })); // 서버 목록일 때 같은 조건
-onMounted(async () => {
+async function load() {
   list.value = await api.listProductsAdmin();
-});
+  admins.value = await api.listAdmins();
+}
+// 확인 창에서 함께 넘어가는 구매요청 수를 보여 주고 바꾼다 (FR-36). 취소하면 선택 상자는 원래 담당자
+async function askChange(row, select) {
+  const admin = admins.value.find(x => x.admin_id === +select.value);
+  select.value = row.owner_admin_id || '';
+  if (!admin) return;
+  const info = await run(() => api.getProductOwner({ product_id: row.product_id }));
+  ownerChange.value = { ...info, product_id: row.product_id, admin_id: admin.admin_id, new_nm: admin.admin_nm };
+}
+async function ownerChanged() {
+  ownerChange.value = null;
+  await load();
+}
+onMounted(load);
 // 상품 목록 엑셀 (보고서 형식, FR-79, 12-21): 내려받을 범위를 물음 — 전체(기본) / 기간 선택(최종 수정일·최초 등록일). 화면의 검색·필터와는 따로
 const xl = ref(false),
   pm = ref('all'),

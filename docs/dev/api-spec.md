@@ -83,14 +83,15 @@
 
 | 기능 | 메서드·경로 | 테이블 | 요구사항 | 상태 |
 |---|---|---|---|---|
-| listRequests / getApplication / changeOwner / settlementRows | /admin/requests (changeOwner = 새 담당자·원래 담당자 모두에게 메일, 본문에 원래 → 새·바로 가기 주소(12-21); settlementRows = GET /admin/requests/settlement?from&to&include_cancel, 정산 보고서 자료: 날인본으로 접수한 신청서의 값 그대로(서버는 신청서 금액과 기준 견적서의 항목·환율), 보고서 형식 엑셀은 화면에서 만듦) | tb_application, tb_application_doc(날인본 대기 = PDF 발행 후), tb_application_upload, tb_mail_log | FR-31~37 | ● |
+| listRequests / getApplication / settlementRows | /admin/requests (settlementRows = GET /admin/requests/settlement?from&to&include_cancel, 정산 보고서 자료: 날인본으로 접수한 신청서의 값 그대로(서버는 신청서 금액과 기준 견적서의 항목·환율), 보고서 형식 엑셀은 화면에서 만듦) | tb_application, tb_application_doc(날인본 대기 = PDF 발행 후), tb_application_upload, tb_mail_log | FR-31~37 | ● |
 | listQuotesAdmin | GET /admin/quotes | tb_quote | FR-38, FR-39 | ● |
 | listInquiries | GET /admin/inquiries | tb_inquiry, tb_member | FR-45 | ● |
 | listMyInquiries / getMyInquiryMail | GET /me/inquiries, GET /me/inquiries/{inquiry_id}/mail | tb_inquiry, tb_mail_log (회원 본인 문의만) | FR-81 | ● |
 | listMembers / saveMember | /admin/members | tb_member, tb_company | FR-46, FR-47 | ● |
 | issueMemberTempPassword | POST /admin/members/{member_id}/temp-password | tb_member, tb_mail_log | FR-46, FR-50 | ● |
 | resendMail | POST /admin/mails/{mail_id}/resend | 실패한 업무 메일 다시 보내기 | FR-50 | ● |
-| getRequestOwner | GET /admin/requests/{app_id}/owner | 담당자 변경 확인 창(물질, 지금 담당자, 구매요청 수) | FR-36 | ● |
+| changeProductOwner | PUT /admin/products/{product_id}/owner | 물질의 실무 담당자 변경(본부장·팀장). 그 물질의 구매요청도 넘어가고 두 담당자에게 메일 | FR-36 | ● |
+| getProductOwner | GET /admin/products/{product_id}/owner | 담당자 변경 확인 창(물질, 지금 담당자, 구매요청 수) | FR-36 | ● |
 | listMails | GET /admin/mails?group=BIZ\|SYS&status=SENT\|FAIL | tb_mail_log. 12-21: group = BIZ(업무메일 이력, SCR-A-09) / SYS(시스템 메일, SCR-A-09-1), 없으면 전체 | FR-50 | ● |
 | listAudit | GET /admin/audit (엑셀은 화면에 걸러진 목록으로 만듦) | tb_audit_log | FR-55 | ● |
 ## 테스트 범위 밖 (API 연동)

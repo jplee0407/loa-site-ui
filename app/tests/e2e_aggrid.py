@@ -19,7 +19,7 @@ async def main():
         pg = await c.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
         await pg.goto(U); await W(pg, 600); await pg.evaluate("Object.keys(localStorage).filter(k=>k.startsWith('loadb:')||k.startsWith('loadf:')).forEach(k=>localStorage.removeItem(k)); sessionStorage.clear()")
         await pg.goto(U); await W(pg, 800)
-        n_ag = await pg.evaluate("[...document.styleSheets].reduce((n, s) => { try { return n + [...s.cssRules].filter(r => (r.cssText || '').includes('.ag-')).length } catch (e) { return n } }, 0)")
+        n_ag = await pg.evaluate("[...document.styleSheets].reduce((n, s) => { try { return n + [...s.cssRules].filter(r => !(r.media && r.media.mediaText === 'print') && (r.cssText || '').includes('.ag-')).length } catch (e) { return n } }, 0)")
         ok('TC-AG-00 구매자 첫 화면에는 AG Grid 모양이 실리지 않음(감사로그를 열 때만)', n_ag == 0, n_ag)
         # 관리자 로그인
         await pg.goto(U + 'admin/login'); await W(pg, 500)
@@ -36,7 +36,7 @@ async def main():
         async def prange(): return (await pg.inner_text('#g .prange')).strip()
         pt = await prange()
         ok('TC-AG-01 1,500건 넘는 감사로그: 한 쪽 20줄, 아래 쪽 이동 막대(구매자 화면과 같은 모양)', await pg.locator(ROWS).count() == 20 and pt == f'1 ~ 20 / {total}' and await pg.locator('#g .psize').count() == 1, [ms, pt])
-        n_ag = await pg.evaluate("[...document.styleSheets].reduce((n, s) => { try { return n + [...s.cssRules].filter(r => (r.cssText || '').includes('.ag-')).length } catch (e) { return n } }, 0)")
+        n_ag = await pg.evaluate("[...document.styleSheets].reduce((n, s) => { try { return n + [...s.cssRules].filter(r => !(r.media && r.media.mediaText === 'print') && (r.cssText || '').includes('.ag-')).length } catch (e) { return n } }, 0)")
         ok('TC-AG-02 감사로그를 열면 AG Grid 모양이 실림(사이트 색)', n_ag > 0, n_ag)
         await pg.select_option('#g .psize', '100'); await W(pg, 600)
         ok('TC-AG-03 페이지 크기 100 → 한 쪽 100줄', await pg.locator(ROWS).count() == 100 and (await prange()).startswith('1 ~ 100 /'), await prange())

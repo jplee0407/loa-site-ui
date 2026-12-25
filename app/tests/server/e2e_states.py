@@ -26,11 +26,16 @@ async def main():
         third = await new_page(b, errors); await login(third, True, 'lead'); await second.click('a:has-text("회원 목록")')
         await second.wait_for_selector('#alogin'); ok('화면 안에서 이동할 때도 로그인 화면으로', 'admin/login' in second.url, second.url); second = third
         m = await new_page(b, errors); await login(m, False, 'hong01')
+        when = lambda minutes: second.evaluate('m => new Date(Date.now() - new Date().getTimezoneOffset() * 60000 + m * 60000).toISOString().slice(0, 16)', minutes)
+        await m.goto(U + 'mypage'); await m.wait_for_selector('#buy')
         try:
-            now = await second.evaluate('new Date(Date.now() - new Date().getTimezoneOffset() * 60000 - 60000).toISOString().slice(0, 16)')
+            now = await when(-1)
             before = await call(second, 'getServiceNotice'); r = await call(second, 'saveServiceNotice', {**before, 'use_yn': 'Y', 'start_dt': now}); assert not r.get('ERR'), r
+            await m.click('#site-head a:has-text("공지사항")'); ok('서비스 중지: 열어 둔 화면에서 이동하면 안내 화면', await wait(m, 'body', '시스템 점검을 진행합니다') and '/maintenance' in m.url, m.url)
             await m.goto(U + 'cart'); ok('서비스 중지: 구매자에게 안내 화면', await wait(m, 'body', '시스템 점검을 진행합니다'), m.url)
             await second.goto(U + 'admin/members'); ok('서비스 중지 중에도 관리자는 사용', bool(await second.wait_for_selector('#g .ag-row')))
+            r = await call(second, 'saveServiceNotice', {**before, 'use_yn': 'Y', 'start_dt': await when(-60), 'end_dt': await when(-1)}); assert not r.get('ERR'), r
+            await m.click('#svc-retry'); ok('끝 시각이 지나면 [다시 확인]으로 가려던 화면(카트)', await wait(m, 'main', '카트') and m.url.endswith('/cart'), m.url)
         finally:
             r = await call(second, 'saveServiceNotice', {**before, 'use_yn': 'N', 'start_dt': None}); print('원래대로:', r.get('state'))
         await m.goto(U + 'cart'); ok('중지를 끄면 다시 사용', await wait(m, 'main', '카트'), m.url)

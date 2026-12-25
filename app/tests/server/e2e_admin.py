@@ -38,12 +38,7 @@ async def requests(p):
 async def request_detail(p):
     await open_list(p, 'requests'); await p.fill('#g .gq', '서버시험'); await p.wait_for_timeout(900)
     await p.click('#g .ag-cell[col-id=c8] a >> nth=0'); await p.wait_for_selector('#info'); info = await text(p, '#info')
-    ok('구매요청 상세', '용도' in info and '원' in info, info); own = await p.input_value('#owner')
-    ok('구매요청 상세: 담당자 선택', own.isdigit(), own); other = next(v for v in await p.eval_on_selector_all('#owner option', 'e => e.map(o => o.value)') if v not in (own, ''))
-    for who in (other, own):  # 물질의 담당자를 바꿨다가 되돌림
-        await p.select_option('#owner', who); await p.click('#owner-save'); await p.wait_for_selector('#owner-confirm'); t = await text(p, '#owner-confirm'); await p.click('#owner-ok'); await p.wait_for_selector('#owner-confirm', state='detached')
-        await p.wait_for_function("w => document.querySelector('#owner').value === w", arg=who)
-    ok('구매요청 상세: 담당자 변경 확인 창(건수·물질)과 저장', '구매요청 ' in t and '건과 문의' in t and '→' in t, t)
+    ok('구매요청 상세', '용도' in info and '원' in info, info); own = (await text(p, '#owner')).strip(); ok('구매요청 상세: 담당자는 보여 주기만', own and await p.locator('main select').count() == 0, own)
     await p.click('button:has-text("신청서 보기")'); await p.wait_for_selector('.modal img.doc-page'); n = await p.locator('.modal img.doc-page').count(); ok('발행한 신청서 보기(쪽 그림)', n >= 3, n)
     if SHOTS: await p.screenshot(path=os.path.join(SHOTS, 'doc_pages.png'))
     await p.click('.modal header button')
@@ -86,8 +81,13 @@ async def members(p):
 
 async def products(p):
     got = await open_list(p, 'products'); n = len(got); ok('상품 목록', n >= 8, n)
-    for sel, value, col, want in (('#f-k', 'N', 4, '비판매'), ('#f-c', 'Y', 5, '화산협'), ('#f-a', 'p', 11, '개별'), ('#f-a', 'c', 11, '공통')):
+    for sel, value, col, want in (('#f-k', 'N', 3, '비판매'), ('#f-a', 'p', 9, '개별'), ('#f-a', 'c', 9, '공통')):
         got, d = await after(p, p.select_option(sel, value)); ok(f'상품: {sel}={value}', all(r[col].startswith(want) for r in got), [r[col] for r in got]); await after(p, p.select_option(sel, ''))
+    got, d = await after(p, p.select_option('#f-c', 'Y')); ok('상품: 화산협만', d['rows'] and all(r['kcia_yn'] == 'Y' for r in d['rows']), d['rows'][:1]); await after(p, p.select_option('#f-c', ''))
+    sel = '#g .ag-row:has-text("7440-02-0") >> .owner-sel'; own = await p.input_value(sel); other = next(v for v in await p.eval_on_selector_all(sel + ' >> option', 'e => e.map(o => o.value)') if v not in (own, ''))
+    for who in (other, own):  # 물질의 담당자를 바꿨다가 되돌림. 목록을 다시 읽은 뒤에 다음 것을 고른다
+        await p.select_option(sel, who); await p.wait_for_selector('#owner-confirm'); t = await text(p, '#owner-confirm'); await after(p, p.click('#owner-ok')); await p.wait_for_timeout(500); now = await p.input_value(sel); ok('상품: 담당자 변경 저장', now == who, (now, who))
+    ok('상품: 담당자 변경 확인 창(건수·물질)', '구매요청 ' in t and '건과 문의' in t and '→' in t, t)
     await p.click('#p-xls'); ok('상품 엑셀 창: 전체 수', await wait(p, '.modal .xl', f'{n}개')); name, xl = await download(p, '#px-go'); ok('상품 엑셀', xl[:2] == b'PK' and len(xl) > 5000, name)
     await p.click('#g a.btn >> nth=0'); await p.wait_for_selector('main input'); await p.wait_for_timeout(800)
     names = await p.eval_on_selector_all('main input', 'e => e.map(x => x.value)'); ok('상품 수정 화면', any(re.match(r'\d+-\d\d-\d$', v) for v in names), names[:6])
