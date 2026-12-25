@@ -15,10 +15,16 @@
             ><input id="mi-pos" v-model="me.position_nm" placeholder="선택" /><label>휴대폰</label
             ><input v-mobile id="mi-phone" v-model="me.phone_no" /><label>이메일</label
             ><input id="mi-email" v-model="me.email" />
+            <template v-if="emailChanged">
+              <label for="mi-pw">현재 비밀번호</label
+              ><input id="mi-pw" v-model="emailPw" type="password" autocomplete="current-password" />
+              <span class="hint">이메일을 바꾸려면 현재 비밀번호를 입력해 주세요.</span>
+            </template>
           </div>
           <p class="muted" style="font-size: 12px; margin: 8px 0 0">
             직책은 견적서 공급받는자 칸에 들어갑니다. 비워 두면 '-'로 표시됩니다.
           </p>
+          <p id="mi-err" class="err" role="alert">{{ meErr }}</p>
           <div class="btns end" style="margin-top: 12px"><button class="btn primary">저장</button></div>
         </form>
         <form class="panel" id="pwform" @submit.prevent="changePw">
@@ -167,10 +173,16 @@ const co = reactive({}),
 const bizChanged = computed(() => !!me.value && String(co.biz_no || '').trim() !== me.value.biz_no);
 const { found, start, changes } = useCompanyForm(() => co);
 const needFile = computed(() => bizChanged.value && !(found.value && found.value.biz_file));
+const savedEmail = ref(''),
+  emailPw = ref(''),
+  meErr = ref('');
+const emailChanged = computed(() => !!me.value && String(me.value.email || '').trim() !== savedEmail.value);
 async function loadCo() {
   const m = await api.getMyInfo();
-  if (!me.value) me.value = m;
-  else CO.concat('biz_file_id').forEach(k => (me.value[k] = m[k])); // 위 담당자 정보에 입력 중인 값은 그대로
+  if (!me.value) {
+    me.value = m;
+    savedEmail.value = m.email;
+  } else CO.concat('biz_file_id').forEach(k => (me.value[k] = m[k])); // 위 담당자 정보에 입력 중인 값은 그대로
   start(m);
   CO.forEach(k => (co[k] = m[k] || ''));
   biz.value = m.biz_file_id ? await api.getFile({ file_id: m.biz_file_id }) : null;
@@ -200,16 +212,22 @@ async function saveCo() {
   }
 }
 async function save() {
-  await run(
-    () =>
-      api.updateMyInfo({
-        member_nm: me.value.member_nm,
-        position_nm: me.value.position_nm || '',
-        phone_no: me.value.phone_no,
-        email: me.value.email
-      }),
-    '저장했습니다.'
-  );
+  meErr.value = '';
+  try {
+    await api.updateMyInfo({
+      member_nm: me.value.member_nm,
+      position_nm: me.value.position_nm || '',
+      phone_no: me.value.phone_no,
+      email: me.value.email,
+      ...(emailChanged.value && { current: emailPw.value })
+    });
+  } catch (e) {
+    meErr.value = errMsg(e);
+    return;
+  }
+  toast('저장했습니다.');
+  savedEmail.value = me.value.email.trim();
+  emailPw.value = '';
   refreshSession();
 }
 async function changePw() {

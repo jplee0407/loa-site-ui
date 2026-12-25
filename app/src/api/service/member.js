@@ -228,6 +228,7 @@ export async function updateMyInfo(input) {
   if (['member_nm', 'phone_no', 'email', 'biz_no'].some(k => k in input && !String(input[k] ?? '').trim()))
     throw new BizError('필수 항목을 모두 입력해 주세요.');
   const cur = await memberWithCompany(s.id);
+  await requirePasswordForNewEmail(cur, input);
   const changed = await saveMyCompany(cur, input);
   const person = pick(input, PERSON_KEYS);
   if (Object.keys(person).length) {
@@ -245,6 +246,12 @@ export async function updateMyInfo(input) {
   const m = await memberWithCompany(s.id);
   setSession({ ...s, name: m.member_nm, company: m.company_nm });
   return { ok: true, changed };
+}
+// 이메일로 임시 비밀번호가 가므로, 로그인된 채 둔 PC에서 남이 이메일을 바꿔 계정을 가져가지 못하게 한다
+async function requirePasswordForNewEmail(cur, { email, current }) {
+  if (email === undefined || String(email).trim() === cur.email) return;
+  if (!current) throw new BizError('이메일을 바꾸려면 현재 비밀번호를 입력해 주세요.');
+  if (!(await checkPwd(current, cur.pwd_hash))) throw new BizError('현재 비밀번호가 일치하지 않습니다.');
 }
 async function saveMyCompany(cur, input) {
   const bizNo = String(input.biz_no ?? cur.biz_no).trim(),

@@ -1,6 +1,7 @@
 // 서버(REST)와 화면이 쓰는 모양이 다른 기능만 여기서 맞춘다. 없는 기능은 routes.js 의 주소로 그대로 보낸다
 // 모두 (payload, send) 를 받는다. send(op, payload) = routes.js 의 주소로 보내기
 import { LISTS, listRequests, listCompanyMembers } from './lists';
+import { REQ_ST_NM, ymdhm } from '@/domain/format';
 import { loadApplicationData, adminDocData, getFormsAdmin } from './documents';
 
 const firstRows = op => async (_, send) => (await send(op, { size: 1000 })).rows;
@@ -21,6 +22,29 @@ async function getDashboard(_, send) {
   return { ...(await send('getDashboard')), mine: listRequests({ mine: true }, send) };
 }
 
+/** 정산 보고서 자료: 서버의 코드·날짜를 엑셀에 적는 글자로 바꾼다 (FR-37) */
+async function settlementRows(payload, send) {
+  const d = await send('settlementRows', payload);
+  const toLine = l => ({
+    name: l.name + (l.cnt > 1 ? ' × ' + l.cnt : ''),
+    value: l.krw,
+    cur: 'KRW',
+    krw: l.krw,
+    alpha: false
+  });
+  return {
+    ...d,
+    made_dt: ymdhm(d.made_dt),
+    apps: d.apps.map(a => ({
+      ...a,
+      upload_dt: a.upload_dt.slice(0, 10),
+      status: REQ_ST_NM[a.status_cd],
+      lines: a.lines.map(toLine),
+      alpha: false
+    }))
+  };
+}
+
 export const ADAPTERS = {
   ...LISTS,
   getCodes: (grp, send) => send('getCodes', { grp }),
@@ -30,6 +54,7 @@ export const ADAPTERS = {
   getFormsAdmin,
   getApplication,
   getDashboard,
+  settlementRows,
   listCompanyMembers,
   listPopups: async (_, send) =>
     (await send('listPopups')).map(n => ({ ...n, file_ids: n.files.map(f => f.file_id).join() })),

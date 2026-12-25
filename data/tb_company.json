@@ -17,6 +17,23 @@
    "upd_type_cd": "MEMBER",
    "upd_login_id": "hong01",
    "upd_company_nm": "예시화학(주)"
+  },
+  {
+   "biz_no": "999-99-99997",
+   "company_nm": "시험상사(주)",
+   "ceo_nm": "시험대표",
+   "company_size_cd": "SMALL",
+   "zip_cd": "06631",
+   "addr1": "서울특별시 서초구 서초대로 350",
+   "addr2": "5층",
+   "company_tel_no": "02-000-0101",
+   "homepage_url": "",
+   "biz_file_id": null,
+   "reg_dt": "2026-12-25T09:00:00",
+   "upd_dt": "2026-12-25T09:00:00",
+   "upd_type_cd": "MEMBER",
+   "upd_login_id": "test01",
+   "upd_company_nm": "시험상사(주)"
   }
  ]
 }

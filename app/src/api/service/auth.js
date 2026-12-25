@@ -15,31 +15,29 @@ import {
 } from './common';
 import { findCompany } from './company';
 const MAX_FAIL = 5;
-const LOGIN_FAIL_MSG = '아이디 또는 비밀번호가 일치하지 않습니다.';
+// 없는 아이디·틀린 비밀번호·잠긴 계정에 똑같이 보여 준다. 어느 쪽인지 알려 주면 가입한 아이디를 찾아낼 수 있다 (FR-74)
+const LOGIN_FAIL_MSG = '아이디 또는 비밀번호가 일치하지 않거나 잠긴 계정입니다. 5회 잘못 입력하면 계정이 잠기며, ';
+const MEMBER_FAIL_MSG = LOGIN_FAIL_MSG + '[아이디·비밀번호 찾기]에서 임시 비밀번호를 받으면 풀립니다.';
+const ADMIN_FAIL_MSG = LOGIN_FAIL_MSG + '본부장·팀장이 풀 수 있습니다.';
+const CODE_FAIL_MSG =
+  '인증코드가 일치하지 않거나 유효시간이 지났습니다. 5회 잘못 입력하면 계정이 잠기며, 본부장·팀장이 풀 수 있습니다.';
 // 회원: 5번 틀리면 잠금(LOCKED) → [비밀번호 찾기]로 임시 비밀번호를 받으면 풀림
 export async function memberLogin({ login_id, password }) {
   login_id = String(login_id || '').trim();
   const m = (await rows('tb_member')).find(
     r => r.login_id === login_id && (r.status_cd === 'ACTIVE' || r.status_cd === 'LOCKED')
   );
-  if (!m) {
+  if (!m || m.status_cd === 'LOCKED') {
     await audit('LOGIN_FAIL', 'member:' + login_id, 'FAIL', { type: 'MEMBER', login_id });
-    throw new BizError(LOGIN_FAIL_MSG);
+    throw new BizError(MEMBER_FAIL_MSG);
   }
-  if (m.status_cd === 'LOCKED')
-    throw new BizError(
-      '비밀번호를 5회 잘못 입력해 계정이 잠겼습니다. [아이디·비밀번호 찾기]에서 임시 비밀번호를 받으면 풀립니다.',
-      'LOCKED'
-    );
   if (!(await checkPwd(password, m.pwd_hash))) {
-    let locked = false,
-      cnt = 0;
+    let locked = false;
     await mutate(
       'tb_member',
       r => {
         const x = r.find(y => y.member_id === m.member_id);
         x.fail_cnt = (x.fail_cnt || 0) + 1;
-        cnt = x.fail_cnt;
         if (x.fail_cnt >= MAX_FAIL) {
           x.status_cd = 'LOCKED';
           locked = true;
@@ -55,12 +53,8 @@ export async function memberLogin({ login_id, password }) {
         '[LOAHUB] 계정 잠금 안내',
         '비밀번호를 5회 잘못 입력하여 회원님의 계정이 잠겼습니다.\n\nLOAHUB [아이디·비밀번호 찾기]에서 임시 비밀번호를 발급받으면 잠금이 해제됩니다. 본인이 시도하지 않았다면 비밀번호를 변경해 주세요.'
       );
-      throw new BizError(
-        '비밀번호를 5회 잘못 입력해 계정이 잠겼습니다. [아이디·비밀번호 찾기]에서 임시 비밀번호를 받으면 풀립니다.',
-        'LOCKED'
-      );
     }
-    throw new BizError(LOGIN_FAIL_MSG + ` 5회 잘못 입력하면 계정이 잠깁니다. (${cnt}/${MAX_FAIL}회)`);
+    throw new BizError(MEMBER_FAIL_MSG);
   }
   const s = {
     type: 'MEMBER',
@@ -86,15 +80,13 @@ export async function memberLogin({ login_id, password }) {
 }
 export async function adminLogin({ login_id, password }) {
   const a = (await rows('tb_admin')).find(r => r.login_id === login_id);
-  if (!a) {
+  if (!a || a.status_cd === 'LOCKED') {
     await audit('LOGIN_FAIL', 'admin:' + login_id, 'FAIL', { type: 'ADMIN', login_id });
-    throw new BizError(LOGIN_FAIL_MSG);
+    throw new BizError(ADMIN_FAIL_MSG);
   }
-  if (a.status_cd === 'LOCKED')
-    throw new BizError('잠긴 계정입니다. 본부장·팀장에게 잠금 해제를 요청해 주세요.', 'LOCKED');
   if (!(await checkPwd(password, a.pwd_hash))) {
     await failAdmin(a);
-    throw new BizError(LOGIN_FAIL_MSG);
+    throw new BizError(ADMIN_FAIL_MSG);
   }
   if (needsRehash(a.pwd_hash)) {
     const re = await hashPwd(password);
@@ -150,27 +142,23 @@ async function failAdmin(a) {
     'admin login fail'
   );
   await audit('LOGIN_FAIL', 'admin:' + a.login_id, 'FAIL', { type: 'ADMIN', login_id: a.login_id });
-  if (locked) {
+  if (locked)
     await mail(
       'ACCOUNT_LOCK',
       a.email,
       '[LOAHUB] 관리자 계정 잠금 안내',
       '비밀번호 또는 인증코드를 5회 잘못 입력하여 관리자 계정이 잠겼습니다.\n\n본부장·팀장에게 잠금 해제를 요청해 주세요. 본인이 시도하지 않았다면 함께 알려 주세요.'
     );
-    throw new BizError('비밀번호를 5회 잘못 입력해 계정이 잠겼습니다. 본부장·팀장에게 해제를 요청해 주세요.', 'LOCKED');
-  }
 }
 export async function verifyAdminCode({ login_id, code }) {
   const a = (await rows('tb_admin')).find(r => r.login_id === login_id);
-  if (!a) throw new BizError('인증코드가 일치하지 않거나 유효시간이 지났습니다.');
-  if (a.status_cd === 'LOCKED')
-    throw new BizError('잠긴 계정입니다. 본부장·팀장에게 잠금 해제를 요청해 주세요.', 'LOCKED');
+  if (!a || a.status_cd === 'LOCKED') throw new BizError(CODE_FAIL_MSG);
   const c = (await rows('tb_auth_code'))
     .filter(r => r.purpose_cd === 'ADMIN_LOGIN' && r.target_email === a.email && r.used_yn === 'N')
     .pop();
   if (!c || c.auth_code !== String(code).trim() || c.expire_dt < now()) {
     await failAdmin(a);
-    throw new BizError('인증코드가 일치하지 않거나 유효시간이 지났습니다.');
+    throw new BizError(CODE_FAIL_MSG);
   }
   await mutate(
     'tb_auth_code',

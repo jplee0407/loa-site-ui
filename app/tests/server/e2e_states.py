@@ -6,7 +6,8 @@ from common import *
 
 async def admin_login(p, force):
     await p.goto(U + 'admin/login'); await p.fill('#alogin input >> nth=0', 'lead'); await p.fill('#apw', 'wrong'); await p.click('#alogin .btn.primary')
-    ok('관리자 로그인: 틀린 비밀번호', await wait(p, '#aerr', '일치하지 않습니다'))
+    ok('관리자 로그인: 틀린 비밀번호', await wait(p, '#aerr', '일치하지 않거나 잠긴'))
+    wrong = await text(p, '#aerr'); await p.fill('#alogin input >> nth=0', 'nobody99'); await p.click('#alogin .btn.primary'); await p.wait_for_timeout(200); await wait(p, '#aerr', '일치하지'); ok('없는 관리자 아이디도 같은 안내', await text(p, '#aerr') == wrong and '5회' in wrong, wrong); await p.fill('#alogin input >> nth=0', 'lead')
     await p.fill('#apw', 'test1234!'); await p.click('#alogin .btn.primary'); await p.wait_for_selector('#acodev'); await p.wait_for_selector('.tcode')
     await p.fill('#acodev', (await text(p, '.tcode')).strip()); await p.click('#acode .btn.primary')
     if force:

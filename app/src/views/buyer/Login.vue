@@ -13,7 +13,7 @@
         <div class="links">
           <router-link to="/find">아이디·비밀번호 찾기</router-link><router-link to="/signup">회원가입</router-link>
         </div>
-        <TestNote>테스트 계정: hong01 / test1234!</TestNote>
+        <TestNote>테스트 계정: hong01, test01 / test1234!</TestNote>
       </div>
     </div>
   </section>

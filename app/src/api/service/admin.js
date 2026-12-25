@@ -1,4 +1,5 @@
 // 관리자 업무 (FR-31~55). 권한: requireAdmin(true) = 본부장/팀장만
+import { settlementPeriod } from '@/domain/settlementPeriod';
 import { rows, mutate, now, bidx } from '../store/db';
 import {
   BizError,
@@ -170,11 +171,13 @@ function settleLines(s, m) {
 }
 export async function settlementRows({ from, to, include_cancel }) {
   const s0 = requireAdmin();
+  const period = settlementPeriod(from, to, now().slice(0, 10));
+  if (period.error) throw new BizError(period.error);
   const list = (await listRequests()).filter(
     r =>
       r.upload_dt &&
-      (!from || r.upload_dt.slice(0, 10) >= from) &&
-      (!to || r.upload_dt.slice(0, 10) <= to) &&
+      r.upload_dt.slice(0, 10) >= period.from &&
+      r.upload_dt.slice(0, 10) <= period.to &&
       (include_cancel || r.status_cd !== 'CANCELED')
   );
   const D = await rows('tb_application_doc');
@@ -203,10 +206,10 @@ export async function settlementRows({ from, to, include_cancel }) {
       alpha: lines.some(l => l.alpha)
     };
   });
-  await audit('DOWNLOAD', '정산용 엑셀 (' + (from || '') + ' ~ ' + (to || '') + ')');
+  await audit('DOWNLOAD', '정산용 엑셀 (' + period.from + ' ~ ' + period.to + ')');
   return {
-    from: from || '',
-    to: to || '',
+    from: period.from,
+    to: period.to,
     include_cancel: !!include_cancel,
     made_by: s0.name,
     made_dt: now().slice(0, 16).replace('T', ' '),

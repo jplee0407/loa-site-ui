@@ -29,8 +29,8 @@
 | searchAddress | GET /addresses | 누구나(횟수 제한) | q, page | {total, page, size, list:[{zip, road, ref, jibun}]}. 정부 서버 오류는 503 `ADDRESS_FAIL` | | FR-57 | ● |
 | getCodes | GET /codes | 누구나 | code_grp | 코드 목록 | tb_code | | ● |
 | sendSignupCode / verifyCode / signup | POST /auth/signup/code, POST /auth/signup | 누구나 | 이메일 / 가입 정보·코드·사업자등록증 | 회원 | tb_member, tb_company, tb_auth_code, tb_file | FR-09~11, FR-54, FR-60 | ● |
-| findId / resetPassword | POST /auth/find-id, POST /auth/reset-password | 누구나 | 이메일 | | tb_member, tb_mail_log | FR-12, FR-58 | ● |
-| updateMyInfo | PUT /me | 회원 | 담당자 정보 + 회사 정보(사업자등록번호·업체명·대표자·기업 구분·주소·대표전화·홈페이지), biz_file(처음 나온 번호로 바꾸면 필수). 고친 항목만 보내며 회사 정보는 같은 회사 모두에게 적용 | | tb_member, tb_company, tb_file, tb_audit_log | FR-13, FR-88 | ● |
+| findId / resetPassword | POST /auth/find-id, POST /auth/reset-password | 누구나(같은 이메일로 1분 1번·24시간 5번) | 이메일 | | tb_member, tb_mail_log | FR-12, FR-58 | ● |
+| updateMyInfo | PUT /me | 회원 | 담당자 정보 + 회사 정보(사업자등록번호·업체명·대표자·기업 구분·주소·대표전화·홈페이지), biz_file(처음 나온 번호로 바꾸면 필수). 고친 항목만 보내며 회사 정보는 같은 회사 모두에게 적용. 이메일을 바꾸면 current(현재 비밀번호) 필수 | | tb_member, tb_company, tb_file, tb_audit_log | FR-13, FR-88 | ● |
 | withdraw | DELETE /me | 회원 | | | tb_member | FR-13 | ● |
 ## 관리자 설정 (CFG)
 
@@ -83,7 +83,7 @@
 
 | 기능 | 메서드·경로 | 테이블 | 요구사항 | 상태 |
 |---|---|---|---|---|
-| listRequests / getApplication / changeOwner / settlementRows | /admin/requests (changeOwner = 새 담당자·원래 담당자 모두에게 메일, 본문에 원래 → 새·바로 가기 주소(12-21); settlementRows = 정산 보고서 자료: 날인본으로 올라온 신청서 저장본 그대로, 보고서 형식 엑셀은 화면에서 만듦) | tb_application, tb_application_doc(날인본 대기 = PDF 발행 후), tb_application_upload, tb_mail_log | FR-31~37 | ● |
+| listRequests / getApplication / changeOwner / settlementRows | /admin/requests (changeOwner = 새 담당자·원래 담당자 모두에게 메일, 본문에 원래 → 새·바로 가기 주소(12-21); settlementRows = GET /admin/requests/settlement?from&to&include_cancel, 정산 보고서 자료: 날인본으로 접수한 신청서의 값 그대로(서버는 신청서 금액과 기준 견적서의 항목·환율), 보고서 형식 엑셀은 화면에서 만듦) | tb_application, tb_application_doc(날인본 대기 = PDF 발행 후), tb_application_upload, tb_mail_log | FR-31~37 | ● |
 | listQuotesAdmin | GET /admin/quotes | tb_quote | FR-38, FR-39 | ● |
 | listInquiries | GET /admin/inquiries | tb_inquiry, tb_member | FR-45 | ● |
 | listMyInquiries / getMyInquiryMail | GET /me/inquiries, GET /me/inquiries/{inquiry_id}/mail | tb_inquiry, tb_mail_log (회원 본인 문의만) | FR-81 | ● |

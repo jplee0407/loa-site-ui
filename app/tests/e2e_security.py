@@ -18,10 +18,9 @@ async def main():
         await pg.goto(U); await W(pg, 500); await pg.evaluate("Object.keys(localStorage).filter(k=>k.startsWith('loadb:')||k.startsWith('loadf:')).forEach(k=>localStorage.removeItem(k)); sessionStorage.clear()")
         # 1) 회원 잠금: 5번 틀리면 잠김
         m = ''
-        for i in range(4): m = await mlogin(pg, 'hong01', 'wrong-pass1!')
-        ok('TC-S-01 틀린 횟수 안내', '4/5' in m, m)
-        m = await mlogin(pg, 'hong01', 'wrong-pass1!'); ok('TC-S-02 5번 틀리면 잠금', '잠겼습니다' in m, m)
-        m = await mlogin(pg, 'hong01', 'test1234!'); ok('TC-S-03 잠긴 뒤에는 맞는 비밀번호도 거부', '잠겼습니다' in m, m)
+        none = await mlogin(pg, 'nobody99', 'wrong-pass1!'); seen = [await mlogin(pg, 'hong01', 'wrong-pass1!') for _ in range(5)]
+        ok('TC-S-01 없는 아이디와 틀린 비밀번호의 안내가 같고, 5회면 잠긴다고 알림', set(seen) == {none} and '5회 잘못 입력하면 계정이 잠기며' in none, (none, seen))
+        m = await mlogin(pg, 'hong01', 'test1234!'); ok('TC-S-03 잠긴 뒤에는 맞는 비밀번호도 거부, 안내는 같음', m == none and '/login' in pg.url, m)
         mem = (await raw(pg, 'tb_member'))['rows'][0]; ok('TC-S-04 잠금 상태 저장(LOCKED, 실패 5회)', mem['status_cd'] == 'LOCKED' and mem['fail_cnt'] == 5, (mem['status_cd'], mem['fail_cnt']))
         # 2) 비밀번호 찾기(임시 비밀번호)로 잠금 해제
         await pg.goto(U + 'find'); await W(pg, 400); await pg.click('.tabs button >> nth=1'); await pg.fill('#fp-id', 'hong01'); await pg.fill('#fp-email', 'HONG@example.com '); await pg.click('#t-pw .btn'); await W(pg, 1500)
@@ -40,10 +39,18 @@ async def main():
         # 4) 회원 화면: 내 정보는 원래 값으로 보임 (복호화)
         await pg.goto(U + 'myinfo'); await W(pg, 1200); v = await pg.evaluate("() => [...document.querySelectorAll('input')].map(i => i.value).join('|')")
         ok('TC-S-11 내 정보 화면은 원래 값(복호화)', 'hong@example.com' in v and '홍길동' in v, v[:80])
+        # 회원 이메일 변경은 현재 비밀번호가 있어야 저장 (FR-88)
+        hid = await pg.locator('#mi-pw').count() == 0; await pg.fill('#mi-email', 'hong-new@example.com'); await pg.click('form.save .btn.primary >> nth=0'); await W(pg, 900); await pg.fill('#mi-pw', 'wrong-pass1!'); await pg.click('form.save .btn.primary >> nth=0'); await W(pg, 1200)
+        async def bidx(): return (await raw(pg, 'tb_member'))['rows'][0]['email_bidx']
+        kept = await bidx() == mem['email_bidx']; await pg.fill('#mi-pw', temp); await pg.click('form.save .btn.primary >> nth=0'); await W(pg, 1500)
+        ok('TC-S-16 회원 이메일 변경: 현재 비밀번호가 없거나 틀리면 저장 안 됨, 맞으면 저장되고 칸이 사라짐', hid and kept and await bidx() != mem['email_bidx'] and await pg.locator('#mi-pw').count() == 0, (hid, kept))
         # 5) 자동 로그아웃 (30분)
         await pg.evaluate("() => { const s = JSON.parse(sessionStorage.getItem('loa.session')); s.last = Date.now() - 31 * 60000; sessionStorage.setItem('loa.session', JSON.stringify(s)); }")
-        await W(pg, 16500); ok('TC-S-12 30분 미사용 → 자동 로그아웃·로그인 화면', '/login' in pg.url and '자동으로 로그아웃' in await pg.inner_text('body'), pg.url)
+        try: await pg.wait_for_function("() => location.pathname.includes('/login') && document.body.innerText.includes('자동으로 로그아웃')", timeout=20000); idle = True  # 안내는 몇 초 뒤 사라지므로 뜨는 순간을 기다린다
+        except Exception: idle = False
+        ok('TC-S-12 30분 미사용 → 자동 로그아웃·로그인 화면', idle, pg.url)
         await pg.goto(U + 'mypage'); await W(pg, 800); ok('TC-S-13 로그아웃 뒤 회원 화면 차단', '/login' in pg.url)
+        m = await mlogin(pg, 'test01', 'test1234!'); await pg.goto(U + 'myinfo'); await W(pg, 1200); ok('TC-S-17 시험용 회원 test01 로그인, 다른 회사(시험상사)', not m and await pg.input_value('#mc-name') == '시험상사(주)', m)
         # 6) 관리자 메일 기록 화면: 인증코드·임시 비밀번호는 ****** 로 가림
         await pg.goto(U + 'admin/login'); await W(pg, 500); await pg.fill('#alogin input[autocomplete=username]', 'lead'); await pg.fill('#apw', 'test1234!'); await pg.click('#alogin .btn.primary'); await W(pg, 1500)
         code = (await pg.inner_text('.tcode')).strip() if await pg.query_selector('.tcode') else ''

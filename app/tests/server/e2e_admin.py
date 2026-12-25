@@ -29,7 +29,9 @@ async def requests(p):
     await after(p, p.select_option('#f-st', '')); got, d = await after(p, p.fill('#f-cas', ''))
     got, d = await after(p, p.click('#g .ag-header-cell[col-id=c2] .ag-header-cell-label')); cas = [r[2] for r in got]; ok('구매요청: CAS 정렬', cas == sorted(cas) and len(set(cas)) > 1, cas)
     got, d = await after(p, p.check('.mine')); mine = d['total']; ok('구매요청: 내 담당', all(r['owner_admin_id'] == 1 for r in d['rows']), d['rows'][:1]); await after(p, p.uncheck('.mine'))
-    await p.click('#xls'); ok('정산 보고서는 준비 중 안내', await wait(p, 'body', '정산 보고서는 준비 중입니다'))
+    await p.click('#xls'); await p.wait_for_selector('.modal'); await p.check('.modal input[type=checkbox]')
+    name, xl = await download(p, '.modal footer .btn.primary'); d = await call(p, 'settlementRows', {'from': '', 'to': '', 'include_cancel': True}); ok('정산 보고서 엑셀(서버 자료)', xl[:2] == b'PK' and '정산' in name, name)
+    ok('정산 보고서: 항목 합계 = 신청서 금액, 취소 포함', d['apps'] and all(sum(l['krw'] for l in a['lines']) == a['total_krw'] for a in d['apps']) and {a['status'] for a in d['apps']} == {'접수완료', '취소'}, d['apps'][:1])
     dash = await call(p, 'getDashboard'); ok('대시보드 내 담당 건수 = 목록 건수', sum(dash['mine_counts'].values()) == mine, (dash['mine_counts'], mine))
 
 

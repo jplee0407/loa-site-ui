@@ -75,9 +75,7 @@
       <div class="xl-box" role="radiogroup" aria-label="업로드일 기간">
         <label class="xl-opt"
           ><input type="radio" name="xm" value="screen" v-model="xm" /><span>화면 조회 기간</span
-          ><b id="xls-screen">{{
-            scr.from || scr.to ? (scr.from || '처음') + ' ~ ' + (scr.to || '오늘') : '전체 기간'
-          }}</b></label
+          ><b id="xls-screen">{{ screenPeriod.from }} ~ {{ screenPeriod.to }}</b></label
         >
         <label class="xl-opt"
           ><input type="radio" name="xm" value="custom" v-model="xm" /><span>기간 직접 입력</span></label
@@ -96,7 +94,8 @@
         <label class="check xl-cancel"><input type="checkbox" v-model="xc" /> 취소 건 포함</label>
       </div>
       <p class="muted xl-note" id="xls-note">
-        기간은 업로드일 기준 · 금액·환율은 접수된 신청서에 적힌 값 그대로 · 날인본 대기 건 제외
+        기간은 업로드일 기준, 조회 기간은 최대 1년 · 금액·환율은 기준 견적서 값(부가세·정부수입인지 제외) · 날인본 대기
+        건 제외
       </p>
     </div>
     <template #foot
@@ -110,11 +109,11 @@ import { ref, computed, onMounted } from 'vue';
 import AgList from '@/components/AgList.vue';
 import Modal from '@/components/Modal.vue';
 import { api } from '@/api';
-import { usesServer } from '@/config';
 import { run, toast } from '@/composables/ui';
 import { useAdmin, REQ_ST } from '@/composables/admin';
 import { downloadSettlement } from '@/composables/report';
-import { num, ymd } from '@/domain/format';
+import { num, ymd, localYmd } from '@/domain/format';
+import { settlementPeriod } from '@/domain/settlementPeriod';
 const { me, lead } = useAdmin();
 // 칸 순서 (12-21): 업로드일, 구매업체, CAS, 물질명, 등록 구분·톤수·용도, 금액, 상태, 실무 담당자, 문서번호
 const cols = [
@@ -146,14 +145,12 @@ const list = ref([]),
   grid = ref(null);
 // 정산 보고서 기간 (12-21): 화면 조회 기간(기본) 또는 직접 입력
 const scr = computed(() => (grid.value && grid.value.range) || { from: '', to: '' });
+const periodOf = range => settlementPeriod(range.from, range.to, localYmd(new Date())); // 비워 둔 날짜는 최근 1년으로 채움
+const screenPeriod = computed(() => periodOf(scr.value));
 function openXls() {
-  if (usesServer()) {
-    toast('정산 보고서는 준비 중입니다.');
-    return;
-  }
   xm.value = 'screen';
-  x1.value = scr.value.from;
-  x2.value = scr.value.to;
+  x1.value = screenPeriod.value.from;
+  x2.value = screenPeriod.value.to;
   xls.value = true;
 }
 const flt = r =>
@@ -171,9 +168,9 @@ async function change(r, id) {
   await load();
 }
 async function download() {
-  const r = xm.value === 'screen' ? scr.value : { from: x1.value, to: x2.value };
-  if (r.from && r.to && r.from > r.to) {
-    toast('시작일이 종료일보다 늦습니다. 기간을 확인해 주세요.');
+  const r = xm.value === 'screen' ? screenPeriod.value : periodOf({ from: x1.value, to: x2.value });
+  if (r.error) {
+    toast(r.error);
     return;
   }
   const d = await run(() => api.settlementRows({ from: r.from, to: r.to, include_cancel: xc.value }));

@@ -51,7 +51,7 @@ python tests/run_all.py --only buyer,admin   # 화면 테스트는 영향 범위
 - 휴대폰·PDF 점검(`tests/tools`)은 **샘플만**. 사용자가 **"full test"**라고 하면 `--full`과 `run_all.py` 전체를 모두 돌린다.
 - 화면 테스트 **전체**(`run_all.py`, 약 17분)는 사용자가 요청할 때나 공통 부품·저장소·라우터를 고쳤을 때(묻고 나서).
 - main에 push하면 GitHub Actions가 모양·코드(ESLint)·schema·형태·단위 검사 → 빌드 → 배포(2~3분). 배포 뒤 사용자에게 **Ctrl+F5** 안내.
-- 버전 태그는 `vX.Y-YYYY-MM-DD`, 앱·데이터·서버(`loa-site-api`) 세 저장소에 같은 이름(목록: `docs/status.md`).
+- 버전 태그는 `vX.Y-YYYY-MM-DD`, 앱·데이터·서버(`loa-site-api`) 세 저장소에 같은 이름. 번호는 묻지 않고 다음 번호로 붙인다(목록: `docs/status.md`).
 
 ## 6. 문서 규칙 — 언제 읽고, 언제 고치나
 | 문서 | 담는 것 | 언제 읽나 | 언제 고치나 |
@@ -71,5 +71,5 @@ python tests/run_all.py --only buyer,admin   # 화면 테스트는 영향 범위
 - 새 MD는 위 표 어디에도 맞지 않을 때만 만들고, 만들면 이 표에 한 줄 더한다.
 
 ## 7. 테스트 계정 (비밀번호 모두 `test1234!`)
-회원 `hong01`(hong@example.com) · 관리자 `lead`(본부장/팀장) · `head`,`kim`,`lee`(실무 담당자) · `park`(잠긴 계정).
+회원 `hong01`(hong@example.com), `test01`(다른 회사, test01@example.com) · 관리자 `lead`(본부장/팀장) · `head`,`kim`,`lee`(실무 담당자) · `park`(잠긴 계정).
 인증코드·임시 비밀번호는 메일 대신 화면에 표시된다. 새 비밀번호는 영문·숫자·특수문자 8~20자.

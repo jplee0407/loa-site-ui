@@ -183,13 +183,16 @@ async def main():
         # 0. 정산 보고서 엑셀: 금액 = 접수된 신청서 금액, 보고서 형식
         await pg.goto(U + 'admin/requests'); await W(pg, 1000); amt = (await pg.eval_on_selector('#g .ag-row:has-text("접수완료") >> nth=0', ROW_JS)).split('\t')[5]
         await pg.click('#xls'); await W(pg, 300); note = await pg.inner_text('#xls-note')
+        await pg.check('input[name=xm][value=custom]'); await pg.fill('#xls-d1', '2024-01-01'); await pg.click('#xls-go'); await W(pg, 500)
+        ok('TC-A2-XL4 정산 보고서 기간이 1년을 넘으면 내려받지 않고 안내', '최대 1년까지' in await pg.inner_text('body') and await pg.locator('#xls-go').count() == 1)
+        await pg.check('input[name=xm][value=screen]')
         async with pg.expect_download(timeout=60000) as d: await pg.click('#xls-go')
         dl = await d.value; wb = openpyxl.load_workbook(io.BytesIO(open(await dl.path(), 'rb').read()))
         ws = wb['정산 보고서']; vals = [[c.value for c in r] for r in ws.iter_rows()]
         tot = [r for r in vals if isinstance(r[0], str) and r[0].startswith('합계')]
         want = int(amt.replace(',', '').replace('원', '').strip())
         ok('TC-A2-XL 정산 보고서: 제목·요약·소계·합계, 합계 = 접수된 신청서 금액, 건별 합계 시트', vals[0][0] == '구매요청 정산 보고서' and tot and tot[0][12] == want and '건별 합계' in wb.sheetnames and ws.freeze_panes is not None, [dl.suggested_filename, tot[0][12] if tot else None, want])
-        ok('TC-A2-XL2 안내: 금액·환율은 날인본으로 올라온 신청서 그대로', '신청서에 적힌 값 그대로' in note, note[:60])
+        ok('TC-A2-XL2 안내: 금액·환율은 기준 견적서 값', '기준 견적서 값' in note, note[:60])
         await member_login(pg); await pg.goto(app_url2); await W(pg, 1200); await pg.click('#cancel'); await W(pg, 300); await pg.click('.modal [data-ok]'); await W(pg, 1200)
         h = await pg.inner_text('#hist')
         ok('TC-M7-H 업로드 뒤 취소 이력: "구매자 취소 · 취소 메일 발송"만, "업로드 전" 줄 없음', '취소 메일 발송' in h and '업로드 전' not in h, h.split('\n')[:3])

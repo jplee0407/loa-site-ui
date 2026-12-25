@@ -64,7 +64,9 @@ export async function previewAmount({ product_id, ...input }) {
   // 금액은 회원만 (FR-04)
   const s = session();
   if (!s || s.type !== 'MEMBER') throw new BizError('로그인 후 이용해 주세요.', 'AUTH');
-  const p = (await rows('tb_product')).find(x => x.product_id === +product_id && x.del_yn === 'N' && x.sale_yn === 'Y');
+  const p = (await rows('tb_product')).find(
+    x => x.product_id === +product_id && x.del_yn === 'N' && x.status_cd === 'ON_SALE' && x.sale_yn === 'Y'
+  );
   if (!p) throw new BizError('현재 판매하지 않는 물질입니다.');
   const prices = priceMap(await rows('tb_product_price'), p.product_id),
     order = orderOf(input),

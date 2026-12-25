@@ -82,6 +82,8 @@ async def lists(p):
     ok('문의하기', await wait(p, '.modal', '접수되었습니다'))
     await p.goto(U + 'myinquiries'); await p.click('#inq [data-inq]'); ok('보낸 문의 메일', await wait(p, '#inq-mail', '71-43-2'))
     await p.goto(U + 'myinfo'); await p.wait_for_selector('main input'); ok('내 정보', '서버시험(주)' in await p.eval_on_selector_all('main input', 'e => e.map(x => x.value)'))
+    await p.fill('#mi-email', 'moved' + str(random.randint(100000, 999999)) + '@example.com'); await p.click('form.save .btn.primary >> nth=0'); ok('이메일 변경: 현재 비밀번호 필요', await wait(p, 'body', '현재 비밀번호를 입력해'))
+    await layout(p, '내정보이메일변경'); await p.fill('#mi-pw', 'testpass12!'); await p.click('form.save .btn.primary >> nth=0'); await p.wait_for_selector('#mi-pw', state='detached'); ok('이메일 변경: 비밀번호가 맞으면 저장', True)
 
 
 async def pdf_failure(p):

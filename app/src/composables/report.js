@@ -11,8 +11,7 @@ const NAVY = 'FF1E3A8A',
 const thin = { style: 'thin', color: { argb: LINE } },
   box = { top: thin, left: thin, bottom: thin, right: thin };
 const fill = argb => ({ type: 'pattern', pattern: 'solid', fgColor: { argb } });
-const KRW = '#,##0',
-  NUM = '#,##0.##';
+const KRW = '#,##0';
 
 async function book() {
   const { default: ExcelJS } = await import('exceljs');
@@ -57,19 +56,25 @@ function title(ws, text, metas) {
   return 2 + metas.length + 1;
 }
 // 요약 상자: [[이름, 값, 서식]] 을 한 줄에 2칸씩
-function summary(ws, r0, items) {
+// 이름이 좁은 칸에서 잘리지 않게 칸을 합친다. spots = 왼쪽·오른쪽 상자의 [이름 첫 칸, 이름 끝 칸, 값 첫 칸, 값 끝 칸]
+const SUMMARY_SPOTS = [
+  [1, 2, 3, 3],
+  [4, 4, 5, 6]
+];
+function summary(ws, r0, items, spots = SUMMARY_SPOTS) {
   ws.getCell(r0, 1).value = '요약';
   ws.getCell(r0, 1).font = { name: FONT, size: 11, bold: true, color: { argb: NAVY } };
   items.forEach(([k, v, fmt], i) => {
-    const r = r0 + 1 + Math.floor(i / 2),
-      c = 1 + (i % 2) * 3;
-    const kc = ws.getCell(r, c);
+    const r = r0 + 1 + Math.floor(i / 2);
+    const [nameFrom, nameTo, valueFrom, valueTo] = spots[i % 2];
+    if (nameTo > nameFrom) ws.mergeCells(r, nameFrom, r, nameTo);
+    const kc = ws.getCell(r, nameFrom);
     kc.value = k;
     kc.font = { name: FONT, size: 10, color: { argb: MUTED } };
     kc.fill = fill(SUB);
     kc.border = box;
-    ws.mergeCells(r, c + 1, r, c + 2);
-    const vc = ws.getCell(r, c + 1);
+    if (valueTo > valueFrom) ws.mergeCells(r, valueFrom, r, valueTo);
+    const vc = ws.getCell(r, valueFrom);
     vc.value = v;
     vc.font = { name: FONT, size: 11, bold: true };
     vc.border = box;
@@ -123,14 +128,14 @@ const stamp = () => {
   return `${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}`;
 };
 
-// ---- 구매요청 정산 보고서 (FR-37): 금액·환율은 날인본으로 올라온 신청서 그대로
+// ---- 구매요청 정산 보고서 (FR-37): 금액·환율은 접수한 신청서의 기준 견적서 값
 export async function downloadSettlement(d) {
   const wb = await book();
   const ok = d.apps.filter(a => a.status !== '취소'),
     cancel = d.apps.filter(a => a.status === '취소');
   const sum = l => l.reduce((s, a) => s + a.total_krw, 0);
   const cols = [
-    { label: 'No', width: 5, align: 'center' },
+    { label: 'No', width: 7, align: 'center' },
     { label: '문서번호', width: 20 },
     { label: '구매업체', width: 18 },
     { label: '물질', width: 22, wrap: true },
@@ -140,20 +145,15 @@ export async function downloadSettlement(d) {
     { label: '상태', width: 9, align: 'center' },
     { label: '실무 담당자', width: 10, align: 'center' },
     { label: '항목', width: 30, wrap: true },
-    { label: '원래 금액', width: 13, fmt: NUM },
+    { label: '원래 금액', width: 13, fmt: KRW },
     { label: '통화', width: 6, align: 'center' },
     { label: '원화 금액', width: 14, fmt: KRW },
-    { label: '신청서 환율 (고시일)', width: 20, wrap: true }
+    { label: '견적서 환율 (고시일)', width: 20, wrap: true }
   ];
   const ws = sheet(wb, '정산 보고서', cols.length);
   let r = title(ws, '구매요청 정산 보고서', [
-    '조회 기간(업로드일): ' +
-      (d.from || '처음') +
-      ' ~ ' +
-      (d.to || '오늘') +
-      ' · 취소 건 ' +
-      (d.include_cancel ? '포함' : '제외'),
-    '금액·환율은 날인본으로 접수된 참조권 구매신청서(업로드할 때의 문서번호)에 적힌 값 그대로입니다. 부가세 별도, α(예전 신청서의 별도 협의 항목)는 합계에서 뺍니다. 정부수입인지는 견적서에만 있어 넣지 않습니다.',
+    '조회 기간(업로드일): ' + d.from + ' ~ ' + d.to + ' · 취소 건 ' + (d.include_cancel ? '포함' : '제외'),
+    '금액과 환율은 접수된 구매신청서의 기준 견적서에 적힌 값입니다(내려받는 날의 환율로 다시 계산하지 않음). 부가세와 정부수입인지는 넣지 않아 실제 청구 금액과 다릅니다.',
     '작성: ' + d.made_by + ' · ' + d.made_dt + ' · LOAHUB'
   ]);
   r = summary(ws, r, [
@@ -218,18 +218,11 @@ export async function downloadSettlement(d) {
     { label: '실무 담당자', width: 10, align: 'center' },
     { label: '원화 합계', width: 15, fmt: KRW },
     { label: 'α', width: 5, align: 'center' },
-    { label: '신청서 환율 (고시일)', width: 20 }
+    { label: '견적서 환율 (고시일)', width: 20 }
   ];
   const w2 = sheet(wb, '건별 합계', c2.length);
   let r2 = title(w2, '구매요청 건별 합계', [
-    '조회 기간(업로드일): ' +
-      (d.from || '처음') +
-      ' ~ ' +
-      (d.to || '오늘') +
-      ' · 작성: ' +
-      d.made_by +
-      ' · ' +
-      d.made_dt
+    '조회 기간(업로드일): ' + d.from + ' ~ ' + d.to + ' · 작성: ' + d.made_by + ' · ' + d.made_dt
   ]);
   header(w2, r2, c2);
   r2++;
@@ -251,17 +244,14 @@ export async function downloadSettlement(d) {
       cellOut(row.getCell(k + 1), v, c2[k], a.status === '취소' ? { font: { color: { argb: 'FF94A3B8' } } } : {})
     );
   });
-  await save(
-    wb,
-    '정산보고서_' + (d.from || '처음').replace(/-/g, '') + '-' + (d.to || stamp()).replace(/-/g, '') + '.xlsx'
-  );
+  await save(wb, '정산보고서_' + d.from.replace(/-/g, '') + '-' + (d.to || stamp()).replace(/-/g, '') + '.xlsx');
 }
 
 // ---- 일반 목록 보고서 (상품 목록 등): cols = [{ label, width, fmt, align, v: row => 값 }]
 export async function downloadListReport({ file, title: tt, metas = [], cols, rows, sheetName = '목록' }) {
   const wb = await book();
   const ws = sheet(wb, sheetName, cols.length + 1);
-  const all = [{ label: 'No', width: 5, align: 'center' }, ...cols];
+  const all = [{ label: 'No', width: 7, align: 'center' }, ...cols];
   let r = title(ws, tt, metas);
   header(ws, r, all);
   r++;
@@ -285,7 +275,7 @@ export async function downloadProductReport(d) {
   const price = (p, it) =>
     sold(p, it) && p.prices && p.prices[it.item_cd] && p.prices[it.item_cd].amt != null ? p.prices[it.item_cd] : null;
   const base = [
-    { label: 'No', width: 5, align: 'center', v: (p, i) => i + 1 },
+    { label: 'No', width: 7, align: 'center', v: (p, i) => i + 1 },
     { label: '담당자', width: 9, align: 'center', v: p => p.owner_nm },
     { label: '견적 담당자', width: 10, align: 'center', v: p => p.quote_nm },
     { label: 'CAS No.', width: 13, align: 'center', v: p => p.cas_no },
@@ -323,17 +313,25 @@ export async function downloadProductReport(d) {
     '작성: ' + d.made + ' · LOAHUB'
   ]);
   const n = f => d.rows.filter(f).length;
-  r = summary(ws, r, [
-    ['상품 수', d.rows.length + '개'],
-    ['판매중 / 판매중지', n(p => p.status_cd === 'ON_SALE') + ' / ' + n(p => p.status_cd !== 'ON_SALE')],
-    ['판매 / 비판매', n(p => p.sale_yn === 'Y') + ' / ' + n(p => p.sale_yn !== 'Y')],
+  r = summary(
+    ws,
+    r,
     [
-      '화산협 / 비화산협(판매)',
-      n(p => p.sale_yn === 'Y' && p.kcia_yn === 'Y') + ' / ' + n(p => p.sale_yn === 'Y' && p.kcia_yn !== 'Y')
+      ['상품 수', d.rows.length + '개'],
+      ['판매중 / 판매중지', n(p => p.status_cd === 'ON_SALE') + ' / ' + n(p => p.status_cd !== 'ON_SALE')],
+      ['판매 / 비판매', n(p => p.sale_yn === 'Y') + ' / ' + n(p => p.sale_yn !== 'Y')],
+      [
+        '화산협 / 비화산협(판매)',
+        n(p => p.sale_yn === 'Y' && p.kcia_yn === 'Y') + ' / ' + n(p => p.sale_yn === 'Y' && p.kcia_yn !== 'Y')
+      ],
+      ['외화 항목이 있는 상품', n(p => p.sale_yn === 'Y' && (p.currencies || []).some(c => c !== 'KRW')) + '개'],
+      ['신청서 문구 개별', n(p => p.sale_yn === 'Y' && p.app_diff.length) + '개']
     ],
-    ['외화 항목이 있는 상품', n(p => p.sale_yn === 'Y' && (p.currencies || []).some(c => c !== 'KRW')) + '개'],
-    ['신청서 문구 개별', n(p => p.sale_yn === 'Y' && p.app_diff.length) + '개']
-  ]);
+    [
+      [1, 3, 4, 4],
+      [5, 5, 6, 6]
+    ]
+  );
   r++;
   // 머리글 2줄: 위 = 묶음(기본 정보 / 참조권 구매비용 / 컨설팅 비용), 아래 = 칸 이름
   const grpCell = (c1, c2, text, argb) => {

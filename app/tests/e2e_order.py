@@ -176,7 +176,7 @@ async def fixes2(b):
     # 견적서 담당자 줄 (FR-17): 이메일은 전화번호와 한 줄, 안 들어가면 다음 줄에 전화번호 첫 숫자에 맞춤
     MAIL = """() => { const t = document.querySelector('.modal .qparty .co td.who'), a = t.querySelector('.nw').getBoundingClientRect(), m = t.querySelector('.qmail').getBoundingClientRect(); return { same: Math.abs(a.top - m.top) < 6, dx: Math.abs(a.left - m.left) }; }"""
     await pg.goto(U + 'cart'); await W(pg, 1200); await pg.click('[data-quote-one]'); await W(pg, 1800); s = await pg.evaluate(MAIL); ok('TC-ORD-79 짧은 이메일은 전화번호와 한 줄', s['same'], s); await close(pg)
-    await pg.goto(U + 'myinfo'); await W(pg, 900); await pg.fill('#mi-email', 'very.long.manager.name2026@samhwa-chemical.co.kr'); await pg.click('form.save .btn.primary >> nth=0'); await W(pg, 900)
+    await pg.goto(U + 'myinfo'); await W(pg, 900); await pg.fill('#mi-email', 'very.long.manager.name2026@samhwa-chemical.co.kr'); await pg.fill('#mi-pw', 'test1234!'); await pg.click('form.save .btn.primary >> nth=0'); await W(pg, 900)
     await pg.goto(U + 'cart'); await W(pg, 1200); await pg.click('[data-quote-one]'); await W(pg, 1800)
     q = await pg.evaluate("""() => { const p = document.querySelector('.modal .qparty'), L = e => e.getClientRects().length, m = [...p.querySelectorAll('.qmail')], w = [...p.querySelectorAll('.nw')]; return { mails: m.length, one: w.every(e => L(e) === 1), inside: m.every(e => e.getBoundingClientRect().right <= e.closest('td').getBoundingClientRect().right + 1), tel: p.innerText.includes('전화번호'), rows: p.rows.length, h: p.getBoundingClientRect().height }; }""")
     if shot: await pg.locator('.modal .qdoc').screenshot(path=_o.path.join(shot, 'quote.png'))
@@ -227,8 +227,17 @@ async def fixes2(b):
     # 신청 완료한 물질 삭제
     await pg.goto(U + 'mypage'); await W(pg, 1200); await pg.goto(U + 'cart'); await W(pg, 1200); await pg.locator('#cart a.btn:has-text("신청서")').first.click(); await W(pg, 1500)
     if await pg.is_disabled('#pdf'): await save_app(pg); await W(pg, 1200)
+    async def uploads(): return await pg.evaluate("() => { const t = localStorage.getItem('loadb:tb_application_upload'); return t ? JSON.parse(t).rows.length : 0 }")
+    async with pg.expect_download(timeout=90000) as dl: await pdf_down(pg)
+    await dl.value; await W(pg, 800); ups = await uploads(); await pg.locator('.modal footer .btn.ghost').click(); await W(pg, 300)
+    # 고친 신청서는 PDF를 다시 받아야 접수 (FR-27)
+    here = pg.url; await pg.fill('[data-k=addr]', '대전시 고친 주소 9'); await save_app(pg); await W(pg, 1200); await pg.goto(U + 'mypage'); await W(pg, 1200); await pg.locator('[data-upl]').first.click(); await W(pg, 500)
+    await pg.set_input_files('#upf', PDF('old.pdf')); await pg.click('.modal footer .btn.primary'); await W(pg, 1200); msg = await pg.inner_text('body'); left = await uploads()
+    ok('TC-ORD-98 고친 뒤 PDF를 다시 받지 않은 신청서는 날인본을 받지 않고 안내', '다시 내려받아 날인해' in msg and left == ups, left)
+    await pg.goto(here); await W(pg, 1500)
     async with pg.expect_download(timeout=90000) as dl: await pdf_down(pg)
     await dl.value; await W(pg, 800); nt = await pg.inner_text('#next-todo'); await S('pdfdone'); await pg.click('[data-act=upnow]'); await W(pg, 500); await pg.set_input_files('#upf', PDF('signed.pdf')); await pg.click('.modal footer .btn.primary'); await W(pg, 1500)
+    ok('TC-ORD-99 휴대폰: 구매자 정보 표의 제목 칸은 밀어도 입력칸을 가리지 않음', await pg.evaluate("() => { const t = document.createElement('table'); t.className = 'grid buyer'; t.innerHTML = '<tr><th>x</th></tr>'; document.body.append(t); const p = getComputedStyle(t.querySelector('th')).position; t.remove(); return p }") == 'static')
     ok('TC-ORD-73 PDF 받은 뒤 안내: 올리는 곳과 문서번호 중심', all(x in nt for x in ('[마이페이지]', '구매 이력', '[날인본 업로드]', '문서번호 A-')) and len(nt) < 200, len(nt))
     await pg.goto(U + 'cart'); await W(pg, 1200); await pg.click('[data-quote-one]'); a1 = await pg.inner_text('#cart-again'); await pg.locator('.modal footer .btn.ghost').click(); await W(pg, 300)
     await pg.click('#cart a.btn:has-text("신청서")'); a2 = await pg.inner_text('#cart-again'); stay = pg.url.endswith('/cart'); await S('cartagain'); await pg.click('#cart-again-ok'); await pg.wait_for_url('**/application?*')

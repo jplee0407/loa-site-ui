@@ -532,6 +532,23 @@ export async function saveApplication(input) {
   await audit('CREATE', '신청서 저장 ' + id + (from ? ' (취소 건 ' + from + ' 다시 작성)' : ''));
   return { app_id: id, from_app_id: from };
 }
+/** 신청서에 적히는 값. 발급한 문서의 st로 남는다 */
+const printedValues = a => ({
+  reg: a.reg_cd || 'NEW',
+  from: a.from_band_no ?? null,
+  band: a.band_no,
+  uses: a.use_cnt || 1,
+  cu: a.cu_cd,
+  opt: JSON.parse(a.opt_json),
+  party: a.buyer_type_cd || 'NONPARTY',
+  b: JSON.parse(a.buyer_json)
+});
+/** 마지막으로 받은 PDF가 지금 저장된 신청서와 다른지 (FR-27) */
+function isOldPdf(a, doc) {
+  const printed = JSON.parse(doc.snapshot_json);
+  const amount = calcDoc(printed, printed.products[0], orderOfSt(printed.st)).krw;
+  return JSON.stringify(printed.st) !== JSON.stringify(printedValues(a)) || amount !== a.amount_krw;
+}
 export async function issueApplicationDoc({ app_id }) {
   const s = session();
   const a = (await rows('tb_application')).find(x => x.app_id === +app_id);
@@ -539,7 +556,6 @@ export async function issueApplicationDoc({ app_id }) {
     throw new BizError('요청하신 신청서를 찾을 수 없습니다.');
   if (a.status_cd === 'CANCELED')
     throw new BizError('취소된 신청입니다. 신청서를 다시 작성해 저장한 뒤 내려받아 주세요.');
-  const ao = { reg: a.reg_cd || 'NEW', from: a.from_band_no ?? null, band: a.band_no, uses: a.use_cnt || 1 };
   const order = orderFromApp(a);
   const lq = await latestQuote(a.member_id, a.product_id, order);
   requireValidQuote(lq); // PDF를 받을 때도 유효기간 확인
@@ -555,14 +571,8 @@ export async function issueApplicationDoc({ app_id }) {
     prev || null,
     now()
   );
-  const st = {
-    ...ao,
-    cu: a.cu_cd,
-    opt: JSON.parse(a.opt_json),
-    party: a.buyer_type_cd || 'NONPARTY',
-    b: JSON.parse(a.buyer_json)
-  };
-  const fk = formKey(m.kcia, ao.reg);
+  const st = printedValues(a);
+  const fk = formKey(m.kcia, st.reg);
   const snap = {
     v: data.v,
     ITEMS: data.ITEMS,
@@ -691,6 +701,10 @@ export async function uploadSigned({ app_id, file }) {
     throw new BizError('취소된 신청입니다. 신청서를 다시 작성해 새로 내려받은 뒤 올려 주세요.');
   const last = (await rows('tb_application_doc')).filter(d => d.app_id === a.app_id).pop();
   if (!last) throw new BizError('참조권 구매신청서 PDF를 먼저 내려받아 날인해 주세요.');
+  if (isOldPdf(a, last))
+    throw new BizError(
+      '신청서를 고친 뒤에는 PDF를 다시 내려받아 날인해 주세요. 고치기 전에 받은 PDF는 접수할 수 없습니다.'
+    );
   const f = await storeFile(file, 'doc');
   let uid;
   await mutate(

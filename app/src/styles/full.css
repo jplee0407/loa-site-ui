@@ -312,6 +312,10 @@ table.grid th {
   position: sticky;
   top: 0;
 }
+/* 제목이 왼쪽에 있는 표(신청서의 구매자 정보)는 위에 붙이지 않는다. 휴대폰에서 밀 때 입력칸을 가린다 */
+table.grid.buyer th {
+  position: static;
+}
 table.grid th[data-sort] {
   cursor: pointer;
   user-select: none;
