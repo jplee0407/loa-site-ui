@@ -202,7 +202,8 @@ CREATE TABLE tb_product_import (
   file_nm       varchar(255) NOT NULL,
   total_cnt     integer      NOT NULL,
   created_cnt   integer      NOT NULL DEFAULT 0, -- 신규
-  updated_cnt   integer      NOT NULL DEFAULT 0, -- 갱신. 실패 = 전체 - 신규 - 갱신
+  updated_cnt   integer      NOT NULL DEFAULT 0, -- 이미 있던 상품(변경 + 변경 없음). 실패 = 전체 - 신규 - 이 수
+  same_cnt      integer,                         -- updated_cnt 가운데 내용이 같던 상품(변경 없음). 나누어 세기 전의 이력은 NULL
   reg_dt        timestamp    NOT NULL
 );
 

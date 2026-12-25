@@ -12,6 +12,8 @@ describe('readHeader', () => {
   });
   it('예전 양식의 머리글', () => {
     expect(readHeader('최대 톤수(0~3) *')).toEqual({ key: 'max_band' });
+    expect(readHeader('견적서 비고')).toEqual({ key: 'quote_note' });
+    expect(readHeader('견적서 비고 (변경등록)')).toEqual({ key: 'quote_note_chg' });
     expect(readHeader('ADM 금액')).toEqual({ price: 'ADM' });
     expect(readHeader('ADM 통화')).toEqual({ currency: 'ADM' });
   });

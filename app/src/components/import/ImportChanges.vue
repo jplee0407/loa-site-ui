@@ -1,22 +1,22 @@
-<!-- 신규·갱신 상품의 바뀐 항목과 변경 전·후 (FR-42). rows = 검증 결과의 줄, kind = '신규'·'갱신'·''(모두) -->
+<!-- 상품의 바뀐 항목과 변경 전·후 (FR-42). rows = 검증 결과의 줄, kind = '신규'·'변경'·'변경 없음'·''(모두) -->
 <template>
   <h3 class="chg-head" id="xchg-head">
-    {{ kind || '신규·갱신' }} {{ n(shown.length) }}건
-    <small v-if="same" class="muted">바뀐 상품 {{ n(shown.length - same) }}건 · 내용이 같은 상품 {{ n(same) }}건</small>
+    {{ kind || '신규·변경·변경 없음' }} {{ n(shown.length) }}건
+    <small v-if="HINTS[kind]" class="muted">{{ HINTS[kind] }}</small>
   </h3>
-  <AgList id="xchg" :cols="COLS" :rows="lines" :pager="lines.length > PAGE" find-ph="CAS·물질명 찾기">
-    <template v-if="same" #tools
-      ><select class="field" id="xchg-all" v-model="all" aria-label="보기">
-        <option :value="false">바뀐 상품만</option>
-        <option :value="true">모두</option>
-      </select></template
-    >
-  </AgList>
+  <AgList
+    id="xchg"
+    :cols="COLS"
+    :rows="lines"
+    :pager="lines.length > PAGE"
+    find-ph="CAS·물질명 찾기"
+    empty-text="해당하는 상품이 없습니다."
+  />
 </template>
 <script setup>
-import { ref, computed } from 'vue';
+import { computed } from 'vue';
 import AgList from '@/components/AgList.vue';
-import { changeRows } from '@/composables/importReview';
+import { changeRows, groupOf, CHANGED, SAME } from '@/composables/importReview';
 const props = defineProps({
   rows: { type: Array, required: true },
   items: { type: Array, required: true }, // 가격 항목 (칸 이름에 씀)
@@ -30,12 +30,13 @@ const COLS = [
   { key: 'before', label: '변경 전', cls: 'wrap' },
   { key: 'after', label: '변경 후', cls: 'wrap' }
 ];
+const HINTS = {
+  [CHANGED]: '이미 등록된 상품 가운데 값이 하나라도 달라진 상품',
+  [SAME]: '이미 등록된 내용과 엑셀의 내용이 같은 상품'
+};
 const n = v => v.toLocaleString('ko-KR');
-const all = ref(false);
-const isSame = row => row.kind === '갱신' && !row.changes.length;
-const shown = computed(() => props.rows.filter(r => r.kind !== '오류' && (!props.kind || r.kind === props.kind))),
-  same = computed(() => shown.value.filter(isSame).length),
-  lines = computed(() => changeRows(all.value ? shown.value : shown.value.filter(r => !isSame(r)), props.items));
+const shown = computed(() => props.rows.filter(r => r.kind !== '오류' && (!props.kind || groupOf(r) === props.kind))),
+  lines = computed(() => changeRows(shown.value, props.items));
 </script>
 <style scoped>
 .chg-head {

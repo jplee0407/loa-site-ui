@@ -23,7 +23,7 @@
     <div v-show="tab === 'register'">
       <ol class="stepper">
         <li
-          v-for="(t, i) in ['파일 업로드', '검증', '등록']"
+          v-for="(t, i) in ['파일 업로드', '검증 결과', '등록 결과']"
           :key="i"
           :class="i < step ? 'done' : i === step ? 'on' : ''"
         >
@@ -32,23 +32,36 @@
       </ol>
       <section v-show="step === 0" class="step panel">
         <h2>1. 파일 업로드</h2>
-        <p class="muted">[양식 다운로드]로 받은 양식에 입력한 뒤 올려 주세요. [다음]을 누르면 검증합니다.</p>
+        <p class="muted">
+          [양식 다운로드]로 받은 양식에 상품을 입력하고, 그 파일을 선택한 뒤 [검증 시작]을 눌러 주세요.
+        </p>
         <ul class="muted xguide">
-          <li><b>엑셀로 등록</b>: 상품 정보, 가격, 담당자, 견적서 비고(후발등록)</li>
-          <li><b>등록 후 [상품 수정]에서 입력</b>: 발암물질, 간소화 등록, 변경등록 비고, 상품별 구매신청서 문구</li>
+          <li>
+            <b>엑셀로 등록</b>: 상품 정보(환경공단 직접 구매·발암물질·간소화 등록 포함), 가격, 담당자, 견적서
+            비고(후발등록·변경등록)
+          </li>
+          <li><b>등록 후 [상품 수정]에서 입력</b>: 상품별 구매신청서 문구</li>
         </ul>
-        <input type="file" v-file id="xfile" accept=".xlsx,.xls,.csv" style="max-width: 420px" ref="fin" />
+        <input
+          type="file"
+          v-file
+          id="xfile"
+          accept=".xlsx,.xls,.csv"
+          style="max-width: 420px"
+          ref="fin"
+          @change="msg = ''"
+        />
         <p class="err" id="xmsg">{{ msg }}</p>
         <div class="btns">
-          <button class="btn primary" type="button" id="xcheck" :disabled="busy" @click="check">
-            {{ busy ? '검증하는 중' : '다음' }}
-          </button>
+          <button class="btn primary go" type="button" id="xcheck" @click="check">검증 시작</button>
         </div>
       </section>
       <section v-if="step === 1" class="step panel">
         <ImportReview
           :rows="rows"
           :items="items"
+          :progress="checked"
+          :running="checking"
           :downloading="busy"
           @back="again"
           @next="register"
@@ -79,7 +92,7 @@ import { errMsg, run } from '@/composables/ui';
 import { useAdmin } from '@/composables/admin';
 import { readFile } from '@/composables/file';
 import { downloadImportTemplate } from '@/composables/report';
-import { newProgress, readImportFile, registerInBatches } from '@/composables/productImport';
+import { checkInBatches, newProgress, readImportFile, registerInBatches } from '@/composables/productImport';
 import { downloadReviewed, withConfirmed } from '@/composables/importReview';
 const TABS = [
   { key: 'register', label: '일괄 등록' },
@@ -93,6 +106,8 @@ const tab = ref('register'),
   busy = ref(false),
   rows = shallowRef([]), // 검증 결과: 줄마다 kind(신규·갱신·오류), errors, warns, changes, confirmed("맞음"으로 확인한 주의)
   items = shallowRef([]), // 가격 항목
+  checking = ref(false),
+  checked = reactive(newProgress()), // 검증 진행률
   running = ref(false),
   progress = reactive(newProgress());
 let source = null; // 검증한 엑셀: { file, sheetName }
@@ -111,25 +126,41 @@ function again() {
   step.value = 0;
 }
 
+const READ_ERR = '파일을 읽을 수 없습니다. 내려받은 상품 등록 양식(.xlsx)인지 확인해 주세요.';
+// 바로 검증 결과 화면으로 넘어가 진행률을 보여 준다. 파일을 읽지 못하거나 연결이 끊기면 파일 업로드로 돌아온다
 async function check() {
   const file = fin.value.files[0];
   if (!file) {
     msg.value = '엑셀 파일을 선택해 주세요.';
     return;
   }
-  busy.value = true;
+  msg.value = '';
+  rows.value = [];
+  Object.assign(checked, newProgress());
+  checking.value = true;
+  step.value = 1;
   try {
-    const read = await readImportFile(file);
-    items.value = await api.getPriceItems({});
-    rows.value = withConfirmed(await api.previewImport({ items: read.items }), read.confirmed);
+    const read = await readSource(file);
     source = { file, sheetName: read.sheetName };
-    msg.value = '';
-    step.value = 1;
+    items.value = await api.getPriceItems({});
+    checked.total = read.items.length;
+    await checkInBatches(read.items, checked, api.previewImport, found => {
+      rows.value = [...rows.value, ...withConfirmed(found, read.confirmed)];
+    });
   } catch (e) {
-    msg.value = e && e.code ? errMsg(e) : '파일을 읽을 수 없습니다. 내려받은 상품 등록 양식(.xlsx)인지 확인해 주세요.';
-    if (!(e && e.code)) console.error(e);
+    msg.value = errMsg(e);
+    step.value = 0;
   } finally {
-    busy.value = false;
+    checking.value = false;
+  }
+}
+async function readSource(file) {
+  await new Promise(done => setTimeout(done, 50)); // 큰 파일을 읽는 동안 화면이 멈추므로 바뀐 화면을 먼저 그린다
+  try {
+    return await readImportFile(file);
+  } catch (e) {
+    if (!e.code) console.error(e);
+    throw e.code ? e : Object.assign(new Error(READ_ERR), { code: 'IMPORT_FILE' });
   }
 }
 
@@ -166,6 +197,11 @@ async function register() {
 onBeforeUnmount(() => window.removeEventListener('beforeunload', askBeforeClose));
 </script>
 <style scoped>
+.step :deep(.go) {
+  min-width: 150px;
+  justify-content: center;
+  text-align: center;
+}
 .xtop {
   display: flex;
   align-items: center;

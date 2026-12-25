@@ -111,7 +111,7 @@ export const LISTS = {
     find: ['owner_nm', 'cas_no', 'name_ko', 'ke_no']
   }),
   listImports: list('listImports', {
-    sort: ['reg_dt', 'admin_nm', 'total_cnt', 'created_cnt', 'updated_cnt', 'failed_cnt', 'file_nm'],
+    sort: ['reg_dt', 'admin_nm', 'total_cnt', 'created_cnt', 'updated_cnt', 'same_cnt', 'failed_cnt', 'file_nm'],
     find: ['admin_nm', 'file_nm']
   }),
   getFxHist: list('getFxHist', {

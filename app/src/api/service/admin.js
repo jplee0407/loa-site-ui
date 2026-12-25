@@ -40,7 +40,14 @@ import { BANDS, REQ_ST_NM as ST } from '@/domain/format';
 import { COMPANY_KEYS } from '@/domain/company';
 import { parseCas, normCas, CAS_ERR } from '@/domain/search';
 import { isWonOnly } from '@/domain/priceGroups';
-import { importChanges, importErrors, importWarnings, warnText } from '@/domain/productImport';
+import {
+  importChanges,
+  importErrors,
+  importNotes,
+  OPTIONAL_FLAGS,
+  importWarnings,
+  warnText
+} from '@/domain/productImport';
 import { teamOk } from '@/domain/teams';
 import { countSeries } from '@/domain/dashboard';
 const TEAM_GUIDE = '부서를 목록에서 골라 주세요.';
@@ -1065,19 +1072,26 @@ export async function deleteProduct({ product_id }) {
   await audit('DELETE', '상품 ' + product_id);
   return { ok: true };
 }
-// 엑셀 일괄 등록 (FR-40, FR-42): items = [{cas_no, name_ko, name_en, ke_no, max_band, sale_yn, kcia_yn, owner_login, quote_login, quote_note, prices:{ITEM:[amt,cur]}}]
+// 엑셀 일괄 등록 (FR-40, FR-42): items = [{cas_no, name_ko, name_en, ke_no, max_band, sale_yn, kcia_yn, owner_login, quote_login, quote_note, note_same_yn, quote_note_chg, keco_yn, carc_yn, simple_yn, prices:{ITEM:[amt,cur]}}]
 // 2026-12-21: 견적 담당자·견적서 비고 추가, 칸마다 검사해 '오류' 줄로 보여 준다(오류 줄은 빼고 등록, 12-26). 견적 담당자·비고를 비우면 갱신은 기존 값, 신규는 기본값
 // 줄마다 kind(신규·갱신·오류), err(오류 이유), warns(등록자가 볼 것)를 붙인다. 규칙은 domain/productImport.js
-export async function previewImport({ items }) {
+// earlier_cas: 나눠 보낼 때 앞 묶음에 있던 CAS 번호(묶음이 달라도 엑셀 안의 중복을 찾는다)
+export async function previewImport({ items, earlier_cas = [] }) {
   requireAdmin(true); // 일괄 등록은 본부장·팀장만 (FR-86)
   const lookup = await importLookup(),
-    seen = new Set();
+    seen = new Set(
+      earlier_cas
+        .map(parseCas)
+        .filter(c => c.ok)
+        .map(c => c.std)
+    );
   return items.map(item => {
     const cas = parseCas(item.cas_no),
       product = cas.ok ? lookup.products.get(cas.std) : null,
       saved = product && savedProduct(product, lookup),
       row = { ...item };
-    for (const key of ['sale_yn', 'kcia_yn']) row[key] = String(item[key] || '').toUpperCase();
+    for (const key of ['sale_yn', 'kcia_yn', ...Object.keys(OPTIONAL_FLAGS)])
+      row[key] = String(item[key] || '').toUpperCase();
     row.errors = importErrors(row, saved, Object.keys(lookup.adminNames), lookup.itemNames);
     if (cas.ok && seen.has(cas.std))
       row.errors.push({ check: 'DUP', cell: 'cas_no', text: '같은 CAS No.가 엑셀에 두 번 있습니다.' });
@@ -1136,6 +1150,7 @@ export async function startImport({ file, total }) {
         total_cnt: total,
         created_cnt: 0,
         updated_cnt: 0,
+        same_cnt: 0,
         reg_dt: now()
       });
     },
@@ -1162,7 +1177,7 @@ export async function commitImport({ import_id, items }) {
   requireAdmin(true);
   const AD = await rows('tb_admin'),
     pv = await previewImport({ items }),
-    result = { created: 0, updated: 0, failures: [] },
+    result = { created: 0, updated: 0, same: 0, failures: [] }, // same = updated 가운데 내용이 같던 상품
     ownerChanges = [];
   for (const [index, it] of pv.entries()) {
     try {
@@ -1171,6 +1186,7 @@ export async function commitImport({ import_id, items }) {
       const saved = await saveProductOnly(await importedProduct(it, AD));
       ownerChanges.push(saved.ownerChange);
       result[it.kind === '갱신' ? 'updated' : 'created']++;
+      if (it.kind === '갱신' && !it.changes.length) result.same++;
     } catch (e) {
       if (!e.code) console.error(e);
       result.failures.push({ index, err: e.code ? e.message : '저장하지 못했습니다. 다시 올려 주세요.' });
@@ -1184,6 +1200,7 @@ export async function commitImport({ import_id, items }) {
       if (!x) throw new BizError('등록 정보를 찾을 수 없습니다. 파일 업로드부터 다시 진행해 주세요.');
       x.created_cnt += result.created;
       x.updated_cnt += result.updated;
+      x.same_cnt += result.same;
     },
     'product import ' + import_id
   );
@@ -1207,7 +1224,8 @@ async function importedProduct(it, AD) {
       kcia_yn: it.kcia_yn,
       owner_admin_id: owner ? owner.admin_id : cur.owner_admin_id || null,
       quote_admin_id: quoter ? quoter.admin_id : cur.quote_admin_id || 1,
-      quote_note: String(it.quote_note || '').trim() ? it.quote_note : cur.quote_note || ''
+      ...importNotes(it, cur),
+      ...Object.fromEntries(['keco_yn', 'carc_yn', 'simple_yn'].filter(k => it[k]).map(k => [k, it[k]]))
     },
     prices: Object.entries(it.prices || {}).map(([item_cd, [price_amt, currency]]) => ({
       item_cd,

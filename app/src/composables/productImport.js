@@ -3,6 +3,7 @@ import { readSheets } from './xlsx';
 import { readConfirmed, REVIEW_SHEET } from './importReview';
 import { readHeader, readValue } from './importForm';
 
+export const CHECK_BATCH = 200; // 한 번에 검증하는 상품 수
 export const BATCH = 100; // 한 번에 보내는 상품 수. 서버는 200건까지 받는다
 const MAX_DROPS = 2; // 연결이 잇달아 이만큼 끊기면 나머지는 보내지 않는다
 const DROPPED = '서버와 연결이 끊겨 등록을 확인하지 못했습니다. 다시 올려 주세요.';
@@ -53,10 +54,23 @@ export const newProgress = (total = 0) => ({
   total,
   done: 0,
   created: 0,
-  updated: 0,
+  updated: 0, // 이미 있던 상품
+  same: 0, // 이미 있던 상품 가운데 내용이 같던 상품
   now: null, // 지금 보낸 묶음의 첫 상품
   failures: [] // [{ item, err }]
 });
+
+/** 나눠서 검증하며 progress를 고친다. 한 묶음이라도 받지 못하면 멈춘다. onRows(검증한 줄) */
+export async function checkInBatches(items, progress, send, onRows) {
+  const earlier_cas = [];
+  for (let at = 0; at < items.length; at += CHECK_BATCH) {
+    const batch = items.slice(at, at + CHECK_BATCH);
+    progress.now = batch[0];
+    onRows(await send({ items: batch, earlier_cas }));
+    earlier_cas.push(...batch.map(item => item.cas_no || ''));
+    progress.done += batch.length;
+  }
+}
 
 /** 묶음마다 차례로 보내며 progress를 고친다. 실패한 상품이나 묶음이 있어도 끝까지 간다. */
 export async function registerInBatches(items, progress, send) {
@@ -72,6 +86,7 @@ export async function registerInBatches(items, progress, send) {
         drops = 0;
         progress.created += result.created;
         progress.updated += result.updated;
+        progress.same += result.same;
         progress.failures.push(...result.failures.map(f => ({ item: batch[f.index], err: f.err })));
       } catch (e) {
         drops++;

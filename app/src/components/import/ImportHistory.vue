@@ -19,7 +19,7 @@
       </select></template
     >
     <template #c0="{ row }">{{ ymdhm(row.reg_dt) }}</template>
-    <template #c6="{ row }"
+    <template #c7="{ row }"
       ><button v-if="row.file_id" type="button" class="link nm1 xfile-link" :title="row.file_nm" @click="open(row)">
         {{ row.file_nm }}</button
       ><span v-else class="nm1" :title="row.file_nm + ' (원본을 저장하지 않음)'">{{ row.file_nm }}</span></template
@@ -38,15 +38,17 @@ import { usesServer } from '@/config';
 import { run } from '@/composables/ui';
 import { downloadFile } from '@/composables/file';
 import { ymdhm } from '@/domain/format';
+// 변경과 변경 없음을 나눠 세기 전의 이력(same_cnt 없음)은 두 칸 모두 '-'
 const COLS = [
   { key: 'reg_dt', label: '등록일시' },
   { key: 'admin_nm', label: '등록자' },
   ...[
     ['total_cnt', '전체'],
     ['created_cnt', '신규'],
-    ['updated_cnt', '갱신'],
+    ['updated_cnt', '변경', r => (r.same_cnt == null ? null : r.updated_cnt - r.same_cnt)],
+    ['same_cnt', '변경 없음'],
     ['failed_cnt', '실패']
-  ].map(([key, label]) => ({ key, label, v: r => r[key].toLocaleString('ko-KR') })),
+  ].map(([key, label, count = r => r[key]]) => ({ key, label, v: r => count(r)?.toLocaleString('ko-KR') ?? '-' })),
   { key: 'file_nm', label: '원본 엑셀' }
 ];
 const list = ref([]),

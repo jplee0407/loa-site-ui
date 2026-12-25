@@ -68,12 +68,18 @@ export function issueRows(rows, items, all = false) {
   return [...errors, ...warns];
 }
 
-/** 신규·갱신 상품의 변경 전과 후. 갱신은 바뀐 칸마다 한 줄, 신규는 한 줄 */
+export const NEW = '신규',
+  CHANGED = '변경',
+  SAME = '변경 없음';
+/** 오류가 없는 줄의 구분: 신규, 변경(기존 상품의 값이 하나라도 달라짐), 변경 없음(기존 내용과 같음) */
+export const groupOf = row => (row.kind === NEW ? NEW : row.changes.length ? CHANGED : SAME);
+
+/** 신규·변경·변경 없음 상품의 변경 전과 후. 변경은 바뀐 칸마다 한 줄, 나머지는 한 줄 */
 export function changeRows(rows, items) {
   return rows.flatMap(row => {
-    const base = { kind: row.kind, cas_no: row.cas_no, name_ko: row.name_ko };
-    if (row.kind === '신규') return [{ ...base, label: '신규 등록', before: '-', after: summary(row) }];
-    if (!row.changes.length) return [{ ...base, same: true, label: '바뀐 내용 없음', before: '-', after: '-' }];
+    const base = { cas_no: row.cas_no, name_ko: row.name_ko };
+    if (row.kind === NEW) return [{ ...base, label: '신규 등록', before: '-', after: summary(row) }];
+    if (!row.changes.length) return [{ ...base, label: SAME, before: '-', after: '-' }];
     return row.changes.map(c => ({
       ...base,
       label: cellLabel(c.cell, items),

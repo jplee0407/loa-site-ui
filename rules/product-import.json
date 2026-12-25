@@ -43,7 +43,12 @@
       "sale_yn": "Y",
       "kcia_yn": "N",
       "quote_nm": "최팀장",
-      "quote_note": ""
+      "quote_note": "",
+      "keco_yn": "N",
+      "carc_yn": "N",
+      "simple_yn": "N",
+      "note_same_yn": "N",
+      "quote_note_chg": ""
     },
     "admins": [
       "lee",
@@ -814,6 +819,125 @@
           "cell": "price:T0",
           "before": "200 EUR",
           "after": "200 USD"
+        }
+      ]
+    },
+    {
+      "fn": "importErrors",
+      "name": "오류: 비워도 되는 Y/N 칸에 다른 글자",
+      "in": {
+        "row": {
+          "keco_yn": "O",
+          "carc_yn": "Y",
+          "simple_yn": "",
+          "note_same_yn": "예"
+        },
+        "saved": "same"
+      },
+      "out": [
+        {
+          "check": "YN",
+          "cell": "keco_yn",
+          "text": "환경공단 직접 구매는 Y 또는 N으로 입력해 주세요."
+        },
+        {
+          "check": "YN",
+          "cell": "note_same_yn",
+          "text": "후발 비고를 변경에도 사용은 Y 또는 N으로 입력해 주세요."
+        }
+      ]
+    },
+    {
+      "fn": "importErrors",
+      "name": "오류: 후발 비고를 같이 쓴다고 하고 변경등록 비고를 다르게 적음",
+      "in": {
+        "row": {
+          "quote_note": "후발",
+          "quote_note_chg": "변경",
+          "note_same_yn": "Y"
+        },
+        "saved": "same"
+      },
+      "out": [
+        {
+          "check": "NOTE",
+          "cell": "quote_note_chg",
+          "text": "후발 비고를 변경에도 쓰려면(Y) 변경등록 비고를 비워 주세요. 다르게 쓰려면 N을 골라 주세요."
+        }
+      ]
+    },
+    {
+      "fn": "importErrors",
+      "name": "오류: 후발 비고를 같이 쓰고 변경등록 비고도 같으면 없음(신규)",
+      "in": {
+        "row": {
+          "quote_note": "후발",
+          "quote_note_chg": "후발",
+          "note_same_yn": "Y"
+        },
+        "saved": null
+      },
+      "out": []
+    },
+    {
+      "fn": "importChanges",
+      "name": "바뀌는 칸: 발암물질·간소화·환경공단과 변경등록 비고",
+      "in": {
+        "row": {
+          "keco_yn": "Y",
+          "carc_yn": "Y",
+          "simple_yn": "N",
+          "quote_note": "후발",
+          "quote_note_chg": "변경"
+        }
+      },
+      "out": [
+        {
+          "cell": "keco_yn",
+          "before": "N",
+          "after": "Y"
+        },
+        {
+          "cell": "carc_yn",
+          "before": "N",
+          "after": "Y"
+        },
+        {
+          "cell": "quote_note",
+          "before": "",
+          "after": "후발"
+        },
+        {
+          "cell": "quote_note_chg",
+          "before": "",
+          "after": "변경"
+        }
+      ]
+    },
+    {
+      "fn": "importChanges",
+      "name": "바뀌는 칸: 후발 비고를 변경에도 사용",
+      "in": {
+        "row": {
+          "quote_note": "후발",
+          "note_same_yn": "Y"
+        }
+      },
+      "out": [
+        {
+          "cell": "quote_note",
+          "before": "",
+          "after": "후발"
+        },
+        {
+          "cell": "note_same_yn",
+          "before": "N",
+          "after": "Y"
+        },
+        {
+          "cell": "quote_note_chg",
+          "before": "",
+          "after": "후발"
         }
       ]
     }

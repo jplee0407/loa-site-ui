@@ -446,7 +446,8 @@ export const IMPORT_SHEET = '상품 등록',
 // failures를 주면(실패한 상품) 같은 양식에 값을 채우고 이유는 '오류 내용' 시트에 적는다. 고쳐서 그대로 다시 올릴 수 있다
 export async function downloadImportTemplate({ items, admins, failures = [] }) {
   const wb = await book(),
-    W = COLUMNS.length + items.length * 2,
+    BASE = COLUMNS.length, // 앞쪽 상품 칸 수. 그 뒤로 항목마다 금액·통화 두 칸
+    W = BASE + items.length * 2,
     ws = sheet(wb, IMPORT_SHEET, W);
   const people = admins.filter(a => a.status_cd !== 'DELETED').map(adminLabel);
   const r0 = title(ws, '상품 일괄 등록 양식', [
@@ -455,8 +456,8 @@ export async function downloadImportTemplate({ items, admins, failures = [] }) {
   const G = [
     ['한 줄에 상품 1개', '머리글 아래 흰 칸부터 한 줄에 상품 하나씩 입력합니다. 회색 예시 줄은 등록되지 않습니다.'],
     [
-      '갱신 / 신규',
-      '이미 등록된 CAS No.는 새 내용으로 갱신하고(바뀐 가격은 가격 변동 이력에 남음), 없는 CAS No.는 신규 등록합니다. 엑셀에 없는 상품은 그대로 둡니다.'
+      '신규 / 변경',
+      '이미 등록된 CAS No.는 새 내용으로 바꾸고(바뀐 가격은 가격 변동 이력에 남음), 없는 CAS No.는 신규 등록합니다. 엑셀에 없는 상품은 그대로 둡니다.'
     ],
     [
       '필수 칸 (*)',
@@ -464,12 +465,20 @@ export async function downloadImportTemplate({ items, admins, failures = [] }) {
     ],
     [
       '고르는 칸',
-      '최대 톤수·판매 여부·화산협 여부·담당자·통화는 칸을 누르면 나오는 화살표(▼)로 고릅니다. 다른 엑셀에서 옮길 때는 [값만 붙여넣기]를 해야 화살표가 남습니다(없어져도 올릴 수 있음).'
+      'Y/N 칸·최대 톤수·담당자·통화는 칸을 누르면 나오는 화살표(▼)로 고릅니다. 다른 엑셀에서 옮길 때는 [값만 붙여넣기]를 해야 화살표가 남습니다(없어져도 올릴 수 있음).'
     ],
     ['화산협 여부', '신청서 양식이 정해집니다. Y (화산협) = 화산협 양식, N (비화산협) = 티오이십일 양식'],
     [
+      '선택 칸',
+      '환경공단 직접 구매·발암물질·간소화 등록은 해당하는 상품만 Y를 고릅니다. 비우면 이미 등록된 상품은 기존 값을 그대로 두고, 신규는 N으로 등록합니다.'
+    ],
+    [
+      '견적서 비고',
+      "후발등록과 변경등록 견적서에 각각 들어갑니다. 두 내용이 같으면 '후발 비고를 변경에도 사용'에서 Y를 고르고 변경등록 비고는 비워 둡니다. 비우면 이미 등록된 상품은 기존 내용을 그대로 둡니다."
+    ],
+    [
       '담당자',
-      "실무·견적 담당자는 목록에서 고릅니다(권한과 상태는 '참고' 시트). 담당자·견적서 비고·KE 번호를 비우면 갱신은 기존 값을 그대로 둡니다. 신규는 실무 담당자가 '지정 안 됨'이 되고 나머지는 기본값을 씁니다."
+      "실무·견적 담당자는 목록에서 고릅니다(권한과 상태는 '참고' 시트). 담당자·KE 번호를 비우면 이미 등록된 상품은 기존 값을 그대로 둡니다. 신규는 실무 담당자가 '지정 안 됨'이 되고 나머지는 기본값을 씁니다."
     ],
     [
       '가격',
@@ -522,10 +531,15 @@ export async function downloadImportTemplate({ items, admins, failures = [] }) {
     currencyW = it => Math.max(9, wide(it.item_cd) + 5);
   const nameLines = it =>
     Math.ceil(wide(it.item_nm) / (AMOUNT_W + currencyW(it) - 4)) + (it.tonnage_txt && it.tonnage_txt !== '-' ? 1 : 0);
-  grp(1, 7, '상품 기본 정보');
-  grp(8, 10, '담당·견적서');
+  const ownerAt = COLUMNS.findIndex(x => x.key === 'owner_login');
+  grp(1, ownerAt, '상품 기본 정보');
+  grp(ownerAt + 1, BASE, '담당·견적서');
   items.forEach((it, i) =>
-    grp(11 + i * 2, 12 + i * 2, it.item_nm + (it.tonnage_txt && it.tonnage_txt !== '-' ? '\n' + it.tonnage_txt : ''))
+    grp(
+      BASE + 1 + i * 2,
+      BASE + 2 + i * 2,
+      it.item_nm + (it.tonnage_txt && it.tonnage_txt !== '-' ? '\n' + it.tonnage_txt : '')
+    )
   );
   ws.getRow(hg).height = Math.max(34, Math.max(...items.map(nameLines)) * 16 + 12);
   const labels = [
@@ -550,9 +564,14 @@ export async function downloadImportTemplate({ items, admins, failures = [] }) {
     OPTIONS.max_band[3],
     OPTIONS.sale_yn.Y,
     OPTIONS.kcia_yn.Y,
+    OPTIONS.keco_yn.N,
+    OPTIONS.carc_yn.Y,
+    OPTIONS.simple_yn.N,
     people[1] || people[0] || '',
     people[0] || '',
     '본 견적은 협의체의 공동등록 비용을 기준으로 산출한 것임.',
+    OPTIONS.note_same_yn.N,
+    '변경등록 시 추가되는 항목의 비용만 산출한 것임.',
     ...items.flatMap(it => [it.form_yn === 'N' || it.need_cd === 'OPTIONAL_ALPHA' ? '' : 1000000, 'KRW'])
   ];
   exv.forEach((v, i) => {
@@ -563,17 +582,12 @@ export async function downloadImportTemplate({ items, admins, failures = [] }) {
     c.border = box;
     if (typeof v === 'number') c.numFmt = KRW;
   });
-  ws.getColumn(1).width = 16;
-  ws.getColumn(2).width = 18;
-  ws.getColumn(3).width = 16;
-  ws.getColumn(4).width = 12;
-  [21, 13, 15, 18, 18].forEach((w, i) => {
-    ws.getColumn(5 + i).width = w;
+  [16, 18, 16, 12, 21, 13, 15, 16, 13, 13, 18, 18, 30, 17, 30].forEach((w, i) => {
+    ws.getColumn(1 + i).width = w;
   });
-  ws.getColumn(10).width = 30;
   items.forEach((it, i) => {
-    ws.getColumn(11 + i * 2).width = AMOUNT_W;
-    ws.getColumn(12 + i * 2).width = currencyW(it);
+    ws.getColumn(BASE + 1 + i * 2).width = AMOUNT_W;
+    ws.getColumn(BASE + 2 + i * 2).width = currencyW(it);
   });
   // 입력 칸: 잠금 해제 + 고를 수 있는 값은 목록으로
   const list = (f, prompt) => ({
@@ -593,7 +607,7 @@ export async function downloadImportTemplate({ items, admins, failures = [] }) {
       x.protection = { locked: false };
       x.border = box;
       x.font = { name: FONT, size: 10 };
-      if (c > 10 && c % 2 === 1) x.numFmt = KRW;
+      if (c > BASE && (c - BASE) % 2 === 1) x.numFmt = KRW;
       if (c === 1 || c === 4) x.numFmt = '@';
     }
   }
@@ -608,7 +622,7 @@ export async function downloadImportTemplate({ items, admins, failures = [] }) {
     if (people.length && ['owner_login', 'quote_login'].includes(x.key))
       choose(i + 1, list(`'참고'!$A$4:$A$${3 + people.length}`, '담당자를 목록에서 골라 주세요.'));
   });
-  items.forEach((it, i) => choose(12 + i * 2, list('"KRW,EUR,USD"', '통화는 KRW, EUR, USD 중에서 골라 주세요.')));
+  items.forEach((it, i) => choose(BASE + 2 + i * 2, list('"KRW,EUR,USD"', '통화는 KRW, EUR, USD 중에서 골라 주세요.')));
   fillFailures(wb, ws, first, { items, admins, failures });
   ws.views = [{ state: 'frozen', ySplit: hl, xSplit: 2, showGridLines: false }];
   ws.pageSetup.printTitlesRow = hg + ':' + hl;

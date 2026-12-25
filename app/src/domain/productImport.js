@@ -18,9 +18,10 @@ export const CHECKS = {
     { key: 'NAME', name: '물질명·영문명', what: '비었는지' },
     { key: 'LENGTH', name: '글자 수', what: '물질명 200자, 영문명 300자, KE 번호 30자 이내인지' },
     { key: 'BAND', name: '최대 톤수', what: '0~3 중 하나인지' },
-    { key: 'YN', name: '판매·화산협 여부', what: 'Y 또는 N인지' },
+    { key: 'YN', name: 'Y/N 칸', what: 'Y 또는 N인지(판매, 화산협, 발암물질, 간소화 등)' },
     { key: 'ADMIN', name: '담당자', what: '등록된 관리자인지' },
     { key: 'MONEY', name: '금액·통화', what: '숫자 12자리 이내, KRW·EUR·USD, 원화 전용 항목' },
+    { key: 'NOTE', name: '견적서 비고', what: '후발 비고를 변경에도 쓴다고 하고 변경등록 비고를 다르게 적었는지' },
     { key: 'NO_PRICE', name: '판매 상품 금액', what: '금액이 하나라도 있는지' }
   ],
   warns: [
@@ -33,6 +34,13 @@ export const CHECKS = {
   ]
 };
 const text = v => String(v ?? '').trim();
+// 비워도 되는 Y/N 칸. 비우면 갱신은 기존 값, 신규는 N
+export const OPTIONAL_FLAGS = {
+  keco_yn: '환경공단 직접 구매는',
+  carc_yn: '발암물질은',
+  simple_yn: '간소화 등록은',
+  note_same_yn: '후발 비고를 변경에도 사용은'
+};
 const digits = v => text(v).replace(/,/g, '');
 const money = v => Number(v).toLocaleString('ko-KR');
 
@@ -47,23 +55,50 @@ export function importErrors(row, saved, adminIds, itemNames) {
   else if (!parseCas(row.cas_no).ok) add('CAS', 'cas_no', CAS_ERR);
   if (!text(row.name_ko)) add('NAME', 'name_ko', '물질명을 입력해 주세요.');
   if (!text(row.name_en)) add('NAME', 'name_en', '영문명을 입력해 주세요.');
-  for (const { key, label, max } of MAX_LENGTHS)
-    if (text(row[key]).length > max) add('LENGTH', key, `${label}: ${max}자까지 입력할 수 있습니다.`);
-  if (!/^[0-3]$/.test(text(row.max_band))) add('BAND', 'max_band', '최대 톤수는 0~3 중 하나로 입력해 주세요.');
-  if (!/^[YN]$/.test(text(row.sale_yn))) add('YN', 'sale_yn', '판매 여부는 Y 또는 N으로 입력해 주세요.');
-  if (!/^[YN]$/.test(text(row.kcia_yn))) add('YN', 'kcia_yn', '화산협 여부는 Y 또는 N으로 입력해 주세요.');
+  addCellErrors(add, row);
   for (const [key, label] of [
     ['owner_login', '실무 담당자'],
     ['quote_login', '견적 담당자']
   ])
     if (text(row[key]) && !adminIds.includes(text(row[key])))
       add('ADMIN', key, `${label} 아이디(${text(row[key])})를 찾을 수 없습니다.`);
+  const typedNote = text(row.quote_note_chg);
+  if (typedNote && typedNote !== importNotes(row, saved).quote_note_chg)
+    add(
+      'NOTE',
+      'quote_note_chg',
+      '후발 비고를 변경에도 쓰려면(Y) 변경등록 비고를 비워 주세요. 다르게 쓰려면 N을 골라 주세요.'
+    );
   addPriceErrors(add, row.prices || {}, itemNames);
   if (text(row.sale_yn) === 'Y' && !hasAnyPrice(row, saved)) {
     const [first] = Object.keys(row.prices || {});
     add('NO_PRICE', first ? 'price:' + first : 'sale_yn', '판매 상품인데 금액이 없습니다.');
   }
   return errors;
+}
+
+/** 엑셀 줄을 등록하면 남는 비고. 비운 칸은 기존 값을 쓰고, 변경등록용을 다르게 적으면 따로 쓰는 것으로 본다 */
+export function importNotes(row, saved) {
+  const old = saved || {},
+    note = text(row.quote_note) || text(old.quote_note),
+    typed = text(row.quote_note_chg),
+    same = text(row.note_same_yn) || (typed && typed !== note ? 'N' : text(old.note_same_yn) || 'N');
+  return {
+    quote_note: note,
+    note_same_yn: same,
+    quote_note_chg: same === 'Y' ? note : typed || text(old.quote_note_chg)
+  };
+}
+
+// 글자 수와 고르는 칸
+function addCellErrors(add, row) {
+  for (const { key, label, max } of MAX_LENGTHS)
+    if (text(row[key]).length > max) add('LENGTH', key, `${label}: ${max}자까지 입력할 수 있습니다.`);
+  if (!/^[0-3]$/.test(text(row.max_band))) add('BAND', 'max_band', '최대 톤수는 0~3 중 하나로 입력해 주세요.');
+  if (!/^[YN]$/.test(text(row.sale_yn))) add('YN', 'sale_yn', '판매 여부는 Y 또는 N으로 입력해 주세요.');
+  if (!/^[YN]$/.test(text(row.kcia_yn))) add('YN', 'kcia_yn', '화산협 여부는 Y 또는 N으로 입력해 주세요.');
+  for (const [key, label] of Object.entries(OPTIONAL_FLAGS))
+    if (text(row[key]) && !/^[YN]$/.test(text(row[key]))) add('YN', key, `${label} Y 또는 N으로 입력해 주세요.`);
 }
 
 // 통화가 잘못됐으면 통화 칸, 아니면 금액 칸
@@ -174,9 +209,13 @@ export function importChanges(row, saved, adminNames) {
   add('max_band', saved.max_band, text(row.max_band));
   add('sale_yn', saved.sale_yn, text(row.sale_yn));
   add('kcia_yn', saved.kcia_yn, text(row.kcia_yn));
+  for (const key of ['keco_yn', 'carc_yn', 'simple_yn']) addFilled(key, saved[key] || 'N', text(row[key]));
   addFilled('owner_login', saved.owner_nm, adminNames[text(row.owner_login)] || '');
   addFilled('quote_login', saved.quote_nm, adminNames[text(row.quote_login)] || '');
-  addFilled('quote_note', saved.quote_note, text(row.quote_note));
+  const notes = importNotes(row, saved);
+  add('quote_note', saved.quote_note, notes.quote_note);
+  add('note_same_yn', saved.note_same_yn || 'N', notes.note_same_yn);
+  add('quote_note_chg', saved.quote_note_chg, notes.quote_note_chg);
   for (const [code, sent] of Object.entries(row.prices || {}))
     add('price:' + code, priceText(saved.prices[code]), priceText(sent));
   return changes;

@@ -102,25 +102,25 @@ async def import_form(c, pg):
     async with pg.expect_download(timeout=60000) as d: await pg.click('#xtpl')
     path = os.path.join(tempfile.mkdtemp(), 'tpl.xlsx'); await (await d.value).save_as(path); wb = openpyxl.load_workbook(path); ws = wb['상품 등록']
     hr = next(r for r in range(1, 40) if str(ws.cell(r, 1).value or '').startswith('CAS No.'))
-    OLD = {'최대 톤수': '최대 톤수(0~3)', '판매 여부': '판매(Y/N)', '화산협 여부': '화산협(Y/N)', '실무 담당자': '실무 담당자 아이디', '견적 담당자': '견적 담당자 아이디'}
+    OLD = {'최대 톤수': '최대 톤수(0~3)', '판매 여부': '판매(Y/N)', '화산협 여부': '화산협(Y/N)', '실무 담당자': '실무 담당자 아이디', '견적 담당자': '견적 담당자 아이디', '견적서 비고 (후발등록)': '견적서 비고'}
     def head(v):  # 새 머리글을 짧은 이름으로: '행정비용 금액 (ADM)' → 'ADM 금액'
         t = ' '.join(str(v or '').replace(' *', '').split()); m = re.search(r'(금액|통화) (?:.+ )?\((\w+)\)$', t); return f'{m[2]} {m[1]}' if m else OLD.get(t, t)
     H = [head(ws.cell(hr, cc).value) for cc in range(1, ws.max_column + 1)]
-    need = ['CAS No.', '물질명', '영문명', 'KE 번호', '최대 톤수(0~3)', '판매(Y/N)', '화산협(Y/N)', '실무 담당자 아이디', '견적 담당자 아이디', '견적서 비고'] + [k + s for k in ['OP', 'T0', 'T1', 'T2', 'T3', 'RISK', 'ADM', 'DOC', 'EXP'] for s in (' 금액', ' 통화')]
+    need = ['CAS No.', '물질명', '영문명', 'KE 번호', '최대 톤수(0~3)', '판매(Y/N)', '화산협(Y/N)', '실무 담당자 아이디', '견적 담당자 아이디', '견적서 비고', '후발 비고를 변경에도 사용', '견적서 비고 (변경등록)', '환경공단 직접 구매', '발암물질', '간소화 등록'] + [k + s for k in ['OP', 'T0', 'T1', 'T2', 'T3', 'RISK', 'ADM', 'DOC', 'EXP'] for s in (' 금액', ' 통화')]
     guide = ' '.join(str(ws.cell(r, cc).value or '') for r in range(1, hr) for cc in (1, 2))
     ok('TC-A4-2-T1 양식: 상품 등록 항목 모두(견적 담당자·견적서 비고·항목별 가격·통화) + 작성 가이드', all(x in H for x in need) and '작성 가이드' in guide and '최대 톤수' in guide and '신청서 문구' in guide, [x for x in need if x not in H])
     ok('TC-A4-2-T2 시트 보호: 가이드·머리글·예시 줄은 잠김, 입력 칸은 열림', ws.protection.sheet and ws.cell(3, 1).protection.locked and ws.cell(hr, 1).protection.locked and ws.cell(hr + 1, 1).protection.locked and not ws.cell(hr + 2, 1).protection.locked and str(ws.cell(hr + 1, 1).value).startswith('예)') and wb['참고'].protection.sheet)
     dv = ' '.join(str(x.sqref) + str(x.formula1) for x in ws.data_validations.dataValidation)
     wide = lambda t: sum(2 if ord(ch) > 255 else 1 for ch in str(t))
-    ok('TC-A4-2-T11 양식 머리글: 통화 칸은 한 줄, 항목 이름은 줄 높이 안에 모두 보임', all(ws.column_dimensions[ws.cell(hr, cc).column_letter].width >= wide(line) + 1 for cc in range(12, ws.max_column + 1, 2) for line in ws.cell(hr, cc).value.split('\n')) and '행정비용 금액' in str([x.value for x in ws[hr]]) and ws.row_dimensions[hr - 1].height >= 60, [ws.row_dimensions[hr - 1].height])
+    ok('TC-A4-2-T11 양식 머리글: 통화 칸은 한 줄, 항목 이름은 줄 높이 안에 모두 보임', all(ws.column_dimensions[ws.cell(hr, cc).column_letter].width >= wide(line) + 1 for cc in range(H.index('OP 통화') + 1, ws.max_column + 1, 2) for line in ws.cell(hr, cc).value.split('\n')) and '행정비용 금액' in str([x.value for x in ws[hr]]) and ws.row_dimensions[hr - 1].height >= 60, [ws.row_dimensions[hr - 1].height])
     ok('TC-A4-2-T3 입력 칸 고르기 목록(톤수·Y/N·담당자 아이디·통화)', '0 (1~10톤 미만),1 (10~100톤 미만)' in dv and 'Y (판매),N (비판매)' in dv and 'Y (화산협),N (비화산협)' in dv and str(wb['참고']['A4'].value).endswith(')') and '참고' in dv and 'KRW,EUR,USD' in dv)
     # 입력 칸에 2줄(신규 1, 오류 1) 써서 올리기
     ws.protection.sheet = False; r1, r2 = hr + 2, hr + 3; col = {h: i + 1 for i, h in enumerate(H)}
-    for k, v in {'CAS No.': '64-17-5', '물질명': '자동시험에탄올', '영문명': 'Ethanol', 'KE 번호': 'KE-AUTO1', '최대 톤수(0~3)': '2 (100~1000톤 미만)', '판매(Y/N)': 'Y (판매)', '화산협(Y/N)': 'N (비화산협)', '실무 담당자 아이디': 'kim (김담당)', '견적 담당자 아이디': 'lead (최팀장)', '견적서 비고': '자동 견적 비고', 'OP 금액': 1500000, 'OP 통화': 'KRW', 'T0 금액': 900000, 'T0 통화': 'EUR'}.items(): ws.cell(r1, col[k]).value = v
+    for k, v in {'CAS No.': '64-17-5', '물질명': '자동시험에탄올', '영문명': 'Ethanol', 'KE 번호': 'KE-AUTO1', '최대 톤수(0~3)': '2 (100~1000톤 미만)', '판매(Y/N)': 'Y (판매)', '화산협(Y/N)': 'N (비화산협)', '실무 담당자 아이디': 'kim (김담당)', '견적 담당자 아이디': 'lead (최팀장)', '견적서 비고': '자동 견적 비고', '견적서 비고 (변경등록)': '자동 변경 비고', '발암물질': 'Y (발암)', '간소화 등록': 'Y (간소화)', '환경공단 직접 구매': 'Y (직접 구매)', 'OP 금액': 1500000, 'OP 통화': 'KRW', 'T0 금액': 900000, 'T0 통화': 'EUR'}.items(): ws.cell(r1, col[k]).value = v
     for k, v in {'물질명': 'CAS빠뜨림', 'OP 금액': 1000}.items(): ws.cell(hr + 4, col[k]).value = v
     for k, v in {'CAS No.': '50-00-0', '물질명': '오류줄', '영문명': 'Wrong', '최대 톤수(0~3)': 5, '판매(Y/N)': 'Y', '화산협(Y/N)': 'Y', '실무 담당자 아이디': 'nobody'}.items(): ws.cell(r2, col[k]).value = v
     fn = os.path.join(tempfile.mkdtemp(), 'up.xlsx'); wb.save(fn)
-    async def upload(book=None):  # 올리고 [다음]: 검증 결과가 나올 때까지
+    async def upload(book=None):  # 올리고 [검증 시작]: 검증 결과가 나올 때까지
         if book: book.save(fn)
         await pg.set_input_files('#xfile', fn); await pg.click('#xcheck'); await pg.wait_for_selector('#xcounts', timeout=20000); await W(pg, 500)
         return ' '.join((await pg.inner_text('#xcounts')).split())
@@ -129,9 +129,14 @@ async def import_form(c, pg):
         await (await d.value).save_as(fn); return openpyxl.load_workbook(fn)
     fill = lambda sheet, r, k: sheet.cell(r, col[k]).fill.fgColor.rgb if sheet.cell(r, col[k]).fill.fill_type else None
     RED, YELLOW = 'FFFCA5A5', 'FFFDE68A'
-    counts = await upload(); res = await pg.inner_text('#xres'); checks = await pg.inner_text('#xchecks')
-    ok('TC-A4-2-T4 검증 결과: 건수, 걸린 칸마다 엑셀 줄·칸·사유, CAS를 빠뜨린 줄도 오류', counts == '전체 3 신규 1 갱신 0 주의 2 오류 2' and all(x in res for x in ('최대 톤수는 0~3', 'KE 번호를 비움', '판매 상품인데 금액이 없습니다', 'CAS No.를 입력해 주세요', str(hr + 4))) and await pg.is_disabled('#xcommit') and '등록할 수 없습니다' in await pg.inner_text('#xstop'), [counts, res])
-    ok('TC-A4-2-T12 검증 항목 안내: 오류 9개·주의 6개, 통과와 건수', await pg.locator('#xchecks p').count() == 15 and '확인 숫자' in checks and '통과' in await pg.inner_text('[data-check=DUP]') and '2건' in await pg.inner_text('[data-check=BAND]'), checks)
+    await pg.click('#xcheck'); no_file = await pg.inner_text('#xmsg'); await pg.set_input_files('#xfile', fn); await W(pg, 200); cleared = await pg.inner_text('#xmsg')
+    steps = await pg.eval_on_selector_all('.stepper li', 'e => e.map(x => x.innerText.trim())'); wide_btn = (await pg.locator('#xcheck').bounding_box())['width']
+    ok('TC-A4-2-T21 파일 없이 누른 안내는 파일을 고르면 사라짐, 단계 이름과 단추', '선택해 주세요' in no_file and cleared == '' and steps == ['파일 업로드', '검증 결과', '등록 결과'] and await pg.inner_text('#xcheck') == '검증 시작' and wide_btn >= 150, [no_file, cleared, steps, wide_btn])
+    bad = os.path.join(tempfile.mkdtemp(), 'bad.xlsx'); open(bad, 'w').write('not excel'); await pg.set_input_files('#xfile', bad); await pg.click('#xcheck'); await pg.wait_for_selector('#xmsg:not(:empty)', timeout=10000)
+    ok('TC-A4-2-T22 읽을 수 없는 파일이면 파일 업로드로 돌아와 이유를 알림', await pg.is_visible('#xcheck') and await pg.inner_text('#xmsg') != '', await pg.inner_text('#xmsg'))
+    counts = await upload(); bar = await pg.get_attribute('.xbar', 'aria-valuenow'); res = await pg.inner_text('#xres'); checks = await pg.inner_text('#xchecks')
+    ok('TC-A4-2-T4 검증 결과: 건수, 걸린 칸마다 엑셀 줄·칸·사유, CAS를 빠뜨린 줄도 오류', counts == '전체 3 신규 1 변경 0 변경 없음 0 주의 2 오류 2' and bar == '100' and all(x in res for x in ('최대 톤수는 0~3', 'KE 번호를 비움', '판매 상품인데 금액이 없습니다', 'CAS No.를 입력해 주세요', str(hr + 4))) and await pg.is_disabled('#xcommit') and '등록할 수 없습니다' in await pg.inner_text('#xstop'), [counts, res])
+    ok('TC-A4-2-T12 검증 항목 안내: 오류 10개·주의 6개, 통과와 건수', await pg.locator('#xchecks p').count() == 16 and '확인 숫자' in checks and '통과' in await pg.inner_text('[data-check=DUP]') and '2건' in await pg.inner_text('[data-check=BAND]'), checks)
     await pg.click('[data-check=BAND] button'); await W(pg, 300); only = await pg.locator('#xres .ag-row').count(); await pg.click('#xcounts [data-count=created]'); await W(pg, 400); chg = await pg.inner_text('#xchg')
     ok('TC-A4-2-T13 건수를 누르면 그 항목만, 신규를 누르면 등록할 내용', only == 2 and '자동시험에탄올' in chg and '신규 등록' in chg and '금액 2개 항목' in chg, [only, chg])
     # 색칠된 엑셀: 올린 줄이 모두 있고 걸린 칸만 색칠, 맨 앞에 검증 결과
@@ -148,32 +153,32 @@ async def import_form(c, pg):
     for k, v in {'CAS No.': '67-64-1', '물질명': '자동시험아세톤', '최대 톤수(0~3)': 1, '화산협(Y/N)': 'N', '실무 담당자 아이디': 'lee', 'KE 번호': 'KE-AUTO2', 'OP 금액': 100000}.items(): w2.cell(r2, col[k]).value = v
     for k in ('물질명', 'OP 금액'): w2.cell(hr + 4, col[k]).value = None
     await pg.click('#xback'); counts = await upload(w2b)
-    ok('TC-A4-2-T9 고쳐서 다시 올리면 통과하고 [다음]이 켜짐', counts == '전체 2 신규 2 갱신 0 주의 0 오류 0' and await pg.is_enabled('#xcommit') and '모든 검증을 통과' in await pg.inner_text('#xpass') and await pg.locator('#xchecks em').count() == 15, counts)
+    ok('TC-A4-2-T9 고쳐서 다시 올리면 통과하고 [등록]이 켜짐', counts == '전체 2 신규 2 변경 0 변경 없음 0 주의 0 오류 0' and await pg.inner_text('#xcommit') == '등록' and await pg.is_enabled('#xcommit') and '모든 검증을 통과' in await pg.inner_text('#xpass') and await pg.locator('#xchecks em').count() == 16, counts)
     await pg.click('#xcommit'); await pg.wait_for_selector('#xdone', timeout=20000); done = await pg.inner_text('#xdone')
     ok('TC-A4-2-T7 등록 완료: 성공·실패 건수와 등록한 상품', '2건 성공 · 0건 실패' in done and '자동시험아세톤' in done and await pg.locator('#xfailxls').count() == 0, done[:300])
     # 주의: 방금 등록한 상품의 이름·금액을 바꾸고 담당자와 KE 번호를 비움
     for k, v in {'물질명': '다른이름', 'OP 금액': 1000000, '실무 담당자 아이디': None, 'KE 번호': None}.items(): w2.cell(r2, col[k]).value = v
     await pg.click('#xagain'); counts = await upload(w2b); warn = await pg.inner_text('#xres')
-    ok('TC-A4-2-T6 주의 사유와 이전·새 값, 확인 전에는 등록 못 함', counts == '전체 2 신규 0 갱신 2 주의 1 오류 0' and all(x in warn for x in ('자동시험아세톤 → 다른이름', '100,000 KRW → 1,000,000 KRW (10배)', '기존 담당자(이담당) 유지', '기존 번호(KE-AUTO2) 유지')) and await pg.is_disabled('#xcommit'), [counts, warn])
+    ok('TC-A4-2-T6 주의 사유와 이전·새 값, 확인 전에는 등록 못 함', counts == '전체 2 신규 0 변경 1 변경 없음 1 주의 1 오류 0' and all(x in warn for x in ('자동시험아세톤 → 다른이름', '100,000 KRW → 1,000,000 KRW (10배)', '기존 담당자(이담당) 유지', '기존 번호(KE-AUTO2) 유지')) and await pg.is_disabled('#xcommit'), [counts, warn])
     w3b = await colored(); rv = w3b.worksheets[0]; w3 = w3b['상품 등록']
     old_gone = fill(w3, r2, '최대 톤수(0~3)') not in (RED, YELLOW) and fill(w3, hr + 4, 'CAS No.') not in (RED, YELLOW) and fill(w3, r2, '물질명') == YELLOW
     ok('TC-A4-2-T15 다시 받으면 예전 색은 지우고 남은 칸만 칠함', old_gone and [x.title for x in w3b.worksheets].count('검증 결과') == 1, [fill(w3, r2, '최대 톤수(0~3)'), fill(w3, hr + 4, 'CAS No.'), fill(w3, r2, '물질명'), w3b.sheetnames])
     for r in range(3, rv.max_row + 1): rv.cell(r, 7).value = '맞음'
     rv.cell(3, 7).value = None; await pg.click('#xback'); await upload(w3b); left = await pg.locator('#xres .ag-row').count()
-    rv.cell(3, 7).value = '맞음'; await pg.click('#xback'); counts = await upload(w3b); chg = await pg.inner_text('#xchg'); passed = await pg.inner_text('#xpass')
-    ok('TC-A4-2-T10 "맞음"을 고른 주의만 통과, 모두 고르면 등록 가능', left == 1 and counts == '전체 2 신규 0 갱신 2 주의 0 오류 0' and '주의 4건' in passed and await pg.is_enabled('#xcommit'), [left, counts, passed])
-    ok('TC-A4-2-T16 변경 전·후: 바뀐 칸만, 내용이 같은 상품 수', all(x in chg for x in ('자동시험아세톤', '다른이름', '100,000 KRW', '1,000,000 KRW')) and '자동시험에탄올' not in chg and '내용이 같은 상품 1건' in await pg.inner_text('#xchg-head'), chg)
+    rv.cell(3, 7).value = '맞음'; await pg.click('#xback'); counts = await upload(w3b); await pg.click('#xcounts [data-count=same]'); await W(pg, 300); same_txt = await pg.inner_text('#xchg'); await pg.click('#xcounts [data-count=changed]'); await W(pg, 300); chg = await pg.inner_text('#xchg'); passed = await pg.inner_text('#xpass')
+    ok('TC-A4-2-T10 "맞음"을 고른 주의만 통과, 모두 고르면 등록 가능', left == 1 and counts == '전체 2 신규 0 변경 1 변경 없음 1 주의 0 오류 0' and '주의 4건' in passed and await pg.is_enabled('#xcommit'), [left, counts, passed])
+    ok('TC-A4-2-T16 변경과 변경 없음을 나눠 보여 줌, 변경은 바뀐 칸만', all(x in chg for x in ('자동시험아세톤', '다른이름', '100,000 KRW', '1,000,000 KRW')) and '자동시험에탄올' not in chg and '자동시험에탄올' in same_txt and '다른이름' not in same_txt, [chg, same_txt])
     w3.cell(r2, col['OP 금액']).value = 2000000; await pg.click('#xback'); counts = await upload(w3b)
     ok('TC-A4-2-T17 "맞음" 뒤에 값이 또 바뀌면 다시 주의', '주의 1' in counts and await pg.locator('#xres .ag-row').count() == 1 and '2,000,000' in await pg.inner_text('#xres'), counts)
-    w3.cell(r2, col['OP 금액']).value = 1000000; await pg.click('#xback'); await upload(w3b); await pg.click('#xcommit'); await pg.wait_for_selector('#xdone', timeout=20000); await W(pg, 300); await pg.click('#xdone-counts [data-count=updated]'); await W(pg, 400)
-    ok('TC-A4-2-T18 등록 결과에서 갱신을 누르면 변경 전·후', '2건 성공 · 0건 실패' in await pg.inner_text('#xdone') and '다른이름' in await pg.inner_text('#xchg'))
+    w3.cell(r2, col['OP 금액']).value = 1000000; await pg.click('#xback'); await upload(w3b); await pg.click('#xcommit'); await pg.wait_for_selector('#xdone', timeout=20000); await W(pg, 300); await pg.click('#xdone-counts [data-count=changed]'); await W(pg, 400)
+    ok('TC-A4-2-T18 등록 결과에서 변경을 누르면 변경 전·후', '2건 성공 · 0건 실패' in await pg.inner_text('#xdone') and '다른이름' in await pg.inner_text('#xchg'))
     await pg.click('#xhist'); await W(pg, 800); hist = await pg.inner_text('#xhistory'); cells = await pg.eval_on_selector_all('#xhistory .ag-row[row-index="0"] .ag-cell', 'e => e.map(x => x.innerText.trim())')
     await pg.select_option('#xhist-admin', '정본부장'); await W(pg, 400); other = await pg.locator('#xhistory .ag-row').count(); await pg.select_option('#xhist-admin', '최팀장'); await W(pg, 400)
-    ok('TC-A4-2-T19 등록 이력: 등록에 쓴 파일만, 건수와 파일 이름, 등록자·기간 조회', cells[1:] == ['최팀장', '2', '0', '2', '0', 'up.xlsx'] and await pg.locator('#xhistory .ag-row').count() == 2 and other == 0 and await pg.locator('#xhistory .drange').count() == 1, [cells, other, hist[:200]])
+    ok('TC-A4-2-T19 등록 이력: 등록에 쓴 파일만, 건수와 파일 이름, 등록자·기간 조회', cells[1:] == ['최팀장', '2', '0', '1', '1', '0', 'up.xlsx'] and await pg.locator('#xhistory .ag-row').count() == 2 and other == 0 and await pg.locator('#xhistory .drange').count() == 1, [cells, other, hist[:200]])
     await pg.goto(U + 'admin/products'); await W(pg, 1200); listed = '자동시험에탄올' in await pg.inner_text('#g'); await pg.select_option('#f-t', '등록대응팀'); await W(pg, 400); teams = set(await pg.eval_on_selector_all('#g .ag-row .ag-cell[col-id=c5]', 'e => e.map(x => x.innerText.trim())')); ok('TC-A4-TEAM 상품 목록의 담당팀 칸과 팀별 보기', teams == {'등록대응팀'}, teams); href = await pg.eval_on_selector('#g .ag-row:has-text("자동시험에탄올") a[href*="/admin/products/"]', 'e => e.getAttribute("href")'); await pg.goto(U + href.split('/app/')[-1].lstrip('/')); await W(pg, 1500)
     qn = await pg.evaluate("[...document.querySelectorAll('textarea')].map(t => t.value).join('|')"); qa = await pg.evaluate("[...document.querySelectorAll('#c-quote select')].map(s => s.options[s.selectedIndex].text).join('|')")
     ok('TC-A4-TEAM-2 상품 수정 화면에 담당팀', '등록대응팀' in await pg.inner_text('#p-team'))
-    ok('TC-A4-2-T5 등록 결과: 목록에 신규 상품, 견적 담당자·견적서 비고까지 반영', listed and '자동 견적 비고' in qn and '최팀장' in qa, [qa])
+    ok('TC-A4-2-T5 등록 결과: 목록에 신규 상품, 견적 담당자·견적서 비고 2개·발암물질·간소화·환경공단까지 반영', listed and '자동 견적 비고' in qn and '자동 변경 비고' in qn and all([await pg.is_checked(x) for x in ('#p-carc', '#p-simple', '#p-keco')]) and not await pg.is_checked('#p-note-same') and '최팀장' in qa, [qa])
 
 
 async def excel_button(c, pg):
