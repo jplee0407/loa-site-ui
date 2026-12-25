@@ -117,6 +117,7 @@ async def import_form(c, pg):
     await pg.click('.stepper + section .btn.primary'); await W(pg, 300); await pg.set_input_files('#xfile', fn); await pg.click('#xcheck'); await W(pg, 1500)
     res = await pg.inner_text('#xres')
     ok('TC-A4-2-T4 올리기 확인: 신규 줄·오류 줄(톤수 범위) 표시, 오류 있으면 등록 잠김', '신규' in res and '오류' in res and '최대 톤수는 0~3' in res and await pg.is_disabled('#xcommit'), res[:200])
+    ok('TC-A4-2-T6 확인 단계: 금액을 비우면 기존 가격이 지워진다는 주의', '기존 가격이 지워집니다' in await pg.inner_text('#xblank'))
     ws.cell(r2, 1).value = None; [ws.cell(r2, cc).__setattr__('value', None) for cc in range(1, ws.max_column + 1)]; wb.save(fn)
     await pg.click('section.step:visible button:has-text("다시 올리기")'); await W(pg, 300); await pg.set_input_files('#xfile', fn); await pg.click('#xcheck'); await W(pg, 1500); await pg.click('#xcommit'); await W(pg, 2500)
     await pg.goto(U + 'admin/products'); await W(pg, 1200); listed = '자동시험에탄올' in await pg.inner_text('#g'); href = await pg.eval_on_selector('#g .ag-row:has-text("자동시험에탄올") a[href*="/admin/products/"]', 'e => e.getAttribute("href")'); await pg.goto(U + href.split('/app/')[-1].lstrip('/')); await W(pg, 1500)
