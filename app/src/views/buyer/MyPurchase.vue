@@ -116,7 +116,8 @@ import { api, fileUrl } from '@/api';
 import { run, errMsg } from '@/composables/ui';
 import { readFile } from '@/composables/file';
 import { bandText, cuText, regFullNm } from '@/domain/order';
-import { num, withVat, ymdhm, BUY_ST_NM as ST, buyStCls as stCls } from '@/domain/format';
+import { purchaseHistory } from '@/domain/purchaseHistory';
+import { num, withVat, BUY_ST_NM as ST, buyStCls as stCls } from '@/domain/format';
 const route = useRoute();
 const a = ref(null),
   file = ref(null),
@@ -126,22 +127,7 @@ const a = ref(null),
   cancelAsk = ref(false);
 const lastDoc = computed(() => (a.value ? a.value.docs[a.value.docs.length - 1] : null));
 const curUp = computed(() => (a.value ? a.value.uploads.filter(u => u.cancel_yn === 'N').pop() : null));
-const hist = computed(() => {
-  if (!a.value) return [];
-  const h = [ymdhm(a.value.reg_dt) + ' 참조권 구매신청서 저장'];
-  a.value.docs.forEach(d => h.push(ymdhm(d.issue_dt) + ' 참조권 구매신청서 PDF 발급 (' + d.doc_no + ')'));
-  a.value.uploads.forEach(u => {
-    h.push(ymdhm(u.reg_dt) + ' 날인본 업로드 (' + u.file.file_nm + ') · K-REACH 대표 메일로 알림');
-    if (u.cancel_yn === 'Y') h.push(ymdhm(u.cancel_dt) + ' 구매자 취소 · 취소 메일 발송');
-  });
-  if (
-    a.value.status_cd === 'CANCELED' &&
-    a.value.cancel_dt &&
-    !a.value.uploads.some(u => u.cancel_dt && Math.abs(new Date(u.cancel_dt) - new Date(a.value.cancel_dt)) < 60000)
-  )
-    h.push(ymdhm(a.value.cancel_dt) + ' 구매자 취소 (날인본 업로드 전)');
-  return h.sort().reverse();
-});
+const hist = computed(() => (a.value ? purchaseHistory(a.value) : []));
 async function load() {
   a.value = await api.getApplication({ app_id: route.params.id });
 }
