@@ -11,17 +11,10 @@
   </ol>
   <section v-show="step === 0" class="step panel">
     <h2>1. 양식 내려받기</h2>
-    <p class="muted">
-      상품 등록 엑셀 양식을 내려받아 작성해 주세요. 양식 맨 위의 <b>작성 가이드</b>를 따르면 되며, 가이드·머리글·예시
-      줄은 고칠 수 없게 잠겨 있습니다.
-    </p>
+    <p class="muted">양식을 내려받아 맨 위의 <b>작성 가이드</b>에 따라 입력해 주세요.</p>
     <ul class="muted xguide">
-      <li>
-        상품 등록 화면의 ① 상품(CAS No.·물질명·영문명·KE 번호·최대 톤수·판매·화산협·실무 담당자), ② 항목별 가격·통화, ③
-        견적 담당자·견적서 비고(후발등록)를 넣을 수 있습니다.
-      </li>
-      <li>발암물질·간소화 등록 여부와 변경등록 비고는 [상품 수정] 화면에서 고릅니다.</li>
-      <li>④ 참조권 구매신청서 문구는 공통 문구를 따르며, 상품별로 바꿀 때는 [상품 수정] 화면에서 고칩니다.</li>
+      <li><b>엑셀로 등록</b>: 상품 정보, 가격, 담당자, 견적서 비고(후발등록)</li>
+      <li><b>등록 후 [상품 수정]에서 입력</b>: 발암물질, 간소화 등록, 변경등록 비고, 상품별 구매신청서 문구</li>
     </ul>
     <div class="btns">
       <button class="btn" type="button" id="xtpl" @click="tpl">양식 다운로드</button
@@ -55,10 +48,12 @@
         ></small
       >
     </h2>
-    <div class="note">
-      이미 있는 CAS는 새 내용으로 갱신하고 기존 가격은 이력으로 남깁니다. 없는 CAS는 신규로 등록합니다. 엑셀에 없는 기존
-      물질은 그대로 둡니다.
-    </div>
+    <ul class="note note-list">
+      <li><b>갱신</b>: 이미 등록된 상품입니다. 새 내용으로 바꾸고 이전 가격은 이력에 남깁니다.</li>
+      <li><b>신규</b>: 새 상품으로 등록합니다.</li>
+      <li v-if="nBad"><b>오류</b>: 엑셀을 고친 뒤 다시 올려 주세요. 오류가 있으면 등록할 수 없습니다.</li>
+      <li>엑셀에 없는 상품은 바뀌지 않습니다.</li>
+    </ul>
     <div id="xres">
       <AgList :cols="cols" :rows="pv" no-find
         ><template #c0="{ row }"
@@ -86,8 +81,7 @@
     <div class="center-msg">
       <div class="big">✅</div>
       <p>
-        {{ res.count }}건을 반영했습니다(갱신 {{ res.updated }}, 신규 {{ res.created }}). 등록자와 일시가
-        기록되었습니다.
+        <b>{{ res.count }}건을 등록했습니다.</b><br />갱신 {{ res.updated }}건 · 신규 {{ res.created }}건
       </p>
       <router-link class="btn primary" to="/admin/products">상품 목록</router-link>
     </div>
