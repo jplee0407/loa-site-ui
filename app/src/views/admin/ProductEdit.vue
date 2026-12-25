@@ -39,10 +39,19 @@
             </div>
             <label>실무 담당자</label>
             <div>
-              <select id="p-owner" class="field" style="max-width: 200px" v-model.number="p.owner_admin_id">
+              <select
+                id="p-owner"
+                class="field"
+                style="max-width: 200px"
+                v-model.number="p.owner_admin_id"
+                :disabled="!lead"
+              >
+                <option v-if="!p.owner_admin_id" :value="null">지정 안 됨</option>
                 <option v-for="a in admins" :key="a.admin_id" :value="a.admin_id">{{ a.admin_nm }}</option>
               </select>
-              <span class="muted" style="font-size: 13px">알림 메일·내 담당 필터 기준</span>
+              <span class="muted" id="owner-hint" style="font-size: 13px">{{
+                lead ? '알림 메일·내 담당 필터 기준' : '본부장·팀장만 바꿀 수 있습니다'
+              }}</span>
             </div>
           </div>
           <div v-if="pid" class="subpanel" id="p-state">
@@ -618,7 +627,7 @@ async function load() {
     hist.value = await api.getPriceHistory({ product_id: pid.value });
     setTab(p.name_ko);
   } else {
-    p.owner_admin_id = (admins.value.find(a => a.role_cd === 'STAFF') || admins.value[0]).admin_id;
+    if (lead.value) p.owner_admin_id = (admins.value.find(a => a.role_cd === 'STAFF') || admins.value[0]).admin_id;
     p.quote_admin_id = (admins.value.find(a => a.role_cd === 'LEAD') || admins.value[0]).admin_id;
   }
   ready.value = true;

@@ -116,7 +116,7 @@ export function siteLink(path) {
 }
 // 발신 정보 (NFR-13, 2026-12-21): 글자만(text/plain UTF-8, 이미지·HTML 없음). 운영: 발신 = 환경변수 LOA_MAIL_FROM, 회신(Reply-To) = 판매자 대표 메일.
 // 스팸 방지는 운영 도메인 SPF·DKIM·DMARC 설정 (docs/dev-plan.md 10-1)
-export const MAIL_FROM = 'LOAHUB <noreply@to21.co.kr>';
+export const MAIL_FROM = 'LOAHUB <no-reply@to21.co.kr>';
 export const mailFooter = contact =>
   '\n\n──\nLOAHUB 참조권 구매사이트 · ㈜티오이십일\n본 메일은 발신 전용입니다.' + (contact ? ' 문의: ' + contact : '');
 export async function mail(kind, to, subject, body, secret) {

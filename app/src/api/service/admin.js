@@ -907,6 +907,12 @@ export async function saveProduct(input) {
   await handOverProducts([ownerChange]);
   return saved;
 }
+// 실무 담당자는 본부장·팀장만 정한다 (FR-36). 실무 담당자가 새로 등록한 물질은 '지정 안 됨'으로 둔다
+function requireOwnerRight(s, section, old, product) {
+  if (!['ALL', 'PRODUCT'].includes(section) || s.role === 'LEAD') return;
+  if ((+product.owner_admin_id || null) !== ((old && old.owner_admin_id) || null))
+    throw new BizError(DENY.LEAD.msg, 'FORBIDDEN');
+}
 // 담당자가 바뀐 것은 돌려주기만 한다. 엑셀 일괄 등록은 모아서 한 번에 알린다
 async function saveProductOnly({ section = 'ALL', product, prices, app_texts }) {
   const s = requireAdmin();
@@ -921,6 +927,12 @@ async function saveProductOnly({ section = 'ALL', product, prices, app_texts }) 
     const dup = all.find(p => normCas(p.cas_no) === c.std && p.product_id !== id && p.del_yn === 'N');
     if (dup) throw new BizError('이미 등록된 CAS 번호입니다 (' + dup.name_ko + ').');
   }
+  requireOwnerRight(
+    s,
+    section,
+    all.find(p => p.product_id === id),
+    product
+  );
   if (!id && section !== 'ALL' && section !== 'PRODUCT') throw new BizError('먼저 상품 정보를 저장해 주세요.');
   if (prices)
     prices.forEach(pr => {

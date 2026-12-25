@@ -57,6 +57,7 @@ async def main():
         await pg.goto(U + 'admin/quotes'); await W(pg); ok('TC-A-03 견적발급 이력', 'Q-' in await pg.inner_text('#g'))
 
         # ── 본부장/팀장(LEAD) 권한
+        await pg.goto(U + 'admin/products/1'); await W(pg, 1200); ok('TC-A-02-2 실무 담당자는 상품의 담당자를 바꿀 수 없음', await pg.is_disabled('#p-owner') and '본부장·팀장만' in await pg.inner_text('#owner-hint'))
         await admin_login(pg, 'lead')
         await pg.goto(U + 'admin/requests'); await W(pg); ok('TC-A-02 LEAD 담당자 변경 가능', not await pg.is_disabled('#g .ag-row .owner-sel >> nth=0'))
         await pg.click('#g .ag-row >> nth=0 >> a'); await W(pg, 1200); ok('TC-A-02-1 구매요청 상세', 'A-' in await pg.inner_text('main') and '/admin/requests/' in pg.url, pg.url)
