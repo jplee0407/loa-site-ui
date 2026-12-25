@@ -49,6 +49,9 @@
                 <option v-if="!p.owner_admin_id" :value="null">지정 안 됨</option>
                 <option v-for="a in admins" :key="a.admin_id" :value="a.admin_id">{{ a.admin_nm }}</option>
               </select>
+              <span id="p-team"
+                >담당팀 <b>{{ team || '-' }}</b></span
+              >
               <span class="muted" id="owner-hint" style="font-size: 13px">{{
                 lead ? '알림 메일·내 담당 필터 기준' : '본부장·팀장만 바꿀 수 있습니다'
               }}</span>
@@ -577,6 +580,7 @@ const A = reactive({
 });
 const notesTxt = ref('');
 
+const team = computed(() => (admins.value.find(a => a.admin_id === p.owner_admin_id) || {}).dept_nm); // 실무 담당자의 부서 (FR-41)
 const qa = computed(() => admins.value.find(a => a.admin_id === p.quote_admin_id) || {});
 const base = computed(() =>
   data.value ? data.value.COMMONAPP[formKey(p.kcia_yn === 'Y', 'NEW')] : { foot: '', notes: [], alpha: 'none' }

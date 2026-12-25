@@ -106,6 +106,8 @@ export const ROUTES = {
   setProductStatus: ['PUT', '/admin/products/{product_id}/status'],
   deleteProduct: ['DELETE', '/admin/products/{product_id}'],
   previewImport: ['POST', '/admin/products/import/preview'],
+  startImport: ['POST', '/admin/products/imports'], // 원본 엑셀과 이력을 남기고 번호를 받음 (FR-42)
   commitImport: ['POST', '/admin/products/import'],
+  listImports: ['GET', '/admin/products/imports'],
   getPriceItems: ['GET', '/price-items']
 };

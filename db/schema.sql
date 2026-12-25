@@ -193,6 +193,19 @@ CREATE TABLE tb_product_price_hist (
   reg_admin_id  bigint
 );
 
+-- 상품 엑셀 일괄 등록 이력 (FR-42)
+CREATE TABLE tb_product_import (
+  import_id     bigint       PRIMARY KEY,
+  admin_id      bigint       NOT NULL,           -- 등록한 관리자. 계정을 지워도 이력은 남으므로 참조로 묶지 않는다
+  admin_nm      varchar(50)  NOT NULL,           -- 등록할 때의 이름
+  file_id       bigint       REFERENCES tb_file(file_id), -- 등록에 쓴 원본 엑셀(암호화해 저장). 테스트 사이트는 NULL
+  file_nm       varchar(255) NOT NULL,
+  total_cnt     integer      NOT NULL,
+  created_cnt   integer      NOT NULL DEFAULT 0, -- 신규
+  updated_cnt   integer      NOT NULL DEFAULT 0, -- 갱신. 실패 = 전체 - 신규 - 갱신
+  reg_dt        timestamp    NOT NULL
+);
+
 -- CFG-08 신청서 문구: 양식 공통 + 상품별
 CREATE TABLE tb_app_common_text (
   form_cd       varchar(10)  NOT NULL,           -- KCIA / TO21 / KCIA_CHG / TO21_CHG(변경등록)

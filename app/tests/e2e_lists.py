@@ -234,7 +234,7 @@ async def main():
         await pg.goto(U + 'admin/quotes'); await W(pg, 1000); h3 = await H()
         ok('TC-A3-C 견적발급 이력 칸 순서(견적번호는 맨 끝)', h3 == ['발행일', '업체명', '담당자', 'CAS', '물질명', '등록 구분·톤수·용도', '금액', '견적번호'], h3)
         await pg.goto(U + 'admin/products'); await W(pg, 1000); h4 = await H()
-        ok('TC-A4-C 상품 목록 칸 순서, 최초 등록일은 화면에 없음', h4 == ['CAS No.', '물질명', 'KE 번호', '판매 구분', '실무 담당자', '최대 톤수', '최종 수정일', '가격 이력', '상태', '신청서 문구', ''] and await pg.eval_on_selector_all('#g .drange .dk option', 'e => e.map(x => x.innerText)') == ['최종 수정일', '최초 등록일'], h4)
+        ok('TC-A4-C 상품 목록 칸 순서, 최초 등록일은 화면에 없음', h4 == ['CAS No.', '물질명', 'KE 번호', '판매 구분', '실무 담당자', '담당팀', '최대 톤수', '최종 수정일', '가격 이력', '상태', '신청서 문구', ''] and await pg.eval_on_selector_all('#g .drange .dk option', 'e => e.map(x => x.innerText)') == ['최종 수정일', '최초 등록일'], h4)
         await pg.goto(U + 'admin/products/2'); await W(pg, 1200); await pg.locator('#prices input[data-item]').first.fill('7,000,000'); await pg.click('[data-sec=가격]'); await saved(pg, 1200)
         await pg.locator('#prices input[data-item]').first.fill('7,500,000'); await pg.click('[data-sec=가격]'); await saved(pg, 1200)
         await pg.goto(U + 'admin/products'); await W(pg, 1000); await pg.click('[data-hist="2"]'); await W(pg, 1000)

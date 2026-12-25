@@ -1,34 +1,27 @@
-<!-- 엑셀 일괄 등록의 건수 상자: 전체·신규·갱신·(주의 또는 제외)·실패(확인 단계에서는 오류). 있을 때만 색을 넣음 -->
+<!-- 엑셀 일괄 등록의 건수 상자: boxes = [{ key, label, count, tone }]. pick 이 있으면 누를 수 있고 고른 상자를 표시. tone(warn·bad)은 건수가 있을 때만 색을 넣음 -->
 <template>
   <div class="import-counts">
-    <div>
-      전체<b>{{ n(total) }}</b>
-    </div>
-    <div>
-      신규<b>{{ n(created) }}</b>
-    </div>
-    <div>
-      갱신<b>{{ n(updated) }}</b>
-    </div>
-    <div v-if="extra" :class="{ warn: extra.count }">
-      {{ extra.label }}<b>{{ n(extra.count) }}</b
-      ><small v-if="extra.note">{{ extra.note }}</small>
-    </div>
-    <div :class="{ bad: failed }">
-      {{ failedLabel }}<b>{{ n(failed) }}</b>
-    </div>
+    <component
+      :is="clickable ? 'button' : 'div'"
+      v-for="b in boxes"
+      :key="b.key"
+      :type="clickable ? 'button' : null"
+      :data-count="b.key"
+      :aria-pressed="clickable ? picked === b.key : null"
+      :class="[b.count ? b.tone : '', { sel: picked === b.key }]"
+      @click="clickable && $emit('pick', b.key)"
+    >
+      {{ b.label }}<b>{{ b.count.toLocaleString('ko-KR') }}</b>
+    </component>
   </div>
 </template>
 <script setup>
 defineProps({
-  total: { type: Number, required: true },
-  created: { type: Number, required: true },
-  updated: { type: Number, required: true },
-  failed: { type: Number, required: true },
-  extra: { type: Object, default: null }, // { label, count, note }: 주의(확인 단계), 제외(완료)
-  failedLabel: { type: String, default: '실패' }
+  boxes: { type: Array, required: true },
+  picked: { type: String, default: '' },
+  clickable: Boolean
 });
-const n = v => v.toLocaleString('ko-KR');
+defineEmits(['pick']);
 </script>
 <style scoped>
 .import-counts {
@@ -38,13 +31,15 @@ const n = v => v.toLocaleString('ko-KR');
   gap: 10px;
   margin: 14px 0;
 }
-.import-counts div {
-  position: relative;
+.import-counts > * {
   padding: 12px 14px;
   border: 1px solid #e2e8f0;
   border-radius: 8px;
+  background: #fff;
   color: #64748b;
+  font: inherit;
   font-size: 13px;
+  text-align: left;
 }
 .import-counts b {
   display: block;
@@ -52,11 +47,13 @@ const n = v => v.toLocaleString('ko-KR');
   color: #0f172a;
   font-size: 22px;
 }
-.import-counts small {
-  position: absolute;
-  top: 13px;
-  right: 12px;
-  font-size: 11px;
+.import-counts button {
+  cursor: pointer;
+}
+.import-counts button b {
+  text-decoration: underline;
+  text-decoration-color: #cbd5e1;
+  text-underline-offset: 4px;
 }
 .import-counts .warn {
   border-color: #fde68a;
@@ -71,5 +68,9 @@ const n = v => v.toLocaleString('ko-KR');
 }
 .import-counts .bad b {
   color: #dc2626;
+}
+.import-counts .sel {
+  outline: 2px solid #2563eb;
+  outline-offset: -1px;
 }
 </style>

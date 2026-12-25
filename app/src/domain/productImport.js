@@ -1,5 +1,6 @@
-// 상품 엑셀 일괄 등록의 확인 규칙 (FR-40, FR-42). 서버의 ProductImportRules와 같은 규칙이며 시험 값은 rules/product-import.json
-//   오류 = 등록하지 않음, 주의 = 등록자가 보고 정함
+// 상품 엑셀 일괄 등록의 검증 규칙 (FR-40, FR-42). 서버의 ProductImportRules와 같은 규칙이며 시험 값은 rules/product-import.json
+//   오류 = 고쳐야 등록할 수 있음, 주의 = 등록자가 "맞음"으로 확인해야 등록할 수 있음
+//   check = 검증 항목(CHECKS), cell = 엑셀의 칸(가격은 price:항목 코드, 통화는 currency:항목 코드)
 import { parseCas, CAS_ERR } from './search';
 import { isWonOnly } from './priceGroups';
 
@@ -9,34 +10,70 @@ const MAX_LENGTHS = [
   { key: 'name_en', label: '영문명', max: 300 },
   { key: 'ke_no', label: 'KE 번호', max: 30 }
 ];
+/** 검증 단계에서 안내하는 항목. key 는 아래 규칙의 check 와 같다 */
+export const CHECKS = {
+  errors: [
+    { key: 'CAS', name: 'CAS No.', what: '비었는지, 번호가 맞는지(확인 숫자)' },
+    { key: 'DUP', name: 'CAS 중복', what: '엑셀 안에 같은 CAS가 두 번 있는지' },
+    { key: 'NAME', name: '물질명·영문명', what: '비었는지' },
+    { key: 'LENGTH', name: '글자 수', what: '물질명 200자, 영문명 300자, KE 번호 30자 이내인지' },
+    { key: 'BAND', name: '최대 톤수', what: '0~3 중 하나인지' },
+    { key: 'YN', name: '판매·화산협 여부', what: 'Y 또는 N인지' },
+    { key: 'ADMIN', name: '담당자', what: '등록된 관리자인지' },
+    { key: 'MONEY', name: '금액·통화', what: '숫자 12자리 이내, KRW·EUR·USD, 원화 전용 항목' },
+    { key: 'NO_PRICE', name: '판매 상품 금액', what: '금액이 하나라도 있는지' }
+  ],
+  warns: [
+    { key: 'NAME_DIFF', name: '물질명', what: '기존 물질명과 다른지' },
+    { key: 'KE_BLANK', name: 'KE 번호', what: '비었는지' },
+    { key: 'OWNER_BLANK', name: '실무 담당자', what: '비었는지' },
+    { key: 'AMOUNT', name: '금액 변동', what: '2배 이상 또는 절반 이하로 바뀌는지' },
+    { key: 'CURRENCY', name: '통화 변경', what: '기존 통화와 다른지' },
+    { key: 'ERASED', name: '금액 삭제', what: '기존 금액이 지워지는지' }
+  ]
+};
 const text = v => String(v ?? '').trim();
 const digits = v => text(v).replace(/,/g, '');
 const money = v => Number(v).toLocaleString('ko-KR');
 
-/** row: 엑셀 한 줄, saved: 이미 등록된 상품({name_ko, ke_no, owner_nm, prices}) 또는 null, adminIds: 쓸 수 있는 담당자 아이디와 이름, itemNames: { 항목 코드: 이름 } */
+/**
+ * 고쳐야 등록할 수 있는 것: [{ check, cell, text }]
+ * row: 엑셀 한 줄, saved: 이미 등록된 상품(savedOf 모양) 또는 null, adminIds: 쓸 수 있는 담당자 아이디와 이름, itemNames: { 항목 코드: 이름 }
+ */
 export function importErrors(row, saved, adminIds, itemNames) {
-  const errors = [];
-  if (!text(row.cas_no)) errors.push('CAS No.를 입력해 주세요.');
-  else if (!parseCas(row.cas_no).ok) errors.push(CAS_ERR);
-  if (!text(row.name_ko)) errors.push('물질명을 입력해 주세요.');
-  if (!text(row.name_en)) errors.push('영문명을 입력해 주세요.');
+  const errors = [],
+    add = (check, cell, message) => errors.push({ check, cell, text: message });
+  if (!text(row.cas_no)) add('CAS', 'cas_no', 'CAS No.를 입력해 주세요.');
+  else if (!parseCas(row.cas_no).ok) add('CAS', 'cas_no', CAS_ERR);
+  if (!text(row.name_ko)) add('NAME', 'name_ko', '물질명을 입력해 주세요.');
+  if (!text(row.name_en)) add('NAME', 'name_en', '영문명을 입력해 주세요.');
   for (const { key, label, max } of MAX_LENGTHS)
-    if (text(row[key]).length > max) errors.push(`${label}: ${max}자까지 입력할 수 있습니다.`);
-  if (!/^[0-3]$/.test(text(row.max_band))) errors.push('최대 톤수는 0~3 중 하나로 입력해 주세요.');
-  if (![row.sale_yn, row.kcia_yn].every(v => /^[YN]$/.test(text(v))))
-    errors.push('판매·화산협은 Y 또는 N으로 입력해 주세요.');
+    if (text(row[key]).length > max) add('LENGTH', key, `${label}: ${max}자까지 입력할 수 있습니다.`);
+  if (!/^[0-3]$/.test(text(row.max_band))) add('BAND', 'max_band', '최대 톤수는 0~3 중 하나로 입력해 주세요.');
+  if (!/^[YN]$/.test(text(row.sale_yn))) add('YN', 'sale_yn', '판매 여부는 Y 또는 N으로 입력해 주세요.');
+  if (!/^[YN]$/.test(text(row.kcia_yn))) add('YN', 'kcia_yn', '화산협 여부는 Y 또는 N으로 입력해 주세요.');
   for (const [key, label] of [
     ['owner_login', '실무 담당자'],
     ['quote_login', '견적 담당자']
   ])
     if (text(row[key]) && !adminIds.includes(text(row[key])))
-      errors.push(`${label} 아이디(${text(row[key])})를 찾을 수 없습니다.`);
-  for (const [code, [amount, currency]] of Object.entries(row.prices || {})) {
-    const problem = priceProblem(code, digits(amount), text(currency) || 'KRW');
-    if (problem) errors.push(`${itemNames[code] || ''}(${code}): ${problem}`);
+      add('ADMIN', key, `${label} 아이디(${text(row[key])})를 찾을 수 없습니다.`);
+  addPriceErrors(add, row.prices || {}, itemNames);
+  if (text(row.sale_yn) === 'Y' && !hasAnyPrice(row, saved)) {
+    const [first] = Object.keys(row.prices || {});
+    add('NO_PRICE', first ? 'price:' + first : 'sale_yn', '판매 상품인데 금액이 없습니다.');
   }
-  if (text(row.sale_yn) === 'Y' && !hasAnyPrice(row, saved)) errors.push('판매 상품인데 금액이 없습니다.');
   return errors;
+}
+
+// 통화가 잘못됐으면 통화 칸, 아니면 금액 칸
+function addPriceErrors(add, prices, itemNames) {
+  for (const [code, [amount, currency]] of Object.entries(prices)) {
+    const problem = priceProblem(code, digits(amount), text(currency) || 'KRW');
+    if (!problem) continue;
+    const cell = priceProblem(code, digits(amount), 'KRW') ? 'price:' : 'currency:';
+    add('MONEY', cell + code, `${itemNames[code] || ''}(${code}): ${problem}`);
+  }
 }
 
 function priceProblem(code, amount, currency) {
@@ -54,14 +91,27 @@ function hasAnyPrice(row, saved) {
   return Object.values(sent).some(([amount]) => digits(amount)) || kept.some(([, [amount]]) => amount != null);
 }
 
-/** 등록자가 볼 것(오류가 함께 있는 줄도 볼 수 있고, 읽을 수 없는 칸은 건너뜀): [{ reason, change }]. itemNames: { 항목 코드: 이름 } */
+/** 주의를 "맞음"으로 확인했는지 견줄 때 쓰는 글 */
+export const warnText = w => `${w.reason}: ${w.change}`;
+
+/** 등록자가 확인할 것(오류가 함께 있는 줄도 볼 수 있고, 읽을 수 없는 칸은 건너뜀): [{ check, cell, reason, change }]. itemNames: { 항목 코드: 이름 } */
 export function importWarnings(row, saved, itemNames) {
   const warns = [];
   if (saved && text(row.name_ko) && text(row.name_ko) !== text(saved.name_ko))
-    warns.push({ reason: '물질명이 기존과 다름', change: `${saved.name_ko} → ${text(row.name_ko)}` });
+    warns.push({
+      check: 'NAME_DIFF',
+      cell: 'name_ko',
+      reason: '물질명이 기존과 다름',
+      change: `${saved.name_ko} → ${text(row.name_ko)}`
+    });
   if (!text(row.ke_no)) {
     const kept = saved && text(saved.ke_no);
-    warns.push({ reason: 'KE 번호를 비움', change: kept ? `기존 번호(${kept}) 유지` : 'KE 번호 없이 등록' });
+    warns.push({
+      check: 'KE_BLANK',
+      cell: 'ke_no',
+      reason: 'KE 번호를 비움',
+      change: kept ? `기존 번호(${kept}) 유지` : 'KE 번호 없이 등록'
+    });
   }
   if (!text(row.owner_login)) warns.push(blankOwner(saved));
   if (saved)
@@ -69,7 +119,9 @@ export function importWarnings(row, saved, itemNames) {
       const sent = row.prices && row.prices[code];
       if (!sent || priceProblem(code, digits(sent[0]), text(sent[1]) || 'KRW')) continue;
       const change = priceChange(saved.prices[code], sent);
-      if (change) warns.push({ reason: change.reason, change: `${name}(${code}) ${change.text}` });
+      if (!change) continue;
+      const cell = (change.check === 'CURRENCY' ? 'currency:' : 'price:') + code;
+      warns.push({ check: change.check, cell, reason: change.reason, change: `${name}(${code}) ${change.text}` });
     }
   return warns;
 }
@@ -77,6 +129,8 @@ export function importWarnings(row, saved, itemNames) {
 function blankOwner(saved) {
   const kept = saved && saved.owner_nm;
   return {
+    check: 'OWNER_BLANK',
+    cell: 'owner_login',
     reason: '실무 담당자를 비움',
     change: kept ? `기존 담당자(${kept}) 유지` : '지정 안 됨으로 등록'
   };
@@ -86,15 +140,45 @@ function priceChange(before, after) {
   if (!before || before[0] == null) return null;
   const [old, oldCurrency] = [Number(before[0]), before[1]],
     from = `${money(old)} ${oldCurrency}`;
-  if (!digits(after[0])) return { reason: '기존 금액이 지워짐', text: `${from} → 금액 없음` };
+  if (!digits(after[0])) return { check: 'ERASED', reason: '기존 금액이 지워짐', text: `${from} → 금액 없음` };
   const now = Number(digits(after[0])),
     currency = text(after[1]) || 'KRW',
     to = `${from} → ${money(now)} ${currency}`;
-  if (currency !== oldCurrency) return { reason: '통화가 바뀜', text: to };
+  if (currency !== oldCurrency) return { check: 'CURRENCY', reason: '통화가 바뀜', text: to };
   if (old === now) return null;
   if (now >= old * 2)
-    return { reason: '금액이 크게 바뀜', text: to + (old ? ` (${Math.floor((now * 10) / old) / 10}배)` : '') };
+    return {
+      check: 'AMOUNT',
+      reason: '금액이 크게 바뀜',
+      text: to + (old ? ` (${Math.floor((now * 10) / old) / 10}배)` : '')
+    };
   if (now * 2 <= old)
-    return { reason: '금액이 크게 바뀜', text: `${to} (${Math.floor(((old - now) * 100) / old)}% 줄어듦)` };
+    return {
+      check: 'AMOUNT',
+      reason: '금액이 크게 바뀜',
+      text: `${to} (${Math.floor(((old - now) * 100) / old)}% 줄어듦)`
+    };
   return null;
 }
+
+/** 등록하면 바뀌는 칸: [{ cell, before, after }]. 비워서 기존 값을 그대로 두는 칸은 넣지 않는다. adminNames: { 아이디 또는 이름: 이름 } */
+export function importChanges(row, saved, adminNames) {
+  const changes = [],
+    add = (cell, before, after) => {
+      if (text(before) !== after) changes.push({ cell, before: text(before), after });
+    },
+    addFilled = (cell, before, after) => after && add(cell, before, after);
+  add('name_ko', saved.name_ko, text(row.name_ko));
+  add('name_en', saved.name_en, text(row.name_en));
+  addFilled('ke_no', saved.ke_no, text(row.ke_no));
+  add('max_band', saved.max_band, text(row.max_band));
+  add('sale_yn', saved.sale_yn, text(row.sale_yn));
+  add('kcia_yn', saved.kcia_yn, text(row.kcia_yn));
+  addFilled('owner_login', saved.owner_nm, adminNames[text(row.owner_login)] || '');
+  addFilled('quote_login', saved.quote_nm, adminNames[text(row.quote_login)] || '');
+  addFilled('quote_note', saved.quote_note, text(row.quote_note));
+  for (const [code, sent] of Object.entries(row.prices || {}))
+    add('price:' + code, priceText(saved.prices[code]), priceText(sent));
+  return changes;
+}
+const priceText = price => (price && digits(price[0]) ? `${money(digits(price[0]))} ${text(price[1]) || 'KRW'}` : '');

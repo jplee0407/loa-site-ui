@@ -45,7 +45,11 @@
       <form id="me-form" class="form" @submit.prevent="save">
         <label>이름 *</label><input class="field" v-model="f.admin_nm" maxlength="50" /> <label>직책</label
         ><input class="field" v-model="f.position_nm" maxlength="50" /> <label>부서</label
-        ><input class="field" v-model="f.dept_nm" maxlength="50" /> <label>회사 전화번호</label
+        ><select class="field" id="me-dept" v-model="f.dept_nm">
+          <option value="">선택 안 함</option>
+          <option v-for="t in teams" :key="t">{{ t }}</option>
+        </select>
+        <label>회사 전화번호</label
         ><input v-tel class="field" v-model="f.tel_no" maxlength="20" placeholder="02-0000-0000" />
         <label>이메일 *</label>
         <div>
@@ -77,6 +81,7 @@ import { api } from '@/api';
 import { toast, errMsg } from '@/composables/ui';
 import { useDirty } from '@/composables/adminTabs';
 import { ymdhm } from '@/domain/format';
+import { TEAMS } from '@/domain/teams';
 const me = ref(null),
   busy = ref(false),
   err = ref(''),
@@ -84,6 +89,8 @@ const me = ref(null),
   pw0 = ref(''),
   pw1 = ref(''),
   pw2 = ref('');
+// 예전에 적은 부서도 그대로 저장할 수 있게 목록에 함께 보여 준다
+const teams = computed(() => [...new Set([...TEAMS, me.value && me.value.dept_nm].filter(Boolean))]);
 const KEYS = ['admin_nm', 'position_nm', 'dept_nm', 'tel_no', 'email'];
 const f = reactive({ admin_nm: '', position_nm: '', dept_nm: '', tel_no: '', email: '', current: '' });
 const mailChg = computed(

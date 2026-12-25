@@ -4,7 +4,7 @@
   <div id="g">
     <AgList :cols="cols" :rows="list" pager row-key="admin_id" :date-key="[{ key: 'reg_dt' }, { key: 'upd_dt' }]">
       <template #tools
-        ><button class="btn sm primary" id="new" :disabled="!lead" @click="f = { role_cd: 'STAFF' }">
+        ><button class="btn sm primary" id="new" :disabled="!lead" @click="edit({ role_cd: 'STAFF', dept_nm: '' })">
           계정 추가
         </button></template
       >
@@ -46,7 +46,11 @@
       ><input id="ad-name" v-model="f.admin_nm" /><label class="req">이메일</label
       ><input id="ad-email" v-model="f.email" /><label>직책</label><input v-model="f.position_nm" /><label
         >회사 전화번호</label
-      ><input v-tel v-model="f.tel_no" /><label>부서</label><input v-model="f.dept_nm" /><label>권한</label
+      ><input v-tel v-model="f.tel_no" /><label>부서</label
+      ><select id="ad-dept" v-model="f.dept_nm">
+        <option value="">선택 안 함</option>
+        <option v-for="t in teams" :key="t">{{ t }}</option></select
+      ><label>권한</label
       ><select id="ad-role" v-model="f.role_cd">
         <option value="LEAD">본부장/팀장</option>
         <option value="STAFF">실무 담당자</option></select
@@ -99,14 +103,17 @@
   >
 </template>
 <script setup>
-import { ref, onMounted } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 import AgList from '@/components/AgList.vue';
 import Modal from '@/components/Modal.vue';
 import { api } from '@/api';
 import { run } from '@/composables/ui';
 import { useAdmin } from '@/composables/admin';
 import { ymd, ymdhm } from '@/domain/format';
+import { TEAMS } from '@/domain/teams';
 const { lead } = useAdmin();
+// 예전에 적은 부서도 그대로 저장할 수 있게 목록에 함께 보여 준다
+const teams = computed(() => [...new Set([...TEAMS, orig.value.dept_nm].filter(Boolean))]);
 const cols = [
   { key: 'login_id', label: '아이디' },
   { key: 'admin_nm', label: '이름' },

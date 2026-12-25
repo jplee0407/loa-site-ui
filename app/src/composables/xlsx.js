@@ -8,9 +8,19 @@ export async function downloadXlsx(name, head, rows, sheet = 'Sheet1') {
   XLSX.utils.book_append_sheet(wb, ws, sheet);
   XLSX.writeFile(wb, name);
 }
-export async function readXlsx(file) {
+/** 모든 시트를 읽는다: [{ name, rows }]. rows[0]이 엑셀 1번 줄 */
+export async function readSheets(file) {
   const XLSX = await import('xlsx');
-  const buf = await file.arrayBuffer();
-  const wb = XLSX.read(buf, { type: 'array' });
-  return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' });
+  const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+  return wb.SheetNames.map(name => ({
+    name,
+    rows: XLSX.utils.sheet_to_json(wb.Sheets[name], { header: 1, defval: '', range: 0 })
+  }));
+}
+/** 예전 형식(xls, csv)을 xlsx 내용으로 바꾼다 */
+export async function toXlsxBytes(file) {
+  const bytes = await file.arrayBuffer();
+  if (/\.xlsx$/i.test(file.name)) return bytes;
+  const XLSX = await import('xlsx');
+  return XLSX.write(XLSX.read(bytes, { type: 'array' }), { type: 'array', bookType: 'xlsx' });
 }

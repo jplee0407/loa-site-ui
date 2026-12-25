@@ -1,5 +1,6 @@
 // 상품 엑셀 일괄 등록 (FR-40, FR-42): 파일 읽기와 묶음으로 나눠 등록하기. 화면은 views/admin/ProductExcel.vue
-import { readXlsx } from './xlsx';
+import { readSheets } from './xlsx';
+import { readConfirmed, REVIEW_SHEET } from './importReview';
 import { readHeader, readValue } from './importForm';
 
 export const BATCH = 100; // 한 번에 보내는 상품 수. 서버는 200건까지 받는다
@@ -10,19 +11,27 @@ const clean = v => String(v == null ? '' : v).trim();
 const guide = message => Object.assign(new Error(message), { code: 'IMPORT_FILE' });
 
 // A열이 'CAS No.'인 줄을 머리글로 찾고 칸은 이름으로 찾는다(예전 양식도 읽힘). '예)'로 시작하는 줄(예시)은 건너뜀
+const headRow = rows => rows.findIndex(r => /^CAS No\./.test(clean(r[0])));
+
+/** 엑셀 파일 → { items, sheetName, confirmed: 등록자가 "맞음"을 고른 주의 } */
 export async function readImportFile(file) {
-  const all = await readXlsx(file);
-  const headAt = all.findIndex(r => /^CAS No\./.test(clean(r[0])));
-  if (headAt < 0) throw guide("머리글('CAS No.')을 찾을 수 없습니다. [양식 다운로드]로 받은 양식에 입력해 주세요.");
-  const head = all[headAt].map(readHeader);
+  const sheets = await readSheets(file),
+    sheet = sheets.find(s => s.name !== REVIEW_SHEET && headRow(s.rows) >= 0);
+  if (!sheet) throw guide("머리글('CAS No.')을 찾을 수 없습니다. [양식 다운로드]로 받은 양식에 입력해 주세요.");
+  const headAt = headRow(sheet.rows),
+    head = sheet.rows[headAt].map(readHeader);
   // CAS를 빠뜨린 줄도 오류로 알려야 하므로 통화 말고 무엇이든 적힌 줄은 모두 읽는다
   const typed = r => r.some((v, c) => clean(v) && !(head[c] && head[c].currency));
-  const rows = all
+  const rows = sheet.rows
     .map((cells, at) => ({ cells, no: at + 1 }))
     .filter(r => r.no > headAt + 1 && typed(r.cells) && !clean(r.cells[0]).startsWith('예)'));
   if (!rows.length)
     throw guide('등록할 상품이 없습니다. 양식의 머리글 아래 칸에 상품 정보를 입력했는지 확인해 주세요.');
-  return rows.map(r => ({ row_no: r.no, ...toItem(head, r.cells) })); // row_no: 엑셀 줄 번호
+  return {
+    items: rows.map(r => ({ row_no: r.no, ...toItem(head, r.cells) })), // row_no: 엑셀 줄 번호
+    sheetName: sheet.name,
+    confirmed: readConfirmed(sheets)
+  };
 }
 
 // 양식에 있는 가격 칸만 담는다: 예전 양식처럼 칸이 없는 항목은 지금 가격을 그대로 둔다

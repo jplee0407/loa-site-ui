@@ -96,8 +96,23 @@ export const LISTS = {
     find: ['title', 'reg_admin_nm']
   }),
   listProductsAdmin: list('listProductsAdmin', {
-    sort: ['owner_nm', 'cas_no', 'name_ko', 'ke_no', 'sale_yn', 'kcia_yn', 'max_band', 'upd_dt', 'status_cd'],
+    sort: [
+      'owner_nm',
+      'owner_dept',
+      'cas_no',
+      'name_ko',
+      'ke_no',
+      'sale_yn',
+      'kcia_yn',
+      'max_band',
+      'upd_dt',
+      'status_cd'
+    ],
     find: ['owner_nm', 'cas_no', 'name_ko', 'ke_no']
+  }),
+  listImports: list('listImports', {
+    sort: ['reg_dt', 'admin_nm', 'total_cnt', 'created_cnt', 'updated_cnt', 'failed_cnt', 'file_nm'],
+    find: ['admin_nm', 'file_nm']
   }),
   getFxHist: list('getFxHist', {
     sort: ['reg_dt', 'notice_dt', 'usd_rate', 'eur_rate', 'src_nm', 'src_cd', 'reg_admin_nm', 'memo'],

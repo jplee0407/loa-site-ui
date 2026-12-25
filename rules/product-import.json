@@ -37,7 +37,13 @@
           "EUR"
         ]
       },
-      "ke_no": "KE-02150"
+      "ke_no": "KE-02150",
+      "name_en": "Benzene",
+      "max_band": "2",
+      "sale_yn": "Y",
+      "kcia_yn": "N",
+      "quote_nm": "최팀장",
+      "quote_note": ""
     },
     "admins": [
       "lee",
@@ -47,6 +53,11 @@
     "items": {
       "OP": "협의체 운영비용",
       "T0": "시험자료 참조권"
+    },
+    "adminNames": {
+      "lee": "이담당",
+      "이담당": "이담당",
+      "kim": "김담당"
     }
   },
   "cases": [
@@ -78,7 +89,11 @@
         "saved": "same"
       },
       "out": [
-        "CAS No.를 입력해 주세요."
+        {
+          "check": "CAS",
+          "cell": "cas_no",
+          "text": "CAS No.를 입력해 주세요."
+        }
       ]
     },
     {
@@ -91,7 +106,11 @@
         "saved": "same"
       },
       "out": [
-        "CAS 번호를 확인해 주세요. (예: 7440-02-0)"
+        {
+          "check": "CAS",
+          "cell": "cas_no",
+          "text": "CAS 번호를 확인해 주세요. (예: 7440-02-0)"
+        }
       ]
     },
     {
@@ -106,8 +125,16 @@
         "saved": "same"
       },
       "out": [
-        "물질명을 입력해 주세요.",
-        "영문명을 입력해 주세요."
+        {
+          "check": "NAME",
+          "cell": "name_ko",
+          "text": "물질명을 입력해 주세요."
+        },
+        {
+          "check": "NAME",
+          "cell": "name_en",
+          "text": "영문명을 입력해 주세요."
+        }
       ]
     },
     {
@@ -120,7 +147,11 @@
         "saved": "same"
       },
       "out": [
-        "KE 번호: 30자까지 입력할 수 있습니다."
+        {
+          "check": "LENGTH",
+          "cell": "ke_no",
+          "text": "KE 번호: 30자까지 입력할 수 있습니다."
+        }
       ]
     },
     {
@@ -134,8 +165,16 @@
         "saved": "same"
       },
       "out": [
-        "최대 톤수는 0~3 중 하나로 입력해 주세요.",
-        "판매·화산협은 Y 또는 N으로 입력해 주세요."
+        {
+          "check": "BAND",
+          "cell": "max_band",
+          "text": "최대 톤수는 0~3 중 하나로 입력해 주세요."
+        },
+        {
+          "check": "YN",
+          "cell": "kcia_yn",
+          "text": "화산협 여부는 Y 또는 N으로 입력해 주세요."
+        }
       ]
     },
     {
@@ -148,7 +187,11 @@
         "saved": "same"
       },
       "out": [
-        "실무 담당자 아이디(nobody)를 찾을 수 없습니다."
+        {
+          "check": "ADMIN",
+          "cell": "owner_login",
+          "text": "실무 담당자 아이디(nobody)를 찾을 수 없습니다."
+        }
       ]
     },
     {
@@ -170,7 +213,11 @@
         "saved": "same"
       },
       "out": [
-        "협의체 운영비용(OP): 금액은 숫자로만 입력해 주세요."
+        {
+          "check": "MONEY",
+          "cell": "price:OP",
+          "text": "협의체 운영비용(OP): 금액은 숫자로만 입력해 주세요."
+        }
       ]
     },
     {
@@ -192,7 +239,11 @@
         "saved": "same"
       },
       "out": [
-        "협의체 운영비용(OP): 금액은 12자리까지 입력할 수 있습니다."
+        {
+          "check": "MONEY",
+          "cell": "price:OP",
+          "text": "협의체 운영비용(OP): 금액은 12자리까지 입력할 수 있습니다."
+        }
       ]
     },
     {
@@ -214,7 +265,11 @@
         "saved": "same"
       },
       "out": [
-        "협의체 운영비용(OP): 협의체 운영비용과 정부생산자료 참조권은 원화로만 입력해 주세요."
+        {
+          "check": "MONEY",
+          "cell": "currency:OP",
+          "text": "협의체 운영비용(OP): 협의체 운영비용과 정부생산자료 참조권은 원화로만 입력해 주세요."
+        }
       ]
     },
     {
@@ -236,7 +291,11 @@
         "saved": "same"
       },
       "out": [
-        "판매 상품인데 금액이 없습니다."
+        {
+          "check": "NO_PRICE",
+          "cell": "price:OP",
+          "text": "판매 상품인데 금액이 없습니다."
+        }
       ]
     },
     {
@@ -272,7 +331,11 @@
         "saved": null
       },
       "out": [
-        "판매 상품인데 금액이 없습니다."
+        {
+          "check": "NO_PRICE",
+          "cell": "sale_yn",
+          "text": "판매 상품인데 금액이 없습니다."
+        }
       ]
     },
     {
@@ -304,6 +367,8 @@
       },
       "out": [
         {
+          "check": "NAME_DIFF",
+          "cell": "name_ko",
           "reason": "물질명이 기존과 다름",
           "change": "벤젠 → 톨루엔"
         }
@@ -320,6 +385,8 @@
       },
       "out": [
         {
+          "check": "OWNER_BLANK",
+          "cell": "owner_login",
           "reason": "실무 담당자를 비움",
           "change": "기존 담당자(이담당) 유지"
         }
@@ -336,6 +403,8 @@
       },
       "out": [
         {
+          "check": "OWNER_BLANK",
+          "cell": "owner_login",
           "reason": "실무 담당자를 비움",
           "change": "지정 안 됨으로 등록"
         }
@@ -361,6 +430,8 @@
       },
       "out": [
         {
+          "check": "AMOUNT",
+          "cell": "price:OP",
           "reason": "금액이 크게 바뀜",
           "change": "협의체 운영비용(OP) 100,000 KRW → 1,000,000 KRW (10배)"
         }
@@ -386,6 +457,8 @@
       },
       "out": [
         {
+          "check": "AMOUNT",
+          "cell": "price:OP",
           "reason": "금액이 크게 바뀜",
           "change": "협의체 운영비용(OP) 100,000 KRW → 200,000 KRW (2배)"
         }
@@ -431,6 +504,8 @@
       },
       "out": [
         {
+          "check": "AMOUNT",
+          "cell": "price:OP",
           "reason": "금액이 크게 바뀜",
           "change": "협의체 운영비용(OP) 100,000 KRW → 50,000 KRW (50% 줄어듦)"
         }
@@ -456,6 +531,8 @@
       },
       "out": [
         {
+          "check": "AMOUNT",
+          "cell": "price:T0",
           "reason": "금액이 크게 바뀜",
           "change": "시험자료 참조권(T0) 200 EUR → 500 EUR (2.5배)"
         }
@@ -481,6 +558,8 @@
       },
       "out": [
         {
+          "check": "ERASED",
+          "cell": "price:OP",
           "reason": "기존 금액이 지워짐",
           "change": "협의체 운영비용(OP) 100,000 KRW → 금액 없음"
         }
@@ -506,6 +585,8 @@
       },
       "out": [
         {
+          "check": "CURRENCY",
+          "cell": "currency:T0",
           "reason": "통화가 바뀜",
           "change": "시험자료 참조권(T0) 200 EUR → 200 USD"
         }
@@ -533,6 +614,8 @@
       },
       "out": [
         {
+          "check": "KE_BLANK",
+          "cell": "ke_no",
           "reason": "KE 번호를 비움",
           "change": "기존 번호(KE-02150) 유지"
         }
@@ -549,6 +632,8 @@
       },
       "out": [
         {
+          "check": "KE_BLANK",
+          "cell": "ke_no",
           "reason": "KE 번호를 비움",
           "change": "KE 번호 없이 등록"
         }
@@ -576,12 +661,159 @@
       },
       "out": [
         {
+          "check": "KE_BLANK",
+          "cell": "ke_no",
           "reason": "KE 번호를 비움",
           "change": "기존 번호(KE-02150) 유지"
         },
         {
+          "check": "AMOUNT",
+          "cell": "price:T0",
           "reason": "금액이 크게 바뀜",
           "change": "시험자료 참조권(T0) 200 EUR → 500 EUR (2.5배)"
+        }
+      ]
+    },
+    {
+      "fn": "importChanges",
+      "name": "바뀌는 칸: 같으면 없음",
+      "in": {
+        "row": {}
+      },
+      "out": []
+    },
+    {
+      "fn": "importChanges",
+      "name": "바뀌는 칸: 비운 KE 번호·담당자·비고는 기존 값을 두므로 없음",
+      "in": {
+        "row": {
+          "ke_no": "",
+          "owner_login": ""
+        }
+      },
+      "out": []
+    },
+    {
+      "fn": "importChanges",
+      "name": "바뀌는 칸: 상품 정보",
+      "in": {
+        "row": {
+          "name_ko": "벤젠2",
+          "name_en": "Benzene 2",
+          "ke_no": "KE-1",
+          "max_band": "3",
+          "sale_yn": "N",
+          "kcia_yn": "Y",
+          "owner_login": "kim",
+          "quote_login": "lee",
+          "quote_note": "비고"
+        }
+      },
+      "out": [
+        {
+          "cell": "name_ko",
+          "before": "벤젠",
+          "after": "벤젠2"
+        },
+        {
+          "cell": "name_en",
+          "before": "Benzene",
+          "after": "Benzene 2"
+        },
+        {
+          "cell": "ke_no",
+          "before": "KE-02150",
+          "after": "KE-1"
+        },
+        {
+          "cell": "max_band",
+          "before": "2",
+          "after": "3"
+        },
+        {
+          "cell": "sale_yn",
+          "before": "Y",
+          "after": "N"
+        },
+        {
+          "cell": "kcia_yn",
+          "before": "N",
+          "after": "Y"
+        },
+        {
+          "cell": "owner_login",
+          "before": "이담당",
+          "after": "김담당"
+        },
+        {
+          "cell": "quote_login",
+          "before": "최팀장",
+          "after": "이담당"
+        },
+        {
+          "cell": "quote_note",
+          "before": "",
+          "after": "비고"
+        }
+      ]
+    },
+    {
+      "fn": "importChanges",
+      "name": "바뀌는 칸: 금액이 바뀜·지워짐·새로 생김",
+      "in": {
+        "row": {
+          "prices": {
+            "OP": [
+              "150,000",
+              "KRW"
+            ],
+            "T0": [
+              "",
+              "EUR"
+            ],
+            "T1": [
+              "300",
+              "USD"
+            ]
+          }
+        }
+      },
+      "out": [
+        {
+          "cell": "price:OP",
+          "before": "100,000 KRW",
+          "after": "150,000 KRW"
+        },
+        {
+          "cell": "price:T0",
+          "before": "200 EUR",
+          "after": ""
+        },
+        {
+          "cell": "price:T1",
+          "before": "",
+          "after": "300 USD"
+        }
+      ]
+    },
+    {
+      "fn": "importChanges",
+      "name": "바뀌는 칸: 통화만 바뀜",
+      "in": {
+        "row": {
+          "prices": {
+            "T0": [
+              "200",
+              "USD"
+            ]
+          }
+        }
+      },
+      "out": [
+        {
+          "cell": "price:T0",
+          "before": "200 EUR",
+          "after": "200 USD"
         }
       ]
     }

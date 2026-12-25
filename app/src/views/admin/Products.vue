@@ -53,6 +53,9 @@
           <option value="">상태 전체</option>
           <option value="ON_SALE">판매중</option>
           <option value="STOPPED">판매중지</option></select
+        ><select class="field" id="f-t" v-model="team">
+          <option value="">담당팀 전체</option>
+          <option v-for="t in TEAMS" :key="t">{{ t }}</option></select
         ><select class="field" id="f-a" v-model="a">
           <option value="">신청서 문구 전체</option>
           <option value="c">공통</option>
@@ -74,19 +77,19 @@
           <option v-for="x in admins" :key="x.admin_id" :value="x.admin_id">{{ x.admin_nm }}</option>
         </select></template
       >
-      <template #c5="{ row }">{{ BANDS[row.max_band] }}</template>
-      <template #c6="{ row }">{{ ymd(row.upd_dt) }}</template>
-      <template #c7="{ row }"
+      <template #c6="{ row }">{{ BANDS[row.max_band] }}</template>
+      <template #c7="{ row }">{{ ymd(row.upd_dt) }}</template>
+      <template #c8="{ row }"
         ><button v-if="row.sale_yn === 'Y'" class="btn sm ghost" :data-hist="row.product_id" @click="hist = row">
           이력 보기</button
         ><span v-else class="muted">-</span></template
       >
-      <template #c8="{ row }"
+      <template #c9="{ row }"
         ><span class="tag" :class="row.status_cd === 'ON_SALE' ? 'ok' : 'no'">{{
           row.status_cd === 'ON_SALE' ? '판매중' : '판매중지'
         }}</span></template
       >
-      <template #c9="{ row }"
+      <template #c10="{ row }"
         ><span v-if="row.sale_yn !== 'Y'" class="muted">-</span
         ><template v-else-if="row.app_diff.length"
           ><router-link class="tag warn" :to="'/admin/products/' + row.product_id" title="공통 양식과 다른 칸"
@@ -95,7 +98,7 @@
           <small>{{ row.app_diff.join('·') }}</small></template
         ><span v-else class="tag">공통</span></template
       >
-      <template #c10="{ row }"
+      <template #c11="{ row }"
         ><router-link class="btn sm" :to="'/admin/products/' + row.product_id">수정</router-link></template
       ></AgList
     >
@@ -145,16 +148,18 @@ import PriceHistModal from '@/components/PriceHistModal.vue';
 import { api } from '@/api';
 import { isPaged, allRows } from '@/api/server/pagedRows';
 import { BANDS, ymd } from '@/domain/format';
+import { TEAMS } from '@/domain/teams';
 import { run, toast } from '@/composables/ui';
 import { useAdmin } from '@/composables/admin';
 import { downloadProductReport } from '@/composables/report';
-// 칸 순서 (12-25): CAS, 물질명, KE 번호, 판매 구분, 실무 담당자, 최대 톤수, 최종 수정일, 가격 이력, 상태, 신청서 문구, [수정]. 최초 등록일은 화면에 안 보임(기간 조회 기준·엑셀에만)
+// 칸 순서 (12-25): CAS, 물질명, KE 번호, 판매 구분, 실무 담당자, 담당팀, 최대 톤수, 최종 수정일, 가격 이력, 상태, 신청서 문구, [수정]. 최초 등록일은 화면에 안 보임(기간 조회 기준·엑셀에만)
 const cols = [
   { key: 'cas_no', label: 'CAS No.' },
   { key: 'name_ko', label: '물질명', nm: true },
   { key: 'ke_no', label: 'KE 번호' },
   { key: 'sale_yn', label: '판매 구분', v: r => (r.sale_yn === 'Y' ? '판매' : '비판매') },
   { key: 'owner_nm', label: '실무 담당자' },
+  { key: 'owner_dept', label: '담당팀', v: r => r.owner_dept || '-' }, // 실무 담당자의 부서 (FR-41)
   { key: 'max_band', label: '최대 톤수', v: r => BANDS[r.max_band] },
   { key: 'upd_dt', label: '최종 수정일' },
   { label: '가격 이력', nosort: true },
@@ -172,6 +177,7 @@ const list = ref([]),
   c = ref(''),
   s = ref(''),
   a = ref(''),
+  team = ref(''),
   hist = ref(null),
   admins = ref([]),
   ownerChange = ref(null);
@@ -179,12 +185,14 @@ const flt = r =>
   (!k.value || r.sale_yn === k.value) &&
   (!c.value || (r.sale_yn === 'Y' && r.kcia_yn === c.value)) &&
   (!s.value || r.status_cd === s.value) &&
+  (!team.value || r.owner_dept === team.value) &&
   (!a.value || (r.sale_yn === 'Y' && (a.value === 'p') === r.app_diff.length > 0));
 const query = computed(() => ({
   is: {
     sale_yn: k.value || (c.value || a.value ? 'Y' : ''), // 화산협 구분·신청서 문구는 판매 상품에만 있음
     kcia_yn: c.value,
     status_cd: s.value,
+    owner_dept: team.value,
     own_text: { p: 'Y', c: 'N' }[a.value]
   }
 })); // 서버 목록일 때 같은 조건

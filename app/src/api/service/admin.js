@@ -40,8 +40,10 @@ import { BANDS, REQ_ST_NM as ST } from '@/domain/format';
 import { COMPANY_KEYS } from '@/domain/company';
 import { parseCas, normCas, CAS_ERR } from '@/domain/search';
 import { isWonOnly } from '@/domain/priceGroups';
-import { importErrors, importWarnings } from '@/domain/productImport';
+import { importChanges, importErrors, importWarnings, warnText } from '@/domain/productImport';
+import { teamOk } from '@/domain/teams';
 import { countSeries } from '@/domain/dashboard';
+const TEAM_GUIDE = '부서를 목록에서 골라 주세요.';
 const byId = (list, k, v) => list.find(x => x[k] === v);
 // 목록·상세에 보여 줄 신청 조건 (FR-83): 등록 구분, 톤수(상향이면 기등록 → 변경), 용도 수, 소비자 용도
 const orderInfo = (r, cu) => ({
@@ -438,6 +440,7 @@ export async function saveAdmin(input) {
         x.status_cd = input.status_cd;
         x.fail_cnt = 0;
       }
+      if (!teamOk(input.dept_nm, x.dept_nm)) throw new BizError(TEAM_GUIDE);
       x.upd_dt = now();
       Object.assign(x, {
         login_id: input.login_id,
@@ -801,6 +804,7 @@ export async function listProductsAdmin() {
     return {
       ...p,
       owner_nm: (byId(AD, 'admin_id', p.owner_admin_id) || {}).admin_nm || '',
+      owner_dept: (byId(AD, 'admin_id', p.owner_admin_id) || {}).dept_nm || '', // 담당팀 = 실무 담당자의 부서 (FR-41)
       quote_nm: (byId(AD, 'admin_id', p.quote_admin_id) || {}).admin_nm || '',
       currencies: cur,
       prices,
@@ -1066,41 +1070,95 @@ export async function deleteProduct({ product_id }) {
 // 줄마다 kind(신규·갱신·오류), err(오류 이유), warns(등록자가 볼 것)를 붙인다. 규칙은 domain/productImport.js
 export async function previewImport({ items }) {
   requireAdmin(true); // 일괄 등록은 본부장·팀장만 (FR-86)
-  const products = new Map((await rows('tb_product')).filter(p => p.del_yn === 'N').map(p => [normCas(p.cas_no), p])),
-    admins = await rows('tb_admin'),
-    adminIds = admins.flatMap(a => [a.login_id, a.admin_nm]),
-    itemNames = Object.fromEntries((await rows('tb_price_item')).map(x => [x.item_cd, x.item_nm])),
-    pricesOf = Map.groupBy(await rows('tb_product_price'), x => x.product_id);
-  const savedOf = p =>
-    p && {
-      name_ko: p.name_ko,
-      ke_no: p.ke_no,
-      owner_nm: (admins.find(a => a.admin_id === p.owner_admin_id) || {}).admin_nm,
-      prices: Object.fromEntries((pricesOf.get(p.product_id) || []).map(x => [x.item_cd, [x.price_amt, x.currency_cd]]))
-    };
-  const seen = new Set();
+  const lookup = await importLookup(),
+    seen = new Set();
   return items.map(item => {
     const cas = parseCas(item.cas_no),
-      product = cas.ok ? products.get(cas.std) : null,
-      saved = savedOf(product),
+      product = cas.ok ? lookup.products.get(cas.std) : null,
+      saved = product && savedProduct(product, lookup),
       row = { ...item };
     for (const key of ['sale_yn', 'kcia_yn']) row[key] = String(item[key] || '').toUpperCase();
-    const errors = importErrors(row, saved, adminIds, itemNames);
-    if (cas.ok && seen.has(cas.std)) errors.push('같은 CAS No.가 엑셀에 두 번 있습니다.');
+    row.errors = importErrors(row, saved, Object.keys(lookup.adminNames), lookup.itemNames);
+    if (cas.ok && seen.has(cas.std))
+      row.errors.push({ check: 'DUP', cell: 'cas_no', text: '같은 CAS No.가 엑셀에 두 번 있습니다.' });
     seen.add(cas.std);
-    row.warns = importWarnings(row, saved, itemNames);
-    if (errors.length) return { ...row, kind: '오류', err: errors.join(' / '), product_id: null };
+    row.warns = importWarnings(row, saved, lookup.itemNames);
+    if (row.errors.length)
+      return { ...row, kind: '오류', err: row.errors.map(e => e.text).join(' / '), product_id: null };
     return {
       ...row,
       max_band: +row.max_band,
       cas_no: cas.std,
       kind: product ? '갱신' : '신규',
-      product_id: product ? product.product_id : null
+      product_id: product ? product.product_id : null,
+      changes: saved ? importChanges(row, saved, lookup.adminNames) : []
     };
   });
 }
-// 한 묶음 등록: 오류·실패 줄은 건너뛰고 나머지를 저장한다. failures = [{index(묶음 안 순서), err}]
-export async function commitImport({ items }) {
+async function importLookup() {
+  const [P, AD, items, prices] = await Promise.all(
+    ['tb_product', 'tb_admin', 'tb_price_item', 'tb_product_price'].map(rows)
+  );
+  return {
+    admins: AD,
+    adminNames: Object.fromEntries([
+      ...AD.map(a => [a.admin_nm, a.admin_nm]),
+      ...AD.map(a => [a.login_id, a.admin_nm])
+    ]),
+    itemNames: Object.fromEntries(items.map(x => [x.item_cd, x.item_nm])),
+    products: new Map(P.filter(p => p.del_yn === 'N').map(p => [normCas(p.cas_no), p])),
+    prices: Map.groupBy(prices, x => x.product_id)
+  };
+}
+function savedProduct(p, { admins, prices }) {
+  const nameOf = id => (byId(admins, 'admin_id', id) || {}).admin_nm;
+  return {
+    ...p,
+    owner_nm: nameOf(p.owner_admin_id),
+    quote_nm: nameOf(p.quote_admin_id),
+    prices: Object.fromEntries((prices.get(p.product_id) || []).map(x => [x.item_cd, [x.price_amt, x.currency_cd]]))
+  };
+}
+/** 등록을 시작할 때 이력을 남긴다. 공개 테스트 사이트라 원본 엑셀은 저장하지 않는다(암호화 키도 공개, 12-26 상무) */
+export async function startImport({ file, total }) {
+  const s = requireAdmin(true);
+  let import_id;
+  await mutate(
+    'tb_product_import',
+    (r, nextId) => {
+      import_id = nextId();
+      r.push({
+        import_id,
+        admin_id: s.id,
+        admin_nm: s.name,
+        file_id: null,
+        file_nm: String(file.name).slice(-200),
+        total_cnt: total,
+        created_cnt: 0,
+        updated_cnt: 0,
+        reg_dt: now()
+      });
+    },
+    'product import'
+  );
+  await audit('UPLOAD', `상품 엑셀 일괄 등록 ${total}건 · ${file.name}`);
+  return { import_id };
+}
+/** 등록 이력 (FR-42) */
+export async function listImports() {
+  requireAdmin(true);
+  return (await rows('tb_product_import'))
+    .map(x => ({ ...x, failed_cnt: x.total_cnt - x.created_cnt - x.updated_cnt }))
+    .sort((a, b) => b.import_id - a.import_id);
+}
+// 화면을 거치지 않은 요청도 막는다: 오류가 있거나 확인하지 않은 주의가 있으면 그 이유
+function importBlock(it) {
+  if (it.kind === '오류') return it.err;
+  const left = it.warns.map(warnText).find(t => !(it.confirmed || []).includes(t));
+  return left ? `확인하지 않은 주의가 있습니다(${left}). 다시 검증해 주세요.` : '';
+}
+// 한 묶음 등록: 실패한 줄은 건너뛰고 나머지를 저장한다. failures = [{index(묶음 안 순서), err}]
+export async function commitImport({ import_id, items }) {
   requireAdmin(true);
   const AD = await rows('tb_admin'),
     pv = await previewImport({ items }),
@@ -1108,7 +1166,8 @@ export async function commitImport({ items }) {
     ownerChanges = [];
   for (const [index, it] of pv.entries()) {
     try {
-      if (it.kind === '오류') throw new BizError(it.err);
+      const block = importBlock(it);
+      if (block) throw new BizError(block);
       const saved = await saveProductOnly(await importedProduct(it, AD));
       ownerChanges.push(saved.ownerChange);
       result[it.kind === '갱신' ? 'updated' : 'created']++;
@@ -1118,6 +1177,16 @@ export async function commitImport({ items }) {
     }
   }
   await handOverProducts(ownerChanges, { notify: false }); // 엑셀 등록은 담당자에게 메일을 보내지 않는다 (12-26 상무)
+  await mutate(
+    'tb_product_import',
+    r => {
+      const x = byId(r, 'import_id', import_id);
+      if (!x) throw new BizError('등록 정보를 찾을 수 없습니다. 파일 업로드부터 다시 진행해 주세요.');
+      x.created_cnt += result.created;
+      x.updated_cnt += result.updated;
+    },
+    'product import ' + import_id
+  );
   return result;
 }
 async function importedProduct(it, AD) {
@@ -1167,6 +1236,7 @@ export async function updateMyAdmin(input) {
   if (!v('admin_nm') || !v('email')) throw new BizError('이름과 이메일을 입력해 주세요.');
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v('email'))) throw new BizError('이메일 주소를 정확히 입력해 주세요.');
   await requirePersonalEmail(v('email'));
+  if (!teamOk(v('dept_nm'), a.dept_nm)) throw new BizError(TEAM_GUIDE);
   const mailChg = v('email').toLowerCase() !== String(a.email).toLowerCase();
   if (mailChg && !(await checkPwd(input.current || '', a.pwd_hash)))
     throw new BizError('이메일을 바꾸려면 현재 비밀번호를 입력해 주세요.');

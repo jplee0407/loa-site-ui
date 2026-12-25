@@ -17,7 +17,7 @@ import { noticeState } from './serviceNotice';
 import { bizNoCheck, formatBizNo, bizNoWithCheck } from './bizno';
 import { formatTel, formatMobile } from './tel';
 import { checkInquiry } from './inquiry';
-import { importErrors, importWarnings } from './productImport';
+import { importChanges, importErrors, importWarnings } from './productImport';
 
 const DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../rules');
 
@@ -59,6 +59,7 @@ const RUN = {
   },
   importErrors: (i, f) => importErrors({ ...f.row, ...i.row }, i.saved && f.saved, f.admins, f.items),
   importWarnings: (i, f) => importWarnings({ ...f.row, ...i.row }, i.saved && f.saved, f.items),
+  importChanges: (i, f) => importChanges({ ...f.row, ...i.row }, f.saved, f.adminNames),
   checkInquiry: i => checkInquiry(i),
   bizNoCheck: i => bizNoCheck(i.s),
   formatBizNo: i => formatBizNo(i.s),

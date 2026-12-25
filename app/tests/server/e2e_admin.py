@@ -81,7 +81,7 @@ async def members(p):
 
 async def products(p):
     await open_list(p, 'products'); n = int((await p.inner_text('#g .prange')).split('/')[-1].replace(',', '')); ok('상품 목록', n >= 8, n)
-    for sel, value, col, want in (('#f-k', 'N', 3, '비판매'), ('#f-a', 'p', 9, '개별'), ('#f-a', 'c', 9, '공통')):
+    for sel, value, col, want in (('#f-k', 'N', 3, '비판매'), ('#f-a', 'p', 10, '개별'), ('#f-a', 'c', 10, '공통')):
         got, d = await after(p, p.select_option(sel, value)); ok(f'상품: {sel}={value}', all(r[col].startswith(want) for r in got), [r[col] for r in got]); await after(p, p.select_option(sel, ''))
     got, d = await after(p, p.select_option('#f-c', 'Y')); ok('상품: 화산협만', d['rows'] and all(r['kcia_yn'] == 'Y' for r in d['rows']), d['rows'][:1]); await after(p, p.select_option('#f-c', ''))
     await after(p, p.fill('#g .gq', '7440-02-0')); await p.wait_for_timeout(400)  # 상품이 많으면 첫 쪽에 없다
