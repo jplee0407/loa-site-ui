@@ -8,7 +8,7 @@
 import { IS_TEST } from '@/config';
 defineProps({ tag: { type: String, default: 'p' } });
 </script>
-<style>
+<style scoped>
 .test-note {
   margin: 10px 0 0;
   padding: 7px 10px;

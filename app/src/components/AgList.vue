@@ -168,7 +168,7 @@ const val = (r, c) => (typeof c.v === 'function' ? c.v(r) : r[c.key]);
 // 칸 슬롯을 AG Grid 칸 안에 그리는 부품 (router-link 등 앱 기능 그대로 씀)
 // 슬롯 내용은 span 하나로 감쌈: AG Grid 는 칸 부품의 첫 요소만 붙이므로, 감싸지 않으면 버튼이 둘 이상일 때 첫 버튼만 보임
 const SlotCell = defineComponent({
-  props: ['params'],
+  props: { params: { type: Object, required: true } },
   setup(p) {
     return () => {
       const s = slots['c' + p.params.ci];
