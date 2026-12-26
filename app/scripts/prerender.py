@@ -54,6 +54,7 @@ async def main():
                   document.querySelectorAll('.modal-back,.toast,[data-prerender-skip]').forEach(e => e.remove());
                   document.documentElement.setAttribute('data-prerendered', '');
                   return '<!DOCTYPE html>\\n' + document.documentElement.outerHTML; }""")
+                html = html.replace(f'http://127.0.0.1:{PORT}', '')  # 브라우저가 붙인 빌드용 주소를 뺀다
                 if '<main' not in html:
                     raise RuntimeError('화면이 그려지지 않음')
                 out = DIST / (r.strip('/') + '/index.html' if r != '/' else 'index.html')
