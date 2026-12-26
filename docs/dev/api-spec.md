@@ -2,7 +2,7 @@
 
 화면은 `app/src/api`의 `api.<기능>()`만 부릅니다. 테스트 단계에서는 같은 이름의 서비스 함수(`app/src/api/service/*.js`, 파일 DB)가 처리하고, 운영에서는 `app/src/api/routes.js`의 표대로 서버 REST를 호출합니다. **운영 서버(Spring Boot + MyBatis)는 이 표의 경로·요청·응답대로 구현하고, 서비스 로직은 테스트 단계 서비스 함수를 기준으로 옮깁니다.**
 
-- 응답 형식(운영): `{ "data": ... }`, 오류 `{ "code": "BIZ|AUTH|FORBIDDEN|LOCKED", "message": "..." }` (HTTP 4xx)
+- 응답 형식(운영): `{ "data": ... }`, 오류 `{ "code": "BIZ|AUTH|FORBIDDEN|LOCKED", "message": "..." }` (HTTP 4xx). 예상하지 못한 오류는 500 `SERVER`와 공통 문구. 주소가 깨진 요청과 `/error`도 번호 없는 공통 문구로 답하고, 브라우저로 직접 열면 간단한 한국어 안내 화면이 나온다(NFR-13)
 - 목록(운영): 회원, 상품, 견적 이력, 내 견적, 문의, 내 문의, 공지, 환율 이력 3개, 판매자 변경 이력은 한 페이지씩 보낸다. 요청 `?page=1&size=20&q=찾을말&from=날짜&to=날짜&by=기준날짜칸&sort=칸이름&dir=asc&mine=true`(모두 선택, size 최대 1000), 응답 `{ "rows": [...], "total": 전체 건수, "page": 1, "size": 20 }`. 카트·관리자 계정·코드·물질 검색은 한 번에 보낸다. 구매 이력(`GET /me/applications`), 구매요청(`GET /admin/requests`), 감사로그(`GET /admin/audit`)도 한 페이지씩 보내며, 앞의 둘은 `status`, 감사로그는 `action`·`actorType`을 더 쓴다. 칸별 조건은 `has[칸이름]=일부 글자`(띄어쓰기 무시), `is[칸이름]=정확한 값`으로 붙이고, 쓸 수 있는 칸은 `app/src/api/server/lists.js`와 서버의 `mapper/*.xml`에 있다. 엑셀은 같은 주소를 size 1000으로 끝까지 받는다
 - 신청서와 PDF(운영 서버, 12-24)
   - `POST /applications/form`: 작성 화면을 채우는 값. `quote`(기준 견적: none, quote_no, until, expired, same, conds), `unlisted`, `document`(신청서를 그리는 값, 신청서에 적히는 가격만). 테스트 사이트의 `loadApplicationData`와 신청서용 `loadDocData`를 대신한다

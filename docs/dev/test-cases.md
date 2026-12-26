@@ -306,6 +306,14 @@ python tests/e2e_preprod.py     # 운영 전 확인 항목(동시 저장·읽기
 | TC-M8-04 | FR-13 | 탈퇴 창에서 비밀번호를 비우거나 틀리게 입력 | 탈퇴되지 않고 창 안에 이유 표시 | 통과 (12-25, 자동 e2e_buyer, 서버 MemberTest) |
 | TC-M8-05 | FR-10 | 같은 회사의 다른 회원이 사업자등록증 열기(주소 직접 입력 포함) | 링크 없이 등록일만 보이고 파일은 열리지 않음. 올린 회원과 관리자는 열림 | 통과 (12-25, 자동 단위 bizFile, 서버 MemberTest) |
 
+### 오류 안내와 운영용 파일 (2026-12-26)
+| ID | 요구사항 | 확인 | 결과 |
+|---|---|---|---|
+| TC-ERR-01 | NFR-13 | 깨진 주소 3가지와 `/error`: 오류 번호·영어 화면·시각 없이 공통 문구 | 통과 (서버 PlainErrorTest) |
+| TC-ERR-02 | NFR-13 | 서버 안에서 500 오류를 일으켜도 SQL·표 이름이 나가지 않음 | 통과 (서버 PlainErrorTest) |
+| TC-ERR-03 | NFR-13 | 파일 받기가 502로 실패하면 새 창·파일 대신 번호 없는 안내 | 통과 (tests/server/e2e_buyer.py) |
+| TC-PROD-01 | NFR-11 | 운영용 파일에 테스트 안내·[데이터 연결]·시험 파일이 없음 | 통과 (tests/server/e2e_prod.py) |
+
 ## 7. 검색 노출·문구 (NFR-01, NFR-05, NFR-13)
 
 자동: `python tests/e2e_seo.py` (16건)
@@ -509,6 +517,7 @@ python tests/server/e2e_buyer.py --prod   # e2e_admin.py, e2e_states.py 도 같�
 
 | 날짜 | 범위 | 결과 |
 |---|---|---|
+| 2026-12-26 | 운영용 빌드와 오류 안내(전체 아님) | 서버 자동 343, 단위 309. 운영용 파일: 안내 없음 17, 구매자 39, 관리자 76, 안내 화면 24. 노트북 화면: 구매자 36, 관리자 76, 안내 화면 22. 테스트 사이트: buyer 88, admin 67, security 22, seo 16. 모두 통과 |
 | 2026-12-26 | 보안 점검 수정 뒤(전체 아님) | 서버 자동 338, 단위 309, 화면 8묶음: buyer 88, admin 67, seo 16, ops 52, order 91, security 22, quote 17, tabs 26. 서버 연결: 관리자 76, 구매자 PC 36, 안내 화면 22. 모두 통과. phase1·inquiry·lists·preprod·aggrid는 돌리지 않음 |
 | 2026-12-24 | v0.77 (물질 상세·문의·가격 설정) | 화면 테스트 14묶음 548건 통과: admin 63, admin-gh3 63, aggrid 18, buyer 84, inquiry 24, lists 77, ops 23, order 77, phase1 15, preprod 29, quote 17, security 16, seo 16, tabs 26. 단위 202(문의 규칙이 줄어 3건 감소) |
 | 2026-12-24 | v0.76 (화면 도구 최신화) | 화면 테스트 14묶음 546건 통과: admin 63, admin-gh3 63, aggrid 17, buyer 84, inquiry 27, lists 77, ops 23, order 73, phase1 15, preprod 29, quote 17, security 16, seo 16, tabs 26. 단위 205. order 1건은 메모리 부족 때 실패 후 다시 돌려 통과, admin-gh3은 가짜 GitHub에 파일 주소를 더해 통과 |
