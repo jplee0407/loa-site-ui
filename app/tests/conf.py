@@ -46,6 +46,11 @@ async def save_app(pg):
     await pg.click('#save'); await pg.wait_for_timeout(250)
 
 
+# 받은 견적서를 모두 만료시킴: 카트의 버튼이 [견적서 받기]로 돌아가 새로 발급할 수 있다 (FR-16, 12-26). 뒤에 화면을 다시 열어야 반영된다
+async def expire_quotes(pg):
+    await pg.evaluate("() => { const k = 'loadb:tb_quote', t = JSON.parse(localStorage.getItem(k) || 'null'); if (!t) return; t.rows.forEach(q => { q.issue_dt = '2026-01-02T10:00:00'; }); localStorage.setItem(k, JSON.stringify(t)); }")
+
+
 # 신청서 PDF 받기: [신청서 다운로드] → 내용 확인 창 → [PDF 다운로드] (FR-24, 12-25)
 async def pdf_down(pg):
     await pg.click('#pdf'); await pg.click('#pdf-ok')

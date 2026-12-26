@@ -2,7 +2,7 @@
 # 실행: npx vite preview --port 4173 를 띄운 뒤  python tests/e2e_order.py
 import asyncio, collections, json, os, sys
 from playwright.async_api import async_playwright
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from conf import target, ROWS_JS, save_app, pdf_down, wait_js, idle, IDLE_JS
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from conf import target, expire_quotes, ROWS_JS, save_app, pdf_down, wait_js, idle, IDLE_JS
 U = target(); R = []
 def ok(tc, cond, info=''): R.append((tc, bool(cond))); print(('PASS ' if cond else 'FAIL ') + tc, info)
 async def W(pg, ms=700): await idle(pg, ms)
@@ -119,10 +119,10 @@ async def fixes(b):
     ok('TC-ORD-40 용도 수 칸 높이, 금액 표는 해당 항목만', h <= 36 and n < 8 and '-' not in await pg.eval_on_selector_all('#brk tr[data-item]', 'e => e.map(r => r.cells[2].innerText.trim())'), (h, n))
     await pg.click('.modal [data-act=add]'); await W(pg, 900); await detail(pg, '50-00-0'); await pg.check('input[name=reg][value=CHG]'); await pg.check('input[name=band][value="1"]'); await pg.click('.modal [data-act=add]'); await W(pg, 900)
     await pg.goto(U + 'cart'); await W(pg, 1200); t = await pg.eval_on_selector_all('#cart tbody tr', 'e => e.map(r => r.querySelector(".cas small").innerText.trim())'); ok('TC-ORD-41 견적 카트는 최근에 담은 것이 위', t == ['50-00-0', '108-88-3'], t)
-    await pg.click('[data-quote=all]'); await W(pg, 1800); q = await pg.eval_on_selector_all('.modal .q2tab tbody tr', 'e => e.map(r => r.innerText)'); ok('TC-ORD-42 통합 견적서 물질 순서는 담은 순서', '108-88-3' in q[0] and '50-00-0' in q[1]); await close(pg)
     await pg.locator('#cart tbody tr:has-text("50-00-0") [data-quote-one]').click(); await W(pg, 1800)
     v = await pg.evaluate("""() => { const d = document.querySelector('.modal .qdoc'), a = d.querySelector('.qsum .amt'), f = d.querySelector('tfoot th'), c = d.querySelector('.cbox').getBoundingClientRect(), t = d.querySelector('.q1tab').getBoundingClientRect(); return [getComputedStyle(a).whiteSpace, getComputedStyle(f).whiteSpace, t.top - c.bottom]; }""")
     ok("TC-ORD-43 개별 견적서: 'VAT 별도' 한 줄, 등록 조건 표 아래 간격", v[0] == 'nowrap' and v[1] == 'nowrap' and v[2] >= 8, v); await close(pg)
+    await pg.click('[data-quote=all]'); await W(pg, 1800); q = await pg.eval_on_selector_all('.modal .q2tab tbody tr', 'e => e.map(r => r.innerText)'); ok('TC-ORD-42 통합 견적서 물질 순서는 담은 순서', '108-88-3' in q[0] and '50-00-0' in q[1]); await close(pg)
     await pg.locator('#cart tbody tr:has-text("50-00-0") a.btn').click(); await W(pg, 1500); await save_app(pg); await W(pg, 1100); await pg.click('#pdf'); await W(pg, 1300); f = await pg.inner_text('.modal .fbuyer td.w')
     ok('TC-ORD-44 티오이십일 변경등록 구매자 칸은 원본처럼 <참조권 구매자>가 위', f.strip().startswith('<참조권 구매자>') and '아닌 공동제출의무자' in f, f)
     await admin(pg, 'kim'); await pg.goto(U + 'admin/products/2'); await W(pg, 1500)
@@ -177,7 +177,7 @@ async def fixes2(b):
     # 견적서 담당자 줄 (FR-17): 이메일은 전화번호와 한 줄, 안 들어가면 다음 줄에 전화번호 첫 숫자에 맞춤
     MAIL = """() => { const t = document.querySelector('.modal .qparty .co td.who'), a = t.querySelector('.nw').getBoundingClientRect(), m = t.querySelector('.qmail').getBoundingClientRect(); return { same: Math.abs(a.top - m.top) < 6, dx: Math.abs(a.left - m.left) }; }"""
     await pg.goto(U + 'cart'); await W(pg, 1200); await pg.click('[data-quote-one]'); await W(pg, 1800); s = await pg.evaluate(MAIL); ok('TC-ORD-79 짧은 이메일은 전화번호와 한 줄', s['same'], s); await close(pg)
-    await pg.goto(U + 'myinfo'); await W(pg, 900); await pg.fill('#mi-email', 'very.long.manager.name2026@samhwa-chemical.co.kr'); await pg.fill('#mi-pw', 'test1234!'); await pg.click('form.save .btn.primary >> nth=0'); await W(pg, 900)
+    await pg.goto(U + 'myinfo'); await W(pg, 900); await pg.fill('#mi-email', 'very.long.manager.name2026@samhwa-chemical.co.kr'); await pg.fill('#mi-pw', 'test1234!'); await pg.click('form.save .btn.primary >> nth=0'); await W(pg, 900); await expire_quotes(pg)
     await pg.goto(U + 'cart'); await W(pg, 1200); await pg.click('[data-quote-one]'); await W(pg, 1800)
     q = await pg.evaluate("""() => { const p = document.querySelector('.modal .qparty'), L = e => e.getClientRects().length, m = [...p.querySelectorAll('.qmail')], w = [...p.querySelectorAll('.nw')]; return { mails: m.length, one: w.every(e => L(e) === 1), inside: m.every(e => e.getBoundingClientRect().right <= e.closest('td').getBoundingClientRect().right + 1), tel: p.innerText.includes('전화번호'), rows: p.rows.length, h: p.getBoundingClientRect().height }; }""")
     if shot: await pg.locator('.modal .qdoc').screenshot(path=_o.path.join(shot, 'quote.png'))
@@ -228,7 +228,7 @@ async def fixes2(b):
     f = await firms(); ok('TC-ORD-72 새 번호로 바꾸면 회사가 따로 생기고 예전 회사는 그대로', f['119-81-34254']['company_nm'] == '삼화산업(주)' and f['123-45-67890']['company_nm'] == '예시화학(주)' and f['123-45-67890']['ceo_nm'] == '김대표', list(f))
     await pg.reload(); await W(pg, 1200); await pg.fill('#mc-bizno', '123-45-67890'); await W(pg, 900); mv = await pg.inner_text('#mc-move'); nm = await pg.input_value('#mc-name'); await S('move'); await pg.click('#mc-save'); await W(pg, 1500); g = await firms()
     ok('TC-ORD-89 이미 등록된 회사 번호로 바꾸면 그 회사 정보를 불러와 합류, 파일 없이 저장되고 정보는 그대로', '이미 등록된 회사' in mv and nm == '예시화학(주)' and g['123-45-67890'] == f['123-45-67890'] and len(g) == len(f) and (await pg.inner_text('#coerr')).strip() == '', (mv, nm))
-    # 신청 완료한 물질 삭제
+    # 접수한 물질은 카트에서 빠짐
     await pg.goto(U + 'mypage'); await W(pg, 1200); await pg.goto(U + 'cart'); await W(pg, 1200); await pg.locator('#cart a.btn:has-text("신청서")').first.click(); await W(pg, 1500)
     if await pg.is_disabled('#pdf'): await save_app(pg); await W(pg, 1200)
     async def uploads(): return await pg.evaluate("() => { const t = localStorage.getItem('loadb:tb_application_upload'); return t ? JSON.parse(t).rows.length : 0 }")
@@ -243,12 +243,14 @@ async def fixes2(b):
     await dl.value; await W(pg, 800); nt = await pg.inner_text('#next-todo'); await S('pdfdone'); await pg.click('[data-act=upnow]'); await W(pg, 500); await pg.set_input_files('#upf', PDF('signed.pdf')); await pg.click('.modal footer .btn.primary'); await W(pg, 1500)
     ok('TC-ORD-99 휴대폰: 구매자 정보 표의 제목 칸은 밀어도 입력칸을 가리지 않음', await pg.evaluate("() => { const t = document.createElement('table'); t.className = 'grid buyer'; t.innerHTML = '<tr><th>x</th></tr>'; document.body.append(t); const p = getComputedStyle(t.querySelector('th')).position; t.remove(); return p }") == 'static')
     ok('TC-ORD-73 PDF 받은 뒤 안내: 올리는 곳과 문서번호 중심', all(x in nt for x in ('[마이페이지]', '구매 이력', '[날인본 업로드]', '문서번호 A-')) and len(nt) < 200, len(nt))
-    await pg.goto(U + 'cart'); await W(pg, 1200); await pg.click('[data-quote-one]'); a1 = await pg.inner_text('#cart-again'); await pg.locator('.modal footer .btn.ghost').click(); await W(pg, 300)
-    await pg.click('#cart a.btn:has-text("신청서")'); a2 = await pg.inner_text('#cart-again'); stay = pg.url.endswith('/cart'); await S('cartagain'); await pg.click('#cart-again-ok'); await pg.wait_for_url('**/application?*')
-    ok('TC-ORD-94 신청 완료 물질의 견적서·신청서는 먼저 묻고, [계속]이면 진행', '견적서를 다시 발급할까요' in a1 and '새로 작성할까요' in a2 and stay, (a1, a2, stay))
-    await pg.goto(U + 'cart'); await W(pg, 1200); await pg.locator('#cart tbody button.del').first.click(); await W(pg, 400); w = await pg.inner_text('#cart-del') if await pg.locator('#cart-del').count() else ''; await S('cartdel')
-    await pg.locator('.modal footer .btn.ghost').click(); await W(pg, 300); n1 = await pg.locator('#cart tbody button.del').count(); await pg.locator('#cart tbody button.del').first.click(); await pg.click('#cart-del-ok'); await W(pg, 1200)
-    gone = await pg.locator('#cart-empty').count(); await pg.goto(U + 'mypage'); await W(pg, 1200); ok('TC-ORD-74 신청 완료 물질은 경고 뒤 삭제, 구매 이력에는 남음', '구매 이력' in w and '취소되지 않습니다' in w and n1 == 1 and gone == 1 and '접수완료' in await pg.inner_text('#buy'), w[:80].replace('\n', ' '))
+    await pg.goto(U + 'cart'); await W(pg, 1200); gone = await pg.locator('#cart-empty').count(); await pg.goto(U + 'mypage'); await W(pg, 1200)
+    ok('TC-ORD-74 접수한 물질은 카트에서 빠지고 구매 이력에 남음 (FR-59)', gone == 1 and '접수완료' in await pg.inner_text('#buy'), gone)
+    # 취소해도 카트로 돌아오지 않고, [다시 담기]는 신청과 같은 조건으로 담음 (FR-29·59)
+    await pg.click('#buy tbody a.btn:has-text("자세히") >> nth=0'); await W(pg, 1200); await pg.click('#cancel'); await pg.click('[data-ok]'); await W(pg, 1200)
+    await pg.goto(U + 'cart'); await W(pg, 1200); still = await pg.locator('#cart-empty').count(); await pg.goto(U + 'mypage'); await W(pg, 1200); want = await pg.eval_on_selector('#buy tbody tr', 'e => [2, 3].map(i => e.cells[i].innerText.trim())')
+    await pg.click('#buy [data-again] >> nth=0'); await W(pg, 1200); asked = await pg.locator('#cart-dup').count(); await pg.goto(U + 'cart'); await W(pg, 1200); got = await pg.eval_on_selector('#cart tbody tr', 'e => [2, 3].map(i => e.cells[i].innerText.trim())'); qv = await pg.locator('#cart [data-quote-view]').count()
+    ok('TC-ORD-101 취소한 건은 카트로 저절로 돌아오지 않고, [다시 담기]는 묻지 않고 같은 조건(받은 견적서도 그대로 쓰임)', still == 1 and asked == 0 and got == want and qv == 1, (still, asked, got, want, qv))
+    await pg.goto(U + 'mypage'); await W(pg, 1200)
     # 화면 출력: A4 폭에 맞게 줄어 잘리지 않음 (NFR-14)
     ok('TC-PRN-01 구매 이력 출력: 종이 폭 안', await fits(pg, 210), pg.url)
     # 관리자: 공통 비고 복사, 가격 이력

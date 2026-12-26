@@ -2,7 +2,7 @@
 # 실행: npx vite preview --port 4173 를 띄운 뒤  python tests/e2e_inquiry.py   (SHOT_DIR 를 주면 화면 사진 저장)
 import asyncio, json, os, sys
 from playwright.async_api import async_playwright
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from conf import target, ROWS_JS, HEADS_JS
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from conf import target, expire_quotes, ROWS_JS, HEADS_JS
 U = target(); R = []; SHOT = os.environ.get('SHOT_DIR')
 def ok(tc, cond, info=''): R.append((tc, bool(cond))); print(('PASS ' if cond else 'FAIL ') + tc, info)
 async def W(pg, ms=700): await pg.wait_for_timeout(ms)
@@ -84,7 +84,7 @@ async def main():
         b0 = await pg.input_value('#fx-bk'); await pg.fill('#fx-bk', '신한은행'); await pg.fill('#fx-bk-memo', '연동 변경'); await pg.click('#fx-bk-save'); await W(pg, 1500); h = await pg.inner_text('#fx-bk-hist tbody tr >> nth=0')
         ok('TC-FXM-07 API 연동 은행명 변경: 이력(변경자), 이미 저장된 환율의 은행명은 그대로', b0 == '한국수출입은행' and all(x in h for x in ('신한은행', '김담당', '연동 변경')) and await pg.inner_text('#fx-src') == '하나은행', h.replace('\t', ' | '))
         # ── 견적서에 적용 환율
-        await member(pg); await detail(pg, '108-88-3'); await pg.click('.modal [data-act=add]'); await W(pg, 900); await pg.goto(U + 'cart'); await W(pg, 1200)
+        await member(pg); await expire_quotes(pg); await detail(pg, '108-88-3'); await pg.click('.modal [data-act=add]'); await W(pg, 900); await pg.goto(U + 'cart'); await W(pg, 1200)
         await pg.locator('#cart tbody tr:has-text("108-88-3") [data-quote-one]').click(); await W(pg, 1800); n = await pg.inner_text('.modal .qnotes'); body = await pg.inner_text('.modal .qdoc'); await shot(pg, '9-quote')
         ok('TC-FXM-05 견적서: 입력한 출처와 적용 환율 한 줄, 금액 계산은 적용 환율', '적용 환율(하나은행): USD 1,565원, EUR 1,520원' in n and '16,516,000' in body, [n[-60:], [x for x in body.split('\n') if '협의체 참조권 (' in x]])
         ok('화면 오류 없음', not errs, errs[:3]); await b.close()

@@ -141,7 +141,7 @@ async def main():
         await pg.click('#cart tbody tr >> nth=0 >> a.btn'); await saved(pg, 1500); cont = pg.url
         await pg.check('input[name=ag-cu][value=O]'); await save_app(pg); await saved(pg, 1200)
         await pg.goto(U + 'mypage'); await W(pg, 1200); nrow = await pg.locator('#buy tbody tr').count()
-        ok('TC-M5-26 카트 버튼 이름은 그대로, 작성 중인 신청서가 있으면 같은 건을 엶(구매목록 1건)', btn.strip() == '참조권 구매신청서 작성' and 'app=' in cont and nrow == 1, [btn, cont[-12:], nrow])
+        ok('TC-M5-26 카트 버튼 이름은 그대로, 작성 중인 신청서가 있으면 같은 건을 엶(구매목록 1건)', btn.strip() == '신청서 작성' and 'app=' in cont and nrow == 1, [btn, cont[-12:], nrow])
         upb = await pg.locator('#buy tbody tr >> nth=0 >> [data-upl]').count()
         await pg.click('#buy tbody tr >> nth=0 >> [data-upl]'); await W(pg, 500); await pg.set_input_files('#upf', {'name': 's.pdf', 'mimeType': 'application/pdf', 'buffer': b'%PDF-1.4 x'}); await pg.click('.modal footer .btn.primary'); await saved(pg, 1200)
         em = await pg.inner_text('.modal'); await pg.click('.modal footer .btn.ghost'); await W(pg, 300)
@@ -260,6 +260,8 @@ async def main():
         await pg.goto(U + 'admin/quote-setting'); await W(pg, 1000); await pg.fill('#q-st-LARGE', '1234567'); v = await pg.input_value('#q-st-LARGE'); await pg.fill('#q-st-LARGE', '200000')
         ok('TC-A12-01 정부수입인지 3자리 쉼표·공통 비고 안내', v == '1,234,567' and await pg.input_value('#q-st-LARGE') == '200,000' and '견적서 비고 맨 위에 들어가고' in await pg.inner_text('#q-notes-help'), v)
         # 5-S. 관리자 목록 위 검색 조건(칸 필터 말고 위쪽 도구 줄): 조건을 넣으면 화면의 모든 줄이 조건에 맞고, 풀면 원래 건수로 돌아옴 (12-22)
+        # 여기서부터는 새 탭: 한 탭을 2분 넘게 쓰면 노트북 메모리가 적을 때 브라우저가 꺼진다 (12-26)
+        old = pg; pg = await c.new_page(); await old.close(); pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('dialog', lambda d: asyncio.ensure_future(d.accept())); await pg.goto(U)
         await admin_login(pg, 'lead')
         async def grid():
             if await pg.locator('#g .psize').count(): await pg.select_option('#g .psize', '1000'); await W(pg, 300)

@@ -3,9 +3,9 @@
     <div class="wrap">
       <h1>견적 카트</h1>
       <ul v-if="items.length" class="note note-list" id="cart-note">
-        <li>여러 물질을 골라 <b>[통합 견적서]</b>로 한 장에, 또는 줄마다 <b>[개별 견적서]</b>로 받을 수 있습니다.</li>
-        <li>참조권 구매신청서는 물질별로 작성하며, 같은 물질도 다시 신청할 수 있습니다.</li>
-        <li>견적금액은 원화·부가세 별도입니다. 신청을 마친 품목은 <b>신청 완료</b>로 표시됩니다.</li>
+        <li>여러 물질을 골라 <b>[통합 견적서]</b>로 한 장에, 또는 줄마다 <b>[견적서 받기]</b>로 받을 수 있습니다.</li>
+        <li>견적서를 받으면 <b>[신청서 작성]</b>이 켜집니다. 참조권 구매신청서는 물질별로 작성합니다.</li>
+        <li>견적금액은 원화·부가세 별도입니다. 신청을 마친 물질은 <b>마이페이지 구매 이력</b>으로 옮겨집니다.</li>
       </ul>
       <div id="cart">
         <div v-if="loaded && !items.length" class="cart-empty" id="cart-empty">
@@ -62,13 +62,7 @@
           <template #c1="{ row }"
             ><b class="nm1" style="--nmw: 170px" :title="row.product.name_ko">{{ row.product.name_ko }}</b>
             <span class="cas"
-              ><small class="muted">{{ row.product.cas_no }}</small
-              ><span
-                v-if="isDone(row)"
-                class="tag ok"
-                title="날인본을 올려 접수된 품목입니다. 필요하지 않으면 삭제해 주세요."
-                >신청 완료</span
-              ></span
+              ><small class="muted">{{ row.product.cas_no }}</small></span
             ></template
           >
           <template #c2="{ row }"
@@ -85,33 +79,29 @@
             ><div class="flow">
               <button v-if="bulk(row)" class="btn sm" type="button" :data-ask="row.cart_item_id" @click="asking = row">
                 문의하기</button
-              ><button
-                v-else
-                class="btn sm btn-quote"
-                type="button"
-                :data-quote-one="row.cart_item_id"
-                title="이 줄 물질의 견적서만 발급합니다"
-                @click="isDone(row) ? (again = { row, act: 'QUOTE' }) : issue([row], 'SINGLE')"
-              >
-                <svg
-                  width="14"
-                  height="14"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  aria-hidden="true"
+              ><template v-else
+                ><button
+                  v-if="row.quote_no"
+                  class="btn sm ghost"
+                  type="button"
+                  :data-quote-view="row.cart_item_id"
+                  @click="viewQuote(row)"
                 >
-                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                  <path d="M14 2v6h6M8 13h8M8 17h5" /></svg
-                >개별 견적서</button
-              ><span v-if="!bulk(row)" class="next" aria-hidden="true">→</span
-              ><router-link
-                v-if="!bulk(row)"
-                class="btn sm"
-                :to="applyUrl(row)"
-                @click.capture="askApplyAgain($event, row)"
-                >참조권 구매신청서 작성</router-link
+                  견적서 보기</button
+                ><button
+                  v-else
+                  class="btn sm primary"
+                  type="button"
+                  :data-quote-one="row.cart_item_id"
+                  title="이 줄 물질의 견적서만 발급합니다"
+                  @click="issue([row], 'SINGLE')"
+                >
+                  견적서 받기</button
+                ><span class="next" aria-hidden="true">→</span
+                ><router-link v-if="row.quote_no" class="btn sm primary" :to="applyUrl(row)">신청서 작성</router-link
+                ><button v-else class="btn sm" type="button" disabled title="견적서를 먼저 받아 주세요">
+                  신청서 작성
+                </button></template
               >
             </div></template
           >
@@ -168,36 +158,13 @@
       ><button class="btn primary" id="price-accept" @click="acceptChange">바뀐 금액으로 발급</button></template
     >
   </Modal>
-  <Modal v-if="again" title="신청이 완료된 물질입니다" @close="again = null"
-    ><div id="cart-again">
-      <p>
-        <b class="nm1" style="--nmw: 60%" :title="again.row.product.name_ko">{{ again.row.product.name_ko }}</b>
-        <span class="muted"> CAS No. {{ again.row.product.cas_no }} · {{ bandText(again.row.order) }}</span>
-      </p>
-      <p>
-        이미 구매신청을 마친 물질입니다.
-        {{ again.act === 'QUOTE' ? '개별 견적서를 다시 발급할까요?' : '구매신청서를 새로 작성할까요?' }}
-      </p>
-    </div>
-    <template #foot
-      ><button class="btn ghost" @click="again = null">취소</button
-      ><button class="btn primary" id="cart-again-ok" @click="goAgain">계속</button></template
-    ></Modal
-  >
-  <Modal
-    v-if="delAsk"
-    :title="isDone(delAsk) ? '신청이 완료된 물질입니다' : '견적 카트에서 삭제'"
-    @close="delAsk = null"
+  <Modal v-if="delAsk" title="견적 카트에서 삭제" @close="delAsk = null"
     ><div id="cart-del">
       <p>
         <b class="nm1" style="--nmw: 60%" :title="delAsk.product.name_ko">{{ delAsk.product.name_ko }}</b>
         <span class="muted"> CAS No. {{ delAsk.product.cas_no }} · {{ bandText(delAsk.order) }}</span>
       </p>
-      <p>{{ isDone(delAsk) ? '날인한 구매신청서를 이미 올린 물질입니다. ' : '' }}견적 카트에서 정말 삭제할까요?</p>
-      <p v-if="isDone(delAsk)" class="note">
-        카트에서만 지워지고 <b>신청은 취소되지 않습니다.</b> 신청 내용은 <b>[마이페이지] → 구매 이력</b>에서 확인할 수
-        있습니다.
-      </p>
+      <p>견적 카트에서 정말 삭제할까요?</p>
     </div>
     <template #foot
       ><button class="btn ghost" @click="delAsk = null">취소</button
@@ -225,7 +192,6 @@
 </template>
 <script setup>
 import { ref, computed, onMounted } from 'vue';
-import { useRouter } from 'vue-router';
 import MockGrid from '@/components/MockGrid.vue';
 import Modal from '@/components/Modal.vue';
 import InquiryForm from '@/components/InquiryForm.vue';
@@ -235,7 +201,6 @@ import { run, toast, errMsg } from '@/composables/ui';
 import { justAddedIds } from '@/composables/justAdded';
 import { regListNm, bandText } from '@/domain/order';
 import { num } from '@/domain/format';
-const router = useRouter();
 const cols = [
   { label: '', nosort: true },
   { label: '물질명', v: r => r.product.name_ko + ' ' + r.product.cas_no },
@@ -252,11 +217,9 @@ const items = ref([]),
   quote = ref(null),
   asking = ref(null),
   delAsk = ref(null), // 삭제 확인
-  again = ref(null), // 신청 완료한 물질로 계속할지 확인: { row, act: QUOTE 견적서 / APPLY 신청서 }
   changed = ref(null);
 // 가격이 없는 구간은 금액·견적서·신청서 없이 별도 문의 (FR-16)
 const bulk = r => !!r.error;
-const isDone = r => r.done_yn === 'Y'; // 날인본을 올려 접수된 품목
 const quotable = computed(() => items.value.filter(i => !bulk(i)));
 const amtTxt = r => (bulk(r) ? '별도 문의' : num(r.amount.krw) + '원'); // 관리자 가격·저장된 환율 기준 (견적서 발급 금액과 같음)
 // 처음 열 때의 선택: 방금 담은 물질만, 없으면 전체 (FR-16)
@@ -300,16 +263,8 @@ async function issue(list, kind) {
   }
 }
 const applyUrl = r => '/application?' + (r.open_app_id ? 'app=' + r.open_app_id : 'cart=' + r.cart_item_id);
-function askApplyAgain(event, row) {
-  if (!isDone(row)) return;
-  event.preventDefault(); // 확인하기 전에는 링크가 열리지 않게
-  again.value = { row, act: 'APPLY' };
-}
-function goAgain() {
-  const { row, act } = again.value;
-  again.value = null;
-  if (act === 'QUOTE') issue([row], 'SINGLE');
-  else router.push(applyUrl(row));
+async function viewQuote(row) {
+  quote.value = (await run(() => api.getQuote({ quote_no: row.quote_no }))).snapshot;
 }
 async function acceptChange() {
   const c = changed.value;
@@ -376,5 +331,79 @@ onMounted(load);
 .next {
   color: var(--navy);
   font-weight: 700;
+}
+/* 휴대폰: 표를 옆으로 밀지 않도록 물질마다 한 칸(카드)으로 쌓는다. 버튼은 물질명 아래 */
+@media (max-width: 600px) {
+  #cart :deep(.grid),
+  #cart :deep(.grid tbody) {
+    display: block;
+    min-width: 0;
+  }
+  #cart :deep(.grid thead),
+  #cart :deep(.grid thead tr) {
+    display: block;
+  }
+  #cart :deep(.grid th) {
+    display: none;
+  }
+  #cart :deep(.grid th:first-child) {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+  }
+  #cart :deep(.grid th:first-child)::after {
+    content: '전체 선택';
+  }
+  #cart :deep(.grid tbody tr) {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 10px;
+    padding: 14px 52px;
+    border-top: 1px solid var(--line);
+  }
+  #cart :deep(.grid tbody td) {
+    padding: 0;
+    border: 0;
+    text-align: left;
+  }
+  /* 선택은 왼쪽 위, 삭제는 오른쪽 위 */
+  #cart :deep(.grid tbody td:first-child:not(.empty)) {
+    position: absolute;
+    top: 16px;
+    left: 14px;
+  }
+  #cart :deep(.grid tbody td:nth-child(8)) {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+  }
+  /* 물질명·금액·버튼은 한 줄씩, 등록 구분·톤수·용도 수는 한 줄에 이어서(길면 다음 줄로) */
+  #cart :deep(.grid td.empty),
+  #cart :deep(.grid td:nth-child(2)),
+  #cart :deep(.grid td:nth-child(6)) {
+    flex: 0 0 100%;
+    min-width: 0;
+  }
+  #cart :deep(.grid td .nm1) {
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  #cart :deep(.grid td:nth-child(5))::before {
+    content: '용도 ';
+  }
+  #cart :deep(.grid td:nth-child(6)) {
+    font-size: 17px;
+  }
+  #cart :deep(.grid td:nth-child(7)) {
+    flex: 0 0 calc(100% + 38px);
+    margin: 6px -38px 0 0;
+  }
+  #cart .flow .btn {
+    padding: 9px 14px;
+    font-size: 14px;
+  }
 }
 </style>

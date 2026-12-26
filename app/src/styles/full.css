@@ -3006,21 +3006,6 @@ table.grid .fz-last {
 .btn.btn-xl:hover {
   background: #dcfce7;
 }
-/* 견적 카트 [개별 견적서] (12-21): 파란 테두리·아이콘으로 눈에 띄게 */
-.btn.btn-quote {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  background: #eff6ff;
-  border: 1px solid #2563eb;
-  color: #1d4ed8;
-  font-weight: 700;
-  white-space: nowrap;
-}
-.btn.btn-quote:hover {
-  background: #dbeafe;
-}
-
 /* 서비스 중지 예고 띠 (FR-80, 12-21): 사이트 위쪽, 시작 며칠 전부터 */
 .svc-bar {
   background: #fff7ed;

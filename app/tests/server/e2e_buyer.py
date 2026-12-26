@@ -30,12 +30,13 @@ async def put_in_cart(p, cas):
 async def quote(p):
     await p.goto(U + 'cart'); await p.wait_for_selector('#cart tbody tr >> nth=1')
     amounts = await p.eval_on_selector_all('#cart tbody tr', 'e => e.map(r => r.cells[5].innerText.trim())')
+    ok('카트: 견적서를 받기 전', await p.locator('#cart [data-quote-one]').count() == 2 and await p.locator('#cart a.btn').count() == 0)
     ok('카트 금액', len(amounts) == 2 and all(a.endswith('원') for a in amounts), amounts)
     await layout(p, '카트'); await p.check('#chk-all'); await p.click('[data-quote=all]'); await p.wait_for_selector('.modal .qdoc.q2')
     q = await text(p, '.modal .qdoc'); ok('통합 견적서', '서버시험(주)' in q and '7440-02-0' in q and '108-88-3' in q, q[:300])
     await layout(p, '견적서', '.modal'); name, pdf = await download(p, '.modal footer .btn.primary')
     ok('견적서 PDF(서버가 만듦)', re.match(r'견적서_.*_Q-\d{8}-\d{3}\.pdf$', name) and pdf[:4] == b'%PDF', name)
-    await p.click('.modal footer .btn.ghost')
+    await p.click('.modal footer .btn.ghost'); await p.wait_for_selector('#cart [data-quote-view] >> nth=1'); ok('카트: 통합 견적서를 받으면 두 줄 모두 [신청서 작성]', await p.locator('#cart tbody a.btn').count() == 2)
 
 
 async def apply(p):
@@ -56,7 +57,8 @@ async def no_quote_estimate(p):
     """견적서 없이 신청서를 열면 서버가 계산한 예상 금액을 보여 준다"""
     await put_in_cart(p, '67-56-1'); await p.goto(U + 'cart')
     want = await p.locator('#cart tbody tr:has-text("67-56-1") >> td >> nth=5').inner_text()
-    await p.locator('#cart tbody tr:has-text("67-56-1") a.btn').click(); await p.wait_for_selector('#get-quote')
+    row = p.locator('#cart tbody tr:has-text("67-56-1")'); ok('카트: 견적서를 받기 전에는 [신청서 작성]을 누를 수 없음', await row.locator('a.btn').count() == 0)
+    await p.goto(U + 'application?cart=' + await row.locator('[data-quote-one]').get_attribute('data-quote-one')); await p.wait_for_selector('#get-quote')
     ok('견적서가 없을 때 예상 금액 = 카트 금액', await wait(p, '#amount-sum', want.strip()), (want, await text(p, '#amount-sum')))
 
 
@@ -64,9 +66,13 @@ async def mypage(p):
     await p.goto(U + 'mypage'); ok('업로드 대기 1건 안내', await wait(p, '#wait-note', '1건')); await layout(p, '마이페이지')
     await p.click('[data-upl]'); await p.set_input_files('.modal input[type=file]', {'name': '날인본.pdf', 'mimeType': 'application/pdf', 'buffer': b'%PDF-1.4 signed'})
     await p.locator('.modal footer .btn.primary').click(); ok('날인본 업로드 → 접수완료', await wait(p, '#buy tbody', '접수완료'))
-    await p.locator('.modal footer .btn').last.click(); await p.click('#buy tbody tr >> nth=0 >> a.btn'); await p.wait_for_selector('#pinfo')
+    await p.locator('.modal footer .btn').last.click(); ok('접수된 물질은 카트에서 빠짐', [r['product']['cas_no'] for r in await call(p, 'listCart')] == ['108-88-3'])
+    await p.click('[data-again]'); ok('다시 담기: 이미 신청한 물질이면 먼저 물음', await wait(p, '.modal', '이미 신청한 물질입니다')); await layout(p, '다시담기', '.modal'); await p.click('[data-dup=cancel]')
+    await p.click('#buy tbody tr >> nth=0 >> a.btn'); await p.wait_for_selector('#pinfo')
     info = await text(p, '#pinfo'); ok('구매건 상세', '날인본.pdf' in info and '7440-02-0' in info and '1개 · 소비자 용도 있음' in info, info)
-    await layout(p, '구매건상세'); await p.click('#cancel'); await p.click('[data-ok]'); ok('구매신청 취소', await wait(p, '#pinfo', '취소'))
+    await layout(p, '구매건상세'); await p.click('#cancel'); await p.click('[data-ok]'); ok('구매신청 취소', await wait(p, '#pinfo', '취소')); ok('취소해도 카트로 돌아오지 않음', len(await call(p, 'listCart')) == 1)
+    await p.goto(U + 'mypage'); await p.click('[data-again]'); await wait(p, '.toast', '담았습니다'); again = [r for r in await call(p, 'listCart') if r['product']['cas_no'] == '7440-02-0']
+    ok('다시 담기: 신청과 같은 조건, 받은 견적서도 그대로 쓰임', len(again) == 1 and again[0]['order']['cu'] is True and str(again[0].get('quote_no', '')).startswith('Q-'), again)
     await p.goto(U + 'mypage'); await p.click('button:has-text("견적 이력")'); await p.wait_for_selector('#quo tbody a.qno')
     n = await p.locator('#quo tbody tr').count(); ok('견적 이력 2건', n == 2, n)
     await p.fill('#quo .gq', 'Q-0000'); ok('견적 이력 찾기(서버)', await wait(p, '#quo tbody', '없습니다'))

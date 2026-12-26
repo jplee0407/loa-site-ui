@@ -2,7 +2,7 @@
 import asyncio, sys, os
 GH = os.environ.get('GH_LAG')  # 값이 있으면 GitHub 저장소 흉내(읽기 지연 초)로 실행
 from playwright.async_api import async_playwright
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from conf import target, ROW_JS, ROWS_JS, HEADS_JS, save_app, pdf_down, idle, IDLE_JS
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from conf import target, expire_quotes, ROW_JS, ROWS_JS, HEADS_JS, save_app, pdf_down, idle, IDLE_JS
 U = target()  # 대상 주소: 명령 뒤 주소 > APP_URL > localhost:4173 (conf.py)
 R = []
 def ok(tc, cond, info=''): R.append((tc, bool(cond))); print(('PASS ' if cond else 'FAIL ') + tc, info)
@@ -161,11 +161,11 @@ async def main():
         await pg.goto(U + 'admin/products/1'); await W(pg, 1200); ok('TC-A4-05 공통 비고 바꾸면 상품 화면에 바로 표시', '공통비고-자동1' in await pg.inner_text('#p-common-note'))
         await pg.fill('#p-memo', '※ 공용줄-자동\n※ 니켈비고-자동\n※ 중복줄-자동\n※ 중복줄-자동\n※ 공통비고-자동2'); await pg.click('[data-sec=견적]'); await W(pg, 1200)
         await pg.goto(U + 'admin/products/4'); await W(pg, 1200); await pg.fill('#p-memo', '※ 공용줄-자동\n※ 포름비고-자동'); await pg.click('[data-sec=견적]'); await W(pg, 1200)
-        await member_login(pg)
-        await detail(pg, '7440-02-0'); await pg.click('.modal [data-act=add]'); await W(pg, 900); await detail(pg, '50-00-0'); await pg.click('.modal [data-act=add]'); await W(pg, 900)
+        await member_login(pg); await expire_quotes(pg)
+        await detail(pg, '7440-02-0'); await pg.click('.modal [data-act=add]'); await pg.click('[data-dup=add]'); await W(pg, 900); await detail(pg, '50-00-0'); await pg.click('.modal [data-act=add]'); await W(pg, 900)
         await pg.goto(U + 'cart'); await W(pg, 1200)
         def pos(t, *ks): return [t.find(k) for k in ks]
-        await pg.click('#cart tbody tr:has-text("7440-02-0") [data-quote-one]'); await pg.click('#cart-again-ok'); await W(pg, 2000)  # 이미 신청한 물질이라 먼저 묻는다
+        await pg.click('#cart tbody tr:has-text("7440-02-0") [data-quote-one]'); await W(pg, 2000)
         n1 = await pg.inner_text('.modal .qnotes'); p1 = pos(n1, '공통비고-자동1', '공통비고-자동2', '공용줄-자동', '니켈비고-자동')
         ok('TC-M5-12 물질별 [비고]: 공통 비고 → 견적서 비고 순서, 입력한 줄 그대로(같은 줄 2번도 2번)', -1 not in p1 and p1 == sorted(p1) and n1.count('공통비고-자동2') == 2 and n1.count('중복줄-자동') == 2 and '포름비고' not in n1 and '부가세는 별도' not in n1, n1.replace('\n', ' / ')[:200])
         await pg.locator('.modal:has(.qdoc) footer .btn.ghost').click(); await W(pg, 300)

@@ -7,7 +7,7 @@ import { storeFile } from './files';
 import { memberWithCompany } from './company';
 import { quoteValidUntil } from '@/domain/docs';
 import { calcDoc, orderOfSt, orderProduct, pricesOf, formKey, FORM_CDS } from '@/domain/docs-v2';
-import { bandState, orderError, orderSig, bandText, regFullNm, regNm, cuText, optText } from '@/domain/order';
+import { bandState, orderError, orderSig, bandText, regFullNm, regNm, cuText } from '@/domain/order';
 import { BANDS, short } from '@/domain/format'; // 메일 제목의 물질명은 30자까지(…), 본문은 전체 (12-20)
 import { priceMap } from '@/domain/pricing';
 import { availableOrder, closestOrder, sameOrder } from '@/domain/quoteChange';
@@ -64,13 +64,13 @@ const orderFromRow = r => ({
   }
 });
 // ---- 견적 카트
-// open_app_id: 이 카트 줄로 작성 중인(날인본을 올리기 전) 신청서. 있으면 [참조권 구매신청서 작성]이 새로 만들지 않고 그 신청서를 연다 (FR-26, 12-20)
+// open_app_id: 이 카트 줄로 작성 중인(날인본을 올리기 전) 신청서. 있으면 [신청서 작성]이 새로 만들지 않고 그 신청서를 연다 (FR-26, 12-20)
 export async function listCart() {
   const s = requireMember();
   const P = await rows('tb_product'),
     A = await rows('tb_application');
   return (await rows('tb_cart_item'))
-    .filter(c => c.member_id === s.id)
+    .filter(c => c.member_id === s.id && c.done_yn !== 'Y') // 날인본을 올려 접수되면 카트에서 빠진다 (FR-59)
     .map(c => {
       const op = openApp(A, s.id, c.cart_item_id);
       return {
@@ -82,39 +82,50 @@ export async function listCart() {
     })
     .filter(c => c.product);
 }
-/** 카트 화면용: 줄마다 금액(amount)·발급할 때 비교할 값(expect), 견적을 낼 수 없으면 까닭(error) */
+/** 카트 화면용: 줄마다 금액(amount)·발급할 때 비교할 값(expect)·받아 둔 견적번호(quote_no), 견적을 낼 수 없으면 까닭(error) */
 export async function loadCart() {
+  const s = requireMember();
   const [items, data] = await Promise.all([listCart(), loadDocData()]);
-  return items.map(i => {
+  const quoteNos = await Promise.all(items.map(i => usableQuoteNo(s.id, i)));
+  return items.map((i, at) => {
     const m = data.products.find(p => p.id === i.product_id);
     const error = m
       ? orderError(orderProduct(m), pricesOf(m), i.order)
       : { code: 'NONE', msg: '현재 판매하지 않는 물질입니다.' };
     if (error) return { ...i, error };
     const amount = calcDoc(data, m, i.order);
-    return { ...i, amount, expect: orderSig(amount) };
+    return { ...i, amount, expect: orderSig(amount), quote_no: quoteNos[at] };
   });
+}
+/** 이 줄과 조건이 같고 유효기간이 남은 견적서 번호. 없으면 '' (FR-16) */
+async function usableQuoteNo(member_id, { product_id, order }) {
+  const q = await latestQuote(member_id, product_id, order);
+  return !q.none && !q.expired && quoteLine(q.snap, product_id, order) ? q.quote_no : '';
 }
 const openApp = (A, member_id, cart_item_id) =>
   A.filter(
     a => a.member_id === member_id && cart_item_id && a.cart_item_id === cart_item_id && a.status_cd === 'UPLOAD_WAIT'
   ).sort((x, y) => y.app_id - x.app_id)[0];
+/** 같은 물질이 카트에 있거나 이미 신청(접수)했으면(톤수가 달라도) 확인을 받은 뒤에만 담음 (FR-14) */
+async function requireNotDuplicated(member_id, product_id) {
+  const same = x => x.member_id === member_id && x.product_id === product_id;
+  const inCart = (await rows('tb_cart_item')).filter(c => same(c) && c.done_yn !== 'Y'),
+    received = (await rows('tb_application')).filter(a => same(a) && a.status_cd === 'RECEIVED');
+  if (!inCart.length && !received.length) return;
+  const toItem = done_yn => r => ({
+    reg_nm: regFullNm(r.reg_cd),
+    band: bandText({ reg: r.reg_cd, from: r.from_band_no, band: r.band_no }),
+    done_yn,
+    reg_dt: r.reg_dt
+  });
+  const e = new BizError('이미 담았거나 신청한 물질입니다.', 'CART_DUP');
+  e.items = [...inCart.map(toItem('N')), ...received.map(toItem('Y'))];
+  throw e;
+}
 export async function addCart({ product_id, confirm = false, ...input }) {
   const s = requireMember();
   const p = await product(product_id);
-  // 같은 물질이 이미 카트에 있으면(톤수가 달라도) 확인을 받은 뒤에만 담음 (FR-14)
-  const dup = (await rows('tb_cart_item')).filter(c => c.member_id === s.id && c.product_id === p.product_id);
-  if (dup.length && !confirm) {
-    const e = new BizError('이미 견적 카트에 있는 물질입니다.', 'CART_DUP');
-    e.items = dup.map(c => ({
-      reg_nm: regFullNm(c.reg_cd),
-      band: bandText({ reg: c.reg_cd, from: c.from_band_no, band: c.band_no }),
-      opt_txt: optText(orderFromRow(c)),
-      done_yn: c.done_yn,
-      reg_dt: c.reg_dt
-    }));
-    throw e;
-  }
+  if (!confirm) await requireNotDuplicated(s.id, p.product_id);
   if (p.status_cd !== 'ON_SALE' || p.sale_yn !== 'Y') throw new BizError('현재 판매하지 않는 물질입니다.');
   const o = requireOrder(p, priceMap(await rows('tb_product_price'), p.product_id), orderOf(input));
   let id;
@@ -770,15 +781,6 @@ export async function cancelApplication({ app_id }) {
     },
     'cancel'
   );
-  if (a.cart_item_id)
-    await mutate(
-      'tb_cart_item',
-      r => {
-        const c = r.find(y => y.cart_item_id === a.cart_item_id);
-        if (c) c.done_yn = 'N';
-      },
-      'cart undone'
-    );
   // 날인본을 올린 뒤 취소하면 담당자에게 알림. 올리기 전(날인본 대기)에 취소하면 아직 접수 전이라 알리지 않음 (FR-28, 12-20)
   if (a.status_cd === 'RECEIVED') await notify(a, 'CANCEL');
   await audit('UPDATE', '신청 취소 ' + a.app_id + (a.status_cd === 'RECEIVED' ? '' : ' (날인본 업로드 전)'));

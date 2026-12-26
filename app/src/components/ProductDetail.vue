@@ -193,29 +193,7 @@
       </button></template
     >
   </Modal>
-  <Modal v-if="dup" title="이미 담은 물질입니다" @close="dup = null"
-    ><div id="cart-dup">
-      <p class="dup-nm">
-        <b class="nm1" style="--nmw: 100%" :title="d.name_ko">{{ d.name_ko }}</b><small class="muted"
-          >CAS No. {{ d.cas_no }}</small
-        >
-      </p>
-      <ul class="dup-list">
-        <li v-for="(c, i) in dup" :key="i">
-          <span class="dup-c"
-            ><b>{{ c.reg_nm }}</b> {{ c.band }}</span
-          ><span v-if="c.done_yn === 'Y'" class="tag ok done">신청 완료</span
-          ><small class="muted">{{ ymd(c.reg_dt) }}</small>
-        </li>
-      </ul>
-      <p class="dup-ask">추가로 담을까요?</p>
-    </div>
-    <template #foot
-      ><button class="btn ghost" data-dup="cancel" @click="dup = null">취소</button
-      ><router-link class="btn" data-dup="cart" to="/cart">카트 보기</router-link
-      ><button class="btn primary" data-dup="add" :disabled="busy" @click="add(true)">추가로 담기</button></template
-    ></Modal
-  >
+  <CartDup v-if="dup" :product="d" :items="dup" :busy="busy" @close="dup = null" @add="add(true)" />
   <Modal v-if="added" title="견적 카트에 담았습니다" @close="$emit('close')"
     ><div class="added" id="cart-added">
       <p class="added-nm">
@@ -257,15 +235,15 @@ import InquiryForm from './InquiryForm.vue';
 import OrderLines from './OrderLines.vue';
 import { api } from '@/api';
 import { run } from '@/composables/ui';
-import { rememberAdded } from '@/composables/justAdded';
-import { BANDS, num, ymd } from '@/domain/format';
+import { useCartAdd } from '@/composables/cartAdd';
+import CartDup from './CartDup.vue';
+import { BANDS, num } from '@/domain/format';
 import { bandText, cuText, optText, regFullNm, USES_MAX } from '@/domain/order';
 const props = defineProps({ productId: Number });
 defineEmits(['close']);
 const added = ref(false),
-  ask = ref(null), // 문의 창: { band, from }
-  dup = ref(null),
-  busy = ref(false);
+  ask = ref(null); // 문의 창: { band, from }
+const { busy, dup, addToCart } = useCartAdd();
 const d = ref(null),
   kind = ref('NEW'), // 후발등록 NEW / 변경등록 CHG
   chg = ref('UP'),
@@ -415,53 +393,10 @@ watch([reg, from, band, uses, cu, () => ({ ...opt })], calc);
 const addUse = n => (uses.value = Math.min(USES_MAX, Math.max(1, (Number(uses.value) || 0) + n)));
 // 같은 물질이 이미 카트에 있으면 확인 창(dup)을 띄우고, [그래도 담기]일 때만 confirm으로 담음 (FR-14)
 async function add(confirm) {
-  busy.value = true;
-  try {
-    const r = await api.addCart({ product_id: d.value.product_id, ...order.value, confirm });
-    dup.value = null;
-    added.value = true;
-    rememberAdded(r.cart_item_id);
-    window.dispatchEvent(new Event('cart-changed'));
-  } catch (e) {
-    if (e && e.code === 'CART_DUP') dup.value = e.items || [];
-    else
-      await run(() => {
-        throw e;
-      }).catch(() => {});
-  } finally {
-    busy.value = false;
-  }
+  added.value = await addToCart({ product_id: d.value.product_id, ...order.value }, confirm);
 }
 </script>
 <style scoped>
-.dup-nm {
-  margin: 0 0 12px;
-}
-.dup-nm b {
-  display: block;
-  font-size: 17px;
-}
-.dup-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.dup-list li {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 6px;
-  padding: 10px 14px;
-  border-radius: 10px;
-  background: var(--tint);
-}
-.dup-list small {
-  margin-left: auto;
-}
-.dup-ask {
-  margin: 16px 0 0;
-  font-weight: 600;
-}
 .added-nm {
   display: flex;
   gap: 12px;

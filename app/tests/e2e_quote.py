@@ -2,7 +2,7 @@
 # 실행: npx vite preview --port 4173 를 띄운 뒤  python tests/e2e_quote.py
 import asyncio, json, os, sys
 from playwright.async_api import async_playwright
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from conf import target, save_app, wait_js
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from conf import target, expire_quotes, save_app, wait_js
 U = target(); R = []  # 대상 주소: 명령 뒤 주소 > APP_URL > localhost:4173 (conf.py)
 DATA = os.path.join(os.path.dirname(__file__), '..', '..', 'data')
 def ok(tc, cond, info=''): R.append((tc, bool(cond))); print(('PASS ' if cond else 'FAIL ') + tc, info)
@@ -20,8 +20,8 @@ async def main():
         await pg.goto(U + 'search?q=7440-02-0'); await W(pg); await pg.click('#results tbody tr >> nth=0 >> .btn'); await W(pg, 900); await pg.click('.modal [data-act=add]'); await W(pg, 900)
 
         # 견적서 없이 신청서 작성 → 막힘, 화면에서 견적서 받기 (FR-24)
-        await pg.goto(U + 'cart'); await W(pg, 1200); before = await pg.inner_text('#cart tbody tr >> nth=0')
-        await pg.click('#cart tbody tr >> nth=0 >> a.btn'); await W(pg, 1500)
+        await pg.goto(U + 'cart'); await W(pg, 1200); cart_id = await pg.get_attribute('#cart tbody [data-quote-one]', 'data-quote-one')
+        await pg.goto(U + 'application?cart=' + cart_id); await W(pg, 1500)  # 카트에서는 누를 수 없어 주소로 연다 (12-26)
         qb = await pg.inner_text('#quote-basis')
         ok('TC-M6-06 견적서 없이 신청서: 안내·저장 막힘', '아직 받지 않았습니다' in qb and await pg.is_disabled('#save'), qb[:60])
         await pg.click('#get-quote'); await W(pg, 2200)
@@ -52,7 +52,8 @@ async def main():
 
         # 견적유효기간 지남 → 안내, 저장·PDF 막힘, 다시 받기 (FR-24)
         await patch(pg, 'tb_quote', "t.rows.forEach(q => { q.issue_dt = '2026-09-01T10:00:00'; })")
-        await pg.goto(U + ''); await W(pg, 300); await pg.goto(U + 'cart'); await W(pg, 1200); await pg.click('#cart tbody tr >> nth=0 >> a.btn'); await W(pg, 1500)
+        await pg.goto(U + ''); await W(pg, 300); await pg.goto(U + 'cart'); await W(pg, 1200); ok('TC-M5-35 견적유효기간이 지나면 카트는 [견적서 받기]로 돌아감 (FR-16)', await pg.locator('#cart tbody [data-quote-one]').count() == 1 and await pg.locator('#cart tbody a.btn').count() == 0)
+        await pg.goto(U + 'application?app=' + str(app['app_id'])); await W(pg, 1500)
         qb = await pg.inner_text('#quote-basis'); ok('TC-M6-08 견적유효기간 지남: 안내·저장·미리보기 막힘', '지났습니다' in qb and await pg.is_disabled('#save') and await pg.is_disabled('#pdf'), qb[:70])
         await pg.click('#get-quote'); await W(pg, 2200); await pg.locator('.modal:has(.qdoc) footer .btn.ghost').click(); await W(pg, 300)
         ok('TC-M6-08 다시 받으면 새 금액(정부수입인지를 넣은 견적금액 14,800,000)으로 작성 가능', not await pg.is_disabled('#save') and '14,800,000' in (await pg.inner_text('#amounts')).replace('\n', ''))
@@ -65,7 +66,7 @@ async def main():
         ok('TC-M5-19 견적서 환율 줄 = 출처와 적용 환율(FR-75·85)', '※ 적용 환율(한국수출입은행): USD 1,400원, EUR 1,500원' in n, n[-90:])
         await pg.locator('.modal:has(.qdoc) footer .btn.ghost').click(); await W(pg, 300)
         # 물질별 견적서도 원화만, 8줄 고정 (FR-85)
-        await pg.locator('#cart tbody tr:has-text("108-88-3") [data-quote-one]').click(); await W(pg, 2200)
+        await expire_quotes(pg); await pg.goto(U + 'cart'); await W(pg, 1200); await pg.locator('#cart tbody tr:has-text("108-88-3") [data-quote-one]').click(); await W(pg, 2200)
         q1 = await pg.inner_text('.modal .q1tab'); n1 = await pg.locator('.modal .q1tab td.ind').count()
         ok('TC-M5-21 물질별 견적서: 원화만, 항목 8줄(없으면 -)', '€' not in q1 and n1 == 8, n1)
         await pg.goto(U + 'mypage'); await W(pg, 300)

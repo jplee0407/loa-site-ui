@@ -4,7 +4,7 @@
 import asyncio, base64, json, os, sys, datetime
 from playwright.async_api import async_playwright
 sys.path.insert(0, os.path.dirname(__file__)); from fakegh import FakeGH
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from conf import target, ROW_JS, ROWS_JS, HEADS_JS, save_app, pdf_down
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from conf import target, expire_quotes, ROW_JS, ROWS_JS, HEADS_JS, save_app, pdf_down
 U = target(); R = []
 def until(n):  # 오늘 + n개월, 달 끝은 그달 마지막 날 (domain/quoteValid.js 와 같은 규칙)
     import calendar; t = datetime.date.today(); y, m = t.year + (t.month - 1 + n) // 12, (t.month - 1 + n) % 12 + 1
@@ -112,7 +112,7 @@ async def local_part(b):
     await admin_seller_tel(pg, '02-7777-1234')
     await pg.goto(U + 'admin/quotes'); await W(pg, 1000); await pg.click(f'#g [data-qno="{qno}"]'); await W(pg, 1800); again = await pg.inner_text('.modal .qdoc'); await close_modals(pg)
     ok('TC-M5-04 판매자 전화 바꾼 뒤 옛 견적서 다시 열기: 발급 당시 값 그대로', again == before and '02-7777-1234' not in again, qno)
-    await member_login(pg); q2 = await quote_text(pg, '7440-02-0')
+    await member_login(pg); await expire_quotes(pg); q2 = await quote_text(pg, '7440-02-0')
     ok('TC-M5-04 새로 발급하는 견적서는 바뀐 전화번호', '02-7777-1234' in q2)
 
     # ── TC-M6-03 비화산협 물질 신청서(구매자): 티오이십일 양식·워터마크, 개별 비고 반영

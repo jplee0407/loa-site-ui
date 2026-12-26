@@ -43,7 +43,17 @@
               ><span v-else class="tag" :class="stCls(row.status_cd)">{{ ST[row.status_cd] }}</span></template
             >
             <template #c6="{ row }"
-              ><router-link class="btn sm ghost" :to="'/mypage/' + row.app_id">자세히</router-link></template
+              ><router-link class="btn sm ghost" :to="'/mypage/' + row.app_id">자세히</router-link
+              ><button
+                v-if="row.uploaded || row.status_cd === 'CANCELED'"
+                class="btn sm ghost again"
+                type="button"
+                :data-again="row.app_id"
+                :disabled="busy"
+                @click="addAgain(row)"
+              >
+                다시 담기
+              </button></template
             ></MockGrid
           >
         </div>
@@ -92,6 +102,14 @@
     "
   />
   <UploadDone v-if="done" :amount="doneAmt" @close="done = false" />
+  <CartDup
+    v-if="dup"
+    :product="again.product"
+    :items="dup"
+    :busy="busy"
+    @close="dup = null"
+    @add="addAgain(again, true)"
+  />
   <QuoteModal v-if="quote" :snapshot="quote" :expired="qExpired" @close="quote = null" />
 </template>
 <script setup>
@@ -101,8 +119,10 @@ import MockGrid from '@/components/MockGrid.vue';
 import UploadModal from '@/components/UploadModal.vue';
 import UploadDone from '@/components/UploadDone.vue';
 import QuoteModal from '@/components/QuoteModal.vue';
+import CartDup from '@/components/CartDup.vue';
 import { api } from '@/api';
-import { run } from '@/composables/ui';
+import { run, toast } from '@/composables/ui';
+import { useCartAdd } from '@/composables/cartAdd';
 import { num, ymd, BUY_ST_NM as ST, buyStCls as stCls } from '@/domain/format';
 const regNm = r => r.reg_full.replace('(톤수 상향)', ''); // 옆의 톤수 칸에 '10~100톤 → 100~1,000톤'으로 보인다
 // 핵심 칸만 보여 준다(12-25). 용도·문서번호는 [자세히], 견적 조건은 견적서에서 본다
@@ -136,6 +156,23 @@ async function load() {
   quotes.value = await api.listMyQuotes();
   waitCount.value = await api.countUploadWait();
 }
+// [다시 담기] (FR-29): 그 신청과 같은 조건으로 카트에 담는다. 금액은 지금 가격으로 새로 계산된다
+const { busy, dup, addToCart } = useCartAdd();
+const again = ref(null);
+async function addAgain(row, confirm = false) {
+  again.value = row;
+  const order = orderOfApplication(await run(() => api.getApplication({ app_id: row.app_id })));
+  if (await addToCart(order, confirm)) toast('견적 카트에 담았습니다.');
+}
+const orderOfApplication = a => ({
+  product_id: a.product_id,
+  reg: a.reg_cd,
+  from: a.from_band_no,
+  band: a.band_no,
+  uses: a.use_cnt,
+  cu: a.cu_cd === 'O',
+  opt: { ...a.opt, stamp: a.opt.stamp ?? true } // 정부수입인지를 저장하지 않던 신청서(v0.80 전)는 기본값
+});
 const qExpired = ref(''); // 연 견적서가 만료면 그 마지막 날 (안내 띠)
 async function view(r) {
   const q = await run(() => api.getQuote({ quote_no: r.quote_no }));
@@ -150,6 +187,9 @@ onMounted(load);
   font-weight: 600;
   text-decoration: underline;
   cursor: pointer;
+}
+.again {
+  margin-left: 6px;
 }
 .more {
   margin-left: 3px;
