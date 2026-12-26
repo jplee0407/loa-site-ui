@@ -29,7 +29,7 @@ async def put_in_cart(p, cas):
 
 async def quote(p):
     await p.goto(U + 'cart'); await p.wait_for_selector('#cart tbody tr >> nth=1')
-    amounts = await p.eval_on_selector_all('#cart tbody tr', 'e => e.map(r => r.cells[5].innerText.trim())')
+    amounts = await p.eval_on_selector_all('#cart tbody tr', 'e => e.map(r => r.cells[6].innerText.trim())')
     ok('카트: 견적서를 받기 전', await p.locator('#cart [data-quote-one]').count() == 2 and await p.locator('#cart a.btn').count() == 0)
     ok('카트 금액', len(amounts) == 2 and all(a.endswith('원') for a in amounts), amounts)
     await layout(p, '카트'); await p.check('#chk-all'); await p.click('[data-quote=all]'); await p.wait_for_selector('.modal .qdoc.q2')
@@ -56,7 +56,7 @@ async def apply(p):
 async def no_quote_estimate(p):
     """견적서 없이 신청서를 열면 서버가 계산한 예상 금액을 보여 준다"""
     await put_in_cart(p, '67-56-1'); await p.goto(U + 'cart')
-    want = await p.locator('#cart tbody tr:has-text("67-56-1") >> td >> nth=5').inner_text()
+    want = await p.locator('#cart tbody tr:has-text("67-56-1") >> td >> nth=6').inner_text()
     row = p.locator('#cart tbody tr:has-text("67-56-1")'); ok('카트: 견적서를 받기 전에는 [신청서 작성]을 누를 수 없음', await row.locator('a.btn').count() == 0)
     await p.goto(U + 'application?cart=' + await row.locator('[data-quote-one]').get_attribute('data-quote-one')); await p.wait_for_selector('#get-quote')
     ok('견적서가 없을 때 예상 금액 = 카트 금액', await wait(p, '#amount-sum', want.strip()), (want, await text(p, '#amount-sum')))

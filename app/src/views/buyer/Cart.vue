@@ -60,22 +60,25 @@
               aria-label="선택"
           /></template>
           <template #c1="{ row }"
+            ><span class="nw">{{ ymdhm(row.reg_dt) }}</span></template
+          >
+          <template #c2="{ row }"
             ><b class="nm1" style="--nmw: 170px" :title="row.product.name_ko">{{ row.product.name_ko }}</b>
             <span class="cas"
               ><small class="muted">{{ row.product.cas_no }}</small></span
             ></template
           >
-          <template #c2="{ row }"
+          <template #c3="{ row }"
             ><span class="nw">{{ regListNm(row.order.reg) }}</span></template
           >
-          <template #c3="{ row }"
+          <template #c4="{ row }"
             ><span class="nw">{{ bandText(row.order) }}</span></template
           >
-          <template #c4="{ row }">{{ row.order.uses }}개</template>
-          <template #c5="{ row }"
+          <template #c5="{ row }">{{ row.order.uses }}개</template>
+          <template #c6="{ row }"
             ><b>{{ amtTxt(row) }}</b></template
           >
-          <template #c6="{ row }"
+          <template #c7="{ row }"
             ><div class="flow">
               <button v-if="bulk(row)" class="btn sm" type="button" :data-ask="row.cart_item_id" @click="asking = row">
                 문의하기</button
@@ -105,7 +108,7 @@
               >
             </div></template
           >
-          <template #c7="{ row }"
+          <template #c8="{ row }"
             ><button
               class="btn sm ghost del"
               type="button"
@@ -200,9 +203,10 @@ import { api } from '@/api';
 import { run, toast, errMsg } from '@/composables/ui';
 import { justAddedIds } from '@/composables/justAdded';
 import { regListNm, bandText } from '@/domain/order';
-import { num } from '@/domain/format';
+import { num, ymdhm } from '@/domain/format';
 const cols = [
   { label: '', nosort: true },
+  { key: 'reg_dt', label: '담은 일시' },
   { label: '물질명', v: r => r.product.name_ko + ' ' + r.product.cas_no },
   { label: '등록 구분', v: r => regListNm(r.order.reg) },
   { label: '톤수', v: r => bandText(r.order) },
@@ -374,7 +378,7 @@ onMounted(load);
     top: 16px;
     left: 14px;
   }
-  #cart :deep(.grid tbody td:nth-child(8)) {
+  #cart :deep(.grid tbody td:nth-child(9)) {
     position: absolute;
     top: 14px;
     right: 14px;
@@ -382,22 +386,27 @@ onMounted(load);
   /* 물질명·금액·버튼은 한 줄씩, 등록 구분·톤수·용도 수는 한 줄에 이어서(길면 다음 줄로) */
   #cart :deep(.grid td.empty),
   #cart :deep(.grid td:nth-child(2)),
-  #cart :deep(.grid td:nth-child(6)) {
+  #cart :deep(.grid td:nth-child(3)),
+  #cart :deep(.grid td:nth-child(7)) {
     flex: 0 0 100%;
     min-width: 0;
+  }
+  #cart :deep(.grid td:nth-child(2)) {
+    color: var(--muted);
+    font-size: 13px;
   }
   #cart :deep(.grid td .nm1) {
     max-width: 100%;
     white-space: normal;
     overflow-wrap: anywhere;
   }
-  #cart :deep(.grid td:nth-child(5))::before {
+  #cart :deep(.grid td:nth-child(6))::before {
     content: '용도 ';
   }
-  #cart :deep(.grid td:nth-child(6)) {
+  #cart :deep(.grid td:nth-child(7)) {
     font-size: 17px;
   }
-  #cart :deep(.grid td:nth-child(7)) {
+  #cart :deep(.grid td:nth-child(8)) {
     flex: 0 0 calc(100% + 38px);
     margin: 6px -38px 0 0;
   }

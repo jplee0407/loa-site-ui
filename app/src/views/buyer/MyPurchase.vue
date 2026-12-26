@@ -7,6 +7,8 @@
           <h2>구매 정보</h2>
           <div id="pinfo">
             <dl class="kv">
+              <dt>신청일</dt>
+              <dd id="reg-dt">{{ ymdhm(a.reg_dt) }}</dd>
               <dt>구매건 ID</dt>
               <dd>{{ a.app_id }}</dd>
               <dt>문서번호</dt>
@@ -112,7 +114,7 @@ import { run, errMsg } from '@/composables/ui';
 import { readFile } from '@/composables/file';
 import { bandText, cuText, regFullNm } from '@/domain/order';
 import { purchaseHistory } from '@/domain/purchaseHistory';
-import { num, withVat, BUY_ST_NM as ST, buyStCls as stCls } from '@/domain/format';
+import { num, withVat, ymdhm, BUY_ST_NM as ST, buyStCls as stCls } from '@/domain/format';
 const route = useRoute();
 const a = ref(null),
   file = ref(null),

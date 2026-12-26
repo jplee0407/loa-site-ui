@@ -251,7 +251,7 @@ async def fixes2(b):
     # 취소해도 카트로 돌아오지 않고, [다시 담기]는 신청과 같은 조건으로 담음 (FR-29·59)
     await pg.click('#buy tbody a.btn:has-text("자세히") >> nth=0'); await W(pg, 1200); await pg.click('#cancel'); await pg.click('[data-ok]'); await W(pg, 1200)
     await pg.goto(U + 'cart'); await W(pg, 1200); still = await pg.locator('#cart-empty').count(); await pg.goto(U + 'mypage'); await W(pg, 1200); want = await pg.eval_on_selector('#buy tbody tr', 'e => [2, 3].map(i => e.cells[i].innerText.trim())')
-    await pg.click('#buy [data-again] >> nth=0'); await W(pg, 1200); asked = await pg.locator('#cart-dup').count(); await pg.goto(U + 'cart'); await W(pg, 1200); got = await pg.eval_on_selector('#cart tbody tr', 'e => [2, 3].map(i => e.cells[i].innerText.trim())'); qv = await pg.locator('#cart [data-quote-view]').count()
+    await pg.click('#buy [data-again] >> nth=0'); await W(pg, 1200); asked = await pg.locator('#cart-dup').count(); await pg.goto(U + 'cart'); await W(pg, 1200); got = await pg.eval_on_selector('#cart tbody tr', 'e => [3, 4].map(i => e.cells[i].innerText.trim())'); qv = await pg.locator('#cart [data-quote-view]').count()
     ok('TC-ORD-101 취소한 건은 카트로 저절로 돌아오지 않고, [다시 담기]는 묻지 않고 같은 조건, 새 구매라 [견적서 받기]부터', still == 1 and asked == 0 and got == want and qv == 0, (still, asked, got, want, qv))
     await pg.goto(U + 'mypage'); await W(pg, 1200)
     # 화면 출력: A4 폭에 맞게 줄어 잘리지 않음 (NFR-14)

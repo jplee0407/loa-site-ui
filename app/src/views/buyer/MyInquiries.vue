@@ -17,7 +17,9 @@
           find-ph="물질명·CAS 번호로 찾기"
           empty-text="문의 내역이 없습니다."
         >
-          <template #c0="{ row }">{{ ymd(row.reg_dt) }}</template>
+          <template #c0="{ row }"
+            ><span style="white-space: nowrap">{{ ymdhm(row.reg_dt) }}</span></template
+          >
           <template #c1="{ row }"
             ><span style="white-space: nowrap">{{ row.cas_no }}</span></template
           >
@@ -57,7 +59,7 @@ import MockGrid from '@/components/MockGrid.vue';
 import Modal from '@/components/Modal.vue';
 import { api } from '@/api';
 import { toast, errMsg } from '@/composables/ui';
-import { BANDS, ymd, ymdhm } from '@/domain/format';
+import { BANDS, ymdhm } from '@/domain/format';
 const cols = [
   { key: 'reg_dt', label: '문의일' },
   { key: 'cas_no', label: 'CAS' },

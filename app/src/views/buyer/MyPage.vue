@@ -24,7 +24,9 @@
             date-key="reg_dt"
             empty-text="구매 이력이 없습니다."
           >
-            <template #c0="{ row }">{{ ymd(row.reg_dt) }}</template><template #c1="{ row }"
+            <template #c0="{ row }"
+              ><span class="nw">{{ ymdhm(row.reg_dt) }}</span></template
+            ><template #c1="{ row }"
               ><b class="nm1" style="--nmw: 200px" :title="row.product.name_ko">{{ row.product.name_ko }}</b
               ><small class="muted cas">{{ row.product.cas_no }}</small></template
             ><template #c2="{ row }"
@@ -66,7 +68,9 @@
             date-key="issue_dt"
             empty-text="견적 이력이 없습니다."
           >
-            <template #c0="{ row }">{{ ymd(row.issue_dt) }}</template>
+            <template #c0="{ row }"
+              ><span class="nw">{{ ymdhm(row.issue_dt) }}</span></template
+            >
             <template #c1="{ row }"
               ><b class="nm1" style="--nmw: 200px" :title="row.count > 1 ? row.items : row.name">{{ row.name }}</b
               ><span v-if="row.count > 1" class="more" :title="row.items"> 외 {{ row.count - 1 }}건</span
@@ -123,7 +127,7 @@ import CartDup from '@/components/CartDup.vue';
 import { api } from '@/api';
 import { run, toast } from '@/composables/ui';
 import { useCartAdd } from '@/composables/cartAdd';
-import { num, ymd, BUY_ST_NM as ST, buyStCls as stCls } from '@/domain/format';
+import { num, ymdhm, BUY_ST_NM as ST, buyStCls as stCls } from '@/domain/format';
 const regNm = r => r.reg_full.replace('(톤수 상향)', ''); // 옆의 톤수 칸에 '10~100톤 → 100~1,000톤'으로 보인다
 // 핵심 칸만 보여 준다(12-25). 용도·문서번호는 [자세히], 견적 조건은 견적서에서 본다
 const bcols = [

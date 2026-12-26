@@ -88,11 +88,11 @@ async def main():
         ok('TC-M5-02a 견적 카트 페이지 크기: 기본 20줄(2쪽) → 10줄(3쪽, 마지막 쪽 3줄) → 50줄(1쪽)', p20 == (20, '1 ~ 20 / 23', '2') and p10 == (10, '1 ~ 10 / 23', '3') and plast == (3, '21 ~ 23 / 23', '3') and p50 == (23, '1 ~ 23 / 23', '1'), [p20, p10, plast, p50])
         def won(x): return int(re.sub(r'\D', '', x) or 0)
         async def col(i): return [x.strip() for x in await pg.eval_on_selector_all(f'#cart tbody tr td:nth-child({i + 1})', 'e => e.map(x => x.innerText)')]
-        await pg.click('#cart thead th[data-sort="1"]'); await W(pg, 300); up = await col(1); cls1 = await pg.get_attribute('#cart thead th[data-sort="1"]', 'class') or ''
-        await pg.click('#cart thead th[data-sort="1"]'); await W(pg, 300); down = await col(1); cls2 = await pg.get_attribute('#cart thead th[data-sort="1"]', 'class') or ''
+        await pg.click('#cart thead th[data-sort="2"]'); await W(pg, 300); up = await col(2); cls1 = await pg.get_attribute('#cart thead th[data-sort="2"]', 'class') or ''
+        await pg.click('#cart thead th[data-sort="2"]'); await W(pg, 300); down = await col(2); cls2 = await pg.get_attribute('#cart thead th[data-sort="2"]', 'class') or ''
         ok('TC-M5-02b 머리글(물질명) 누르면 오름차순, 한 번 더 누르면 내림차순', len(up) == 23 and up == sorted(up) and down == sorted(up, reverse=True) and 'asc' in cls1 and 'desc' in cls2, [up[:3], down[:3]])
-        await pg.click('#cart thead th[data-sort="5"]'); await W(pg, 300); t1 = [won(x) for x in await col(5)]
-        await pg.click('#cart thead th[data-sort="5"]'); await W(pg, 300); t2 = [won(x) for x in await col(5)]
+        await pg.click('#cart thead th[data-sort="6"]'); await W(pg, 300); t1 = [won(x) for x in await col(6)]
+        await pg.click('#cart thead th[data-sort="6"]'); await W(pg, 300); t2 = [won(x) for x in await col(6)]
         ok('TC-M5-02c 머리글(견적금액) 정렬: 낮은 순 ↔ 높은 순', t1 == sorted(t1) and t2 == sorted(t1, reverse=True) and t1 != t2, [t1[0], t2[0]])
         await pg.evaluate("localStorage.removeItem('loadb:tb_cart_item')")
 
