@@ -238,7 +238,7 @@
           @click="getQuote"
         >
           변경한 내용으로 견적서 다시 받기</button
-        ><button v-else class="btn primary" id="save" :disabled="busy || !qok" @click="save">저장</button
+        ><button v-else class="btn primary" id="save" :disabled="!dirty || busy || !qok" @click="save">저장</button
         ><button class="btn" id="pdf" :disabled="dirty || needQuote || busy || !qok" @click="openPreview">
           신청서 다운로드
         </button>
@@ -251,7 +251,9 @@
               ? appId
                 ? '바뀐 내용이 있습니다. 다시 저장해야 신청서를 내려받을 수 있습니다.'
                 : '저장하면 신청서를 내려받을 수 있습니다.'
-              : '저장했습니다. [신청서 다운로드]를 눌러 내용을 확인한 뒤 PDF로 받으세요.'
+              : justSaved
+                ? '저장했습니다. [신청서 다운로드]를 눌러 내용을 확인한 뒤 PDF로 받으세요.'
+                : ''
         }}
       </p>
       <div class="panel" style="margin-top: 16px">
@@ -425,7 +427,8 @@ const router = useRouter(),
   canceled = ref(false);
 const msg = ref(''),
   tried = ref(false),
-  dirty = ref(true),
+  dirty = ref(true), // 저장할 것이 있음: 고쳤거나 아직 저장한 적이 없음
+  justSaved = ref(false), // 이 화면에서 [저장]을 눌러 저장함
   busy = ref(false),
   appId = ref(null),
   cartId = ref(null),
@@ -612,6 +615,8 @@ function check() {
 async function save() {
   if (!check()) return;
   busy.value = true;
+  justSaved.value = false;
+  dirty.value = false; // 저장하는 동안 또 고치면 다시 켜진다
   try {
     const r = await run(
       () =>
@@ -637,8 +642,9 @@ async function save() {
       toast('새 구매건으로 저장했습니다. 취소한 예전 건은 마이페이지에 그대로 남습니다.');
     }
     appId.value = r.app_id;
-    dirty.value = false;
+    justSaved.value = true;
   } catch (e) {
+    dirty.value = true;
     if (String(e.code).startsWith('QUOTE')) await loadData(m.value.id);
   } finally {
     busy.value = false;

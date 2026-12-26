@@ -42,6 +42,7 @@ async def save_app(pg):
     await pg.wait_for_timeout(200)
     if await pg.locator('#requote').count():
         await pg.click('#requote'); await pg.wait_for_selector('.modal .qdoc'); await pg.locator('.modal footer .btn.ghost').click(); await pg.wait_for_timeout(200)
+    if await pg.is_disabled('#save') and await pg.is_enabled('#pdf'): return  # 고친 것이 없으면 [저장]은 꺼져 있다 (FR-24)
     await pg.click('#save'); await pg.wait_for_timeout(250)
 
 

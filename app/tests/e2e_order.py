@@ -197,7 +197,8 @@ async def fixes2(b):
     pc = await pg.evaluate(SHOWN); vs = pg.viewport_size; await pg.set_viewport_size({'width': 390, 'height': 844}); await W(pg, 400); ph = await pg.evaluate(SHOWN); w1 = await pg.evaluate(OVER); await pg.fill('#ag-uses', '3'); await W(pg, 1200); w2 = await pg.evaluate(OVER); await pg.fill('#ag-uses', '1'); await W(pg, 900); await pg.set_viewport_size(vs); await W(pg, 300)
     ok('TC-ORD-95 [별지 2] 표시: PC는 오른쪽 칸, 휴대폰은 금액 아래. 휴대폰에서 표가 상자나 화면을 넘지 않음', pc == ['table-cell', 'none'] and ph == ['none', 'block'] and max(w1 + w2) <= 0, (pc, ph, w1, w2))
     await pg.click('#qb-no'); await W(pg, 1500); ok('TC-ORD-66 견적번호를 누르면 화면으로만 보기(PDF 버튼 없음)', await pg.locator('.modal .qdoc').count() == 1 and await pg.locator('.modal footer button:has-text("PDF")').count() == 0); await close(pg)
-    await pg.click('#save'); await W(pg, 1100); ok('TC-ORD-67 견적서와 같으면 묻지 않고 저장', await pg.locator('#q-change').count() == 0 and not await pg.is_disabled('#pdf'))
+    B = "() => [!document.querySelector('#save')?.disabled, !document.querySelector('#pdf').disabled, document.querySelector('#savemsg').innerText.trim()]"
+    b0 = await pg.evaluate(B); await pg.click('#save'); await W(pg, 1100); b1 = await pg.evaluate(B); ok('TC-ORD-67 견적서와 같으면 묻지 않고 저장', await pg.locator('#q-change').count() == 0 and not await pg.is_disabled('#pdf'))
     # 조건을 바꾸면 견적서를 다시 받아야 저장 (FR-24, 12-24)
     async def table(t): return json.loads(await pg.evaluate("t => localStorage.getItem('loadb:' + t)", t))['rows']
     q1 = (await pg.inner_text('#qb-no')).strip(); n1 = len(await table('tb_quote')); await pg.fill('#ag-uses', '3'); await W(pg, 1500); d = await pg.inner_text('#q-change'); await pg.locator('#q-change').scroll_into_view_if_needed(); await S('q-change'); total = (await pg.inner_text('#q-change-sum')).strip()
@@ -210,7 +211,9 @@ async def fixes2(b):
     await pg.goto(U + 'mypage/' + str(app['app_id'])); await W(pg, 1200); pv = await pg.inner_text('#pinfo'); await S('mypurchase'); await pg.click('#q-view'); await pg.wait_for_selector('.modal .qdoc'); vq = await pg.inner_text('.modal .qdoc'); await close(pg)
     won = int(total.replace(',', '').rstrip('원')); bill = f'{won + round(won * 0.1):,}원'
     ok('TC-ORD-92 구매건: 기준 견적서 보기·이전 견적번호, 합계는 정부수입인지·부가세를 넣은 청구액', q2 in pv and q1 in pv and '이전 견적서' in pv and bill in pv and q2 in vq, (bill, pv.replace('\n', ' ')[:260]))
-    await pg.goto(U + 'application?app=' + str(app['app_id'])); await W(pg, 1600)
+    await pg.goto(U + 'application?app=' + str(app['app_id'])); await W(pg, 1600); b2 = await pg.evaluate(B); await S('btn-open')
+    await pg.fill('[data-k=no]', '7'); await W(pg, 300); b3 = await pg.evaluate(B); await S('btn-edit'); await pg.click('#save'); await W(pg, 1100); b4 = await pg.evaluate(B); await S('btn-saved')
+    ok('TC-ORD-100 새 신청서는 저장만, 저장한 신청서를 열면 다운로드만(안내 없음), 고치면 저장만, 저장하면 다운로드만과 저장 안내', [x[:2] for x in (b0, b1, b2, b3, b4)] == [[True, False], [False, True], [False, True], [True, False], [False, True]] and b2[2] == '' and '바뀐 내용' in b3[2] and all(x[2].startswith('저장했습니다') for x in (b1, b4)), (b0, b1, b2, b3, b4))
     await pg.fill('[data-k=addr]', '부산시 다른 주소 1'); no = await pg.locator('#co-diff').count() == 0; await pg.fill('[data-k=ceo]', '다른대표'); await W(pg, 200); cd = await pg.inner_text('#co-diff'); await S('codiff'); await save_app(pg); await W(pg, 1100)
     await pg.reload(); await W(pg, 1600); keep = await pg.input_value('[data-k=ceo]'); await pg.goto(U + 'myinfo'); await W(pg, 1000)
     ok('TC-ORD-69 대표이사가 회원 정보와 다르면 안내만(주소는 비교 안 함), 신청서에만 저장', no and '대표이사가' in cd and '내 정보' in cd and keep == '다른대표' and await pg.input_value('#mc-ceo') != '다른대표', cd)
