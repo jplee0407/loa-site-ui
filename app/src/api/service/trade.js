@@ -97,10 +97,21 @@ export async function loadCart() {
     return { ...i, amount, expect: orderSig(amount), quote_no: quoteNos[at] };
   });
 }
-/** 이 줄과 조건이 같고 유효기간이 남은 견적서 번호. 없으면 '' (FR-16) */
-async function usableQuoteNo(member_id, { product_id, order }) {
+/** 이 줄을 담은 뒤에 받았고 조건이 같으며 유효기간이 남은 견적서 번호. 없으면 '' (FR-16) */
+async function usableQuoteNo(member_id, { product_id, order, reg_dt }) {
   const q = await latestQuote(member_id, product_id, order);
-  return !q.none && !q.expired && quoteLine(q.snap, product_id, order) ? q.quote_no : '';
+  const usable = !q.none && !q.expired && q.issue_dt >= reg_dt && quoteLine(q.snap, product_id, order);
+  return usable ? q.quote_no : '';
+}
+/** 카트에서 새로 쓰는 신청서는 그 줄을 담은 뒤에 받은 견적서만 쓴다. 전에 받은 것은 지난 구매의 견적서 (FR-16) */
+async function requireQuoteAfterAdded(member_id, { app_id, cart_item_id }, issue_dt) {
+  if (app_id || !cart_item_id || openApp(await rows('tb_application'), member_id, cart_item_id)) return;
+  const line = (await rows('tb_cart_item')).find(c => c.cart_item_id === cart_item_id && c.member_id === member_id);
+  if (line && issue_dt < line.reg_dt)
+    throw new BizError(
+      '카트에 담은 뒤에 받은 견적서가 없습니다. 견적 카트에서 견적서를 먼저 받아 주세요.',
+      'QUOTE_NONE'
+    );
 }
 const openApp = (A, member_id, cart_item_id) =>
   A.filter(
@@ -480,6 +491,7 @@ export async function saveApplication(input) {
     throw new BizError('구매자 정보(업체명·주소·대표이사·계약일)를 모두 입력해 주세요.');
   const lq = await latestQuote(s.id, p.product_id, want);
   requireValidQuote(lq);
+  await requireQuoteAfterAdded(s.id, input, lq.issue_dt);
   const data = applyQuote(await loadDocData(), lq.snap, p.product_id);
   const m = data.products.find(x => x.id === p.product_id);
   const o = requireOrder(orderProduct(m), pricesOf(m), want);

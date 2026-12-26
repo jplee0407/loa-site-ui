@@ -76,6 +76,20 @@ describe('견적서를 받아야 신청서를 작성 (FR-16)', () => {
     expect(await quoteNos()).toEqual(['']);
   });
 });
+describe('새로 담으면 새로 견적 (FR-16)', () => {
+  it('담기 전에 받은 견적서는 쓸 수 없고, 새로 받으면 쓸 수 있다', async () => {
+    await issueQuote({ kind: 'SINGLE', items: [ONE_USE] });
+    const { cart_item_id } = await addCart(ONE_USE);
+    store.tb_quote[0].issue_dt = store.tb_cart_item[0].reg_dt.slice(0, 10) + 'T00:00:00';
+    store.tb_cart_item[0].reg_dt = store.tb_cart_item[0].reg_dt.slice(0, 10) + 'T00:00:01';
+    expect(await quoteNos()).toEqual(['']);
+    const form = { ...application(ONE_USE), cart_item_id };
+    await expect(saveApplication(form)).rejects.toMatchObject({ code: 'QUOTE_NONE' });
+    const { quote_no } = await issueQuote({ kind: 'SINGLE', items: [ONE_USE] });
+    expect(await quoteNos()).toEqual([quote_no]);
+    await expect(saveApplication(form)).resolves.toHaveProperty('app_id');
+  });
+});
 describe('접수되면 카트에서 빠짐 (FR-59)', () => {
   it('올리면 빠지고, 취소해도 돌아오지 않는다', async () => {
     const app_id = await received();

@@ -72,7 +72,7 @@ async def mypage(p):
     info = await text(p, '#pinfo'); ok('구매건 상세', '날인본.pdf' in info and '7440-02-0' in info and '1개 · 소비자 용도 있음' in info, info)
     await layout(p, '구매건상세'); await p.click('#cancel'); await p.click('[data-ok]'); ok('구매신청 취소', await wait(p, '#pinfo', '취소')); ok('취소해도 카트로 돌아오지 않음', len(await call(p, 'listCart')) == 1)
     await p.goto(U + 'mypage'); await p.click('[data-again]'); await wait(p, '.toast', '담았습니다'); again = [r for r in await call(p, 'listCart') if r['product']['cas_no'] == '7440-02-0']
-    ok('다시 담기: 신청과 같은 조건, 받은 견적서도 그대로 쓰임', len(again) == 1 and again[0]['order']['cu'] is True and str(again[0].get('quote_no', '')).startswith('Q-'), again)
+    ok('다시 담기: 신청과 같은 조건, 새 구매라 견적서는 새로 받음', len(again) == 1 and again[0]['order']['cu'] is True and not again[0].get('quote_no'), again)
     await p.goto(U + 'mypage'); await p.click('button:has-text("견적 이력")'); await p.wait_for_selector('#quo tbody a.qno')
     n = await p.locator('#quo tbody tr').count(); ok('견적 이력 2건', n == 2, n)
     await p.fill('#quo .gq', 'Q-0000'); ok('견적 이력 찾기(서버)', await wait(p, '#quo tbody', '없습니다'))

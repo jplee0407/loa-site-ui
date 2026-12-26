@@ -260,7 +260,7 @@ async def main():
         await pg.goto(U + 'admin/quote-setting'); await W(pg, 1000); await pg.fill('#q-st-LARGE', '1234567'); v = await pg.input_value('#q-st-LARGE'); await pg.fill('#q-st-LARGE', '200000')
         ok('TC-A12-01 정부수입인지 3자리 쉼표·공통 비고 안내', v == '1,234,567' and await pg.input_value('#q-st-LARGE') == '200,000' and '견적서 비고 맨 위에 들어가고' in await pg.inner_text('#q-notes-help'), v)
         # 5-S. 관리자 목록 위 검색 조건(칸 필터 말고 위쪽 도구 줄): 조건을 넣으면 화면의 모든 줄이 조건에 맞고, 풀면 원래 건수로 돌아옴 (12-22)
-        # 여기서부터는 새 탭: 한 탭을 2분 넘게 쓰면 노트북 메모리가 적을 때 브라우저가 꺼진다 (12-26)
+        # 여기서부터는 새 탭에서 이어 본다 (12-26)
         old = pg; pg = await c.new_page(); await old.close(); pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('dialog', lambda d: asyncio.ensure_future(d.accept())); await pg.goto(U)
         await admin_login(pg, 'lead')
         async def grid():
