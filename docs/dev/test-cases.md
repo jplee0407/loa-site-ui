@@ -500,6 +500,7 @@ python tests/server/e2e_states.py         # 관리자 로그인 화면, 다른 �
 
 | 날짜 | 범위 | 결과 |
 |---|---|---|
+| 2026-12-26 | 보안 점검 수정 뒤(전체 아님) | 서버 자동 338, 단위 309, 화면 8묶음: buyer 88, admin 67, seo 16, ops 52, order 91, security 22, quote 17, tabs 26. 서버 연결: 관리자 76, 구매자 PC 36, 안내 화면 22. 모두 통과. phase1·inquiry·lists·preprod·aggrid는 돌리지 않음 |
 | 2026-12-24 | v0.77 (물질 상세·문의·가격 설정) | 화면 테스트 14묶음 548건 통과: admin 63, admin-gh3 63, aggrid 18, buyer 84, inquiry 24, lists 77, ops 23, order 77, phase1 15, preprod 29, quote 17, security 16, seo 16, tabs 26. 단위 202(문의 규칙이 줄어 3건 감소) |
 | 2026-12-24 | v0.76 (화면 도구 최신화) | 화면 테스트 14묶음 546건 통과: admin 63, admin-gh3 63, aggrid 17, buyer 84, inquiry 27, lists 77, ops 23, order 73, phase1 15, preprod 29, quote 17, security 16, seo 16, tabs 26. 단위 205. order 1건은 메모리 부족 때 실패 후 다시 돌려 통과, admin-gh3은 가짜 GitHub에 파일 주소를 더해 통과 |
 | 2026-12-23 | v0.69 (수정 요청 20건) | 화면 테스트 13묶음 472건 모두 통과: order 66, buyer 81, admin 62, quote 17, inquiry 27, lists 77, ops 23, tabs 26, preprod 29, phase1 15, security 16, seo 16, aggrid 17. 단위 211, 코드 모양·형태 검사·schema(33개 테이블)·빌드 통과 |
