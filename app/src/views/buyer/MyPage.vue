@@ -202,4 +202,60 @@ onMounted(load);
 .nw {
   white-space: nowrap;
 }
+/* 휴대폰: 옆으로 밀지 않도록 구매건마다 한 칸(카드)으로 쌓는다. 상태는 오른쪽 위, 버튼은 맨 아래 */
+@media (max-width: 600px) {
+  #buy :deep(.grid),
+  #buy :deep(.grid tbody) {
+    display: block;
+    min-width: 0;
+  }
+  #buy :deep(.grid thead) {
+    display: none;
+  }
+  #buy :deep(.grid tbody tr) {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 10px;
+    padding: 14px;
+  }
+  #buy :deep(.grid tbody tr + tr) {
+    border-top: 1px solid var(--line);
+  }
+  #buy :deep(.grid tbody td) {
+    padding: 0;
+    border: 0;
+    text-align: left;
+  }
+  #buy :deep(.grid td.empty),
+  #buy :deep(.grid td:nth-child(1)),
+  #buy :deep(.grid td:nth-child(2)),
+  #buy :deep(.grid td:nth-child(5)) {
+    flex: 0 0 100%;
+    min-width: 0;
+  }
+  #buy :deep(.grid td:nth-child(1):not(.empty)) {
+    color: var(--muted);
+    font-size: 13px;
+  }
+  #buy :deep(.grid td .nm1) {
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  #buy :deep(.grid td:nth-child(5)) {
+    margin-bottom: 6px;
+    font-size: 17px;
+    font-weight: 700;
+  }
+  #buy :deep(.grid td:nth-child(6):has(.tag)) {
+    position: absolute;
+    top: 12px;
+    right: 14px;
+  }
+  #buy .btn {
+    padding: 9px 14px;
+    font-size: 14px;
+  }
+}
 </style>
