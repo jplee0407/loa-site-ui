@@ -7,6 +7,7 @@ import BuyerLayout from '@/layouts/BuyerLayout.vue';
 import AdminLayout from '@/layouts/AdminLayout.vue';
 import { loadServiceNotice } from '@/composables/serviceNotice';
 import { auth } from '@/composables/session';
+import { recordVisit } from '@/composables/visit';
 import { onAdminRoute, clearTabs, rememberScroll, restoredScroll } from '@/composables/adminTabs';
 import { TEST_PAGES } from './testPages';
 const Todo = () => import('@/views/Todo.vue');
@@ -42,7 +43,8 @@ export const ADMIN_MENU = [
       ['quote-setting', 'SCR-A-12', '견적서 양식 관리'],
       ['fx', 'SCR-A-14', '환율 관리'],
       ['seller', 'SCR-A-13', '판매자 정보 관리'],
-      ['admins', 'SCR-A-10', '관리자 계정 관리']
+      ['admins', 'SCR-A-10', '관리자 계정 관리'],
+      ['traffic', 'SCR-A-17', '유입 통계', 'LEAD'] // 넷째 값: 메뉴가 보이는 권한 (없으면 모든 관리자)
     ]
   },
   {
@@ -71,7 +73,8 @@ const V = {
   mails: 'Mails',
   'sys-mails': 'Mails',
   admins: 'Admins',
-  audit: 'Audit'
+  audit: 'Audit',
+  traffic: 'Traffic'
 };
 const views = import.meta.glob('@/views/admin/*.vue');
 const view = n => views['/src/views/admin/' + n + '.vue'];
@@ -318,6 +321,7 @@ router.afterEach((to, from, failure) => {
   if (failure) setLoginArea(from.path); // 이동이 취소되면 있던 화면의 칸으로
   applyRouteSeo(to);
   if (failure) return;
+  recordVisit(to); // 유입 통계 (FR-89)
   // 관리자 탭 (FR-77): 연 화면을 탭으로 기록. 로그인 화면에 오면(로그아웃·자동 로그아웃) 탭을 비운다
   if (to.name === 'a-login') clearTabs();
   else if (to.matched.some(r => r.meta.admin)) onAdminRoute(to, from, !!(history.state && history.state.replaced));

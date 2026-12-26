@@ -40,6 +40,8 @@
 | saveSeller | PUT /admin/settings/seller | 본부장/팀장 | tb_seller, tb_seller_hist, tb_audit_log | CFG-01 | ● |
 | getSellerHist | GET /admin/settings/seller/history | 관리자 | tb_seller_hist | CFG-01 | ● |
 | getDashboard | GET /admin/dashboard | 관리자 | tb_application·tb_application_upload·tb_quote·tb_inquiry (이번 달·지난달·12주 건수, 내 담당 구매요청) | FR-76 | ● |
+| recordVisit | POST /visits `{ref_host, utm_source}` (사이트 이름만, 같은 IP에서 1분 60번까지) | 누구나 | tb_visit_log | FR-89 | ● (서버) |
+| getTraffic | GET /admin/traffic?from=&to= (비우면 30일, 최대 1년) | 본부장/팀장 | tb_visit_log | FR-89 | ● (테스트 사이트는 견본) |
 | getFxCurrent | GET /admin/fx/current | 관리자 | tb_fx_rate (현재 환율·갱신 안 됨 여부) | CFG-12 | ● |
 | getFxHist | GET /admin/fx | 관리자 | tb_fx_rate (입력·갱신 이력, 입력자) | CFG-12 | ● |
 | saveFxRate | POST /admin/fx | 관리자(누구나) | tb_fx_rate, tb_audit_log | CFG-12 | ● |

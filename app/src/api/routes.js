@@ -63,6 +63,8 @@ export const ROUTES = {
   getFile: ['GET', '/files/{file_id}'],
   loadApplicationData: ['POST', '/applications/form'],
   getDashboard: ['GET', '/admin/dashboard'], // 대시보드 (FR-76)
+  recordVisit: ['POST', '/visits'], // 유입 통계 기록 (FR-89)
+  getTraffic: ['GET', '/admin/traffic'], // 유입 통계 화면. 본부장/팀장만
   listRequests: ['GET', '/admin/requests'],
   getProductOwner: ['GET', '/admin/products/{product_id}/owner'], // 담당자 변경 확인 창 (FR-36)
   changeProductOwner: ['PUT', '/admin/products/{product_id}/owner'], // 그 물질의 구매요청도 함께 넘어간다

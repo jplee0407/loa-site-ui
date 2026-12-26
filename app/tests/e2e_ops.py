@@ -189,7 +189,25 @@ async def excel_button(c, pg):
     ok('TC-A4-XB 엑셀 다운로드 버튼: 제목 줄 오른쪽, 아이콘·초록 테두리', bx['inHead'] and bx['sameRow'] and bx['icon'] and bx['h'] >= 32, bx)
 
 
+async def traffic(c, pg):
+    # ── 5. 유입 통계 (FR-89): 본부장/팀장만, 테스트 사이트는 견본 숫자
+    await admin_login(pg, 'kim'); hidden = await pg.locator('#anav a[href$="/admin/traffic"]').count(); await pg.goto(U + 'admin/traffic'); await W(pg, 1000)
+    ok('TC-A17-01 실무 담당자: 메뉴가 없고 주소로 열어도 숫자가 없음', hidden == 0 and '본부장·팀장 권한' in await pg.inner_text('#traffic-error') and await pg.locator('#traffic-tiles').count() == 0)
+    await admin_login(pg, 'lead'); shown = await pg.locator('#anav a[href$="/admin/traffic"]').count(); await pg.goto(U + 'admin/traffic'); await pg.wait_for_selector('#traffic-tiles')
+    tiles = ' '.join((await pg.inner_text('#traffic-tiles')).split())
+    ok('TC-A17-02 본부장/팀장: 견본 표시와 카드 4개', shown == 1 and await pg.locator('#traffic-sample').count() == 1 and await pg.locator('.tile').count() == 4 and '1,200' in tiles and '15.8%' in tiles, tiles)
+    names = await pg.eval_on_selector_all('#traffic-sources tbody tr', "e => e.map(r => r.cells[0].querySelector('b').innerText)")
+    ok('TC-A17-03 유입 경로 8가지, 많은 순서, 기타는 맨 끝', names == ['네이버', '직접 접속', '구글', 'ChatGPT', '다음', 'Gemini', 'Claude', '기타'], names)
+    await pg.click('#traffic-sites'); opened = await pg.locator('#traffic-sources tr.site').count(); await pg.click('#traffic-sites'); closed = await pg.locator('#traffic-sources tr.site').count()
+    ok('TC-A17-04 기타를 펼치고 접으면 사이트 이름', opened == 3 and closed == 0, (opened, closed))
+    points = "document.querySelector('#traffic-days polyline').getAttribute('points').trim().split(' ').length"
+    month = await pg.evaluate(points); await pg.click('.dq button:has-text("7일")'); await W(pg, 500); week = await pg.evaluate(points); await pg.click('.dq button:has-text("오늘")'); await W(pg, 500); day = await pg.locator('#traffic-days .dot').count()
+    ok('TC-A17-05 기간을 바꾸면 그래프도 바뀜(하루는 점)', month == 30 and week == 7 and day == 1, (month, week, day))
+    await pg.click('.dq button:has-text("30일")'); await W(pg, 500); await pg.hover('#traffic-days svg'); await W(pg, 200)
+    ok('TC-A17-06 그래프에 마우스를 올리면 날짜와 수', re.search(r'\d{4}-\d\d-\d\d · \d+명', await pg.inner_text('#traffic-days .tip')))
+
+
 # 주제마다 새 브라우저에서 로그인부터 시작하므로 하나만 골라 돌려도 된다: python tests/run_all.py --only ops --part stop
-PARTS = {'stop': service_stop, 'owner': owner, 'import': import_form, 'excel': excel_button}
+PARTS = {'stop': service_stop, 'owner': owner, 'import': import_form, 'excel': excel_button, 'traffic': traffic}
 INIT = "try{localStorage.setItem('loa.datamode','local');Object.keys(localStorage).filter(k=>k.startsWith('loa.notice')).forEach(k=>localStorage.setItem(k,'2999-01-01'))}catch(e){}"
 asyncio.run(run_parts(PARTS, U, ok, R, INIT))

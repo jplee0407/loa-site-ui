@@ -35,7 +35,7 @@
         {{ mini ? '›' : '‹' }}
       </button>
       <div
-        v-for="g in ADMIN_MENU"
+        v-for="g in menus"
         :key="g.key"
         class="a-grp"
         :class="{ open: isOpen(g), 'has-on': has(g), fly: fly === g.key, 'a-one': g.link }"
@@ -160,6 +160,10 @@ const ICON = {
 const user = ref(null),
   router = useRouter(),
   route = useRoute();
+/** 내 권한으로 볼 수 있는 메뉴만 */
+const menus = computed(() =>
+  ADMIN_MENU.map(g => ({ ...g, items: g.items.filter(([, , , role]) => !role || role === user.value?.role) }))
+);
 // 맨 위 환율 표시 (FR-75): 현재 적용 환율(마우스를 올리면 실제 환율)·고시일, 갱신 안 됨(주황)·미입력(빨강)
 const fx = ref(null);
 const fxStopped = computed(() => !!fx.value?.feed && !fx.value.feed.on); // 관리자가 은행 환율 가져오기를 중단함
