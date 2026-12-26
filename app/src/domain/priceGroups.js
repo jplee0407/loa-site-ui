@@ -9,8 +9,8 @@ const topNm = n => n + '. ' + ORDER_GROUPS[n];
 export const PRICE_TOPS = [topNm(1), topNm(2), topNm(3)];
 /** 견적서에 '협의체 참조권' 한 줄로 합쳐지는 묶음: 가격 등록 화면에서 한 상자로 보여 준다 (12-24) */
 export const REF_GROUP_KEYS = ['op', 'ref'];
-/** 원화로만 받는 항목인지: 운영비용과 정부생산자료 @param {string} item_cd */
-export const isWonOnly = item_cd => /^(OP|G[0-3])$/.test(item_cd);
+/** 원화로만 받는 항목인지: 통화를 고르는 것은 시험자료 참조권뿐 @param {string} item_cd */
+export const isWonOnly = item_cd => !/^T[0-3]$/.test(item_cd);
 /** 정부수입인지가 들어가는 묶음 (물질별 가격이 아니라 보기만) */
 export const STAMP_TOP = topNm(2);
 /** @type {PriceGroup[]} */

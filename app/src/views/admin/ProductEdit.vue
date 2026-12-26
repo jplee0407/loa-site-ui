@@ -203,6 +203,7 @@
                             :label="g.t + ' ' + priceRowName(g, r, i)"
                             :format="comma"
                             :disabled="!canEditPrice(role, editCd[cd])"
+                            :won-only="isWonOnly(cd)"
                           />
                         </td>
                       </tr>
@@ -389,7 +390,7 @@
               <div class="tri-h">
                 <b>α(노출 시나리오) 안내 박스</b
                 ><span class="seg3"
-                  ><label v-for="o in MODES" :key="o[0]"
+                  ><label v-for="o in ALPHA_MODES" :key="o[0]"
                     ><input type="radio" name="a-alpha" :value="o[0]" v-model="A.alpha.m" /> {{ o[1] }}</label
                   ></span
                 >
@@ -397,23 +398,22 @@
               <select
                 class="field"
                 id="a-alpha"
-                v-model="A.alpha.type"
+                :value="A.alpha.m === 'inh' ? base.alpha : A.alpha.type"
                 :disabled="A.alpha.m !== 'cus'"
                 style="max-width: 260px"
+                @change="A.alpha.type = $event.target.value"
               >
                 <option v-for="o in ALPHA_OPTS.filter(o => o[0] !== 'toc')" :key="o[0]" :value="o[0]">
                   {{ o[1] }}
                 </option>
               </select>
-              <div class="inh" id="i-alpha">
-                {{
-                  A.alpha.m === 'inh'
-                    ? '공통 양식: ' + ((ALPHA_OPTS.find(o => o[0] === base.alpha) || [])[1] || '없음')
-                    : A.alpha.m === 'hide'
-                      ? '이 상품 신청서에는 α 안내 박스를 넣지 않습니다.'
-                      : ''
-                }}
-              </div>
+              <AlphaPreview
+                v-if="alphaText.length"
+                id="a-alpha-text"
+                :lines="alphaText"
+                :inherited="A.alpha.m === 'inh'"
+              />
+              <div class="inh" id="i-alpha">{{ alphaGuide }}</div>
             </div>
             <div class="tri">
               <div class="tri-h">
@@ -517,6 +517,9 @@ import { mockAdmin } from '@/domain/docs';
 import { savePdf } from '@/domain/docs';
 import { BANDS, SIZE_NM, localYmd } from '@/domain/format';
 import { LINE_NM } from '@/domain/order';
+import { alphaLines } from '@/domain/alphaBox';
+import { pricesOf } from '@/domain/docShared';
+import AlphaPreview from '@/components/AlphaPreview.vue';
 import { canEditPrice } from '@/domain/permission';
 import { formKey, ALPHA_OPTS } from '@/domain/docs-v2';
 import { useAdmin } from '@/composables/admin';
@@ -529,6 +532,8 @@ const MODES = [
   ['cus', '직접 입력'],
   ['hide', '표시 안 함']
 ];
+// α 안내는 글을 쓰지 않고 정해진 문구 중에서 고른다
+const ALPHA_MODES = MODES.map(([key, name]) => [key, key === 'cus' ? '직접 선택' : name]);
 const MD = { INHERIT: 'inh', CUSTOM: 'cus', HIDE: 'hide' },
   MDR = { inh: 'INHERIT', cus: 'CUSTOM', hide: 'HIDE' };
 const route = useRoute(),
@@ -585,6 +590,20 @@ const qa = computed(() => admins.value.find(a => a.admin_id === p.quote_admin_id
 const base = computed(() =>
   data.value ? data.value.COMMONAPP[formKey(p.kcia_yn === 'Y', 'NEW')] : { foot: '', notes: [], alpha: 'none' }
 );
+// α 안내 문구: 입력 중인 가격을 후발등록 기준으로 넣어 보여 준다 (FR-63)
+const alphaText = computed(() => {
+  if (!data.value || A.alpha.m === 'hide') return [];
+  const lines = data.value.ALPHA[A.alpha.m === 'inh' ? base.value.alpha : A.alpha.type] || [];
+  return alphaLines(lines, pricesOf(draftMock()), { reg: 'NEW' }, p.simple_yn === 'Y');
+});
+const alphaGuide = computed(() => {
+  if (A.alpha.m === 'hide') return '이 상품 신청서에는 α 안내 박스를 넣지 않습니다.';
+  if (!alphaText.value.length) return '공통 양식에 α 안내 박스가 없습니다.';
+  return (
+    (A.alpha.m === 'inh' ? '공통 양식의 문구입니다. ' : '') +
+    '금액은 ② 가격의 노출평가 금액이 자동으로 들어갑니다(후발등록 기준). 문구는 고칠 수 없습니다.'
+  );
+});
 // 금액: 숫자만, 3자리마다 쉼표 (저장할 때 쉼표를 뺀다)
 function comma(v) {
   const d = String(v ?? '')

@@ -90,12 +90,12 @@ async def staff(b):
     await admin(pg, 'lead'); await pg.goto(U + 'admin/products/2'); await W(pg, 1500); ok('TC-ORD-23 유해성 파트 10톤 미만은 받지 않음 고정', '받지 않음' in await pg.inner_text('#prices'))
     await pg.check('#p-carc'); await pg.check('#p-simple'); await pg.click('[data-sec=가격]'); await W(pg, 1300); await pg.check('#p-note-same'); ok('TC-ORD-24 후발 내용 사용을 고르면 변경등록 비고 칸 잠김', await pg.get_attribute('#p-memo-chg', 'readonly') is not None); await pg.click('[data-sec=견적]'); await W(pg, 1300)
     await pg.reload(); await W(pg, 1500); ok('TC-ORD-25 발암·간소화·비고 사용 저장', await pg.is_checked('#p-carc') and await pg.is_checked('#p-simple') and await pg.is_checked('#p-note-same'))
-    # 신청서 미리보기: α 상자는 원본 문구 그대로, 환경공단 비고는 체크한 물질만 (FR-63, FR-67)
+    # 신청서 미리보기: α 상자는 문장은 원본 그대로, 금액은 등록 가격, 환경공단 비고는 체크한 물질만 (FR-63, FR-67)
     ok('TC-ORD-30 환경공단 체크는 화산협 물질에도 보임(상품 구분)', await pg.locator('#c-prod #p-keco').is_visible())
-    await pg.goto(U + 'admin/products/4'); await W(pg, 1500); ok('TC-ORD-31 α 안내 칸: 티오이십일 상자 이름', '티오이십일 · 비발암+발암' in await pg.inner_text('#i-alpha'), await pg.inner_text('#i-alpha'))
-    await pg.fill('[data-item=EXPC]', '4200000'); await pg.click('#a-prev'); await W(pg, 1300); t = await pg.inner_text('.modal .a4doc'); await pg.locator('.modal footer .btn.ghost').click()
+    await pg.goto(U + 'admin/products/4'); await W(pg, 1500); ok('TC-ORD-31 α 안내 칸: 티오이십일 상자 이름', await pg.input_value('#a-alpha') == 'to' and 'α = 300만원' in await pg.inner_text('#a-alpha-text'), await pg.inner_text('#a-alpha-text'))
+    await pg.fill('[data-item=EXPC]', '4200000'); av = await pg.inner_text('#a-alpha-text'); ok('TC-ORD-102 가격을 고치면 저장 전에도 α 안내 금액이 바뀜, 통화는 시험자료 참조권만 고름', 'α = 420만원' in av and await pg.locator('#prices select').count() == 4, av); await pg.click('#a-prev'); await W(pg, 1300); t = await pg.inner_text('.modal .a4doc'); await pg.locator('.modal footer .btn.ghost').click()
     await pg.check('#p-keco'); await pg.click('[data-sec=상품]'); await W(pg, 1300); await pg.reload(); await W(pg, 1500); kc = await pg.is_checked('#p-keco'); await pg.click('#a-prev'); await W(pg, 1300); t2 = await pg.inner_text('.modal .a4doc'); await pg.locator('.modal footer .btn.ghost').click()
-    ok('TC-ORD-32 신청서 α 상자는 원본 문구 그대로(등록 가격을 바꿔도 같음)', 'α = 300만원' in t and 'α = 400만원' in t and '위해성에 관한 자료' in t, [x for x in t.split('\n') if 'α =' in x])
+    ok('TC-ORD-32 신청서 α 상자의 금액은 등록 가격', 'α = 300만원' in t and 'α = 420만원' in t and '위해성에 관한 자료' in t, [x for x in t.split('\n') if 'α =' in x])
     ok('TC-ORD-33 환경공단 비고는 체크한 물질에만, 뒤 번호 밀림', kc and '한국환경공단' not in t and '3. ‘위해성' in t and '3. ‘시험자료 참조권’ 비용은 구매자가 한국환경공단' in t2 and '4. ‘위해성' in t2)
     await pg.select_option('#a-reg', 'ADD'); T = []
     for f in (pg.uncheck, pg.check):

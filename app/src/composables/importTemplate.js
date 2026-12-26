@@ -1,6 +1,7 @@
 // 상품 일괄 등록 양식 (FR-40, SCR-A-04-2, 2026-12-21): 위쪽 작성 가이드·머리글·예시 줄은 시트 보호로 고칠 수 없고, 입력 칸(머리글 아래 5,000줄)만 고칠 수 있다
 // 읽을 때는 A열이 'CAS No.'인 줄을 머리글로 찾고, 칸은 머리글 이름으로 찾는다(예전 양식도 읽힘). 'CAS No.' 칸이 '예)'로 시작하는 줄은 건너뛴다
 // 시트 보호 비밀번호는 실수로 고치는 것을 막는 용도일 뿐 보안 비밀이 아니다(공개 코드)
+import { isWonOnly } from '@/domain/priceGroups';
 import { COLUMNS, OPTIONS, adminLabel, amountHeader, currencyHeader } from './importForm';
 import {
   NAVY,
@@ -56,7 +57,7 @@ const GUIDE = [
   ],
   [
     '가격',
-    "항목마다 금액(숫자, 원·유로·달러 단위, 부가세 별도)과 통화(KRW·EUR·USD, 비우면 KRW). 금액을 비우면 '금액 없음'(그 구간은 판매하지 않음)입니다."
+    "항목마다 금액(숫자, 부가세 별도)과 통화를 넣습니다. 유로(EUR)·달러(USD)는 시험자료 참조권에만 쓸 수 있고 나머지는 모두 원화(KRW)입니다. 통화를 비우면 KRW. 금액을 비우면 '금액 없음'(그 구간은 판매하지 않음)입니다."
   ],
   [
     '신청서 문구',
@@ -188,6 +189,8 @@ function inputCells(ws, first, last, lastCol) {
     }
   }
 }
+const currencyRule = it =>
+  isWonOnly(it.item_cd) ? '이 항목은 원화(KRW)만 쓸 수 있습니다.' : '통화는 KRW, EUR, USD 중에서 골라 주세요.';
 const listRule = (formula, message) => ({
   type: 'list',
   allowBlank: true,
@@ -209,7 +212,7 @@ function choices(ws, first, last, items, people) {
     if (people.length && ['owner_login', 'quote_login'].includes(x.key))
       choose(i + 1, `'참고'!$A$4:$A$${3 + people.length}`, '담당자를 목록에서 골라 주세요.');
   });
-  items.forEach((it, i) => choose(currencyAt(i), '"KRW,EUR,USD"', '통화는 KRW, EUR, USD 중에서 골라 주세요.'));
+  items.forEach((it, i) => choose(currencyAt(i), isWonOnly(it.item_cd) ? '"KRW"' : '"KRW,EUR,USD"', currencyRule(it)));
 }
 const protectForm = ws =>
   ws.protect(FORM_PW, {

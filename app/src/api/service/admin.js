@@ -930,7 +930,7 @@ function checkPrices(prices) {
       .trim();
     if (v && !/^\d+$/.test(v)) throw new BizError('금액은 숫자로만 입력해 주세요.');
     if (isWonOnly(pr.item_cd) && pr.currency_cd !== 'KRW')
-      throw new BizError('협의체 운영비용과 정부생산자료 참조권은 원화로만 입력해 주세요.');
+      throw new BizError('유로·달러는 시험자료 참조권에만 쓸 수 있습니다. 이 항목은 원화로만 입력해 주세요.');
     pr.price_amt = v;
   });
 }

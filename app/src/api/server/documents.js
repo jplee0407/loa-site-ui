@@ -47,7 +47,7 @@ export async function adminDocData(_, send) {
     );
   const watermarks = byKey(f => f.watermark_file);
   return {
-    v: 2,
+    v: 3,
     ITEMS: mockItems(items),
     products: details.map(p => mockProduct(p, { prices: p.prices, appTexts: p.app_texts, admins })),
     COMMONAPP: byKey(f => f.common),

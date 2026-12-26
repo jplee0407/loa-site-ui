@@ -20,7 +20,8 @@ export const CHECKS = {
     { key: 'BAND', name: '최대 톤수', what: '0~3 중 하나인지' },
     { key: 'YN', name: 'Y/N 칸', what: 'Y 또는 N인지(판매, 화산협, 발암물질, 간소화 등)' },
     { key: 'ADMIN', name: '담당자', what: '등록된 관리자인지' },
-    { key: 'MONEY', name: '금액·통화', what: '숫자 12자리 이내, KRW·EUR·USD, 원화 전용 항목' },
+    { key: 'MONEY', name: '금액·통화', what: '숫자 12자리 이내인지, 통화가 KRW·EUR·USD 중 하나인지' },
+    { key: 'WON_ONLY', name: '원화 고정', what: '시험자료 참조권이 아닌 금액에 유로·달러를 골랐는지' },
     { key: 'NOTE', name: '견적서 비고', what: '후발 비고를 변경에도 쓴다고 하고 변경등록 비고를 다르게 적었는지' },
     { key: 'NO_PRICE', name: '판매 상품 금액', what: '금액이 하나라도 있는지' }
   ],
@@ -104,10 +105,13 @@ function addCellErrors(add, row) {
 // 통화가 잘못됐으면 통화 칸, 아니면 금액 칸
 function addPriceErrors(add, prices, itemNames) {
   for (const [code, [amount, currency]] of Object.entries(prices)) {
-    const problem = priceProblem(code, digits(amount), text(currency) || 'KRW');
+    const typed = text(currency) || 'KRW',
+      problem = priceProblem(code, digits(amount), typed);
     if (!problem) continue;
     const cell = priceProblem(code, digits(amount), 'KRW') ? 'price:' : 'currency:';
-    add('MONEY', cell + code, `${itemNames[code] || ''}(${code}): ${problem}`);
+    // 시험자료 참조권이었다면 괜찮은 값: 원화만 받는 항목에 외화를 고른 것
+    const check = priceProblem('T0', digits(amount), typed) ? 'MONEY' : 'WON_ONLY';
+    add(check, cell + code, `${itemNames[code] || ''}(${code}): ${problem}`);
   }
 }
 
@@ -115,7 +119,8 @@ function priceProblem(code, amount, currency) {
   if (!/^\d*$/.test(amount)) return '금액은 숫자로만 입력해 주세요.';
   if (amount.length > 12) return '금액은 12자리까지 입력할 수 있습니다.';
   if (!CURRENCIES.includes(currency)) return '통화는 KRW, EUR, USD 중 하나로 입력해 주세요.';
-  if (isWonOnly(code) && currency !== 'KRW') return '협의체 운영비용과 정부생산자료 참조권은 원화로만 입력해 주세요.';
+  if (isWonOnly(code) && currency !== 'KRW')
+    return '유로·달러는 시험자료 참조권에만 쓸 수 있습니다. 이 항목은 원화로만 입력해 주세요.';
   return '';
 }
 

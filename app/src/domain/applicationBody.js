@@ -1,6 +1,7 @@
 // 참조권 구매신청서 본문 (FR-83~87). env = { ctx 문서 자료, resolveApp 상품별 문구 고르기, itemName 항목 이름 }
 // 현업 원본(화산협·티오이십일, 후발·변경 4종)의 표·문구 구조를 따른다 — 임의로 바꾸지 않는다
 import { esc, num, fitW, nobr, fill } from './docText';
+import { ALPHA_PRICE_VERSION, alphaLines } from './alphaBox';
 import { expItem, riskDue } from './order';
 import {
   TON_LONG,
@@ -226,9 +227,10 @@ const footNote = (foot, hl) =>
       String(foot.v).replace(/\r\n?/g, '\n').split('\n').map(esc).join('<br>') +
       '</p>'
     : '';
-function alphaBox(ctx, alpha, hl) {
-  const lines = (ctx.ALPHA || {})[alpha.v] || [];
-  if (!lines.length) return '';
+function alphaBox(ctx, m, order, alpha, hl) {
+  const original = (ctx.ALPHA || {})[alpha.v] || [];
+  if (!original.length) return '';
+  const lines = ctx.v >= ALPHA_PRICE_VERSION ? alphaLines(original, pricesOf(m), order, !!m.simple) : original;
   return (
     '<table class="abox' +
     marked(hl, alpha.src) +
@@ -262,7 +264,7 @@ function noteBlock(env, m, st, fk, hl) {
   return (
     (fk === 'kcc' && o.reg === 'UP' ? upgradeNote(m, o) : '') +
     footNote(r.foot, hl) +
-    noteList(list, alphaBox(env.ctx, r.alpha, hl), marked(hl, r.notes.src)) +
+    noteList(list, alphaBox(env.ctx, m, o, r.alpha, hl), marked(hl, r.notes.src)) +
     (hl ? hiddenNote(r, env.itemName) : '')
   );
 }

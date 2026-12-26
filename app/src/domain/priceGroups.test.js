@@ -13,6 +13,10 @@ test('협의체 참조권 합계: 운영비용 + 시험자료(외화는 환산) 
   expect(totals[1]).toEqual({ state: 'OK', total: 18250000, testKrw: 10350000 });
   expect(totals[2]).toEqual({ state: 'INQUIRY', total: null, testKrw: null });
 });
-test('운영비용·정부생산자료만 원화 고정', () => {
-  expect(['OP', 'G0', 'G3', 'T1', 'ADM'].map(isWonOnly)).toEqual([true, true, true, false, false]);
+test('시험자료 참조권만 통화를 고르고 나머지는 원화 고정', () => {
+  expect(['OP', 'G0', 'ADM', 'EXPC', 'CU', 'F26', 'T0', 'T3'].map(isWonOnly)).toEqual([
+    ...Array(6).fill(true),
+    false,
+    false
+  ]);
 });

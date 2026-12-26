@@ -81,16 +81,19 @@ export function orderError(product, prices, o) {
   return null;
 }
 
+/** 노출평가 금액의 항목 코드(비발암). 발암은 뒤에 C가 붙는다
+ * @param {{reg: string, from?: number | null}} o @param {boolean} simple 간소화 등록 물질 @returns {string} */
+export function expBase(o, simple) {
+  if (o.reg === 'ADD') return 'ADD';
+  return o.reg === 'UP' && (o.from ?? 0) >= 1 && !simple ? 'REEXP' : 'EXP'; // 재작성: 기존 자료를 고침
+}
 /** 노출평가에 쓰는 가격 항목 코드. 받지 않는 조건이면 null
  * @param {OrderProduct} product @param {Order} o @returns {string | null} */
 export function expItem(product, o) {
   if (o.band < 1) return null; // 10톤 미만은 위해성 자료 비용 없음
   const simple = product.simple_yn === 'Y';
   if (simple && !o.cu) return null; // 간소화 등록 물질은 소비자 용도가 있을 때만
-  const c = product.carc_yn === 'Y' ? 'C' : '';
-  if (o.reg === 'ADD') return 'ADD' + c;
-  if (o.reg === 'UP' && (o.from ?? 0) >= 1 && !simple) return 'REEXP' + c; // 기존 자료를 고침
-  return 'EXP' + c;
+  return expBase(o, simple) + (product.carc_yn === 'Y' ? 'C' : '');
 }
 
 /** 유해성 파트를 받는 조건 @param {OrderProduct} product @param {Order} o @returns {boolean} */

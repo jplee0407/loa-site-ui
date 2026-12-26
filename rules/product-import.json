@@ -271,9 +271,61 @@
       },
       "out": [
         {
+          "check": "WON_ONLY",
+          "cell": "currency:OP",
+          "text": "협의체 운영비용(OP): 유로·달러는 시험자료 참조권에만 쓸 수 있습니다. 이 항목은 원화로만 입력해 주세요."
+        }
+      ]
+    },
+    {
+      "fn": "importErrors",
+      "name": "오류: 노출평가도 원화만, 시험자료는 달러 가능",
+      "in": {
+        "row": {
+          "prices": {
+            "EXP": [
+              "3000000",
+              "USD"
+            ],
+            "T0": [
+              "200",
+              "USD"
+            ]
+          }
+        },
+        "saved": "same"
+      },
+      "out": [
+        {
+          "check": "WON_ONLY",
+          "cell": "currency:EXP",
+          "text": "(EXP): 유로·달러는 시험자료 참조권에만 쓸 수 있습니다. 이 항목은 원화로만 입력해 주세요."
+        }
+      ]
+    },
+    {
+      "fn": "importErrors",
+      "name": "오류: 없는 통화는 원화 고정이 아니라 금액·통화 오류",
+      "in": {
+        "row": {
+          "prices": {
+            "OP": [
+              "100",
+              "JPY"
+            ],
+            "T0": [
+              "200",
+              "EUR"
+            ]
+          }
+        },
+        "saved": "same"
+      },
+      "out": [
+        {
           "check": "MONEY",
           "cell": "currency:OP",
-          "text": "협의체 운영비용(OP): 협의체 운영비용과 정부생산자료 참조권은 원화로만 입력해 주세요."
+          "text": "협의체 운영비용(OP): 통화는 KRW, EUR, USD 중 하나로 입력해 주세요."
         }
       ]
     },

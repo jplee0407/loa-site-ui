@@ -1,4 +1,4 @@
-// 견적서·신청서 본문의 입구 (FR-83~87). 발급 문서의 snapshot 에는 문서 버전 v: 2 를 함께 저장한다
+// 견적서·신청서 본문의 입구 (FR-83~87). 발급 문서의 snapshot 에는 문서 버전 v 를 함께 저장한다(3부터 α 안내에 등록 가격, alphaBox.js)
 // 견적서는 quoteBody.js, 신청서는 applicationBody.js, 함께 쓰는 계산은 docShared.js
 import { quoteDoc } from './quoteBody';
 import { fullApp, costRows } from './applicationBody';
