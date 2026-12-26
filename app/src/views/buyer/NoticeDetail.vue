@@ -14,7 +14,7 @@
             ><p style="font-weight: 700; margin: 20px 0 0">첨부파일</p>
             <ul class="att">
               <li v-for="f in n.files" :key="f.file_id">
-                <a :href="fileUrl(f)" :download="f.file_nm" target="_blank">📎 {{ f.file_nm }}</a
+                <FileLink :file="f">📎 {{ f.file_nm }}</FileLink
                 ><small> {{ Math.round(f.file_size / 1024) }}KB</small>
               </li>
             </ul></template
@@ -39,9 +39,10 @@
   </section>
 </template>
 <script setup>
+import FileLink from '@/components/FileLink.vue';
 import { ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
-import { api, fileUrl } from '@/api';
+import { api } from '@/api';
 import { ymd } from '@/domain/format';
 import { setPageSeo, absUrl, ORG_LD } from '@/seo';
 const route = useRoute();

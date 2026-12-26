@@ -59,8 +59,8 @@
                 <td>{{ ymd(x.reg_dt) }}</td>
                 <td>{{ x.reg_admin_nm }}</td>
                 <td>
-                  <a v-if="x.file" class="btn sm ghost" :href="fileUrl(x.file)" :download="x.file_nm" data-srcdl
-                    >내려받기</a
+                  <FileLink v-if="x.file" class="btn sm ghost" :file="x.file" :name="x.file_nm" data-srcdl
+                    >내려받기</FileLink
                   ><small v-else class="muted">초기 자료(파일 없음)</small>
                 </td>
               </tr>
@@ -366,6 +366,7 @@
   >
 </template>
 <script setup>
+import FileLink from '@/components/FileLink.vue';
 // 참조권 구매신청서 양식 관리 (SCR-A-08, FR-49). 본문은 문단 단위 편집 + 실시간 A4 미리보기. 원본 docx는 보관만(자동으로 읽지 않음)
 import { FORM_CDS, ALPHA_OPTS } from '@/domain/docs-v2';
 import { ref, reactive, computed, watch, nextTick, onMounted, onUnmounted, onActivated } from 'vue';

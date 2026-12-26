@@ -99,7 +99,7 @@
             <p style="margin: 0 0 6px">
               <span v-if="bizChanged" class="muted">{{
                 found && found.biz_file ? '그 회사에 등록된 파일을 그대로 씁니다.' : '새 회사의 파일을 올려 주세요.'
-              }}</span><a v-else-if="biz" :href="fileUrl(biz)" target="_blank">{{ biz.file_nm }}</a
+              }}</span><FileLink v-else-if="biz" :file="biz">{{ biz.file_nm }}</FileLink
               ><span v-else-if="me.biz_file_reg_dt" id="mc-file-reg"
                 >등록됨 <span class="muted">({{ me.biz_file_reg_dt.slice(0, 10) }})</span></span
               ><span v-else class="muted">등록된 파일 없음</span>
@@ -146,13 +146,14 @@
   >
 </template>
 <script setup>
+import FileLink from '@/components/FileLink.vue';
 import { ref, reactive, computed, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import Modal from '@/components/Modal.vue';
 import AddrPopup from '@/components/AddrPopup.vue';
 import AddrPreview from '@/components/AddrPreview.vue';
 import PwRules from '@/components/PwRules.vue';
-import { api, fileUrl } from '@/api';
+import { api } from '@/api';
 import { pwRules } from '@/domain/password';
 import { toast, errMsg } from '@/composables/ui';
 import { readFile } from '@/composables/file';

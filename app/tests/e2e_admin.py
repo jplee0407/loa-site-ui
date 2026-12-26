@@ -203,6 +203,7 @@ async def main():
         ok('화면 오류 없음', not errs, errs[:3])
         # 휴대폰으로 관리자 주소를 열면 안내만 (NFR-03, SCR-A-01-2)
         m = await b.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True, user_agent='Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1')
+        await m.add_init_script("localStorage.setItem('loa.datamode', 'local')")  # 빠지면 GitHub에서 읽어 인터넷이 느릴 때 실패한다 (12-26)
         mp = await m.new_page(); gone = []
         for path in ('admin/login', 'admin/requests', 'admin/find'):
             await mp.goto(U + path); await W(mp)

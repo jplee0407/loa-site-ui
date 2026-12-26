@@ -96,6 +96,16 @@ async def pdf_failure(p):
     await p.click('.modal footer .btn.primary'); ok('PDF 만들기 실패 안내', await wait(p, 'body', 'PDF를 만들지 못했습니다'))
 
 
+async def file_failure(p):
+    """파일 받기가 실패하면 오류 글자가 든 새 창이나 파일 대신 안내 문구를 보여 준다 (NFR-13)"""
+    link = 'main a[href*="/files/"]'; await p.goto(U + 'myinfo'); await p.wait_for_selector(link)
+    name, body = await download(p, link); ok('사업자등록증 내려받기: 원래 이름과 내용', name == 'biz.pdf' and body.startswith(b'%PDF'), (name, body[:40]))
+    saved = []; p.on('download', lambda d: saved.append(d.suggested_filename))
+    await p.route('**/api/files/**', lambda r: r.fulfill(status=502, content_type='text/html', body='<h1>502 Bad Gateway</h1>'))
+    await p.click(link); shown = await wait(p, '.toast', '일시적인 오류로'); t = await text(p, 'body')
+    ok('파일 받기 실패: 번호 없는 안내만', shown and '502' not in t and 'Gateway' not in t and not saved and len(p.context.pages) == 1, (saved, len(p.context.pages))); await p.unroute('**/api/files/**')
+
+
 async def temp_password(p, uid):
     """임시 비밀번호로 로그인하면 새 비밀번호부터 정한다 (FR-12)"""
     mail = (await call(p, 'getMyInfo'))['email']; await call(p, 'logout'); r = await call(p, 'resetPassword', {'login_id': uid, 'email': mail})
@@ -109,7 +119,7 @@ async def main():
     async with async_playwright() as pw:
         b = await getattr(pw, ENGINE).launch(); p = await new_page(b, errors); uid = 'srv' + str(random.randint(100000, 999999))
         for step in (lambda: signup(p, uid), lambda: login(p, False, uid, 'testpass12!'), lambda: put_in_cart(p, '7440-02-0'), lambda: put_in_cart(p, '108-88-3'),
-                     lambda: quote(p), lambda: apply(p), lambda: mypage(p), lambda: no_quote_estimate(p), lambda: lists(p), lambda: pdf_failure(p), lambda: temp_password(p, uid)):
+                     lambda: quote(p), lambda: apply(p), lambda: mypage(p), lambda: no_quote_estimate(p), lambda: lists(p), lambda: pdf_failure(p), lambda: file_failure(p), lambda: temp_password(p, uid)):
             try:
                 await step()
             except Exception as e:

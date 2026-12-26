@@ -66,6 +66,13 @@ async function errorOf(res) {
 
 export const serverFileUrl = file => API_BASE + '/files/' + file.file_id + '/content?area=' + loginArea();
 
+/** 서버에 저장된 파일 받기. 오류면 오류 글자를 파일로 넘기지 않고 안내할 오류를 낸다 */
+export async function fetchServerFile(url) {
+  const res = await fetch(url, { credentials: 'include' });
+  if (!res.ok) throw await errorOf(res);
+  return res.blob();
+}
+
 /** 서버가 만든 PDF 내려받기. 파일 이름은 서버가 정한다 */
 export async function downloadPdf(path) {
   const res = await fetch(API_BASE + path, { credentials: 'include', headers: areaHeader() });

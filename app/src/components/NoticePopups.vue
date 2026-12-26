@@ -8,7 +8,7 @@
       </div>
       <ul v-if="files[n.notice_id]" class="att" aria-label="첨부파일">
         <li v-for="f in files[n.notice_id]" :key="f.file_id">
-          <a :href="fileUrl(f)" :download="f.file_nm" :title="f.file_nm" target="_blank">📎 {{ f.file_nm }}</a>
+          <FileLink :file="f" :title="f.file_nm">📎 {{ f.file_nm }}</FileLink>
           <small>{{ Math.round(f.file_size / 1024) }}KB</small>
         </li>
       </ul>
@@ -20,9 +20,10 @@
   </div>
 </template>
 <script setup>
+import FileLink from '@/components/FileLink.vue';
 import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { localYmd } from '@/domain/format';
-import { api, fileUrl } from '@/api';
+import { api } from '@/api';
 const MAX = 8;
 const pops = ref([]);
 const files = ref({}); // 공지 번호 → 첨부파일 목록 (첨부가 있는 팝업만)

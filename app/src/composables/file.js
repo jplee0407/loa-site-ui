@@ -1,5 +1,5 @@
 import { API_BASE } from '@/config';
-import { downloadPdf } from '@/api/rest';
+import { downloadPdf, fetchServerFile } from '@/api/rest';
 // 파일 → {name, mime, b64, size}
 export function readFile(file) {
   return new Promise((res, rej) => {
@@ -16,16 +16,16 @@ export async function openFile(url, mime) {
     window.open(url, '_blank');
     return;
   }
-  const blob = await (await fetch(url)).blob(); // 서버는 파일을 '내려받기'로 보내므로 받아서 연다
+  const blob = await fetchFile(url); // 서버는 파일을 '내려받기'로 보내므로 받아서 연다
   const b = mime ? new Blob([blob], { type: mime }) : blob;
   window.open(URL.createObjectURL(b), '_blank');
 }
 // 저장된 파일 내려받기 (원래 파일 이름으로)
 export async function downloadFile(url, name) {
   if (!url) return;
-  const blob = await (await fetch(url)).blob();
-  saveBlob(blob, name);
+  saveBlob(await fetchFile(url), name);
 }
+const fetchFile = async url => (url.startsWith(API_BASE) ? fetchServerFile(url) : (await fetch(url)).blob());
 /** 받아 둔 파일 내용을 내려받기로 저장 */
 export function saveBlob(blob, name) {
   const u = URL.createObjectURL(blob);

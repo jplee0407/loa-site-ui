@@ -17,13 +17,7 @@
         <h2>고객이 올린 날인본</h2>
         <div class="preview">
           <template v-if="lastUp && a.status_cd !== 'UPLOAD_WAIT'"
-            >{{ lastUp.file.file_nm }}<br /><a
-              class="btn sm"
-              :href="fileUrl(lastUp.file)"
-              target="_blank"
-              :download="lastUp.file.file_nm"
-              >내려받기</a
-            ></template
+            >{{ lastUp.file.file_nm }}<br /><FileLink class="btn sm" :file="lastUp.file">내려받기</FileLink></template
           ><span v-else class="muted" id="no-up">아직 올리지 않았습니다(날인본 대기)</span>
         </div>
       </div>
@@ -106,12 +100,13 @@
   ></Modal>
 </template>
 <script setup>
+import FileLink from '@/components/FileLink.vue';
 import { ref, computed, onMounted } from 'vue';
 import { useRoute } from 'vue-router';
 import { useTabTitle } from '@/composables/adminTabs';
 import Modal from '@/components/Modal.vue';
 import QuoteBasis from '@/components/QuoteBasis.vue';
-import { api, fileUrl } from '@/api';
+import { api } from '@/api';
 import { run } from '@/composables/ui';
 import { docsFor } from '@/composables/docs';
 import { savePdf } from '@/domain/docs';

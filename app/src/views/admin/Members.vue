@@ -325,11 +325,11 @@ async function load() {
   [list.value, companies.value] = await Promise.all([api.listMembers(), api.listCompanies()]);
 }
 function view1(f) {
-  openFile(fileUrl(f), f.mime_type);
+  run(() => openFile(fileUrl(f), f.mime_type));
 }
 function down1(f, co) {
   const ext = (f.file_nm.match(/\.[^.]+$/) || [''])[0];
-  downloadFile(fileUrl(f), '사업자등록증_' + (co || '') + ext);
+  run(() => downloadFile(fileUrl(f), '사업자등록증_' + (co || '') + ext));
 }
 function edit(row) {
   start(row);

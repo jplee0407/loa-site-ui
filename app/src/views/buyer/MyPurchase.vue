@@ -37,14 +37,8 @@
               </dd>
               <dt>올린 날인본</dt>
               <dd id="fname">
-                <a
-                  v-if="curUp"
-                  :href="fileUrl(curUp.file)"
-                  :download="curUp.file.file_nm"
-                  target="_blank"
-                  id="fdown"
-                  title="내려받기"
-                  >⬇ {{ curUp.file.file_nm }}</a
+                <FileLink v-if="curUp" :file="curUp.file" id="fdown" title="내려받기"
+                  >⬇ {{ curUp.file.file_nm }}</FileLink
                 ><span v-else class="muted">아직 올리지 않음</span>
               </dd>
             </dl>
@@ -106,13 +100,14 @@
   >
 </template>
 <script setup>
+import FileLink from '@/components/FileLink.vue';
 import { ref, computed, onMounted } from 'vue';
 import { useRoute } from 'vue-router';
 import Modal from '@/components/Modal.vue';
 import UploadDone from '@/components/UploadDone.vue';
 import AfterSteps from '@/components/AfterSteps.vue';
 import QuoteBasis from '@/components/QuoteBasis.vue';
-import { api, fileUrl } from '@/api';
+import { api } from '@/api';
 import { run, errMsg } from '@/composables/ui';
 import { readFile } from '@/composables/file';
 import { bandText, cuText, regFullNm } from '@/domain/order';
