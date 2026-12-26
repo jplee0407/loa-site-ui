@@ -1,5 +1,5 @@
 # 목록 공통 기간 조회·수신메일·관리자 계정·구매요청 상태·로그인 안내 (2026-12-20 보완) 자동 테스트 (로컬 데이터 모드)
-import re, asyncio, sys, io, openpyxl, os
+import re, asyncio, datetime, sys, io, openpyxl, os
 from playwright.async_api import async_playwright
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from conf import target, ROW_JS, ROWS_JS, HEADS_JS, save_app, pdf_down, settle
 U = target()  # 대상 주소: 명령 뒤 주소 > APP_URL > localhost:4173 (conf.py)
@@ -59,9 +59,12 @@ async def main():
         await pg.click('.modal footer .btn'); await W(pg, 300)
         # 5. 공통 기간 조회
         qb = await pg.eval_on_selector_all('#g .dq button', 'e => e.map(x => x.innerText.trim())')
-        await pg.click('#g .dq button >> text=1개월'); await W(pg, 300); n1 = await pg.locator('#g .ag-row .mail-subj').count()
+        await pg.click('#g .dq button >> text=오늘'); await W(pg, 300); day = [await pg.input_value('#g .d1'), await pg.input_value('#g .d2')]
+        await pg.click('#g .dq button >> text=7일'); await W(pg, 300); week = [await pg.input_value('#g .d1'), await pg.input_value('#g .d2')]
+        gap = lambda v: (datetime.date.fromisoformat(v[1]) - datetime.date.fromisoformat(v[0])).days
+        n1 = await pg.locator('#g .ag-row .mail-subj').count()
         await pg.fill('#g .d1', '2099-01-01'); await W(pg, 300)
-        ok('TC-COM-01 기간 조회: 빠른 버튼은 1개월·3개월·전체, [1개월]은 최근 메일, 미래 시작일이면 없음', qb == ['1개월', '3개월', '전체'] and n1 >= 1 and '조건에 맞는 자료가 없습니다' in await pg.inner_text('#g'), [qb, n1])
+        ok('TC-COM-01 기간 조회: 빠른 버튼은 오늘·7일·전체, [오늘]은 하루, [7일]은 오늘 포함 7일의 최근 메일, 미래 시작일이면 없음', qb == ['오늘', '7일', '전체'] and gap(day) == 0 and gap(week) == 6 and day[1] == week[1] and n1 >= 1 and '조건에 맞는 자료가 없습니다' in await pg.inner_text('#g'), [qb, day, week, n1])
         await pg.click('#g .dq button >> text=전체'); await W(pg, 300)
         ok('TC-COM-02 [전체]로 기간 해제', await pg.input_value('#g .d1') == '' and await pg.locator('#g .ag-row .mail-subj').count() >= 1)
         miss = []
@@ -155,7 +158,7 @@ async def main():
         await pg.goto(U + 'admin/requests'); await W(pg, 900); await pg.select_option('#f-st', 'UPLOAD_WAIT'); await W(pg, 300)
         r = await pg.eval_on_selector('#g .ag-row >> nth=0', ROW_JS)
         ok('TC-A2-W 구매요청 관리에도 날인본 대기(업로드일 -)', '날인본 대기' in r and r.startswith('-\t'), r.replace('\t', ' | '))
-        hd = await pg.eval_on_selector_all('#g .ag-header-row-column .ag-header-cell', HEADS_JS); await pg.click('#g .dq button >> text=1개월'); await W(pg, 300)
+        hd = await pg.eval_on_selector_all('#g .ag-header-row-column .ag-header-cell', HEADS_JS); await pg.click('#g .dq button >> text=7일'); await W(pg, 300)
         wait_in = await pg.locator('#g .ag-row:has-text("날인본 대기")').count()
         top = await pg.evaluate("(() => { const b = document.querySelector('#xls'); return !!b && b.innerText.trim() === '정산 보고서' && !!b.closest('#g .grid-tools') && b.previousElementSibling.classList.contains('gq'); })()")
         ok('TC-A2-D 구매요청: 기간은 업로드일만(기준 선택 없음), 신청서 발행일 칸 없음, 대기 건은 기간과 관계없이 보임, [정산 보고서]는 표 안에서 찾기 오른쪽', await pg.locator('#g .drange .dk').count() == 0 and '신청서 발행일' not in hd and wait_in >= 1 and top, [hd, wait_in, top])
@@ -256,10 +259,10 @@ async def main():
         ok('TC-A4-1-SV 구분 저장 버튼: 4개 구분 모두 맨 아래 오른쪽(제목 줄 아님)', len(sf) == 4 and all(sf), sf)
         await pg.goto(U + 'admin/mails'); await W(pg, 1000); hm = await pg.eval_on_selector_all('#g .ag-header-row-column .ag-header-cell', HEADS_JS)
         ok('TC-A9-08 업무메일 이력 칸 순서: 보낸 일시·결과·구분·요청자·받는 사람·제목', hm[:6] == ['보낸 일시', '결과', '구분', '요청자', '받는 사람', '제목'], hm)
-        await pg.goto(U + 'admin/requests'); await W(pg, 1000); await pg.click('#g .dq button >> text=1개월'); await W(pg, 300); d1 = await pg.input_value('#g .d1')
+        await pg.goto(U + 'admin/requests'); await W(pg, 1000); await pg.click('#g .dq button >> text=7일'); await W(pg, 300); d1 = await pg.input_value('#g .d1')
         await pg.click('#xls'); await W(pg, 400); scr = await pg.inner_text('#xls-screen'); dis = await pg.is_disabled('#xls-d1'); await pg.check('input[name=xm][value=custom]'); await W(pg, 200); en = not await pg.is_disabled('#xls-d1')
         await pg.fill('#xls-d1', '2026-12-20'); await pg.fill('#xls-d2', '2026-12-01'); await pg.click('#xls-go'); await saved(pg, 500); bad = '시작일이 종료일보다 늦습니다' in await pg.inner_text('body')
-        ok('TC-A2-XL3 정산 보고서 창: 기본 = 화면 조회 기간(1개월), 직접 입력 선택 시 날짜 입력, 앞뒤가 바뀐 기간은 안내', d1 and scr.startswith(d1) and dis and en and bad, [scr, d1])
+        ok('TC-A2-XL3 정산 보고서 창: 기본 = 화면 조회 기간(7일), 직접 입력 선택 시 날짜 입력, 앞뒤가 바뀐 기간은 안내', d1 and scr.startswith(d1) and dis and en and bad, [scr, d1])
         await pg.click('.modal footer .btn.ghost'); await W(pg, 300); await pg.click('#g .dq button >> text=전체'); await W(pg, 300)
         await pg.goto(U + 'admin/members'); await W(pg, 1000); await pg.fill('#f-co', '예시'); await W(pg, 300); n1 = await pg.locator('#g .ag-row:has([data-ed])').count()
         await pg.fill('#f-co', '없는회사'); await W(pg, 300); n2 = await pg.locator('#g .ag-row:has([data-ed])').count(); await pg.fill('#f-co', ''); await pg.fill('#f-nm', '홍길'); await W(pg, 300); r3 = await pg.eval_on_selector_all('#g .ag-row:has([data-ed])', 'e => e.map(x => x.innerText)')

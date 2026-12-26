@@ -1,13 +1,19 @@
 // 목록 기간 조회 (FR-32, 2026-12-20) — MockGrid(구매자 목록)·AgList(관리자 목록, AG Grid) 공용
 // dateKey = 'reg_dt' 또는 [{ key, label }] (첫 번째가 기본). 라벨이 없으면 같은 이름(key)의 칸 제목(label)을 씀
-// 빠른 버튼: 1개월·3개월·전체 (12-21). 손으로 날짜를 바꾸면 버튼 표시를 끔. dateKeepEmpty: 날짜가 빈 줄도 늘 보임(날인본 대기 등)
+// 빠른 버튼: 오늘·7일·전체 (12-26). 7일은 오늘을 포함한 최근 7일. 손으로 날짜를 바꾸면 버튼 표시를 끔. dateKeepEmpty: 날짜가 빈 줄도 늘 보임(날인본 대기 등)
 import { ref, computed, watch } from 'vue';
 import { localYmd } from '@/domain/format';
 export const QUICK = [
-  ['1개월', 1],
-  ['3개월', 3],
+  ['오늘', 1],
+  ['7일', 7],
   ['전체', null]
 ];
+/** 오늘을 포함한 최근 N일의 시작일과 종료일 */
+export function recentDays(days, today = new Date()) {
+  const start = new Date(today);
+  start.setDate(start.getDate() - days + 1);
+  return { from: localYmd(start), to: localYmd(today) };
+}
 export function useDateRange(props) {
   const dks = computed(() => {
     const d = props.dateKey;
@@ -35,11 +41,9 @@ export function useDateRange(props) {
       d1.value = '';
       d2.value = '';
     } else {
-      const t = new Date(),
-        f = new Date(t);
-      f.setMonth(t.getMonth() - b[1]);
-      d1.value = localYmd(f);
-      d2.value = localYmd(t);
+      const { from, to } = recentDays(b[1]);
+      d1.value = from;
+      d2.value = to;
     }
     qv = { d1: d1.value, d2: d2.value };
   }
