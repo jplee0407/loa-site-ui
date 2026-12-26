@@ -46,12 +46,14 @@ async def others(b, errors, lead):
 
 
 async def quote(p, lead):
-    await login(p, False, 'test01'); mine = (await p.evaluate("async () => (await fetch('/api/me/quotes?page=1&size=20', { headers: { 'X-Loa-Area': 'MEMBER' } })).json()"))['data']; today = time.strftime('%Y-%m-%d')
-    first = not any(q['issue_dt'].startswith(today) for q in mine['rows']); was = await counts(lead)
-    r1 = await call(p, 'issueQuote', QUOTE); r2 = await call(p, 'issueQuote', QUOTE); now = await counts(lead)
-    # 이 계정이 그전 30일 안에 견적을 받았으면 기간 안에서 이미 센 사람이라 늘지 않는다
-    recent = any(q['issue_dt'][:10] >= was[2]['from'] for q in mine['rows']); want = {'NAVER': (0, 1)} if first and not recent else {}
-    ok(f'견적을 두 번 받아도 {len(want)}명 늘어남', r1.get('quote_no') and r2.get('quote_no') and grown(was, now) == want, (r1.get('ERR'), grown(was, now)))
+    await login(p, False, 'test01')
+    # 통계를 켜기 전이나 쿠키 없이 받은 견적이 있어도 새 견적은 세어야 한다 (12-26 상무 발견)
+    await p.wait_for_load_state('networkidle'); saved = await p.context.cookies(); await p.context.clear_cookies(name='LOA_VISIT'); was = await counts(lead)
+    r0 = await call(p, 'issueQuote', QUOTE); ok('방문 쿠키가 없으면 견적을 세지 않음', r0.get('quote_no') and grown(was, await counts(lead)) == {}, r0.get('ERR'))
+    await p.context.add_cookies([c for c in saved if c['name'] == 'LOA_VISIT'])
+    r1 = await call(p, 'issueQuote', QUOTE); once = grown(was, await counts(lead)); r2 = await call(p, 'issueQuote', QUOTE); twice = grown(was, await counts(lead))
+    # 같은 DB에서 다시 돌리면 이 회원은 이미 센 사람이라 늘지 않는다
+    ok(f'견적을 두 번 받아도 1명까지만 늘어남(이번 {len(once)}명)', r1.get('quote_no') and r2.get('quote_no') and once == twice and once in ({}, {'NAVER': (0, 1)}), (once, twice))
 
 
 async def failure(b, errors):

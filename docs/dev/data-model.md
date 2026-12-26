@@ -60,7 +60,7 @@
 | tb_inquiry | 문의. from_band_no = 톤수 상향에서 문의한 경우의 기존 톤수, content = 문의 내용(암호화), mail_id = 그때 보낸 메일. 문의 구분 칸(kind_cd)은 12-24에 없앰 | | FR-19, FR-20, FR-45, FR-81 |
 | tb_mail_log | 알림 메일 (테스트: 발송 대신 기록). req_type_cd·req_id = 요청자(MEMBER / ADMIN / SYSTEM, 12-20) — 이름은 저장하지 않고 조회 때 붙임 | | FR-50 |
 | tb_audit_log | 감사로그. 회사 정보를 고친 기록에는 actor_company_nm·actor_nm(암호화)·detail(한 줄에 '항목: 전 → 후')도 남김 | | FR-55 |
-| tb_visit_log | **서버에만 있음**(V17). 유입 통계: 하루 한 줄에 종류(방문·견적·접수), 날짜, 같은 사람이 바로 전에 한 날짜, 경로, 기타의 사이트 이름. IP·회원 번호·시각은 없음 | | FR-89 |
+| tb_visit_log | **서버에만 있음**(V17). 유입 통계: 하루 한 줄에 종류(방문·견적·접수), 날짜, 같은 사람이 바로 전에 한 날짜, 경로, 기타의 사이트 이름. IP·회원 번호·시각은 없음. 센 견적과 접수는 `tb_quote`·`tb_application_upload`의 `visit_counted_yn`(서버에만, V18)에 표시해 하루에 두 번 세지 않는다 | | FR-89 |
 
 ## 발급 문서의 발급 당시 값 (NFR-09)
 
