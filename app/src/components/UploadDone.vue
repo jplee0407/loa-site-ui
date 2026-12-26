@@ -6,10 +6,7 @@
       <p class="muted">견적 카트에서 빠지고 <b>마이페이지 구매 이력</b>으로 옮겨졌습니다.</p>
     </div>
     <AfterSteps :amount="amount" />
-    <template #foot
-      ><router-link class="btn ghost" to="/mypage">구매목록</router-link
-      ><button class="btn primary" @click="finish">확인</button></template
-    >
+    <template #foot><button class="btn primary" @click="finish">확인</button></template>
   </Modal>
 </template>
 <script setup>
