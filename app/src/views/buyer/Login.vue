@@ -25,6 +25,7 @@ import { ref } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { api } from '@/api';
 import { refreshSession } from '@/composables/session';
+import { forgetChecks } from '@/composables/cartChecks';
 import InUseConfirm from '@/components/InUseConfirm.vue';
 import TestNote from '@/components/TestNote.vue';
 import { safeNext } from '@/domain/safeNext';
@@ -45,6 +46,7 @@ async function go(force = false) {
   err.value = '';
   try {
     await api.memberLogin({ login_id: id.value.trim(), password: pw.value, force });
+    forgetChecks();
     await refreshSession();
     router.push(safeNext(route.query.next));
   } catch (e) {

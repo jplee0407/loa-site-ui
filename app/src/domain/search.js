@@ -70,3 +70,30 @@ export function matchSearch(products, q) {
   }
   return out;
 }
+
+const SORT_COLUMNS = ['cas_no', 'name_ko', 'ke_no', 'max_band'];
+/** 결과가 없는 검색어는 늘 맨 뒤에 둔다. 모르는 칸이면 검색어 순서 그대로 */
+function sortRows(rows, column, dir) {
+  if (!SORT_COLUMNS.includes(column)) return rows;
+  const sign = dir === 'asc' ? 1 : -1,
+    value = row => row[column] ?? '';
+  const found = rows
+    .filter(row => !row.not_found)
+    .sort((a, b) => (value(a) > value(b) ? sign : value(a) < value(b) ? -sign : 0));
+  return [...found, ...rows.filter(row => row.not_found)];
+}
+/**
+ * 검색 결과에서 한 페이지만 (FR-02). 서버의 SearchOrder와 같은 규칙이다
+ * @param {any[]} rows matchSearch의 결과 전체
+ * @param {{page?: number, size?: number, sort?: string, dir?: string}} query
+ */
+export function searchPage(rows, { page = 1, size = 20, sort = '', dir = '' }) {
+  const start = (page - 1) * size;
+  return {
+    rows: sortRows(rows, sort, dir).slice(start, start + size),
+    total: rows.length,
+    missing: rows.filter(row => row.not_found).length,
+    page,
+    size
+  };
+}

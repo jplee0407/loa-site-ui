@@ -40,14 +40,14 @@ async def main():
         # 카트 화면을 연 뒤 관리자가 가격 변경 → 발급 직전 확인 창 (FR-17)
         await pg.goto(U + 'cart'); await W(pg, 1200); shown = await pg.inner_text('#cart tbody tr >> nth=0')
         await patch(pg, 'tb_product_price', "t.rows.find(r => r.product_id === 1 && r.item_cd === 'OP').price_amt = 11300000")
-        await pg.click('[data-quote=all]'); await W(pg, 1500)
+        await pg.check('#chk-all'); await pg.click('[data-quote=all]'); await W(pg, 1500)
         pc = await pg.inner_text('#price-changed') if await pg.query_selector('#price-changed') else ''
         ok('TC-M5-15 화면 연 뒤 가격 변경: 발급 멈추고 이전 → 바뀐 금액 표시', '가격' in pc and '14,300,000' in pc and '14,800,000' in pc and await pg.query_selector('.modal .qdoc') is None, pc.replace('\n', ' ')[:160])
         await pg.click('#price-accept'); await W(pg, 2200)
         qd = await pg.inner_text('.modal .qdoc') if await pg.query_selector('.modal .qdoc') else ''
         ok('TC-M5-15 확인하면 바뀐 금액으로 발급, 목록 금액도 갱신', '14,800,000' in qd and '14,800,000' in await pg.inner_text('#cart tbody tr >> nth=0'))
         await pg.locator('.modal:has(.qdoc) footer .btn.ghost').click(); await W(pg, 300)
-        await pg.click('[data-quote=all]'); await W(pg, 2000); ok('TC-M5-16 가격 변경 없으면 확인 창 없이 발급', await pg.query_selector('#price-changed') is None and await pg.query_selector('.modal .qdoc') is not None)
+        await pg.check('#chk-all'); await pg.click('[data-quote=all]'); await W(pg, 2000); ok('TC-M5-16 가격 변경 없으면 확인 창 없이 발급', await pg.query_selector('#price-changed') is None and await pg.query_selector('.modal .qdoc') is not None)
         await pg.locator('.modal:has(.qdoc) footer .btn.ghost').click(); await W(pg, 300)
 
         # 견적유효기간 지남 → 안내, 저장·PDF 막힘, 다시 받기 (FR-24)
@@ -77,7 +77,7 @@ async def main():
         one = "e => e.map(x => [Math.round(x.getBoundingClientRect().height / (parseFloat(getComputedStyle(x).lineHeight) || 20)), x.title || x.getAttribute('title') || ''])"
         cl = await pg.eval_on_selector_all('#cart .nm1', one)
         ok('TC-M5-22 긴 물질명: 견적 카트 한 줄 + 전체 이름(title)', cl and all(n == 1 and t for n, t in cl) and any(t == LONG for _, t in cl), cl)
-        await pg.goto(U + 'mypage'); await W(pg, 300); await pg.goto(U + 'cart'); await W(pg, 1500); await pg.click('[data-quote=all]'); await W(pg, 2500)
+        await pg.goto(U + 'mypage'); await W(pg, 300); await pg.goto(U + 'cart'); await W(pg, 1500); await pg.check('#chk-all'); await pg.click('[data-quote=all]'); await W(pg, 2500)
         nm = await pg.eval_on_selector_all('.modal .q2tab tbody td:first-child b', "e => e.map(t => t.parentElement).map(t => [t.innerText.split('\\n')[0], t.scrollWidth <= t.clientWidth + 1, t.getBoundingClientRect().height < 90])")
         ok('TC-M5-22 긴 물질명: 통합 견적서 물질명 칸 한 줄 + …', any(x[0].endswith('…') for x in nm) and all(x[1] for x in nm), nm)
         ok('화면 오류 없음', not errs, errs[:3]); await b.close()

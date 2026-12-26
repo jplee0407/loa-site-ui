@@ -6,9 +6,9 @@ import { bandState, calcOrder, orderError, orderSig, optAvail, expItem } from '@
 import { orderOf } from './trade';
 import { memberWithCompany } from './company';
 import { SIZE_NM } from '@/domain/format';
-import { matchSearch } from '@/domain/search';
+import { matchSearch, searchPage } from '@/domain/search';
 import { loadFx } from './fx'; // 저장된 최신 환율 (FR-75)
-export async function searchProducts({ q }) {
+export async function searchProducts({ q, ...query }) {
   const list = (await rows('tb_product')).filter(p => p.status_cd === 'ON_SALE' && p.del_yn === 'N');
   const pub = list.map(p => ({
     product_id: p.product_id,
@@ -19,7 +19,7 @@ export async function searchProducts({ q }) {
     max_band: p.max_band,
     sale_yn: p.sale_yn
   }));
-  return matchSearch(pub, q); // 검색어 순서대로, 결과 없는 검색어는 { term, not_found: true } (domain/search.js)
+  return searchPage(matchSearch(pub, q), query); // 한 페이지만. 검색어 순서대로, 결과 없는 검색어는 { term, not_found: true } (domain/search.js)
 }
 // 상세: 회원만 금액 (비회원은 FR-04 로 막힘)
 export async function getProductDetail({ product_id }) {

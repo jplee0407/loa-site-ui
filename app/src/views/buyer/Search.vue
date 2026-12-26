@@ -7,7 +7,16 @@
         {{ countText }}
       </p>
       <div id="results">
-        <MockGrid :cols="cols" :rows="list" no-find row-key="_k" :empty-text="EMPTY_TEXT[state]">
+        <MockGrid
+          :key="q"
+          :cols="cols"
+          :rows="list"
+          :pager="total > PAGE_SIZE"
+          :page-size="PAGE_SIZE"
+          no-find
+          row-key="_k"
+          :empty-text="EMPTY_TEXT[state]"
+        >
           <template #c0="{ row }"
             ><span v-if="row.not_found" class="nf">{{ isCas(row.term) ? row.term : '' }}</span
             ><template v-else>{{ row.cas_no }}</template></template
@@ -37,18 +46,22 @@
   <ProductDetail v-if="sel" :product-id="sel" @close="sel = null" />
 </template>
 <script setup>
-import { ref, watch, computed } from 'vue';
+import { ref, shallowRef, watch, computed, nextTick } from 'vue';
 import { useRoute } from 'vue-router';
 import SearchForm from '@/components/SearchForm.vue';
 import MockGrid from '@/components/MockGrid.vue';
 import ProductDetail from '@/components/ProductDetail.vue';
 import { api } from '@/api';
-import { run } from '@/composables/ui';
+import { pagedRows } from '@/api/server/pagedRows';
 import { BANDS } from '@/domain/format';
 import { isCas } from '@/domain/search';
 const route = useRoute();
+const PAGE_SIZE = 100; // 이보다 많을 때만 페이지를 나눈다 (FR-02)
+const SORT_COLUMNS = { sort: ['cas_no', 'name_ko', 'ke_no', 'max_band'], find: [] };
 const q = ref(''),
-  list = ref([]),
+  list = shallowRef([]),
+  total = ref(0), // 결과 없는 검색어 줄까지 센 전체 줄 수
+  missing = ref(0),
   sel = ref(null),
   state = ref('done');
 // 아직 찾는 중이거나 찾지 못한 것을 '결과 없음'으로 안내하지 않는다
@@ -57,8 +70,7 @@ const EMPTY_TEXT = {
   failed: '검색하지 못했습니다. 잠시 뒤 다시 검색해 주세요.',
   done: '검색 결과가 없습니다. CAS 번호나 물질명을 다시 확인해 주세요.'
 };
-const found = computed(() => list.value.filter(r => !r.not_found).length),
-  missing = computed(() => list.value.length - found.value);
+const found = computed(() => total.value - missing.value);
 const countText = computed(() => {
   if (!q.value || state.value !== 'done') return '';
   return `'${q.value}' 검색 결과 ${found.value}건` + (missing.value ? ` · 결과 없음 ${missing.value}건` : '');
@@ -70,18 +82,37 @@ const cols = [
   { key: 'max_band', label: '최대 등록톤수' },
   { label: '', nosort: true, cls: 'right' }
 ];
-let lastAsk = 0;
-async function load() {
-  const ask = ++lastAsk;
+const toRow = r => ({ ...r, _k: r.not_found ? 'nf:' + r.term : r.product_id });
+/** 서버에서 한 페이지씩 받는 목록. 정렬과 페이지는 표(MockGrid)가 정해서 물어본다 */
+function searchRows(term) {
+  let shownPage = 0;
+  const isCurrent = () => q.value === term;
+  return pagedRows(async ({ page, size, sort, dir }) => {
+    try {
+      const answer = await api.searchProducts({ q: term, page, size, sort, dir });
+      if (isCurrent()) {
+        total.value = answer.total;
+        missing.value = answer.missing;
+        state.value = 'done';
+        if (shownPage && shownPage !== page) nextTick(showTop);
+        shownPage = page;
+      }
+      return { rows: answer.rows.map(toRow), total: answer.total };
+    } catch (e) {
+      if (isCurrent() && !shownPage) state.value = 'failed';
+      throw e; // 안내는 표가 띄운다
+    }
+  }, SORT_COLUMNS);
+}
+/** 페이지를 넘기면 표의 맨 위부터 보이게 */
+const showTop = () => document.getElementById('results')?.scrollIntoView({ block: 'start' });
+function load() {
   sel.value = null;
-  list.value = [];
+  total.value = 0;
+  missing.value = 0;
   q.value = String(route.query.q || '').trim();
   state.value = q.value ? 'loading' : 'done';
-  if (!q.value) return;
-  const rows = await run(() => api.searchProducts({ q: q.value }));
-  if (ask !== lastAsk) return; // 그사이 다시 검색했으면 늦게 온 답은 버린다
-  state.value = rows ? 'done' : 'failed';
-  list.value = (rows || []).map(r => ({ ...r, _k: r.not_found ? 'nf:' + r.term : r.product_id }));
+  list.value = q.value ? searchRows(q.value) : [];
 }
 function open(p) {
   sel.value = p.product_id;
@@ -89,6 +120,9 @@ function open(p) {
 watch(() => route.query.q, load, { immediate: true });
 </script>
 <style scoped>
+#results {
+  scroll-margin-top: 90px; /* 위에 고정된 머리글에 가리지 않게 */
+}
 .nf {
   color: #64748b;
 }

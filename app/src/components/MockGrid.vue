@@ -96,6 +96,7 @@ const props = defineProps({
   cols: Array,
   rows: [Array, Object], // Object = 한 페이지씩 받는 서버 목록 (api/server/pagedRows.js)
   pager: Boolean,
+  pageSize: { type: Number, default: 20 },
   noFind: Boolean,
   findPh: String,
   rowKey: String,
@@ -138,7 +139,7 @@ const q = ref(''),
   key = ref(null),
   dir = ref(1),
   page = ref(1),
-  size = ref(20);
+  size = ref(props.pageSize);
 const server = useServerRows(props, { q, range, page, size });
 const sortable = c => !c.nosort && server.canSort(c);
 const val = (r, c) => (typeof c.v === 'function' ? c.v(r) : r[c.key]);

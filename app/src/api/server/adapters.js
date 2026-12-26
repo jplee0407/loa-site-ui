@@ -2,6 +2,7 @@
 // 모두 (payload, send) 를 받는다. send(op, payload) = routes.js 의 주소로 보내기
 import { LISTS, listRequests, listCompanyMembers } from './lists';
 import { REQ_ST_NM, ymdhm } from '@/domain/format';
+import { searchPage } from '@/domain/search';
 import { loadApplicationData, adminDocData, getFormsAdmin } from './documents';
 
 const firstRows = op => async (_, send) => (await send(op, { size: 1000 })).rows;
@@ -49,6 +50,11 @@ export const ADAPTERS = {
   ...LISTS,
   getCodes: (grp, send) => send('getCodes', { grp }),
   loadCart: (_, send) => send('listCart'),
+  // 임시: 노트북 서버를 다시 켜기 전까지만. 옛 서버는 전체를 배열로 보낸다 (서버를 켠 뒤 지움)
+  searchProducts: async (payload, send) => {
+    const answer = await send('searchProducts', payload);
+    return Array.isArray(answer) ? searchPage(answer, payload) : answer;
+  },
   loadApplicationData,
   adminDocData,
   getFormsAdmin,

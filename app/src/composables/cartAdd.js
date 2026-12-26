@@ -2,7 +2,7 @@
 import { ref } from 'vue';
 import { api } from '@/api';
 import { toast, errMsg } from './ui';
-import { rememberAdded } from './justAdded';
+import { rememberAdded } from './cartChecks';
 export function useCartAdd() {
   const busy = ref(false),
     dup = ref(null); // 이미 담았거나 신청한 줄. 있으면 CartDup 창으로 묻는다

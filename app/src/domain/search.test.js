@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { matchSearch, splitTerms, looksCas, normCas, casCheckOk, parseCas } from './search';
+import { matchSearch, searchPage, splitTerms, looksCas, normCas, casCheckOk, parseCas } from './search';
 const P = [
   { product_id: 1, cas_no: '7440-02-0', name_ko: '니켈', name_en: 'Nickel' },
   { product_id: 2, cas_no: '108-88-3', name_ko: '톨루엔', name_en: 'Toluene' },
@@ -43,5 +43,29 @@ describe('검색 규칙 (FR-01)', () => {
   });
   it('물질명은 국문·영문 일부로 찾고 같은 물질은 한 번만', () => {
     expect(ids(matchSearch(P, 'nickel;니켈;아세톤'))).toEqual([1, 3, 'X:아세톤']);
+  });
+});
+
+describe('검색 결과를 한 페이지씩 (FR-02)', () => {
+  const missing = { term: '없는물질', not_found: true };
+  const rows = Array.from({ length: 250 }, (_, i) => ({
+    product_id: i + 1,
+    name_ko: '물질' + String(i + 1).padStart(4, '0'),
+    ke_no: null
+  })).concat(missing);
+  const ids = answer => answer.rows.map(r => r.product_id);
+  it('한 페이지만 보내고 전체 수를 알려 준다', () => {
+    const last = searchPage(rows, { page: 3, size: 100 });
+    expect([last.rows.length, last.total, last.missing]).toEqual([51, 251, 1]);
+    expect(ids(last)[0]).toBe(201);
+  });
+  it('보이는 쪽이 아니라 전체를 정렬하고, 결과 없는 검색어는 맨 뒤', () => {
+    expect(ids(searchPage(rows, { page: 1, size: 2, sort: 'name_ko', dir: 'desc' }))).toEqual([250, 249]);
+    expect(searchPage([missing, ...rows.slice(0, 2)], { size: 9, sort: 'ke_no', dir: 'asc' }).rows.at(-1)).toBe(
+      missing
+    );
+  });
+  it('모르는 칸으로는 정렬하지 않는다', () => {
+    expect(ids(searchPage(rows, { size: 3, sort: 'owner_admin_id', dir: 'desc' }))).toEqual([1, 2, 3]);
   });
 });

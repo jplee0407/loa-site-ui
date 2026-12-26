@@ -196,14 +196,14 @@
   <QuoteModal v-if="quote" :snapshot="quote" @close="quote = null" />
 </template>
 <script setup>
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed, watch, onMounted } from 'vue';
 import MockGrid from '@/components/MockGrid.vue';
 import Modal from '@/components/Modal.vue';
 import InquiryForm from '@/components/InquiryForm.vue';
 import QuoteModal from '@/components/QuoteModal.vue';
 import { api } from '@/api';
 import { run, toast, errMsg } from '@/composables/ui';
-import { justAddedIds } from '@/composables/justAdded';
+import { rememberChecks, rememberedChecks } from '@/composables/cartChecks';
 import { regListNm, bandText } from '@/domain/order';
 import { checkedRows, firstSelection, quotableRows, toggleShown } from '@/domain/cartSelect';
 import { num, ymdhm } from '@/domain/format';
@@ -237,7 +237,7 @@ async function load() {
   items.value = (await api.loadCart()).sort((a, b) => b.cart_item_id - a.cart_item_id); // 최근에 담은 것이 위 (12-23)
   sel.value = loaded.value
     ? checkedRows(items.value, sel.value).map(i => i.cart_item_id)
-    : firstSelection(items.value, justAddedIds());
+    : firstSelection(items.value, rememberedChecks());
   loaded.value = true;
 }
 // 발급: 화면에 보이는 금액(환율 뺀 비교값)을 같이 보내고, 관리자가 가격을 바꿨으면 서버가 멈추고 알려 줌 (FR-17)
@@ -258,6 +258,8 @@ async function issue(list, kind) {
       }))
     });
     quote.value = r.snapshot;
+    const issued = l.map(i => i.cart_item_id);
+    sel.value = sel.value.filter(id => !issued.includes(id)); // 견적서를 낸 물질은 체크를 푼다
     load();
   } catch (e) {
     // 목록 금액도 발급 시점 값으로 다시 읽음
@@ -291,6 +293,7 @@ async function del(r) {
   window.dispatchEvent(new Event('cart-changed'));
   await load();
 }
+watch(sel, rememberChecks); // 다른 화면에 다녀와도 그대로
 onMounted(load);
 </script>
 <style scoped>

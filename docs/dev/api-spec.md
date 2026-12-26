@@ -3,7 +3,7 @@
 화면은 `app/src/api`의 `api.<기능>()`만 부릅니다. 테스트 단계에서는 같은 이름의 서비스 함수(`app/src/api/service/*.js`, 파일 DB)가 처리하고, 운영에서는 `app/src/api/routes.js`의 표대로 서버 REST를 호출합니다. **운영 서버(Spring Boot + MyBatis)는 이 표의 경로·요청·응답대로 구현하고, 서비스 로직은 테스트 단계 서비스 함수를 기준으로 옮깁니다.**
 
 - 응답 형식(운영): `{ "data": ... }`, 오류 `{ "code": "BIZ|AUTH|FORBIDDEN|LOCKED", "message": "..." }` (HTTP 4xx). 예상하지 못한 오류는 500 `SERVER`와 공통 문구. 주소가 깨진 요청과 `/error`도 번호 없는 공통 문구로 답하고, 브라우저로 직접 열면 간단한 한국어 안내 화면이 나온다(NFR-13)
-- 목록(운영): 회원, 상품, 견적 이력, 내 견적, 문의, 내 문의, 공지, 환율 이력 3개, 판매자 변경 이력은 한 페이지씩 보낸다. 요청 `?page=1&size=20&q=찾을말&from=날짜&to=날짜&by=기준날짜칸&sort=칸이름&dir=asc&mine=true`(모두 선택, size 최대 1000), 응답 `{ "rows": [...], "total": 전체 건수, "page": 1, "size": 20 }`. 카트·관리자 계정·코드·물질 검색은 한 번에 보낸다. 구매 이력(`GET /me/applications`), 구매요청(`GET /admin/requests`), 감사로그(`GET /admin/audit`)도 한 페이지씩 보내며, 앞의 둘은 `status`, 감사로그는 `action`·`actorType`을 더 쓴다. 칸별 조건은 `has[칸이름]=일부 글자`(띄어쓰기 무시), `is[칸이름]=정확한 값`으로 붙이고, 쓸 수 있는 칸은 `app/src/api/server/lists.js`와 서버의 `mapper/*.xml`에 있다. 엑셀은 같은 주소를 size 1000으로 끝까지 받는다
+- 목록(운영): 회원, 상품, 견적 이력, 내 견적, 문의, 내 문의, 공지, 환율 이력 3개, 판매자 변경 이력은 한 페이지씩 보낸다. 요청 `?page=1&size=20&q=찾을말&from=날짜&to=날짜&by=기준날짜칸&sort=칸이름&dir=asc&mine=true`(모두 선택, size 최대 1000), 응답 `{ "rows": [...], "total": 전체 건수, "page": 1, "size": 20 }`. 카트·관리자 계정·코드는 한 번에 보낸다. 물질 검색(`GET /products`)도 한 페이지씩 보내며 `q`·`page`·`size`·`sort`(cas_no, name_ko, ke_no, max_band)·`dir`만 쓴다. 구매 이력(`GET /me/applications`), 구매요청(`GET /admin/requests`), 감사로그(`GET /admin/audit`)도 한 페이지씩 보내며, 앞의 둘은 `status`, 감사로그는 `action`·`actorType`을 더 쓴다. 칸별 조건은 `has[칸이름]=일부 글자`(띄어쓰기 무시), `is[칸이름]=정확한 값`으로 붙이고, 쓸 수 있는 칸은 `app/src/api/server/lists.js`와 서버의 `mapper/*.xml`에 있다. 엑셀은 같은 주소를 size 1000으로 끝까지 받는다
 - 신청서와 PDF(운영 서버, 12-24)
   - `POST /applications/form`: 작성 화면을 채우는 값. `quote`(기준 견적: none, quote_no, until, expired, same, conds), `unlisted`, `document`(신청서를 그리는 값, 신청서에 적히는 가격만). 테스트 사이트의 `loadApplicationData`와 신청서용 `loadDocData`를 대신한다
   - `POST /applications`: {app_id, cart_item_id, product_id, reg, from, band, uses, cu(O/X), party, opt, buyer{co, no, addr, ceo, date}} → {app_id, from_app_id}. 오류 `QUOTE_NONE`(견적서 없음), `QUOTE_EXPIRED`(기간 지남), `QUOTE_DIFF`(조건이 다름)
@@ -60,7 +60,7 @@
 
 | 기능 | 메서드·경로 | 권한 | 테이블 | 요구사항 | 상태 |
 |---|---|---|---|---|---|
-| searchProducts | GET /products?q= | 누구나 (판매중지 제외). 응답: 검색어 순서대로 물질 목록(각 줄에 찾은 검색어 `term`), 맞는 물질이 없는 검색어는 `{ term, not_found: true }` 줄, 확인 숫자가 틀린 CAS 번호는 `{ term, not_found: true, cas_invalid: true }` 줄. CAS 번호는 표준 모양으로 바꿔 비교. 규칙은 `app/src/domain/search.js`(단위 테스트 `search.test.js`) | tb_product | FR-01~03, FR-07 | ● |
+| searchProducts | GET /products?q=&page=&size= | 누구나 (판매중지 제외). 응답: `{ rows, total: 전체 줄 수, missing: 결과 없는 검색어 수, page, size }`. rows는 검색어 순서대로 물질 목록(각 줄에 찾은 검색어 `term`), 맞는 물질이 없는 검색어는 `{ term, not_found: true }` 줄, 확인 숫자가 틀린 CAS 번호는 `{ term, not_found: true, cas_invalid: true }` 줄. CAS 번호는 표준 모양으로 바꿔 비교. 규칙은 `app/src/domain/search.js`(단위 테스트 `search.test.js`) | tb_product | FR-01~03, FR-07 | ● |
 | getProductDetail | GET /products/{product_id} | 누구나 (금액은 회원만) | tb_product, tb_product_price, tb_price_item | FR-04, FR-05, FR-14 | ● |
 | previewAmount | POST /products/{product_id}/amount | 누구나 (정부수입인지는 회원 기업 구분). 보내는 값: reg, from, band, uses, cu, opt | + tb_stamp_fee, tb_member | FR-14, FR-62, FR-63, FR-66 | ● |
 | listProductsAdmin / getProductAdmin | GET /admin/products | 관리자 | tb_product 외. 12-21: 줄마다 `quote_nm`(견적 담당자)·`prices`({항목코드: {amt, cur}}, 엑셀 항목별 가격) 추가 | FR-41, FR-69, FR-79 | ● |

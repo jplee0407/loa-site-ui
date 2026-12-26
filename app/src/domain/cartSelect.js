@@ -3,8 +3,8 @@ const idOf = row => row.cart_item_id;
 /** 견적서를 낼 수 있는 줄 */
 export const quotableRows = rows => rows.filter(row => !row.error);
 
-/** 카트를 처음 열 때의 체크: 방금 담은 물질만. 없으면 아무것도 체크하지 않는다 */
-export const firstSelection = (rows, addedIds) => checkedRows(rows, addedIds).map(idOf);
+/** 카트를 열 때의 체크: 방금 담았거나 지난번에 체크해 둔 물질만. 없으면 아무것도 체크하지 않는다 */
+export const firstSelection = (rows, rememberedIds) => checkedRows(rows, rememberedIds).map(idOf);
 
 /** 찾은 목록에 보이면서 체크된 줄. 찾기로 가려진 줄은 체크가 남아 있어도 뺀다 */
 export const checkedRows = (shownRows, selectedIds) =>
