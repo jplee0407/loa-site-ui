@@ -1,0 +1,194 @@
+// 견적서 본문 (FR-83~87). 위·아래는 quoteFrame.js, 쪽 나누기는 quotePaginate.js
+import { BANDS } from './format';
+import { esc, num, fitW } from './docText';
+import { quoteHead, quoteFoot } from './quoteFrame';
+import { bandText, regFullNm, regNm, cuText, ORDER_GROUPS } from './order';
+import { calcDoc, productOf } from './docShared';
+
+const won = v => (v == null ? '-' : '<span class="nw">' + num(v) + '</span>');
+// [비고]: 관리자 문구 안의 {{ }} 는 등록한 금액으로 바꿈
+function slot(t, mats) {
+  const one = k => {
+    const vs = [...new Set(mats.map(m => ((m.price || {})[k] || [])[0]))];
+    return vs.length === 1 && vs[0] != null ? num(vs[0]) : mats.length > 1 ? '물질별 금액 ' : '- ';
+  };
+  return t.replace(/\{\{\s*(.+?)\s*\}\}/g, (a, k) => {
+    const c = k.replace(/\s/g, '');
+    return c === '별지26호단가' ? one('f26') : c === '소비자용도추가금액' ? one('cu') : a;
+  });
+}
+const linesOf = (t, mats) =>
+  String(t || '')
+    .split('\n')
+    .map(l => l.trim())
+    .filter(Boolean)
+    .map(l => '<p class="nl">' + esc(slot(l, mats)) + '</p>')
+    .join('');
+const memoOf = (m, chg) => (chg && !m.memo_same ? m.memo_chg : m.memo);
+const isChange = i => i.reg !== 'NEW';
+/** 공통 비고: 후발등록과 변경등록이 섞이면 구분 제목을 붙인다 */
+function commonNotes(ctx, items) {
+  const kinds = [false, true].filter(c => items.some(i => isChange(i) === c));
+  return kinds
+    .map(c => {
+      const mats = [...new Set(items.filter(i => isChange(i) === c).map(i => productOf(ctx, i.mid)))];
+      const heading = kinds.length > 1 ? '<p class="nt">[' + (c ? '변경등록' : '후발등록') + ']</p>' : '';
+      return heading + linesOf(c ? ctx.QSET.notes_chg : ctx.QSET.notes, mats);
+    })
+    .join('');
+}
+/** 물질별 비고: 같은 물질의 같은 구분은 한 번만. 물질이 여럿이면 물질 이름을 붙인다 */
+function productNotes(ctx, items) {
+  const seen = new Set();
+  let out = '';
+  items.forEach(i => {
+    const m = productOf(ctx, i.mid),
+      key = m.id + (isChange(i) ? 'c' : 'n');
+    if (seen.has(key)) return;
+    seen.add(key);
+    const body = linesOf(memoOf(m, isChange(i)), [m]);
+    if (!body) return;
+    const both = items.some(x => x.mid === i.mid && isChange(x) !== isChange(i)); // 같은 물질의 후발·변경이 함께 있으면 구분을 붙임
+    if (items.length > 1)
+      out +=
+        '<p class="nt">' +
+        esc(fitW(m.en || m.name, 440, 12, true)) +
+        ' (CAS No. ' +
+        esc(m.cas) +
+        ')' +
+        (both ? ' · ' + regNm(i.reg) : '') +
+        '</p>';
+    out += body;
+  });
+  return out;
+}
+function notes(ctx, items, foreign) {
+  const f = ctx.FX || {};
+  return (
+    '<div class="qnotes"><h4>[비고]</h4>' +
+    commonNotes(ctx, items) +
+    productNotes(ctx, items) +
+    (foreign
+      ? '<p class="nl fxnote">※ 적용 환율(' +
+        esc(f.src || '한국수출입은행') +
+        '): USD ' +
+        num(f.USD) +
+        '원, EUR ' +
+        num(f.EUR) +
+        '원</p>'
+      : '') +
+    '</div>'
+  );
+}
+const cond = (o, size) =>
+  (o.reg === 'ADD' ? '추가할 ' : '') +
+  '용도 ' +
+  (o.uses || 1) +
+  '개 · 소비자 용도 ' +
+  cuText(o.cu) +
+  (size ? ' · ' + esc(size) : '');
+function quoteOne(ctx, it, no) {
+  const m = productOf(ctx, it.mid);
+  const rows = [1, 2, 3]
+    .map(
+      g =>
+        '<tr class="grp"><td colspan="4">' +
+        g +
+        '. ' +
+        ORDER_GROUPS[g] +
+        '</td></tr>' +
+        it.lines
+          .filter(l => l.grp === g)
+          .map(
+            l =>
+              '<tr><td class="ind">' +
+              esc(l.name) +
+              '</td><td class="right">' +
+              won(l.unit) +
+              '</td><td class="center">' +
+              (l.krw == null ? '-' : l.cnt) +
+              '</td><td class="right b">' +
+              won(l.krw) +
+              '</td></tr>'
+          )
+          .join('')
+    )
+    .join('');
+  return (
+    '<div class="doc qdoc qn q1 v2">' +
+    quoteHead(ctx, no, it.krw, m.qm) +
+    '<table class="cbox"><tr><th>대상 물질</th><td><b>' +
+    esc(fitW(m.en || m.name, 430, 12, true)) +
+    '</b> (CAS No. ' +
+    esc(m.cas) +
+    ')</td></tr><tr><th>등록 구분</th><td><b>' +
+    regFullNm(it.reg) +
+    '</b> · ' +
+    bandText(it) +
+    '</td></tr><tr><th>등록 조건</th><td>' +
+    cond(it, ctx.ME.size) +
+    '</td></tr></table>' +
+    '<table class="qtab q1tab"><colgroup><col style="width:52%"><col style="width:18%"><col style="width:9%"><col style="width:21%"></colgroup><thead><tr><th>구분</th><th>단가(원)</th><th>건수</th><th>금액(원)</th></tr></thead><tbody>' +
+    rows +
+    '</tbody><tfoot><tr><th colspan="3">총&nbsp;&nbsp;&nbsp;계 (VAT 별도)</th><th class="right">' +
+    num(it.krw) +
+    '</th></tr></tfoot></table>' +
+    notes(ctx, [it], it.foreign) +
+    quoteFoot(ctx, no) +
+    '</div>'
+  );
+}
+function quoteMulti(ctx, items, no) {
+  const S = items.slice().sort((a, b) => Number(a.reg !== 'NEW') - Number(b.reg !== 'NEW')); // 후발등록 먼저 (FR-85)
+  const tot = S.reduce((a, i) => a + i.krw, 0);
+  const w = [11.5, 15.5, 9.5, 8.3, 8.3, 8, 6.7, 8.2, 8, 6.5, 9.5];
+  const body = S.map(it => {
+    const m = productOf(ctx, it.mid),
+      c = it.reg !== 'NEW';
+    return (
+      '<tr><td><b>' +
+      esc(fitW(m.en || m.name, 76, 10, true)) +
+      '</b><br><span class="nw">' +
+      esc(m.cas) +
+      '</span></td><td class="center"><b class="' +
+      (c ? 'rc' : 'rn') +
+      '">' +
+      regNm(it.reg) +
+      '</b><br><span class="nw ls">' +
+      (it.reg === 'UP' ? BANDS[it.from].replace('톤', '') + '→' : '') +
+      BANDS[it.band] +
+      '</span><br>' +
+      (it.reg === 'ADD' ? '용도 추가 ' : '용도 ') +
+      it.uses +
+      ' · 소비자 ' +
+      cuText(it.cu) +
+      '</td>' +
+      it.lines.map(l => '<td class="right">' + won(l.krw) + '</td>').join('') +
+      '<td class="right b">' +
+      num(it.krw) +
+      '</td></tr>'
+    );
+  }).join('');
+  return (
+    '<div class="doc qdoc qn q2 v2">' +
+    quoteHead(ctx, no, tot, productOf(ctx, S[0].mid).qm, true) +
+    '<table class="qtab q2tab m12"><colgroup>' +
+    w.map(x => '<col style="width:' + x + '%">').join('') +
+    '</colgroup><thead><tr><th rowspan="2">물질명<br>CAS No.</th><th rowspan="2">등록 구분<br>톤수·용도</th><th colspan="4">1. 참조권 비용</th><th>2. 행정<br>수수료</th><th colspan="3">3. 컨설팅 비용</th><th rowspan="2">금액</th></tr><tr><th>협의체<br>참조권</th><th>판매<br>행정비용</th><th>유해성<br>파트</th><th>별도<br>시험</th><th>수입인지</th><th>노출평가</th><th>서류<br>작성</th><th>별지<br>26호</th></tr></thead><tbody>' +
+    body +
+    '</tbody><tfoot><tr><th colspan="9">총&nbsp;&nbsp;&nbsp;계 (VAT 별도)</th><th colspan="2" class="right">₩ ' +
+    num(tot) +
+    '</th></tr></tfoot></table><p class="qsm">\'-\'는 선택하지 않았거나 해당하지 않는 항목입니다. 노출평가·별지 26호는 용도 수를 곱한 금액입니다.</p>' +
+    notes(
+      ctx,
+      S,
+      S.some(i => i.foreign)
+    ) +
+    quoteFoot(ctx, no) +
+    '</div>'
+  );
+}
+export function quoteDoc(ctx, items, no, kind) {
+  const L = items.map(it => (it.lines ? it : { ...it, ...calcDoc(ctx, productOf(ctx, it.mid), it) }));
+  return L.length === 1 && kind !== '통합' ? quoteOne(ctx, L[0], no) : quoteMulti(ctx, L, no);
+}

@@ -179,13 +179,9 @@ export async function reissueQuote({ prev_quote_no, cart_item_id, ...item }) {
     );
   return issued;
 }
-async function createQuote({ items, kind, prev_no = '' }) {
-  const s = requireMember();
-  if (!items || !items.length) throw new BizError('견적서를 발급할 물질을 선택해 주세요.');
-  const data = await loadDocData();
-  const used = [...new Set(items.map(i => +i.product_id))];
+/** 물질마다 금액을 여기서 한 번 계산해 줄마다 저장한다(다시 볼 때 새로 계산하지 않음, NFR-09) */
+async function quoteLines(data, items) {
   const PR = await rows('tb_product_price');
-  // 금액은 여기서 한 번 계산해 줄마다 저장한다(다시 볼 때 새로 계산하지 않음, NFR-09)
   const lines = [];
   for (const i of items) {
     const p = await product(i.product_id);
@@ -194,10 +190,14 @@ async function createQuote({ items, kind, prev_no = '' }) {
     const m = data.products.find(x => x.id === p.product_id);
     lines.push({ mid: p.product_id, ...o, ...calcDoc(data, m, o) });
   }
-  const snap = {
+  return lines;
+}
+/** 발급한 견적서를 나중에도 똑같이 그릴 수 있게 그때의 자료를 통째로 담는다 */
+function quoteSnapshot(data, lines, kind) {
+  return {
     v: data.v,
     ITEMS: data.ITEMS,
-    products: data.products.filter(p => used.includes(p.id)),
+    products: data.products.filter(p => lines.some(l => l.mid === p.id)),
     QSET: data.QSET,
     ME: data.ME,
     FX: data.FX,
@@ -208,76 +208,73 @@ async function createQuote({ items, kind, prev_no = '' }) {
     kind: kind === 'COMBINED' ? '통합' : '물질별',
     items: lines
   };
-  const calcs = lines;
-  const total = calcs.reduce((a, c) => a + c.krw, 0);
-  // 화면에 보이던 금액과 비교: 관리자가 가격·수수료·수입인지를 바꿨으면 발급을 멈추고 알림 (환율 변동은 제외, FR-17)
-  const changes = items
-    .map((i, k) =>
-      i.expect && i.expect !== orderSig(calcs[k])
-        ? {
-            product_id: +i.product_id,
-            name: D_m(snap, +i.product_id).name,
-            cas: D_m(snap, +i.product_id).cas,
-            before: i.shown_krw ?? null,
-            after: calcs[k].krw,
-            alpha: false
-          }
-        : null
-    )
-    .filter(Boolean);
-  if (changes.length) {
-    const e = new BizError('가격이 변경되었습니다. 변경된 금액을 확인해 주세요.', 'PRICE_CHANGED');
-    e.changes = changes;
-    throw e;
-  }
-  const no = nextQuoteNo(
-    (await rows('tb_quote')).map(q => q.quote_no),
-    now()
-  );
-  snap.no = no;
-  if (prev_no) snap.prev_no = prev_no; // 신청서에서 다시 받은 견적서의 이전 번호 (FR-24)
-  let qid;
-  await mutate(
+}
+/** 화면에 보이던 금액과 비교: 관리자가 가격·수수료·수입인지를 바꿨으면 발급을 멈추고 알림 (환율 변동은 제외, FR-17) */
+function requireSamePrice(items, lines, products) {
+  const changes = items.flatMap((i, k) => {
+    if (!i.expect || i.expect === orderSig(lines[k])) return [];
+    const { name, cas } = products.find(p => p.id === +i.product_id);
+    return [{ product_id: +i.product_id, name, cas, before: i.shown_krw ?? null, after: lines[k].krw, alpha: false }];
+  });
+  if (!changes.length) return;
+  const e = new BizError('가격이 변경되었습니다. 변경된 금액을 확인해 주세요.', 'PRICE_CHANGED');
+  e.changes = changes;
+  throw e;
+}
+async function insertQuote(s, snap, kind) {
+  const quoteId = await mutate(
     'tb_quote',
     (r, nextId) => {
-      qid = nextId();
+      const quote_id = nextId();
       r.push({
-        quote_id: qid,
-        quote_no: no,
+        quote_id,
+        quote_no: snap.no,
         member_id: s.id,
         kind_cd: kind === 'COMBINED' ? 'COMBINED' : 'SINGLE',
-        total_krw: total,
+        total_krw: snap.items.reduce((sum, l) => sum + l.krw, 0),
         alpha_yn: 'N', // α 없음 (FR-63, 12-23)
         snapshot_json: JSON.stringify(snap),
         issue_dt: now()
       });
+      return quote_id;
     },
-    'quote ' + no
+    'quote ' + snap.no
   );
   await mutate(
     'tb_quote_item',
     r => {
       snap.items.forEach((it, i) =>
         r.push({
-          quote_id: qid,
+          quote_id: quoteId,
           seq: i + 1,
           product_id: it.mid,
           band_no: it.band,
           opt_doc_yn: yn(it.opt.doc),
           opt_exp_yn: yn(it.opt.exp),
-          amount_krw: calcs[i].krw,
-          lines_json: JSON.stringify(calcs[i].lines),
+          amount_krw: it.krw,
+          lines_json: JSON.stringify(it.lines),
           ...orderCols(it)
         })
       );
     },
-    'quote items ' + no
+    'quote items ' + snap.no
   );
-  await audit('CREATE', '견적서 ' + no);
-  return { quote_no: no, snapshot: snap };
 }
-function D_m(snap, id) {
-  return snap.products.find(p => p.id === id);
+async function createQuote({ items, kind, prev_no = '' }) {
+  const s = requireMember();
+  if (!items || !items.length) throw new BizError('견적서를 발급할 물질을 선택해 주세요.');
+  const data = await loadDocData();
+  const lines = await quoteLines(data, items);
+  requireSamePrice(items, lines, data.products);
+  const snap = quoteSnapshot(data, lines, kind);
+  snap.no = nextQuoteNo(
+    (await rows('tb_quote')).map(q => q.quote_no),
+    now()
+  );
+  if (prev_no) snap.prev_no = prev_no; // 신청서에서 다시 받은 견적서의 이전 번호 (FR-24)
+  await insertQuote(s, snap, kind);
+  await audit('CREATE', '견적서 ' + snap.no);
+  return { quote_no: snap.no, snapshot: snap };
 }
 export async function getQuote({ quote_no }) {
   const s = session();

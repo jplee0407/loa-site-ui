@@ -35,7 +35,7 @@ app/                     테스트 앱 (Vue 3 + Vite 8)
   src/domain/rules.test.js  rules/*.json 실행기
   src/domain/order.js    금액 규칙(후발등록·변경등록) — 화면·서비스·문서가 모두 이것만 쓴다
   src/domain/docs-render.js  견적서·신청서 그리기의 입구(createDocs, 화면 미리보기·PDF 공용, 아래 2-3)
-  src/domain/docs-v2.js  견적서·신청서 본문 / quoteFrame.js 견적서 위·아래 / quotePaginate.js 견적서 쪽 나누기 / docText.js 글자 도구
+  src/domain/docs-v2.js  견적서·신청서 본문의 입구 / quoteBody.js 견적서 본문 / applicationBody.js 신청서 본문 / docShared.js 둘이 함께 쓰는 계산 / quoteFrame.js 견적서 위·아래 / quotePaginate.js 견적서 쪽 나누기 / docText.js 글자 도구
   src/styles/style.css, full.css  화면 디자인 원본 (목업에서 옮겨 옴)
   public/img/            로고 이미지
   src/views/buyer, admin 화면
@@ -96,6 +96,7 @@ npm run build:prod      # 결과: app/dist-prod/ (Git에 올리지 않음). 테�
 - 마지막에 `scripts/check-prod.mjs`가 만든 파일을 훑는다. 금지한 글자가 하나라도 있으면 `dist-prod/`를 지우고 실패한다. 화면이 `api/service`, `api/store`, `api/secure`를 직접 불러와도 실패한다. 함께 쓸 함수는 `src/domain/`에 둔다.
 - 운영용 파일을 노트북 서버에 연결해 시험하는 방법은 `docs/dev/test-cases.md`의 '서버에 연결한 화면 시험'.
 - **고정 기다림 대신 `settle`**(12-25): 화면 내용이 0.3초 동안 바뀌지 않으면 바로 다음으로, 늦어도 정한 시간까지만 기다린다(`tests/conf.py`). `e2e_lists.py`에 적용(4분 19초 → 2분 44초). **저장·삭제 뒤에는 쓰지 않는다**(화면이 멈춰도 뒤에서 자료를 쓰는 중이라 가끔 실패함. `saved`로 정해진 시간을 기다림). 로그인처럼 화면이 멈춘 채 계산하는 곳은 `wait_for_selector`로 결과를 직접 기다린다. 다른 묶음을 바꿀 때는 바꾸기 전 출력을 저장해 두고 비교한다.
+- **할 일이 끝날 때까지 기다리는 `idle`**(12-26): `conf.py`의 `IDLE_JS`를 창에 넣고 `await idle(pg)`로 쓴다. 화면 변화·스크롤·저장·암호화 계산·통신·0.8초 이하 예약 작업이 모두 끝나고 0.15초 동안 조용하면 넘어간다(최대 15초). 뒤에서 도는 일까지 보므로 **저장 뒤에도 쓸 수 있다**. admin·buyer·order에 적용. `IDLE_JS`를 넣지 않은 창에서는 정한 시간만큼 기다린다. 시각을 고정한 창(`clock`)에는 넣지 않는다.
 - **주제만 골라 돌리기**(12-25): `python tests/run_all.py --only ops --part stop` (운영 묶음의 주제: `stop` 서비스 중지, `owner` 담당자, `import` 일괄 등록, `excel`). 주제마다 새 브라우저에서 로그인부터 시작한다(`conf.py`의 `run_parts`). 다른 묶음도 고칠 때 이 모양으로 나눈다. 시험을 고치면 고쳐졌는지 보고 → 그 주제만 돌리고 → 마지막에 묶음을 한 번 돌린다.
 - 새 확인 항목은 되도록 단위 시험이나 서버 시험에 넣는다(화면 시험은 느리다).
 - **날짜에 따라 결과가 바뀌는 테스트 금지**: 공지 팝업·견적 만료처럼 오늘 날짜에 기대는 확인은 `page.clock.set_fixed_time(...)`으로 날짜를 고정하거나 시험 중에 날짜를 만들어 쓴다(12-22 TC-P-10이 날짜가 지나 실패한 일).
@@ -118,7 +119,7 @@ python tests/tools/check_pc.py after before  # 고친 뒤 다시 찍어 전과 �
 ```
 
 ### 2-3. 견적서·신청서 문서를 고칠 때
-1. 본문은 `app/src/domain/docs-v2.js`, 견적서 위·아래는 `quoteFrame.js`, 쪽 나누기는 `quotePaginate.js`, 모양은 `app/src/styles/full.css`를 고친다. 지금은 발급 문서도 지금 코드로 다시 그리므로 고치면 이미 발급한 테스트 문서도 바뀐다. 운영을 시작한 뒤에는 문서 버전 `v`를 올린다(`docs/dev/data-model.md`).
+1. 견적서 본문은 `app/src/domain/quoteBody.js`, 신청서 본문은 `applicationBody.js`, 견적서 위·아래는 `quoteFrame.js`, 쪽 나누기는 `quotePaginate.js`, 모양은 `app/src/styles/full.css`를 고친다. 지금은 발급 문서도 지금 코드로 다시 그리므로 고치면 이미 발급한 테스트 문서도 바뀐다. 운영을 시작한 뒤에는 문서 버전 `v`를 올린다(`docs/dev/data-model.md`).
    - 모양을 바꾸지 않는 정리라면 고치기 전후의 HTML과 PDF를 비교해 똑같은지 확인한다.
 2. 견적서는 **구매자(견적 카트)와 관리자(견적발급 이력 재출력)** 양쪽에서, **화면 미리보기와 PDF** 둘 다 확인한다. 신청서도 미리보기와 PDF를 둘 다 확인한다.
 
@@ -152,14 +153,14 @@ python tests/tools/check_pc.py after before  # 고친 뒤 다시 찍어 전과 �
 - **화면 테스트에 시간 제한을 짧게 걸지 않는다**: 제한에 걸려 끝나면 `Page crashed`로 보여 앱 오류나 메모리 부족으로 오해하기 쉽다. lists 묶음은 약 5분(12-24).
 - **신청서 저장 테스트**: 견적서와 조건이 다르면 [저장] 대신 [견적서 다시 받기]가 나오므로 화면 테스트에서는 `#save`를 직접 누르지 말고 `conf.py`의 `save_app(pg)`를 쓴다.
 - **목록 기간 조회(12-20, FR-32)**: (아래 `MockGrid` 설명은 관리자 목록 `AgList`에도 똑같이 적용 — 두 부품은 속성·슬롯이 같다) 날짜 칸이 있는 목록은 화면마다 날짜 칸을 따로 만들지 말고 `MockGrid`(관리자는 `AgList`)에 `date-key`를 준다(여럿이면 `[{ key, label }]`로 기준 선택). 엑셀 내려받기는 `ref`의 `visible`(화면에 걸러진 줄)을 쓴다. 빠른 버튼은 1개월·3개월·전체(12-21). 날짜가 빈 줄도 늘 보여야 하면 `date-keep-empty`(예: 구매요청의 날인본 대기).
-- **보고서 형식 엑셀(12-21)**: 정산 보고서·상품 목록처럼 꾸민 엑셀은 `src/composables/report.js`(ExcelJS, 필요할 때만 불러옴)의 `downloadListReport`/`downloadSettlement`를 쓴다. 단순 목록 엑셀은 지금처럼 `xlsx.js`. 정산 금액·환율은 서비스 `settlementRows`가 날인본으로 올라온 신청서 저장본에서 계산한다(다시 계산 금지).
+- **보고서 형식 엑셀(12-21)**: 정산 보고서·상품 목록처럼 꾸민 엑셀은 `src/composables/reportSheet.js`(제목·요약·머리글·칸 서식 도구, ExcelJS는 필요할 때만 불러옴)로 만든다. 보고서마다 파일이 하나다: `settlementReport.js`(정산), `productReport.js`(상품 목록), `importTemplate.js`(일괄 등록 양식). 단순 목록 엑셀은 지금처럼 `xlsx.js`. 정산 금액·환율은 서비스 `settlementRows`가 날인본으로 올라온 신청서 저장본에서 계산한다(다시 계산 금지).
 - **관리자 목록 = AG Grid(12-21)**: 관리자 화면의 목록 14개는 `AgList.vue`(AG Grid v37 무료판), 구매자 목록 5개는 `MockGrid.vue`(휴대폰·검색 노출 때문). 두 부품은 쓰는 법이 같다(cols·#c슬롯·#tools·#tools-end·ref의 visible·range) — 새 관리자 목록은 `AgList`를 쓴다. 칸 id는 `c0, c1 …`, 칸 필터는 머리글의 필터 아이콘(깔때기, 12-23 상무 확인 — 머리글 아래 입력 줄 방식은 쓰지 않음). 칸 너비는 내용에 맞추되, 합이 표보다 넓으면 긴 글자 칸부터 140px까지 줄이고 … + 마우스를 올리면 전체(긴 견적 때문에 금액·견적번호가 밀린 문제, 12-23). 코드를 글자로 바꿔 보여 주는 칸은 `v`로 글자를 주면 필터·정렬·찾기가 그 글자로 된다. 쓰는 기능만 등록하므로(`ModuleRegistry`) 숫자·날짜 칸 필터 등을 쓰려면 모듈을 더한다. 칸 안 슬롯은 span 하나로 감싸 그린다(AG Grid는 첫 요소만 붙임). 화면 테스트는 `conf.py`의 `ROW_JS`·`ROWS_JS`(줄 → 칸을 탭으로 이은 글자)·`HEADS_JS`를 쓴다. 기간 조회 규칙은 `composables/dateRange.js` 공용.
 - **메일 이력·가격 이력(12-21)**: 수신메일은 `/admin/mails`(업무메일 이력, 구매·견적 메뉴)와 `/admin/sys-mails`(시스템 메일, 보안 메뉴)로 나뉘며 같은 `Mails.vue`가 주소로 구분하고 서비스 `listMails({ group })`가 거른다. 가격 변동 이력은 `PriceHistView.vue`(항목 × 시점 표, 서비스 `getPriceHistory` → `{ cols, items, log }`)를 상품 목록 팝업과 상품 수정 화면이 함께 쓴다. 목록 도구 줄의 '표 안에서 찾기' 오른쪽에 버튼을 둘 때는 `MockGrid`의 `#tools-end` 칸을 쓴다. 엑셀 내려받기 범위 창은 `.xl-box`(full.css) 모양을 쓰고, 화면 조회 기간은 `MockGrid`의 `range`(ref로 읽음)에서 가져온다.
 - **관리자 내 정보(12-21, SCR-A-16)**: `/admin/me`, 오른쪽 위 이름 링크. 서비스 `getMyAdmin`·`updateMyAdmin`(이메일 변경은 현재 비밀번호 필요)·`changeAdminPassword`.
 - **관리자 탭(12-20, FR-77)**: 관리자 화면은 탭으로 보관(KeepAlive)되어 숨어 있어도 살아 있다. 새 관리자 화면에서 `window`에 키보드·창 크기 이벤트를 붙일 때는 `useWindowEvent`(숨으면 자동으로 뗌)를, 저장 안 한 내용 확인은 `onBeforeRouteLeave` 대신 `useDirty`를 쓴다(`src/composables/adminTabs.js`). 데이터는 `onMounted`에서 읽으면 [새로고침]이 그대로 다시 실행한다.
 - **서비스 중지 안내(12-21, FR-80)**: 설정은 `tb_service_notice`(1행), 상태 규칙은 `src/domain/serviceNotice.js`. 라우터가 화면 이동마다 확인(30초 캐시, `composables/serviceNotice.js`)해 중지 중이면 `/maintenance`(SCR-P-08)로 보낸다 — 관리자 주소·[데이터 연결]은 예외. 정적 안내 파일은 `public/service-down.html`(이름을 `maintenance.html`로 하면 `/maintenance` 주소와 겹침). 운영 503 처리는 `docs/dev-plan.md` 10-3.
 - **메일 바로 가기 주소**: 서비스 함수에서 `siteLink('/admin/requests/3')`(common.js)를 쓴다. 운영은 `VITE_SITE_URL`(https://loahub.net, 12-21 도메인 결정·구매) 기준. 메일 이력 창은 본문 주소를 `escHtml` 뒤 링크로 바꾼다.
-- **상품 일괄 등록 양식(12-21)**: `report.js`의 `downloadImportTemplate`(ExcelJS, 시트 보호). 읽을 때는 A열이 'CAS No.'인 줄을 머리글로 찾고 칸 이름으로 읽으므로 칸을 늘려도 예전 양식이 읽힌다. 칸 검사는 서비스 `previewImport`. 등록(12-26)은 `productImport.js`가 100건씩 나눠 `commitImport`로 보낸다(담당자 메일 없음). 서버는 묶음 하나가 트랜잭션 하나이고 상품마다 저장 지점(NESTED)을 두어 실패한 상품만 되돌린다. 오류와 주의 규칙은 화면 `domain/productImport.js`와 서버 `ProductImportRules`에 있고 시험 값은 `rules/product-import.json` 하나로 맞춘다(고치면 서버 `src/test/resources/rules/`에도 복사). 고르기 목록은 칸마다 넣지 말고 열 범위에 한 번만 건다(5,000줄이라 파일이 커짐). 검증도 200건씩 나눠 보내 진행률을 보여 주며(`checkInBatches`), 묶음이 달라도 CAS 중복을 찾도록 앞 묶음의 번호를 `earlier_cas`로 함께 보낸다. 앞쪽 상품 칸을 늘릴 때는 `importForm.js`의 COLUMNS에 더하고 `report.js`의 예시 값과 칸 너비를 같은 차례로 더한다.
+- **상품 일괄 등록 양식(12-21)**: `importTemplate.js`의 `downloadImportTemplate`(ExcelJS, 시트 보호). 읽을 때는 A열이 'CAS No.'인 줄을 머리글로 찾고 칸 이름으로 읽으므로 칸을 늘려도 예전 양식이 읽힌다. 칸 검사는 서비스 `previewImport`. 등록(12-26)은 `productImport.js`가 100건씩 나눠 `commitImport`로 보낸다(담당자 메일 없음). 서버는 묶음 하나가 트랜잭션 하나이고 상품마다 저장 지점(NESTED)을 두어 실패한 상품만 되돌린다. 오류와 주의 규칙은 화면 `domain/productImport.js`와 서버 `ProductImportRules`에 있고 시험 값은 `rules/product-import.json` 하나로 맞춘다(고치면 서버 `src/test/resources/rules/`에도 복사). 고르기 목록은 칸마다 넣지 말고 열 범위에 한 번만 건다(5,000줄이라 파일이 커짐). 검증도 200건씩 나눠 보내 진행률을 보여 주며(`checkInBatches`), 묶음이 달라도 CAS 중복을 찾도록 앞 묶음의 번호를 `earlier_cas`로 함께 보낸다. 앞쪽 상품 칸을 늘릴 때는 `importForm.js`의 COLUMNS에 더하고 `report.js`의 예시 값과 칸 너비를 같은 차례로 더한다.
 - **일괄 등록의 색칠된 엑셀(12-26)**: `composables/importReview.js`가 올린 엑셀을 ExcelJS로 다시 열어 걸린 칸만 칠하고 맨 앞에 '검증 결과' 시트를 붙인다. 함정: ① 시트에 `outlineProperties`가 있으면 ExcelJS가 속성을 표준과 다른 순서로 적어 **엑셀이 파일을 열지 못한다**(openpyxl은 열어서 자동 시험만으로는 못 찾음). 저장 전에 지운다. ② 여러 칸이 모양 하나를 함께 쓰므로 `cell.fill`만 바꾸지 말고 `cell.style`을 복사해서 바꾼다. ③ 엑셀 파일을 만드는 코드를 고치면 실제 엑셀로 한 번 열어 본다. "맞음"은 CAS와 주의 글이 모두 같을 때만 인정하므로 주의 문구를 고치면 예전 파일의 "맞음"은 풀린다.
 - 데이터 저장소에 아직 없는 새 테이블은 토큰 모드에서도 앱에 포함된 초기값으로 읽히고, 처음 저장할 때 파일이 생긴다(`githubStore.load` 404 처리).
 - **이관 준비(12-21, dev-plan 8-2)**: 업무 규칙(금액·번호·권한·CAS·환율·서비스 중지)을 바꾸면 `rules/*.json`도 함께 고친다(새 줄은 `out` 없이 쓰고 `RULES_WRITE=1`로 채운 뒤 사람이 확인). `src/domain`에 함수를 더하면 JSDoc으로 입력·결과 모양을 적고 `npm run check:types`를 통과시킨다. 화면 테스트를 새로 만들면 `from conf import target`으로 주소를 받고 `run_all.py`의 SUITES에 넣으며, 마지막 줄은 `결과: n / m 통과` + 실패 시 종료 코드 1. 환율 자동 갱신 규칙은 `domain/fx.js`(`shouldFetchFx`·`parseEximRates`·`decideFxSave`).
@@ -172,7 +173,7 @@ python tests/tools/check_pc.py after before  # 고친 뒤 다시 찍어 전과 �
 - **신청서 글꼴 이름(12-24)**: 크롬은 HY신명조를 `HYSinMyeongJo Medium`(띄어쓰기)으로만 찾는다. 이 이름을 빼면 조용히 바탕체로 바뀐다. 실제로 쓰인 글꼴은 개발자 도구 Computed 탭 맨 아래(Rendered Fonts)에서 본다. 글꼴이 없는 휴대폰은 기기의 명조체로 나온다.
 - **신청서 미리보기 글꼴(12-23)**: Windows '바탕'은 작은 크기에서 점 글꼴로 그려져 PDF와 달라 보인다. `.a4doc.v2:not(.pdfmode)`를 0.04도 기울이면 윤곽선 글꼴로 그려진다(0.03도 미만은 효과 없음). 지우면 다시 달라진다.
 - **가격 항목을 더할 때(12-23)**: `tb_price_item`에 넣고 `domain/priceGroups.js` 묶음에도 넣는다. 빠지면 단위 테스트가 알려 준다.
-- **신청서 화면의 표는 `domain/applicationTable.js`(12-24)**: 동의 줄과 [별지 2] 표시를 실제 신청서를 그리는 `docs-v2.js`의 `costRows`에서 읽는다. 양식을 고치면 화면도 함께 바뀌므로 화면에 따로 적지 않는다. 표 모양은 `full.css`의 `.sheet`.
+- **신청서 화면의 표는 `domain/applicationTable.js`(12-24)**: 동의 줄과 [별지 2] 표시를 실제 신청서를 그리는 `applicationBody.js`의 `costRows`에서 읽는다. 양식을 고치면 화면도 함께 바뀌므로 화면에 따로 적지 않는다. 표 모양은 `full.css`의 `.sheet`.
 - **견적서 항목 이름은 `domain/order.js`의 `LINE_NM` 한 곳(12-24)**: 견적서·금액 표·가격 설정·가격 이력이 같이 쓴다. 이름을 바꾸려면 여기만 고친다.
 - **긴 화면의 바로가기는 `components/SectionNav.vue`(12-24)**: `items=[{id, t}]`만 넘긴다. 구분에는 `class="panel cat"`과 id를 준다.
 - `npx prettier --write src`는 약관 HTML(`src/views/static`)까지 바꾼다. 꼭 `npm run format`을 쓴다.

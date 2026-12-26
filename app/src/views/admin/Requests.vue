@@ -96,7 +96,7 @@ import Modal from '@/components/Modal.vue';
 import { api } from '@/api';
 import { run, toast } from '@/composables/ui';
 import { useAdmin, REQ_ST } from '@/composables/admin';
-import { downloadSettlement } from '@/composables/report';
+import { downloadSettlement } from '@/composables/settlementReport';
 import { num, ymd, localYmd } from '@/domain/format';
 import { settlementPeriod } from '@/domain/settlementPeriod';
 const { me } = useAdmin();

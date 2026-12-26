@@ -91,7 +91,7 @@ import { api } from '@/api';
 import { errMsg, run } from '@/composables/ui';
 import { useAdmin } from '@/composables/admin';
 import { readFile } from '@/composables/file';
-import { downloadImportTemplate } from '@/composables/report';
+import { downloadImportTemplate } from '@/composables/importTemplate';
 import { checkInBatches, newProgress, readImportFile, registerInBatches } from '@/composables/productImport';
 import { downloadReviewed, withConfirmed } from '@/composables/importReview';
 const TABS = [
@@ -112,7 +112,7 @@ const tab = ref('register'),
   progress = reactive(newProgress());
 let source = null; // 검증한 엑셀: { file, sheetName }
 
-// 양식 (2026-12-21): 작성 가이드·머리글·예시 줄은 잠금, 입력 칸만 열림 (composables/report.js). 실패한 상품을 주면 같은 양식에 채워 준다
+// 양식 (2026-12-21): 작성 가이드·머리글·예시 줄은 잠금, 입력 칸만 열림 (composables/importTemplate.js). 실패한 상품을 주면 같은 양식에 채워 준다
 const downloadForm = (failures = []) =>
   run(async () => {
     const [priceItems, admins] = await Promise.all([api.getPriceItems({}), api.listAdmins()]);

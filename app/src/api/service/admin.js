@@ -909,130 +909,151 @@ function requireOwnerRight(s, section, old, product) {
   if ((+product.owner_admin_id || null) !== ((old && old.owner_admin_id) || null))
     throw new BizError(DENY.LEAD.msg, 'FORBIDDEN');
 }
-// 담당자가 바뀐 것은 돌려주기만 한다. 엑셀 일괄 등록은 모아서 한 번에 알린다
-async function saveProductOnly({ section = 'ALL', product, prices, app_texts }) {
-  const s = requireAdmin();
-  const all = await rows('tb_product');
-  let id = +product.product_id || null;
-  if (section === 'ALL' || section === 'PRODUCT') {
-    if (!String(product.name_ko || '').trim() || !String(product.cas_no || '').trim())
-      throw new BizError('물질명과 CAS No.를 입력해 주세요.');
-    const c = parseCas(product.cas_no);
-    if (!c.ok) throw new BizError(CAS_ERR);
-    product = { ...product, cas_no: c.std }; // CAS 번호는 표준 모양으로 저장 (FR-40)
-    const dup = all.find(p => normCas(p.cas_no) === c.std && p.product_id !== id && p.del_yn === 'N');
-    if (dup) throw new BizError('이미 등록된 CAS 번호입니다 (' + dup.name_ko + ').');
-  }
-  requireOwnerRight(
-    s,
-    section,
-    all.find(p => p.product_id === id),
-    product
-  );
-  if (!id && section !== 'ALL' && section !== 'PRODUCT') throw new BizError('먼저 상품 정보를 저장해 주세요.');
-  if (prices)
-    prices.forEach(pr => {
-      const v = String(pr.price_amt ?? '')
-        .replace(/,/g, '')
-        .trim();
-      if (v && !/^\d+$/.test(v)) throw new BizError('금액은 숫자로만 입력해 주세요.');
-      if (isWonOnly(pr.item_cd) && pr.currency_cd !== 'KRW')
-        throw new BizError('협의체 운영비용과 정부생산자료 참조권은 원화로만 입력해 주세요.');
-      pr.price_amt = v;
-    });
-  // 가격 입력 권한 (FR-86): 본부장·팀장. 정부생산자료·별도 시험·재작성·용도 추가·별지 26호는 실무 담당자도. 바뀐 항목만 검사
-  const old = all.find(p => p.product_id === id) || {},
-    ownerBefore = old.owner_admin_id || null,
-    saveP = section === 'ALL' || section === 'PRICE';
-  const flags = saveP && ['carc_yn', 'simple_yn'].some(k => k in product && product[k] !== (old[k] || 'N'));
-  if (saveP && !canEditPrice(s.role, 'LEAD')) {
-    const PR = await rows('tb_product_price'),
-      IT = await rows('tb_price_item');
-    const no = (prices || []).filter(pr => {
-      const x = PR.find(y => y.product_id === id && y.item_cd === pr.item_cd),
-        amt = pr.price_amt === '' ? null : Number(pr.price_amt);
-      const same = x ? x.price_amt === amt && (amt == null || x.currency_cd === pr.currency_cd) : amt == null;
-      return !same && !canEditPrice(s.role, (byId(IT, 'item_cd', pr.item_cd) || {}).edit_cd);
-    });
-    if (no.length || flags) throw new BizError(DENY.LEAD.msg, 'FORBIDDEN');
-  }
-  await mutate(
+const FLAG_KEYS = ['carc_yn', 'simple_yn'];
+/** 저장하는 묶음인지. section 이 ALL 이면 모든 묶음을 저장한다 */
+const saves = (section, part) => section === 'ALL' || section === part;
+/** 물질명·CAS 번호 검사. CAS 번호를 표준 모양으로 바꾼 상품을 돌려준다 (FR-40) */
+function checkedProduct(product, all, id) {
+  if (!String(product.name_ko || '').trim() || !String(product.cas_no || '').trim())
+    throw new BizError('물질명과 CAS No.를 입력해 주세요.');
+  const c = parseCas(product.cas_no);
+  if (!c.ok) throw new BizError(CAS_ERR);
+  const dup = all.find(p => normCas(p.cas_no) === c.std && p.product_id !== id && p.del_yn === 'N');
+  if (dup) throw new BizError('이미 등록된 CAS 번호입니다 (' + dup.name_ko + ').');
+  return { ...product, cas_no: c.std };
+}
+/** 금액 검사: 숫자만, 원화 전용 항목은 원화만. 쉼표를 뺀 금액으로 바꿔 둔다 */
+function checkPrices(prices) {
+  prices.forEach(pr => {
+    const v = String(pr.price_amt ?? '')
+      .replace(/,/g, '')
+      .trim();
+    if (v && !/^\d+$/.test(v)) throw new BizError('금액은 숫자로만 입력해 주세요.');
+    if (isWonOnly(pr.item_cd) && pr.currency_cd !== 'KRW')
+      throw new BizError('협의체 운영비용과 정부생산자료 참조권은 원화로만 입력해 주세요.');
+    pr.price_amt = v;
+  });
+}
+const amountOf = pr => (pr.price_amt === '' || pr.price_amt == null ? null : Number(pr.price_amt));
+// 가격 입력 권한 (FR-86): 본부장·팀장. 정부생산자료·별도 시험·재작성·용도 추가·별지 26호는 실무 담당자도. 바뀐 항목만 검사
+async function requirePriceRight(s, id, prices, flagsChanged) {
+  if (canEditPrice(s.role, 'LEAD')) return;
+  const PR = await rows('tb_product_price'),
+    IT = await rows('tb_price_item');
+  const denied = (prices || []).some(pr => {
+    const x = PR.find(y => y.product_id === id && y.item_cd === pr.item_cd),
+      amt = amountOf(pr);
+    const same = x ? x.price_amt === amt && (amt == null || x.currency_cd === pr.currency_cd) : amt == null;
+    return !same && !canEditPrice(s.role, (byId(IT, 'item_cd', pr.item_cd) || {}).edit_cd);
+  });
+  if (denied || flagsChanged) throw new BizError(DENY.LEAD.msg, 'FORBIDDEN');
+}
+const productCols = product => ({
+  name_ko: product.name_ko.trim(),
+  name_en: product.name_en || '',
+  cas_no: product.cas_no.trim(),
+  ke_no: product.ke_no || '',
+  max_band: +product.max_band,
+  sale_yn: product.sale_yn,
+  kcia_yn: product.kcia_yn,
+  owner_admin_id: +product.owner_admin_id || null,
+  ...('keco_yn' in product ? { keco_yn: yn(product.keco_yn === 'Y') } : {}) // 환경공단 직접 구매 (FR-67)
+});
+const quoteNoteCols = product => ({
+  quote_admin_id: +product.quote_admin_id,
+  quote_note: product.quote_note || '',
+  ...('quote_note_chg' in product ? { quote_note_chg: product.quote_note_chg || '' } : {}), // 변경등록용 (FR-85)
+  ...('note_same_yn' in product ? { note_same_yn: yn(product.note_same_yn === 'Y') } : {}),
+  ...(product.note_same_yn === 'Y' ? { quote_note_chg: product.quote_note || '' } : {}) // 후발등록 내용을 복사해 둔다
+});
+/** 상품 줄을 고치거나 새로 만들고 상품 번호를 돌려준다 */
+function writeProduct(s, section, id, product, flagsChanged) {
+  return mutate(
     'tb_product',
     (r, nextId) => {
       let x = id && r.find(p => p.product_id === id);
       if (!x) {
-        id = nextId();
-        x = { product_id: id, status_cd: 'ON_SALE', del_yn: 'N', reg_dt: now(), quote_admin_id: 1, quote_note: '' };
+        x = {
+          product_id: nextId(),
+          status_cd: 'ON_SALE',
+          del_yn: 'N',
+          reg_dt: now(),
+          quote_admin_id: 1,
+          quote_note: ''
+        };
         Object.assign(x, { carc_yn: 'N', simple_yn: 'N', quote_note_chg: '', note_same_yn: 'N', keco_yn: 'N' });
         r.push(x);
       }
-      if (section === 'ALL' || section === 'PRODUCT')
-        Object.assign(x, {
-          name_ko: product.name_ko.trim(),
-          name_en: product.name_en || '',
-          cas_no: product.cas_no.trim(),
-          ke_no: product.ke_no || '',
-          max_band: +product.max_band,
-          sale_yn: product.sale_yn,
-          kcia_yn: product.kcia_yn,
-          owner_admin_id: +product.owner_admin_id || null,
-          ...('keco_yn' in product ? { keco_yn: yn(product.keco_yn === 'Y') } : {}) // 환경공단 직접 구매 (FR-67)
-        });
-      if (section === 'ALL' || section === 'QUOTE')
-        Object.assign(x, {
-          quote_admin_id: +product.quote_admin_id,
-          quote_note: product.quote_note || '',
-          ...('quote_note_chg' in product ? { quote_note_chg: product.quote_note_chg || '' } : {}), // 변경등록용 (FR-85)
-          ...('note_same_yn' in product ? { note_same_yn: yn(product.note_same_yn === 'Y') } : {}),
-          ...(product.note_same_yn === 'Y' ? { quote_note_chg: product.quote_note || '' } : {}) // 후발등록 내용을 복사해 둔다
-        });
-      if (flags) ['carc_yn', 'simple_yn'].forEach(k => k in product && (x[k] = yn(product[k] === 'Y')));
+      if (saves(section, 'PRODUCT')) Object.assign(x, productCols(product));
+      if (saves(section, 'QUOTE')) Object.assign(x, quoteNoteCols(product));
+      if (flagsChanged) FLAG_KEYS.forEach(k => k in product && (x[k] = yn(product[k] === 'Y')));
       x.upd_dt = now();
       x.upd_admin_id = s.id;
+      return x.product_id;
     },
     'product save ' + section
   );
-  if ((section === 'ALL' || section === 'PRICE') && prices) {
-    const hist = [];
-    await mutate(
-      'tb_product_price',
-      r => {
-        prices.forEach(pr => {
-          let x = r.find(y => y.product_id === id && y.item_cd === pr.item_cd);
-          const amt = pr.price_amt === '' || pr.price_amt == null ? null : Number(pr.price_amt);
-          if (!x) {
-            x = { product_id: id, item_cd: pr.item_cd, currency_cd: pr.currency_cd, price_amt: null };
-            r.push(x);
-          }
-          if (x.price_amt !== amt || x.currency_cd !== pr.currency_cd) {
-            hist.push({ item_cd: pr.item_cd, currency_cd: pr.currency_cd, before_amt: x.price_amt, after_amt: amt });
-            x.price_amt = amt;
-            x.currency_cd = pr.currency_cd;
-          }
-        });
-      },
-      'price save'
-    );
-    if (hist.length)
-      await mutate(
-        'tb_product_price_hist',
-        (r, nextId) => {
-          hist.forEach(h => r.push({ hist_id: nextId(), product_id: id, ...h, reg_dt: now(), reg_admin_id: s.id }));
-        },
-        'price hist'
+}
+/** 바뀐 금액만 고치고, 바뀐 것마다 가격 변동 이력을 남긴다 */
+async function writePrices(s, id, prices) {
+  const hist = await mutate(
+    'tb_product_price',
+    r => {
+      const changed = [];
+      prices.forEach(pr => {
+        let x = r.find(y => y.product_id === id && y.item_cd === pr.item_cd);
+        const amt = amountOf(pr);
+        if (!x) {
+          x = { product_id: id, item_cd: pr.item_cd, currency_cd: pr.currency_cd, price_amt: null };
+          r.push(x);
+        }
+        if (x.price_amt === amt && x.currency_cd === pr.currency_cd) return;
+        changed.push({ item_cd: pr.item_cd, currency_cd: pr.currency_cd, before_amt: x.price_amt, after_amt: amt });
+        x.price_amt = amt;
+        x.currency_cd = pr.currency_cd;
+      });
+      return changed;
+    },
+    'price save'
+  );
+  if (!hist.length) return;
+  await mutate(
+    'tb_product_price_hist',
+    (r, nextId) => {
+      hist.forEach(h => r.push({ hist_id: nextId(), product_id: id, ...h, reg_dt: now(), reg_admin_id: s.id }));
+    },
+    'price hist'
+  );
+}
+/** 신청서 문구: 이 상품의 것을 모두 지우고 새로 넣는다 */
+const writeAppTexts = (id, texts) =>
+  mutate(
+    'tb_product_app_text',
+    r => {
+      for (let i = r.length - 1; i >= 0; i--) if (r[i].product_id === id) r.splice(i, 1);
+      texts.forEach(t =>
+        r.push({ product_id: id, field_cd: t.field_cd, mode_cd: t.mode_cd, content_json: t.content_json })
       );
-  }
-  if ((section === 'ALL' || section === 'APP') && app_texts)
-    await mutate(
-      'tb_product_app_text',
-      r => {
-        for (let i = r.length - 1; i >= 0; i--) if (r[i].product_id === id) r.splice(i, 1);
-        app_texts.forEach(t =>
-          r.push({ product_id: id, field_cd: t.field_cd, mode_cd: t.mode_cd, content_json: t.content_json })
-        );
-      },
-      'app text save'
-    );
+    },
+    'app text save'
+  );
+// 담당자가 바뀐 것은 돌려주기만 한다. 엑셀 일괄 등록은 모아서 한 번에 알린다
+async function saveProductOnly({ section = 'ALL', product: input, prices, app_texts }) {
+  const s = requireAdmin();
+  const all = await rows('tb_product');
+  const oldId = +input.product_id || null,
+    old = all.find(p => p.product_id === oldId) || {},
+    ownerBefore = old.owner_admin_id || null;
+  const product = saves(section, 'PRODUCT') ? checkedProduct(input, all, oldId) : input;
+  requireOwnerRight(s, section, old, product);
+  if (!oldId && !saves(section, 'PRODUCT')) throw new BizError('먼저 상품 정보를 저장해 주세요.');
+  if (prices) checkPrices(prices);
+  const savePrice = saves(section, 'PRICE');
+  const flagsChanged = savePrice && FLAG_KEYS.some(k => k in product && product[k] !== (old[k] || 'N'));
+  if (savePrice) await requirePriceRight(s, oldId, prices, flagsChanged);
+  const id = await writeProduct(s, section, oldId, product, flagsChanged);
+  if (savePrice && prices) await writePrices(s, id, prices);
+  if (saves(section, 'APP') && app_texts) await writeAppTexts(id, app_texts);
   await audit(product.product_id ? 'UPDATE' : 'CREATE', '상품 ' + (product.name_ko || id) + ' (' + section + ')');
   const saved = (await rows('tb_product')).find(p => p.product_id === id);
   return { product_id: id, ownerChange: { product: saved, before: ownerBefore, after: saved.owner_admin_id } };

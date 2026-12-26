@@ -151,7 +151,7 @@ import { BANDS, ymd } from '@/domain/format';
 import { TEAMS } from '@/domain/teams';
 import { run, toast } from '@/composables/ui';
 import { useAdmin } from '@/composables/admin';
-import { downloadProductReport } from '@/composables/report';
+import { downloadProductReport } from '@/composables/productReport';
 // 칸 순서 (12-25): CAS, 물질명, KE 번호, 판매 구분, 실무 담당자, 담당팀, 최대 톤수, 최종 수정일, 가격 이력, 상태, 신청서 문구, [수정]. 최초 등록일은 화면에 안 보임(기간 조회 기준·엑셀에만)
 const cols = [
   { key: 'cas_no', label: 'CAS No.' },

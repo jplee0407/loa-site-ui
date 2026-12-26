@@ -330,69 +330,68 @@ function clearFilters() {
 const SHRINK_MIN = 140; // 표가 넘칠 때 글자 칸을 줄이는 최소 너비(px)
 let sized = false,
   fitting = false;
-async function fit() {
-  const a = api.value,
-    el = root.value && root.value.querySelector('.ag-root');
-  if (!a || sized || fitting || !el || !el.clientWidth) return;
-  fitting = true;
+const cellsOf = (id, inner = '') => root.value.querySelectorAll('.ag-cell[col-id="' + id + '"]' + inner);
+const visibleCols = a => a.getColumns().filter(c => c.isVisible());
+const widthSum = cols => cols.reduce((s, c) => s + c.getActualWidth(), 0);
+/** 글꼴이 다 오고 칸 안 버튼(Vue)이 그려질 때까지. 먼저 재면 글자보다 좁아진다 */
+async function waitForDraw() {
   try {
     if (document.fonts && document.fonts.ready) await document.fonts.ready;
   } catch (e) {
     /* 글꼴 확인 못 해도 계속 */
-  } // 웹 글꼴이 다 온 뒤에 재야 글자보다 좁아지지 않음
+  }
   await new Promise(r => setTimeout(r, 60));
+}
+/** 보정: 화면에 그려진 칸 내용이 칸보다 넓으면(버튼 묶음 등 AG Grid 측정이 놓치는 것) 그만큼 넓힌다 */
+function widenToContent(a, keys) {
+  const contentWidth = td =>
+    [...td.querySelectorAll(':scope > *, :scope .btns')].reduce((m, e) => Math.max(m, e.scrollWidth), 0) + 26;
+  const fix = [];
+  for (const key of keys) {
+    const need = [...cellsOf(key)].reduce((m, td) => Math.max(m, td.scrollWidth, contentWidth(td)), 0);
+    const col = a.getColumn(key);
+    if (col && need > col.getActualWidth()) fix.push({ key, newWidth: Math.ceil(need) });
+  }
+  if (fix.length) a.setColumnWidths(fix);
+}
+/** 표보다 넓으면(긴 글자 칸 때문에 오른쪽 칸이 화면 밖으로 밀림, 12-23) 긴 글자 칸부터 줄인다. 최소 SHRINK_MIN 까지, 버튼 칸은 그대로 */
+function shrinkLongText(a, room) {
+  const cols = visibleCols(a),
+    over = widthSum(cols) - room;
+  const isText = c => c.getColDef().headerName && !cellsOf(c.getColId(), ' :is(.btn, .btns, button)').length;
+  const long = cols.filter(c => isText(c) && c.getActualWidth() > SHRINK_MIN),
+    extra = widthSum(long) - SHRINK_MIN * long.length;
+  if (over <= 0 || extra <= 0) return;
+  const rate = Math.min(1, over / extra);
+  const shrunk = w => Math.floor(w - (w - SHRINK_MIN) * rate);
+  a.setColumnWidths(long.map(c => ({ key: c.getColId(), newWidth: shrunk(c.getActualWidth()) })));
+}
+/** 표가 남으면 남는 너비를 글자 칸에 비율대로 나눈다(버튼만 있는 칸은 그대로). sizeColumnsToFit 은 칸을 똑같이 만들어 쓰지 않음 */
+function fillRoom(a, room) {
+  const cols = visibleCols(a),
+    left = room - widthSum(cols);
+  if (left <= 0 || colDefs.value.some(c => c.flex)) return;
+  const grow = cols.filter(c => c.getColDef().headerName),
+    rate = 1 + left / (widthSum(grow) || 1);
+  a.setColumnWidths(grow.map(c => ({ key: c.getColId(), newWidth: Math.floor(c.getActualWidth() * rate) })));
+}
+async function fit() {
+  const el = root.value && root.value.querySelector('.ag-root');
+  if (!api.value || sized || fitting || !el || !el.clientWidth) return;
+  const a = api.value;
+  fitting = true;
+  await waitForDraw();
   fitting = false;
-  if (!el.clientWidth || !api.value) return; // 칸 안 버튼(Vue)이 그려진 뒤
+  if (!el.clientWidth || !api.value) return;
   const keys = colDefs.value.filter(c => !c.flex).map(c => c.colId);
   a.autoSizeColumns(keys, false);
   sized = list.value.length > 0; // 자료가 없으면 칸 제목에 맞추고, 자료가 오면 다시 맞춤
   await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
   if (!api.value) return; // AG Grid 가 너비를 화면에 적용한 뒤
-  // 보정: 화면에 그려진 칸 내용이 칸보다 넓으면(버튼 묶음 등 AG Grid 측정이 놓치는 것) 그만큼 넓힘
-  const fix = [];
-  for (const k of keys) {
-    let need = 0;
-    root.value.querySelectorAll('.ag-cell[col-id="' + k + '"]').forEach(td => {
-      const inner = [...td.querySelectorAll(':scope > *, :scope .btns')].reduce(
-        (m, e) => Math.max(m, e.scrollWidth),
-        0
-      );
-      need = Math.max(need, td.scrollWidth, inner + 26);
-    });
-    const col = a.getColumn(k);
-    if (col && need > col.getActualWidth()) fix.push({ key: k, newWidth: Math.ceil(need) });
-  }
-  if (fix.length) a.setColumnWidths(fix);
-  // 표보다 넓으면(긴 글자 칸 때문에 오른쪽 칸이 화면 밖으로 밀림, 12-23) 긴 글자 칸부터 줄임 — 최소 SHRINK_MIN 까지, 버튼 칸은 그대로
-  {
-    const cs = a.getColumns().filter(c => c.isVisible()),
-      over = cs.reduce((s, c) => s + c.getActualWidth(), 0) - (el.clientWidth - 2);
-    const textCol = c =>
-      c.getColDef().headerName &&
-      !root.value.querySelector('.ag-cell[col-id="' + c.getColId() + '"] :is(.btn, .btns, button)');
-    const big = cs.filter(c => textCol(c) && c.getActualWidth() > SHRINK_MIN),
-      extra = big.reduce((s, c) => s + c.getActualWidth() - SHRINK_MIN, 0);
-    if (over > 0 && extra > 0) {
-      const r = Math.min(1, over / extra);
-      a.setColumnWidths(
-        big.map(c => ({
-          key: c.getColId(),
-          newWidth: Math.floor(c.getActualWidth() - (c.getActualWidth() - SHRINK_MIN) * r)
-        }))
-      );
-    }
-  }
-  // 표가 남으면 남는 너비를 글자 칸에 비율대로 나눔(버튼만 있는 칸은 그대로) — sizeColumnsToFit 은 칸을 똑같이 만들어 쓰지 않음
-  const cs = a.getColumns().filter(c => c.isVisible()),
-    w = cs.reduce((s, c) => s + c.getActualWidth(), 0),
-    room = el.clientWidth - 2 - w;
-  if (room > 0 && !colDefs.value.some(c => c.flex)) {
-    const grow = cs.filter(c => c.getColDef().headerName),
-      gw = grow.reduce((s, c) => s + c.getActualWidth(), 0) || 1;
-    a.setColumnWidths(
-      grow.map(c => ({ key: c.getColId(), newWidth: Math.floor(c.getActualWidth() * (1 + room / gw)) }))
-    );
-  }
+  const room = el.clientWidth - 2;
+  widenToContent(a, keys);
+  shrinkLongText(a, room);
+  fillRoom(a, room);
 }
 // 새 자료가 오면(저장 뒤 다시 읽기 등) 칸 안 버튼(슬롯)도 새 줄 값으로 다시 그림 — 안 그러면 [수정]이 옛 값을 엶
 function onData() {

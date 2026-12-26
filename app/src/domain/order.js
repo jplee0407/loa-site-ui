@@ -108,74 +108,109 @@ export function optAvail(product, prices, o) {
   return { exp: !!e && has(prices, e), doc: has(prices, o.reg === 'NEW' ? 'DOC' : 'REDOC'), f26: has(prices, 'F26') };
 }
 
+/** 항목 하나의 금액. foreign: 외화가 들어 있음 @typedef {{krw: number, raw: string, foreign?: boolean}} Part */
+/** @type {Part} */
+const NONE = { krw: 0, raw: '' };
+/** 가격 항목들의 원화 합계
+ * @param {import('./types').PriceMap} prices @param {import('./types').FxMap} fx @param {string[]} cds @returns {Part} */
+function sumPart(prices, fx, cds) {
+  const raw = [];
+  let krw = 0,
+    foreign = false;
+  cds.forEach(cd => {
+    const p = prices[cd];
+    if (!p || p.price_amt == null) return;
+    raw.push(cd + '=' + p.price_amt + p.currency_cd);
+    krw += toKRW(p.price_amt, p.currency_cd, fx);
+    if (p.currency_cd !== 'KRW' && Number(p.price_amt)) foreign = true;
+  });
+  return { krw, raw: raw.join('+'), foreign };
+}
+/** 톤수 상향: 외화는 외화끼리 뺀 뒤 환율을 곱한다
+ * @param {import('./types').PriceMap} prices @param {import('./types').FxMap} fx @param {Order} o @returns {Part} */
+function upgradePart(prices, fx, o) {
+  const a = prices['T' + o.band],
+    b = prices['T' + o.from];
+  if (!a || !b || a.price_amt == null || b.price_amt == null) return NONE;
+  const krw =
+    a.currency_cd === b.currency_cd
+      ? toKRW(Number(a.price_amt) - Number(b.price_amt), a.currency_cd, fx)
+      : toKRW(a.price_amt, a.currency_cd, fx) - toKRW(b.price_amt, b.currency_cd, fx);
+  return {
+    krw: Math.max(0, krw),
+    raw: a.price_amt + a.currency_cd + '-' + b.price_amt + b.currency_cd,
+    foreign: a.currency_cd !== 'KRW' || b.currency_cd !== 'KRW'
+  };
+}
+/** @param {string} cd @param {1|2|3} grp @param {string} name @param {Part} v @param {number} [cnt] @returns {OrderLine} */
+const orderLine = (cd, grp, name, v, cnt = 1) => ({
+  item_cd: cd,
+  grp,
+  name,
+  unit: v.krw > 0 ? v.krw : null,
+  cnt,
+  krw: v.krw > 0 ? v.krw * cnt : null,
+  raw: v.raw
+});
+/** 1. 참조권 비용과 2. 행정 수수료의 금액 @returns {Record<'ref'|'adm'|'risk'|'etc'|'stamp', Part>} */
+function referenceParts({ product, prices, order: o, fx, stampFee }) {
+  const isNew = o.reg === 'NEW',
+    opt = o.opt || {},
+    part = cds => sumPart(prices, fx, cds);
+  const upgrade = o.reg === 'UP' ? upgradePart(prices, fx, o) : NONE;
+  return {
+    ref: isNew ? part(['OP', 'T' + o.band, 'G' + o.band]) : upgrade,
+    adm: isNew ? part(['ADM']) : NONE,
+    risk: riskDue(product, o) && opt.risk !== false ? part(['RISK']) : NONE,
+    etc: isNew ? part(['ETC']) : NONE,
+    stamp: opt.stamp && stampFee != null ? { krw: Number(stampFee), raw: 'STAMP=' + stampFee } : NONE
+  };
+}
+/** 3. 컨설팅 비용의 금액: 고른 항목이고 가격이 있을 때만 @returns {Record<'exp'|'doc'|'f26', Part>} */
+function consultingParts({ product, prices, order: o, fx }) {
+  const opt = o.opt || {},
+    can = optAvail(product, prices, o),
+    expCd = expItem(product, o),
+    part = cds => sumPart(prices, fx, cds);
+  return {
+    exp: opt.exp && can.exp && expCd ? part(o.cu ? [expCd, 'CU'] : [expCd]) : NONE,
+    doc: opt.doc && can.doc ? part([o.reg === 'NEW' ? 'DOC' : 'REDOC']) : NONE,
+    f26: opt.f26 && can.f26 ? part(['F26']) : NONE
+  };
+}
+/** 노출평가 이름 뒤에 붙는 말 @param {OrderProduct} product @param {Order} o */
+function expSuffix(product, o) {
+  if (o.reg === 'ADD') return ' · 용도 추가';
+  return (expItem(product, o) || '').startsWith('REEXP') ? ' 재작성' : '';
+}
+
 /** 금액 계산. 줄은 늘 8개(없는 항목은 '-')이고 순서는 견적서 순서와 같다
  * @param {{product: OrderProduct, prices: import('./types').PriceMap, order: Order, fx: import('./types').FxMap, stampFee?: number | null, sizeNm?: string}} a
  * @returns {{lines: OrderLine[], krw: number, foreign: boolean}} */
 export function calcOrder({ product, prices, order, fx, stampFee = null, sizeNm = '' }) {
-  const o = order,
-    opt = o.opt || {},
-    uses = o.uses || 1,
-    isNew = o.reg === 'NEW',
-    av = optAvail(product, prices, o);
-  let foreign = false;
-  /** 가격 항목들의 원화 합계 @param {string[]} cds */
-  const part = cds => {
-    const raw = [];
-    let krw = 0;
-    cds.forEach(cd => {
-      const p = prices[cd];
-      if (!p || p.price_amt == null) return;
-      raw.push(cd + '=' + p.price_amt + p.currency_cd);
-      krw += toKRW(p.price_amt, p.currency_cd, fx);
-      if (p.currency_cd !== 'KRW' && Number(p.price_amt)) foreign = true;
-    });
-    return { krw, raw: raw.join('+') };
+  const isNew = order.reg === 'NEW',
+    uses = order.uses || 1;
+  const v = {
+    ...referenceParts({ product, prices, order, fx, stampFee }),
+    ...consultingParts({ product, prices, order, fx })
   };
-  /** 톤수 상향: 외화는 외화끼리 뺀 뒤 환율을 곱한다 */
-  const upgrade = () => {
-    const a = prices['T' + o.band],
-      b = prices['T' + o.from];
-    if (!a || !b || a.price_amt == null || b.price_amt == null) return { krw: 0, raw: '' };
-    if (a.currency_cd !== 'KRW' || b.currency_cd !== 'KRW') foreign = true;
-    const krw =
-      a.currency_cd === b.currency_cd
-        ? toKRW(Number(a.price_amt) - Number(b.price_amt), a.currency_cd, fx)
-        : toKRW(a.price_amt, a.currency_cd, fx) - toKRW(b.price_amt, b.currency_cd, fx);
-    return { krw: Math.max(0, krw), raw: a.price_amt + a.currency_cd + '-' + b.price_amt + b.currency_cd };
-  };
-  const none = { krw: 0, raw: '' };
-  /** @param {string} cd @param {1|2|3} grp @param {string} name @param {{krw: number, raw: string}} v @param {number} [cnt] @returns {OrderLine} */
-  const line = (cd, grp, name, v, cnt = 1) => ({
-    item_cd: cd,
-    grp,
-    name,
-    unit: v.krw > 0 ? v.krw : null,
-    cnt,
-    krw: v.krw > 0 ? v.krw * cnt : null,
-    raw: v.raw
-  });
-  const ref = isNew ? part(['OP', 'T' + o.band, 'G' + o.band]) : o.reg === 'UP' ? upgrade() : none;
-  const expCd = expItem(product, o);
-  const exp = opt.exp && av.exp && expCd ? part(o.cu ? [expCd, 'CU'] : [expCd]) : none;
-  const expNm = o.reg === 'ADD' ? ' · 용도 추가' : expCd && expCd.startsWith('REEXP') ? ' 재작성' : '';
-  const stamp = opt.stamp && stampFee != null ? { krw: Number(stampFee), raw: 'STAMP=' + stampFee } : none;
+  const stampNm = LINE_NM.STAMP + (isNew ? '' : '(변경등록)') + (sizeNm ? ' · ' + sizeNm : '');
+  const expCnt = product.simple_yn === 'Y' ? 1 : uses; // 간소화 등록 물질은 신규용도 1개만
   const lines = [
-    line('REF', 1, LINE_NM.REF + ' (' + bandText(o) + ')', ref),
-    line('ADM', 1, LINE_NM.ADM, isNew ? part(['ADM']) : none),
-    line('RISK', 1, LINE_NM.RISK, riskDue(product, o) && opt.risk !== false ? part(['RISK']) : none),
-    line('ETC', 1, LINE_NM.ETC, isNew ? part(['ETC']) : none),
-    line('STAMP', 2, LINE_NM.STAMP + (isNew ? '' : '(변경등록)') + (sizeNm ? ' · ' + sizeNm : ''), stamp),
-    line(
-      'EXP',
-      3,
-      LINE_NM.EXP + expNm,
-      exp,
-      product.simple_yn === 'Y' ? 1 : uses // 간소화 등록 물질은 신규용도 1개만
-    ),
-    line('DOC', 3, isNew ? LINE_NM.DOC : LINE_NM.REDOC, opt.doc && av.doc ? part([isNew ? 'DOC' : 'REDOC']) : none),
-    line('F26', 3, LINE_NM.F26, opt.f26 && av.f26 ? part(['F26']) : none, uses)
+    orderLine('REF', 1, LINE_NM.REF + ' (' + bandText(order) + ')', v.ref),
+    orderLine('ADM', 1, LINE_NM.ADM, v.adm),
+    orderLine('RISK', 1, LINE_NM.RISK, v.risk),
+    orderLine('ETC', 1, LINE_NM.ETC, v.etc),
+    orderLine('STAMP', 2, stampNm, v.stamp),
+    orderLine('EXP', 3, LINE_NM.EXP + expSuffix(product, order), v.exp, expCnt),
+    orderLine('DOC', 3, isNew ? LINE_NM.DOC : LINE_NM.REDOC, v.doc),
+    orderLine('F26', 3, LINE_NM.F26, v.f26, uses)
   ];
-  return { lines, krw: lines.reduce((s, l) => s + (l.krw || 0), 0), foreign };
+  return {
+    lines,
+    krw: lines.reduce((s, l) => s + (l.krw || 0), 0),
+    foreign: Object.values(v).some(x => !!x.foreign)
+  };
 }
 
 /** 가격 비교용 값: 관리자가 가격을 바꿨는지 본다. 환율은 빼므로 환율만 바뀌면 같다 (FR-17)

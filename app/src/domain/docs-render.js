@@ -1,5 +1,5 @@
 // 견적서·신청서 그리기의 입구: 화면·서비스는 createDocs 하나로 견적서·신청서·금액·쪽 나누기를 쓴다
-// 실제 모양은 docs-v2.js(본문), quoteFrame.js(견적서 위·아래), quotePaginate.js(쪽 나누기), docText.js(글자 도구)
+// 실제 모양은 docs-v2.js(본문 입구), quoteFrame.js(견적서 위·아래), quotePaginate.js(쪽 나누기), docText.js(글자 도구)
 import { createV2 } from './docs-v2';
 import { paginateQuote } from './quotePaginate';
 import { BANDS } from './format';

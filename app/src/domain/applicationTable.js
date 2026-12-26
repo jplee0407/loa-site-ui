@@ -33,7 +33,7 @@ function testDataRows(product, prices, order) {
 
 /** 구매 동의사항의 줄. 해당 없는 항목은 뺀다
  * @param {{product: import('./order').OrderProduct, prices: import('./types').PriceMap, order: import('./order').Order, formKeys: string[], hasAmount: (item_cd: string) => boolean}} input
- *   formKeys 구매신청서 양식에 있는 줄(docs-v2 formRows 의 k), hasAmount 이 물질에 금액이 있는 항목인지 @returns {AgreeRow[]} */
+ *   formKeys 구매신청서 양식에 있는 줄(applicationBody formRows 의 k), hasAmount 이 물질에 금액이 있는 항목인지 @returns {AgreeRow[]} */
 export function agreeRows({ product, prices, order, formKeys, hasAmount }) {
   const can = optAvail(product, prices, order),
     isNew = order.reg === 'NEW',
@@ -72,7 +72,7 @@ const FORM_KEY = { ADM: 'adm', RISK: 'risk', EXP: 'exp', DOC: 'doc', REDOC: 'doc
 /** [별지 2] 표시. same 견적서와 같은 금액, texts 다를 때 보여 줄 글자
  * @typedef {{same: boolean, texts: string[]}} FormAmount */
 /** 견적서 금액 한 줄이 구매신청서 [별지 2]에 어떻게 나오는지. 실제 신청서를 그리는 줄(formRows)에서 읽으므로 양식이 바뀌어도 따라간다
- * @param {{item_cd: string, krw: number | null}} line @param {{k: string, c: string}[]} costRows docs-v2 formRows(…, true)
+ * @param {{item_cd: string, krw: number | null}} line @param {{k: string, c: string}[]} costRows applicationBody formRows(…, true)
  * @param {import('./order').Order} order @returns {FormAmount} */
 export function formAmount(line, costRows, order) {
   const costOf = key => costRows.find(r => r.k === key)?.c;
