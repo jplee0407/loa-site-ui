@@ -2,11 +2,11 @@
 import asyncio, sys, os
 GH = os.environ.get('GH_LAG')  # 값이 있으면 GitHub 저장소 흉내(읽기 지연 초)로 실행
 from playwright.async_api import async_playwright
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from conf import target, ROW_JS, ROWS_JS, HEADS_JS, save_app, pdf_down
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from conf import target, ROW_JS, ROWS_JS, HEADS_JS, save_app, pdf_down, idle, IDLE_JS
 U = target()  # 대상 주소: 명령 뒤 주소 > APP_URL > localhost:4173 (conf.py)
 R = []
 def ok(tc, cond, info=''): R.append((tc, bool(cond))); print(('PASS ' if cond else 'FAIL ') + tc, info)
-async def W(pg, ms=800): await pg.wait_for_timeout(ms)
+async def W(pg, ms=800): await idle(pg, ms)
 # 로그아웃은 로그인 정보만 지운다 (sessionStorage 전체를 지우면 GitHub 저장 지연 대비 기록 loa.recent 까지 지워짐)
 async def admin_login(pg, uid, pw='test1234!'):
     await pg.evaluate("sessionStorage.removeItem('loa.session'); sessionStorage.removeItem('loa.session.admin')")
@@ -25,6 +25,7 @@ async def main():
         if GH:
             sys.path.insert(0, os.path.dirname(__file__)); from fakegh import FakeGH; g = FakeGH(os.environ.get('GH_DATA', '../data'), float(GH)); await c.route('https://api.github.com/**', g.handle); await c.route('https://raw.githubusercontent.com/**', g.handle_raw)
         await c.add_init_script(("try{localStorage.setItem('loa.ghtoken','fake');localStorage.removeItem('loa.datamode');" if GH else "try{localStorage.setItem('loa.datamode','local');") + "Object.keys(localStorage).filter(k=>k.startsWith('loa.notice')).forEach(k=>localStorage.setItem(k,new Date().toISOString().slice(0,10)))}catch(e){}")
+        await c.add_init_script(IDLE_JS)
         pg = await c.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
         await pg.goto(U); await W(pg, 500); await pg.evaluate("Object.keys(localStorage).filter(k=>k.startsWith('loadb:')||k.startsWith('loadf:')).forEach(k=>localStorage.removeItem(k)); sessionStorage.clear()")
 
@@ -204,7 +205,7 @@ async def main():
         # 휴대폰으로 관리자 주소를 열면 안내만 (NFR-03, SCR-A-01-2)
         m = await b.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True, user_agent='Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1')
         await m.add_init_script("localStorage.setItem('loa.datamode', 'local')")  # 빠지면 GitHub에서 읽어 인터넷이 느릴 때 실패한다 (12-26)
-        mp = await m.new_page(); gone = []
+        await m.add_init_script(IDLE_JS); mp = await m.new_page(); gone = []
         for path in ('admin/login', 'admin/requests', 'admin/find'):
             await mp.goto(U + path); await W(mp)
             if '/admin/mobile' not in mp.url or await mp.locator('#alogin').count(): gone.append(path)

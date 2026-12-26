@@ -72,6 +72,49 @@ async def settle(pg, ms):
             await pg.wait_for_load_state()
 
 
+# 할 일이 끝날 때까지 기다림 (2026-12-26): 화면뿐 아니라 뒤에서 도는 일까지 끝났는지 본다.
+# IDLE_JS 를 새 창마다 add_init_script 로 넣으면 암호화 계산·통신·짧은 예약(0.8초 이하)을 세고, 화면 변화·스크롤·저장 시각을 적어 둔다.
+# idle 은 남은 일이 없고 QUIET_IDLE ms 동안 조용하면 돌아온다. 저장·로그인 뒤에도 쓸 수 있다. 바쁠 때는 정한 시간보다 더(최대 15초) 기다린다
+QUIET_IDLE = 150
+IDLE_JS = """(() => {
+  let busy = 0, last = performance.now();
+  const touch = () => { last = performance.now() };
+  const track = promise => { busy++; touch(); const end = () => { busy--; touch() }; promise.then(end, end); return promise };
+  const subtle = crypto.subtle && Object.getPrototypeOf(crypto.subtle);
+  for (const name of ['encrypt', 'decrypt', 'sign', 'digest', 'importKey', 'deriveBits']) {
+    const original = subtle && subtle[name];
+    if (original) subtle[name] = function (...a) { return track(original.apply(this, a)) };
+  }
+  const fetch0 = window.fetch; window.fetch = (...a) => track(fetch0(...a));
+  const set0 = Storage.prototype.setItem; Storage.prototype.setItem = function (...a) { touch(); return set0.apply(this, a) };
+  const timer0 = window.setTimeout, clear0 = window.clearTimeout, waiting = new Set();
+  const done = id => { if (waiting.delete(id)) { busy--; touch() } };
+  window.setTimeout = (fn, ms, ...a) => {
+    if (typeof fn !== 'function' || ms > 800) return timer0(fn, ms, ...a);
+    const id = timer0(() => { try { fn(...a) } finally { done(id) } }, ms); waiting.add(id); busy++; return id;
+  };
+  window.clearTimeout = id => { done(id); clear0(id) };
+  for (const name of ['scroll', 'transitionrun', 'transitionend']) addEventListener(name, touch, true);
+  new MutationObserver(touch).observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
+  window.__idle = (quiet, max) => new Promise(ok => {
+    const from = performance.now();
+    const look = () => { const now = performance.now(); if ((!busy && now - Math.max(last, from) >= quiet) || now - from > max) ok(busy); else timer0(look, 20) };
+    look();
+  });
+})()"""
+
+
+async def idle(pg, ms):
+    until = time.monotonic() + 15
+    while time.monotonic() < until:
+        try:
+            if await pg.evaluate("([q, m]) => window.__idle ? window.__idle(q, m).then(() => true) : false", [QUIET_IDLE, 15000]): return
+            await pg.wait_for_timeout(ms); return  # IDLE_JS 를 넣지 않은 창은 예전처럼 정한 시간만
+        except Exception as e:  # 기다리는 사이 다른 화면으로 넘어가면 새 화면에서 이어서
+            if 'context was destroyed' not in str(e) and 'navigation' not in str(e): raise
+            await pg.wait_for_load_state()
+
+
 # 묶음을 주제별로 나눠 돌림 (2026-12-25): '--part 이름,이름'이 있으면 그 주제만. 주제마다 새 브라우저 창(빈 자료)에서 시작해 서로 영향을 주지 않는다
 async def run_parts(parts, url, ok, results, init):
     from playwright.async_api import async_playwright

@@ -2,12 +2,13 @@
 # 실행: npx vite preview --port 4173 를 띄운 뒤  python tests/e2e_order.py
 import asyncio, collections, json, os, sys
 from playwright.async_api import async_playwright
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from conf import target, ROWS_JS, save_app, pdf_down, wait_js
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from conf import target, ROWS_JS, save_app, pdf_down, wait_js, idle, IDLE_JS
 U = target(); R = []
 def ok(tc, cond, info=''): R.append((tc, bool(cond))); print(('PASS ' if cond else 'FAIL ') + tc, info)
-async def W(pg, ms=700): await pg.wait_for_timeout(ms)
+async def W(pg, ms=700): await idle(pg, ms)
 async def page(b, errs):
     c = await b.new_context(viewport={'width': 1400, 'height': 1000})
+    await c.add_init_script(IDLE_JS)
     await c.add_init_script("try{localStorage.setItem('loa.datamode','local');Object.keys(localStorage).filter(k=>k.startsWith('loa.notice')).forEach(k=>localStorage.setItem(k,'2999-01-01'))}catch(e){}")
     pg = await c.new_page(); pg.set_default_timeout(12000); pg.on('pageerror', lambda e: errs.append(str(e))); return pg
 async def out(pg): await pg.evaluate("sessionStorage.removeItem('loa.session'); sessionStorage.removeItem('loa.session.admin')")
