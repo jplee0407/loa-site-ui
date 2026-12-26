@@ -229,6 +229,13 @@ async def main():
         ok('TC-A4-XL4 최대 톤수보다 큰 구간 가격은 "-"', fd[ci['시험자료 참조권\n1,000톤 이상']] == '-', fd[3])
         # 12-21 2차 화면 정리: 칸 순서·안내 한 줄·가격 이력 표·회원 검색·수입인지 쉼표·공통 비고 안내
         H = lambda: pg.eval_on_selector_all('#g .ag-header-row-column .ag-header-cell', HEADS_JS)
+        # 날짜는 시간까지, 문의 이력은 문의 일시가 첫 칸 (12-26 상무)
+        TIMED = lambda col: pg.eval_on_selector_all(f'#g .ag-row .ag-cell[col-id={col}]', 'e => e.map(x => x.innerText.trim()).filter(t => t && t !== "-")')
+        await pg.goto(U + 'admin/inquiries'); await W(pg, 1000); hq = await H(); shown = {'inquiries': await TIMED('c0')}
+        for path, col in (('requests', 'c0'), ('quotes', 'c0'), ('products', 'c7'), ('notices', 'c4'), ('admins', 'c8')):
+            await pg.goto(U + 'admin/' + path); await W(pg, 1000); shown[path] = await TIMED(col)
+        ok('TC-A-DT 관리자 목록의 날짜를 시간까지', all(shown[k] for k in shown if k != 'inquiries') and all(re.fullmatch(r'\d{4}-\d\d-\d\d \d\d:\d\d', t) for v in shown.values() for t in v), {k: v[:1] for k, v in shown.items()})
+        ok('TC-A5-C 문의 이력 칸 순서: 문의 일시부터', hq == ['문의 일시', '물질', 'CAS', '회사명', '문의자', '톤수', '문의 내용'], hq)
         await pg.goto(U + 'admin/requests'); await W(pg, 1000); h2 = await H(); gl = await pg.eval_on_selector('#req-guide', 'e => e.getBoundingClientRect().height < 26')
         ok('TC-A2-C 구매요청 칸 순서·안내 한 줄', h2 == ['업로드일', '구매업체', 'CAS', '물질명', '등록 구분·톤수·용도', '금액', '상태', '실무 담당자', '문서번호'] and gl, h2)
         await pg.goto(U + 'admin/quotes'); await W(pg, 1000); h3 = await H()

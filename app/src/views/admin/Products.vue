@@ -78,7 +78,7 @@
         </select></template
       >
       <template #c6="{ row }">{{ BANDS[row.max_band] }}</template>
-      <template #c7="{ row }">{{ ymd(row.upd_dt) }}</template>
+      <template #c7="{ row }">{{ ymdhm(row.upd_dt) }}</template>
       <template #c8="{ row }"
         ><button v-if="row.sale_yn === 'Y'" class="btn sm ghost" :data-hist="row.product_id" @click="hist = row">
           이력 보기</button
@@ -147,7 +147,7 @@ import OwnerConfirm from '@/components/OwnerConfirm.vue';
 import PriceHistModal from '@/components/PriceHistModal.vue';
 import { api } from '@/api';
 import { isPaged, allRows } from '@/api/server/pagedRows';
-import { BANDS, ymd } from '@/domain/format';
+import { BANDS, ymdhm } from '@/domain/format';
 import { TEAMS } from '@/domain/teams';
 import { run, toast } from '@/composables/ui';
 import { useAdmin } from '@/composables/admin';

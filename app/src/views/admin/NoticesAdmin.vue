@@ -43,7 +43,7 @@
           ><span v-else class="muted">팝업 안 함</span></template
         >
         <template #c3="{ row }">{{ row.target_cd === 'MEMBER' ? '회원' : '전체' }}</template><template #c4="{ row }">{{
-          ymd(row.reg_dt)
+          ymdhm(row.reg_dt)
         }}</template>
         <template #c6="{ row }"
           ><button class="btn sm" :data-ed="row.notice_id" @click="open(row)">수정</button></template
@@ -117,7 +117,7 @@ import Modal from '@/components/Modal.vue';
 import { api } from '@/api';
 import { run } from '@/composables/ui';
 import { readFile } from '@/composables/file';
-import { ymd } from '@/domain/format';
+import { ymdhm } from '@/domain/format';
 const d0 = new Date(),
   z = x => ('0' + x).slice(-2),
   fmt = d => d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate());

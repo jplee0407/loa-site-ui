@@ -41,7 +41,7 @@
           정산 보고서
         </button></template
       >
-      <template #c0="{ row }">{{ row.upload_dt ? ymd(row.upload_dt) : '-' }}</template><template #c3="{ row }"
+      <template #c0="{ row }">{{ row.upload_dt ? ymdhm(row.upload_dt) : '-' }}</template><template #c3="{ row }"
         ><span class="nm1" :title="row.product_nm">{{ row.product_nm }}</span></template
       >
       <template #c5="{ row }">{{ num(row.amount_krw) }}원</template>
@@ -97,7 +97,7 @@ import { api } from '@/api';
 import { run, toast } from '@/composables/ui';
 import { useAdmin, REQ_ST } from '@/composables/admin';
 import { downloadSettlement } from '@/composables/settlementReport';
-import { num, ymd, localYmd } from '@/domain/format';
+import { num, ymdhm, localYmd } from '@/domain/format';
 import { settlementPeriod } from '@/domain/settlementPeriod';
 const { me } = useAdmin();
 // 칸 순서 (12-21): 업로드일, 구매업체, CAS, 물질명, 등록 구분·톤수·용도, 금액, 상태, 실무 담당자, 문서번호

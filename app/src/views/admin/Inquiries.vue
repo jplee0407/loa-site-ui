@@ -10,10 +10,9 @@
           ><input type="checkbox" class="mine" v-model="mine" /> 내 담당만</label
         ></template
       >
-      <template #c3="{ row }"
+      <template #c0="{ row }">{{ ymdhm(row.reg_dt) }}</template><template #c4="{ row }"
         ><button class="link" :data-user="row.member_id" @click="user(row)">{{ row.buyer }}</button></template
-      ><template #c4="{ row }">{{ BANDS[row.band_no] }}</template
-      ><template #c6="{ row }">{{ ymdhm(row.reg_dt) }}</template></AgList
+      ><template #c5="{ row }">{{ BANDS[row.band_no] }}</template></AgList
     >
   </div>
   <Modal v-if="u" :title="'문의자 상세 – ' + u.member_nm" wide @close="u = null"
@@ -66,13 +65,13 @@ const { me } = useAdmin();
 const detail = r =>
   [r.from_band_no != null && '기존 ' + BANDS[r.from_band_no], r.content].filter(Boolean).join(' · ') || '-';
 const cols = [
+  { key: 'reg_dt', label: '문의 일시' },
   { key: 'product_nm', label: '물질', nm: true },
   { key: 'cas_no', label: 'CAS' },
   { key: 'company', label: '회사명' },
   { key: 'buyer', label: '문의자' },
   { key: 'band_no', label: '톤수', v: r => BANDS[r.band_no] },
-  { label: '문의 내용', srv: 'content', v: detail },
-  { key: 'reg_dt', label: '문의 일시' }
+  { label: '문의 내용', srv: 'content', v: detail }
 ];
 const list = ref([]),
   mine = ref(false),

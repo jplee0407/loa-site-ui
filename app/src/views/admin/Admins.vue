@@ -17,7 +17,7 @@
           >🔒 잠금</span
         ><template v-else>사용</template></template
       >
-      <template #c8="{ row }">{{ ymd(row.reg_dt) }}</template><template #c9="{ row }">{{
+      <template #c8="{ row }">{{ ymdhm(row.reg_dt) }}</template><template #c9="{ row }">{{
         row.upd_dt ? ymdhm(row.upd_dt) : '-'
       }}</template>
       <template #c10="{ row }"
@@ -109,7 +109,7 @@ import Modal from '@/components/Modal.vue';
 import { api } from '@/api';
 import { run } from '@/composables/ui';
 import { useAdmin } from '@/composables/admin';
-import { ymd, ymdhm } from '@/domain/format';
+import { ymdhm } from '@/domain/format';
 import { TEAMS } from '@/domain/teams';
 const { lead } = useAdmin();
 // 예전에 적은 부서도 그대로 저장할 수 있게 목록에 함께 보여 준다

@@ -9,7 +9,7 @@
           ><input type="checkbox" class="mine" v-model="mine" /> 내 담당만</label
         ></template
       >
-      <template #c0="{ row }">{{ ymd(row.issue_dt) }}</template><template #c3="{ row }"
+      <template #c0="{ row }">{{ ymdhm(row.issue_dt) }}</template><template #c3="{ row }"
         ><span class="nm1" :title="row.cas">{{ row.cas.split(' ').join(', ') }}</span></template
       >
       <template #c6="{ row }">{{ num(row.total_krw) }}원{{ row.alpha_yn === 'Y' ? ' + α' : '' }}</template>
@@ -27,7 +27,7 @@ import QuoteModal from '@/components/QuoteModal.vue';
 import { api } from '@/api';
 import { run } from '@/composables/ui';
 import { useAdmin } from '@/composables/admin';
-import { num, ymd } from '@/domain/format';
+import { num, ymdhm } from '@/domain/format';
 const { me } = useAdmin();
 // 칸 순서 (12-21): 발행일, 업체명, 담당자, CAS, 물질명, 등록 구분·톤수·용도, 금액 + 견적번호(누르면 견적서 다시 보기)
 const cols = [
