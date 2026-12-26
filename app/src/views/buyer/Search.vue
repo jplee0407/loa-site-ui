@@ -4,16 +4,10 @@
       <h1>검색 결과</h1>
       <SearchForm in-page />
       <p id="rcount" class="muted" style="margin: 4px 0 10px">
-        {{ q ? "'" + q + "' 검색 결과 " + found + '건' + (missing ? ' · 결과 없음 ' + missing + '건' : '') : '' }}
+        {{ countText }}
       </p>
       <div id="results">
-        <MockGrid
-          :cols="cols"
-          :rows="list"
-          no-find
-          row-key="_k"
-          empty-text="검색 결과가 없습니다. CAS 번호나 물질명을 다시 확인해 주세요."
-        >
+        <MockGrid :cols="cols" :rows="list" no-find row-key="_k" :empty-text="EMPTY_TEXT[state]">
           <template #c0="{ row }"
             ><span v-if="row.not_found" class="nf">{{ isCas(row.term) ? row.term : '' }}</span
             ><template v-else>{{ row.cas_no }}</template></template
@@ -55,9 +49,20 @@ import { isCas } from '@/domain/search';
 const route = useRoute();
 const q = ref(''),
   list = ref([]),
-  sel = ref(null);
+  sel = ref(null),
+  state = ref('done');
+// 아직 찾는 중이거나 찾지 못한 것을 '결과 없음'으로 안내하지 않는다
+const EMPTY_TEXT = {
+  loading: '검색하고 있습니다…',
+  failed: '검색하지 못했습니다. 잠시 뒤 다시 검색해 주세요.',
+  done: '검색 결과가 없습니다. CAS 번호나 물질명을 다시 확인해 주세요.'
+};
 const found = computed(() => list.value.filter(r => !r.not_found).length),
   missing = computed(() => list.value.length - found.value);
+const countText = computed(() => {
+  if (!q.value || state.value !== 'done') return '';
+  return `'${q.value}' 검색 결과 ${found.value}건` + (missing.value ? ` · 결과 없음 ${missing.value}건` : '');
+});
 const cols = [
   { key: 'cas_no', label: 'CAS 번호' },
   { key: 'name_ko', label: '화학물질명' },
@@ -65,15 +70,18 @@ const cols = [
   { key: 'max_band', label: '최대 등록톤수' },
   { label: '', nosort: true, cls: 'right' }
 ];
+let lastAsk = 0;
 async function load() {
+  const ask = ++lastAsk;
   sel.value = null;
+  list.value = [];
   q.value = String(route.query.q || '').trim();
-  list.value = q.value
-    ? ((await run(() => api.searchProducts({ q: q.value }))) || []).map(r => ({
-        ...r,
-        _k: r.not_found ? 'nf:' + r.term : r.product_id
-      }))
-    : [];
+  state.value = q.value ? 'loading' : 'done';
+  if (!q.value) return;
+  const rows = await run(() => api.searchProducts({ q: q.value }));
+  if (ask !== lastAsk) return; // 그사이 다시 검색했으면 늦게 온 답은 버린다
+  state.value = rows ? 'done' : 'failed';
+  list.value = (rows || []).map(r => ({ ...r, _k: r.not_found ? 'nf:' + r.term : r.product_id }));
 }
 function open(p) {
   sel.value = p.product_id;
