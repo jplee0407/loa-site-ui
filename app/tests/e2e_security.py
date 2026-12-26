@@ -1,7 +1,7 @@
 # 보안 화면 자동 테스트 (로컬 데이터 모드): 회원 잠금·해제, 암호화 저장, 비밀번호 형식, 메일 기록 가림, 자동 로그아웃, 권한
 import asyncio, json, re, sys, os
 from playwright.async_api import async_playwright
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from conf import target
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from conf import target, wait_js
 U = target()  # 대상 주소: 명령 뒤 주소 > APP_URL > localhost:4173 (conf.py)
 R = []
 def ok(tc, cond, info=''): R.append((tc, bool(cond))); print(('PASS ' if cond else 'FAIL ') + tc, info)
@@ -53,7 +53,7 @@ async def main():
         ok('TC-S-16 회원 이메일 변경: 현재 비밀번호가 없거나 틀리면 저장 안 됨, 맞으면 저장되고 칸이 사라짐', hid and kept and await bidx() != mem['email_bidx'] and await pg.locator('#mi-pw').count() == 0, (hid, kept))
         # 5) 자동 로그아웃 (30분)
         await pg.evaluate("() => { const s = JSON.parse(sessionStorage.getItem('loa.session')); s.last = Date.now() - 31 * 60000; sessionStorage.setItem('loa.session', JSON.stringify(s)); }")
-        try: await pg.wait_for_function("() => location.pathname.includes('/login') && document.body.innerText.includes('자동으로 로그아웃')", timeout=20000); idle = True  # 안내는 몇 초 뒤 사라지므로 뜨는 순간을 기다린다
+        try: await wait_js(pg, "() => location.pathname.includes('/login') && document.body.innerText.includes('자동으로 로그아웃')", timeout=20000); idle = True  # 안내는 몇 초 뒤 사라지므로 뜨는 순간을 기다린다
         except Exception: idle = False
         ok('TC-S-12 30분 미사용 → 자동 로그아웃·로그인 화면', idle, pg.url)
         await pg.goto(U + 'mypage'); await W(pg, 800); ok('TC-S-13 로그아웃 뒤 회원 화면 차단', '/login' in pg.url)

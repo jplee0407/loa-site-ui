@@ -2,7 +2,7 @@
 # 실행: npx vite preview --port 4173 를 띄운 뒤  python tests/e2e_quote.py
 import asyncio, json, os, sys
 from playwright.async_api import async_playwright
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from conf import target, save_app
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from conf import target, save_app, wait_js
 U = target(); R = []  # 대상 주소: 명령 뒤 주소 > APP_URL > localhost:4173 (conf.py)
 DATA = os.path.join(os.path.dirname(__file__), '..', '..', 'data')
 def ok(tc, cond, info=''): R.append((tc, bool(cond))); print(('PASS ' if cond else 'FAIL ') + tc, info)
@@ -16,7 +16,7 @@ async def main():
         await c.add_init_script("try{localStorage.setItem('loa.datamode','local');Object.keys(localStorage).filter(k=>k.startsWith('loa.notice')).forEach(k=>localStorage.setItem(k,'2999-01-01'))}catch(e){}")
         pg = await c.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
         await pg.goto(U); await W(pg, 500); await pg.evaluate("Object.keys(localStorage).filter(k=>k.startsWith('loadb:')||k.startsWith('loadf:')).forEach(k=>localStorage.removeItem(k)); sessionStorage.clear()")
-        await pg.goto(U + 'login'); await W(pg, 500); await pg.fill('#uid', 'hong01'); await pg.fill('#pw', 'test1234!'); await pg.click('#login-form .btn.primary'); await pg.wait_for_function("sessionStorage.getItem('loa.session')"); await W(pg, 1000)
+        await pg.goto(U + 'login'); await W(pg, 500); await pg.fill('#uid', 'hong01'); await pg.fill('#pw', 'test1234!'); await pg.click('#login-form .btn.primary'); await wait_js(pg, "sessionStorage.getItem('loa.session')"); await W(pg, 1000)
         await pg.goto(U + 'search?q=7440-02-0'); await W(pg); await pg.click('#results tbody tr >> nth=0 >> .btn'); await W(pg, 900); await pg.click('.modal [data-act=add]'); await W(pg, 900)
 
         # 견적서 없이 신청서 작성 → 막힘, 화면에서 견적서 받기 (FR-24)

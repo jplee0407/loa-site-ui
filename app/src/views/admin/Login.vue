@@ -58,6 +58,7 @@ import MockBar from '@/components/MockBar.vue';
 import InUseConfirm from '@/components/InUseConfirm.vue';
 import TestNote from '@/components/TestNote.vue';
 import { setBodyClass } from '@/composables/body';
+import { safeNext } from '@/domain/safeNext';
 const id = ref(''),
   pw = ref(''),
   code = ref(''),
@@ -98,7 +99,7 @@ async function verify(force = false) {
   err.value = '';
   try {
     await api.verifyAdminCode({ login_id: id.value.trim(), code: code.value, force });
-    router.push(route.query.next || '/admin');
+    router.push(safeNext(route.query.next, '/admin'));
   } catch (e) {
     if (e.code === 'IN_USE') inUse.value = e.message;
     else err.value = errMsg(e);

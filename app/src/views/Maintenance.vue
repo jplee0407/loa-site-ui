@@ -25,6 +25,7 @@ import ServiceNoticeCard from '@/components/ServiceNoticeCard.vue';
 import { api } from '@/api';
 import { loadServiceNotice } from '@/composables/serviceNotice';
 import { setBodyClass } from '@/composables/body';
+import { safeNext } from '@/domain/safeNext';
 const base = import.meta.env.BASE_URL,
   route = useRoute(),
   router = useRouter(),
@@ -34,14 +35,14 @@ const n = ref(null),
   seller = ref(null);
 async function retry() {
   const d = await loadServiceNotice(true);
-  if (d.state !== 'ACTIVE' && !preview) router.replace(route.query.next || '/');
+  if (d.state !== 'ACTIVE' && !preview) router.replace(safeNext(route.query.next));
   else n.value = d;
 }
 onMounted(async () => {
   setBodyClass('c-blue svc-body-bg');
   n.value = await loadServiceNotice(true);
   if (n.value.state !== 'ACTIVE' && !preview) {
-    router.replace(route.query.next || '/');
+    router.replace(safeNext(route.query.next));
     return;
   }
   try {

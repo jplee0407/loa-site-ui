@@ -83,6 +83,35 @@ export async function requireNotTemp(s, password, stored) {
   if (s.pw_change && (await checkPwd(password, stored)))
     throw new BizError('임시 비밀번호와 다른 비밀번호를 입력해 주세요.');
 }
+const MAX_WRONG = 5,
+  wrong = {};
+/** 현재 비밀번호를 다시 확인한다. 자리를 비운 PC에서 남이 알아내지 못하게 5번 틀리면 로그아웃한다 */
+export async function requireCurrentPassword(s, typed, stored, msg = '현재 비밀번호가 일치하지 않습니다.') {
+  const who = s.type + s.id;
+  if (await checkPwd(typed || '', stored)) return void delete wrong[who];
+  wrong[who] = (wrong[who] || 0) + 1;
+  if (wrong[who] < MAX_WRONG) throw new BizError(msg);
+  delete wrong[who];
+  setSession(null);
+  throw new BizError('현재 비밀번호를 5번 잘못 입력해 로그아웃되었습니다. 다시 로그인해 주세요.', 'SIGNED_OUT');
+}
+/** 꺾쇠·괄호·쉼표가 든 주소는 메일 서버가 다른 주소로 읽을 수 있어 받지 않는다 */
+export const isEmail = v =>
+  String(v || '').length <= 254 &&
+  /^[A-Za-z0-9._%+'-]+@(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,}$/.test(String(v || '').trim());
+const MAIL_HOLD_MS = 24 * 60 * 60 * 1000;
+/** 관리자가 회원의 이메일을 바꾼 지 24시간이 안 됐는지. 감사로그(saveMember 가 남긴 '회원 N: …이메일…')로 확인 (FR-46) */
+export async function emailJustChanged(memberId) {
+  const pre = '회원 ' + memberId + ': ';
+  return (await rows('tb_audit_log')).some(
+    l =>
+      l.actor_type_cd === 'ADMIN' &&
+      l.action_cd === 'UPDATE' &&
+      String(l.target).startsWith(pre) &&
+      l.target.slice(pre.length).split(', ').includes('이메일') &&
+      Date.now() - new Date(l.reg_dt).getTime() < MAIL_HOLD_MS
+  );
+}
 /** 새 비밀번호를 정했으니 다시 로그인하지 않고 이어서 쓰게 한다 */
 export function finishPasswordChange({ pw_change, ...s }) {
   if (pw_change) setSession(s);

@@ -25,6 +25,18 @@ ROWS_JS = "e => e.map(" + ROW_JS + ")"
 HEADS_JS = "e => e.map(x => x.innerText.trim())"
 
 
+# 조건이 참이 될 때까지 기다리기. Playwright 의 wait_for_function 은 화면 안에서 eval 을 써서 보안 정책(CSP)에 막힌다 (12-26)
+async def wait_js(pg, expr, timeout=30000):
+    until = time.time() + timeout / 1000
+    while time.time() < until:
+        try:
+            if await pg.evaluate(expr): return
+        except Exception as e:
+            if 'context was destroyed' not in str(e): raise
+        await asyncio.sleep(0.05)
+    raise TimeoutError('기다린 조건이 참이 되지 않음: ' + expr[:120])
+
+
 # 신청서 저장: 견적서와 조건이 다르면 견적서를 다시 받은 뒤(FR-24, 12-24) 저장
 async def save_app(pg):
     await pg.wait_for_timeout(200)

@@ -27,6 +27,7 @@ import { api } from '@/api';
 import { refreshSession } from '@/composables/session';
 import InUseConfirm from '@/components/InUseConfirm.vue';
 import TestNote from '@/components/TestNote.vue';
+import { safeNext } from '@/domain/safeNext';
 const id = ref(''),
   pw = ref(''),
   err = ref(''),
@@ -45,7 +46,7 @@ async function go(force = false) {
   try {
     await api.memberLogin({ login_id: id.value.trim(), password: pw.value, force });
     await refreshSession();
-    router.push(route.query.next || '/');
+    router.push(safeNext(route.query.next));
   } catch (e) {
     if (e.code === 'IN_USE') inUse.value = e.message;
     else err.value = errMsg(e);

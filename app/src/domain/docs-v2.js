@@ -387,7 +387,7 @@ export function createV2(ctx, h) {
     });
     // 소비자용도 O/X 줄은 원본에 있는 티오이십일 변경등록 양식에만 (FR-70)
     if (!cost && fk === 'toc')
-      out += '<tr><td colspan="2">소비자용도 유무(O/X)(필수)</td><td>-</td><td>' + (st.cu || '') + '</td></tr>';
+      out += '<tr><td colspan="2">소비자용도 유무(O/X)(필수)</td><td>-</td><td>' + esc(st.cu || '') + '</td></tr>';
     return out + '</tbody></table>';
   }
   function buyerBox(st, fk) {
@@ -470,7 +470,7 @@ export function createV2(ctx, h) {
       if (r.foot.src === 'h') H.push('판매 범위 각주');
       if (r.notes.src === 'h') H.push('비고 항목');
       if (r.alpha.src === 'h') H.push('α 안내 박스');
-      r.hide.forEach(k => H.push("표의 '" + itemName(k) + "' 줄"));
+      r.hide.forEach(k => H.push("표의 '" + esc(itemName(k)) + "' 줄"));
       if (H.length) out += '<p class="hl-h">표시 안 함: ' + H.join(', ') + '</p>';
     }
     return out;

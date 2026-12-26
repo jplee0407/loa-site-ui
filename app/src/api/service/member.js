@@ -7,13 +7,15 @@ import {
   setSession,
   requireMember,
   hashPwd,
-  checkPwd,
   authCode,
   tempPassword,
   audit,
   mail,
   hashTemp,
   requireForPassword,
+  requireCurrentPassword,
+  emailJustChanged,
+  isEmail,
   requireNotTemp,
   finishPasswordChange
 } from './common';
@@ -71,7 +73,7 @@ async function issueCode(purpose, email) {
   return { sent: true, count: sentToday + 1, test_code: code };
 }
 export async function sendSignupCode({ email }) {
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email || '')) throw new BizError('이메일 주소를 정확히 입력해 주세요.');
+  if (!isEmail(email)) throw new BizError('이메일 주소를 정확히 입력해 주세요.');
   return issueCode('SIGNUP', email);
 }
 export async function verifyCode({ purpose = 'SIGNUP', email, code }) {
@@ -110,12 +112,12 @@ export async function signup(input) {
   if (req.some(k => !String(input[k] || '').trim())) throw new BizError('필수 항목(*)을 모두 입력해 주세요.');
   if (!input.agree_terms || !input.agree_privacy) throw new BizError('필수 약관에 모두 동의해 주세요.');
   // 이미 등록된 회사: 그대로 쓰거나(확인), 가입자가 고친 항목만 회사 정보에 반영 (FR-10)
+  const v = await verifyCode({ email: input.email, code: input.code }); // 등록된 회사인지는 이메일을 확인한 사람에게만 답한다
   const known = (await checkBizNo({ biz_no: input.biz_no })).exists;
   if (!known && !input.biz_file) throw new BizError('사업자등록증을 첨부해 주세요.');
   const r = pwRules(input.password, input.login_id);
   if (Object.values(r).some(v => !v)) throw new BizError('비밀번호 규칙에 맞게 입력해 주세요.');
   if (!(await checkLoginId({ login_id: input.login_id })).available) throw new BizError('이미 사용 중인 아이디입니다.');
-  const v = await verifyCode({ email: input.email, code: input.code });
   const file = input.biz_file ? await storeFile(input.biz_file, 'doc') : null;
   const fields = pick(input.company || {}, COMPANY_KEYS),
     company = await findCompany(input.biz_no);
@@ -186,7 +188,8 @@ export async function resetPassword({ login_id, email }) {
     x => x.login_id === String(login_id || '').trim() && x.email_bidx === eb && LIVE(x.status_cd)
   );
   let temp = null;
-  if (m) {
+  // 관리자가 이메일을 바꾸고 바로 임시 비밀번호를 받아 계정을 가로채지 못하게 한다 (FR-46). 안내는 똑같이 한다
+  if (m && !(await emailJustChanged(m.member_id))) {
     // 임시 비밀번호를 받으면 잠금도 풀린다 (5번 틀려 잠긴 계정)
     temp = tempPassword();
     const h = await hashTemp(temp);
@@ -250,7 +253,7 @@ export async function updateMyInfo(input) {
 async function requirePasswordForNewEmail(cur, { email, current }) {
   if (email === undefined || String(email).trim() === cur.email) return;
   if (!current) throw new BizError('이메일을 바꾸려면 현재 비밀번호를 입력해 주세요.');
-  if (!(await checkPwd(current, cur.pwd_hash))) throw new BizError('현재 비밀번호가 일치하지 않습니다.');
+  await requireCurrentPassword(requireMember(), current, cur.pwd_hash);
 }
 async function saveMyCompany(cur, input) {
   const bizNo = String(input.biz_no ?? cur.biz_no).trim(),
@@ -294,7 +297,7 @@ export async function moveMember(member, bizNo, editor) {
 export async function changePassword({ current, password }) {
   const s = requireForPassword('MEMBER');
   const m = (await rows('tb_member')).find(x => x.member_id === s.id);
-  if (!s.pw_change && !(await checkPwd(current, m.pwd_hash))) throw new BizError('현재 비밀번호가 일치하지 않습니다.');
+  if (!s.pw_change) await requireCurrentPassword(s, current, m.pwd_hash);
   if (Object.values(pwRules(password, m.login_id)).some(v => !v))
     throw new BizError('비밀번호 규칙에 맞게 입력해 주세요.');
   await requireNotTemp(s, password, m.pwd_hash);
@@ -315,7 +318,7 @@ export async function withdraw({ current } = {}) {
   // 되돌릴 수 없으므로 비밀번호를 다시 확인한다 (FR-13, 12-25)
   if (!String(current || '').trim()) throw new BizError('탈퇴하려면 현재 비밀번호를 입력해 주세요.');
   const cur = (await rows('tb_member')).find(x => x.member_id === s.id);
-  if (!(await checkPwd(current, cur.pwd_hash))) throw new BizError('현재 비밀번호가 일치하지 않습니다.');
+  await requireCurrentPassword(requireMember(), current, cur.pwd_hash);
   // 탈퇴 (FR-13, 12-19 결정): 연락처(이름·이메일·휴대폰·직책)는 바로 지우고, 구매 기록(신청서·발급 문서·견적·날인본)과 아이디·회사 정보는 남긴다
   // (개인정보처리방침 4장: 계약 기록은 전자상거래법에 따라 보존). 다시 되살릴 수 없다
   let email = '';

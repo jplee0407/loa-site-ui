@@ -2,7 +2,7 @@
 # 실행: npx vite preview --port 4173 를 띄운 뒤  python tests/e2e_order.py
 import asyncio, collections, json, os, sys
 from playwright.async_api import async_playwright
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from conf import target, ROWS_JS, save_app, pdf_down
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from conf import target, ROWS_JS, save_app, pdf_down, wait_js
 U = target(); R = []
 def ok(tc, cond, info=''): R.append((tc, bool(cond))); print(('PASS ' if cond else 'FAIL ') + tc, info)
 async def W(pg, ms=700): await pg.wait_for_timeout(ms)
@@ -12,12 +12,12 @@ async def page(b, errs):
     pg = await c.new_page(); pg.set_default_timeout(12000); pg.on('pageerror', lambda e: errs.append(str(e))); return pg
 async def out(pg): await pg.evaluate("sessionStorage.removeItem('loa.session'); sessionStorage.removeItem('loa.session.admin')")
 async def member(pg):
-    await pg.goto(U + 'login'); await W(pg, 500); await out(pg); await pg.goto(U + 'login'); await W(pg, 500); await pg.fill('#uid', 'hong01'); await pg.fill('#pw', 'test1234!'); await pg.click('#login-form .btn.primary'); await pg.wait_for_function("sessionStorage.getItem('loa.session')"); await W(pg, 700)  # PC가 바빠도 로그인이 끝난 뒤 다음으로
+    await pg.goto(U + 'login'); await W(pg, 500); await out(pg); await pg.goto(U + 'login'); await W(pg, 500); await pg.fill('#uid', 'hong01'); await pg.fill('#pw', 'test1234!'); await pg.click('#login-form .btn.primary'); await wait_js(pg, "sessionStorage.getItem('loa.session')"); await W(pg, 700)  # PC가 바빠도 로그인이 끝난 뒤 다음으로
 async def admin(pg, uid):
     await pg.goto(U + 'admin/login'); await W(pg, 400); await out(pg); await pg.goto(U + 'admin/login'); await W(pg, 500)
-    await pg.fill('#aid', uid); await pg.fill('#apw', 'test1234!'); await pg.click('#alogin .btn.primary'); await pg.wait_for_function("sessionStorage.getItem('loa.session.admin') || document.querySelector('.tcode')"); await W(pg, 400)
+    await pg.fill('#aid', uid); await pg.fill('#apw', 'test1234!'); await pg.click('#alogin .btn.primary'); await wait_js(pg, "sessionStorage.getItem('loa.session.admin') || document.querySelector('.tcode')"); await W(pg, 400)
     if await pg.query_selector('.tcode'):
-        code = (await pg.inner_text('.tcode')).strip(); await pg.fill('#acodev', code); await pg.click('#acode .btn.primary'); await pg.wait_for_function("sessionStorage.getItem('loa.session.admin')"); await W(pg, 700)
+        code = (await pg.inner_text('.tcode')).strip(); await pg.fill('#acodev', code); await pg.click('#acode .btn.primary'); await wait_js(pg, "sessionStorage.getItem('loa.session.admin')"); await W(pg, 700)
 async def detail(pg, cas):
     await pg.goto(U + 'search?q=' + cas); await W(pg); await pg.click('#results tbody tr >> nth=0 >> .btn'); await W(pg, 900)
 async def amts(pg):  # {항목: 금액}, 해당 없는 항목은 화면에 줄이 없음(12-23) → '-'

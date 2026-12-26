@@ -4,6 +4,7 @@ import { useRouter, useRoute } from 'vue-router';
 import { api } from '@/api';
 import { refreshSession } from '@/composables/session';
 import { errMsg, toast } from '@/composables/ui';
+import { safeNext } from '@/domain/safeNext';
 /** @param {{ save: 'changePassword' | 'changeAdminPassword', home: string, login: string }} where */
 export function useNewPassword({ save, home, login }) {
   const router = useRouter(),
@@ -21,7 +22,7 @@ export function useNewPassword({ save, home, login }) {
       await api[save]({ password: password.value });
       await refreshSession();
       toast('새 비밀번호로 변경했습니다.');
-      router.replace(route.query.next || home);
+      router.replace(safeNext(route.query.next, home));
     } catch (e) {
       err.value = errMsg(e);
     } finally {

@@ -5,9 +5,11 @@ import App from './App.vue';
 import router from './router';
 import { usePrintFit } from '@/composables/printFit';
 // AG Grid 모양은 AG Grid를 쓰는 화면(components/AgList.vue)이 열릴 때 스스로 넣음(v33 이후 테마 방식) — 다른 화면은 받지 않음
+import './styles/font.css';
 import './styles/style.css';
 import './styles/full.css';
 import './styles/base.css';
+import { safeNext } from '@/domain/safeNext';
 // 새 버전이 배포되면 열려 있던 화면은 옛 파일을 찾다가 실패한다 → 한 번만 자동 새로고침해 새 버전을 받는다
 window.addEventListener('vite:preloadError', e => {
   e.preventDefault();
@@ -32,7 +34,7 @@ router.onError((err, to) => {
       if (sessionStorage.getItem('loa.reloaded') === '1') return;
       sessionStorage.setItem('loa.reloaded', '1');
     } catch (x) {}
-    location.href = router.resolve(to.fullPath).href;
+    location.href = router.resolve(safeNext(to.fullPath)).href;
   }
 });
 usePrintFit();

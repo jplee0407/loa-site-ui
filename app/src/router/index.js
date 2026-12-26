@@ -8,7 +8,20 @@ import AdminLayout from '@/layouts/AdminLayout.vue';
 import { loadServiceNotice } from '@/composables/serviceNotice';
 import { auth } from '@/composables/session';
 import { onAdminRoute, clearTabs, rememberScroll, restoredScroll } from '@/composables/adminTabs';
+import { IS_TEST } from '@/config';
 const Todo = () => import('@/views/Todo.vue');
+// 테스트 버전에서만 여는 화면. 운영에서는 주소를 직접 입력해도 열리지 않는다
+const TEST_PAGES = IS_TEST
+  ? [
+      {
+        path: 'connect',
+        name: 'connect',
+        meta: { id: 'TEST', title: '데이터 연결' },
+        component: () => import('@/views/DataConnect.vue')
+      },
+      { path: 'todo/:id', name: 'todo', meta: { title: '준비 중' }, component: Todo }
+    ]
+  : [];
 // 화면 ID는 요구사항 분석서 7장(SCR-xx)과 같다
 export const ADMIN_MENU = [
   { key: 'home', group: '대시보드', link: true, items: [['dashboard', 'SCR-A-15', '대시보드']] }, // 로그인 후 첫 화면 (FR-76)
@@ -209,13 +222,7 @@ const routes = [
         meta: { id: 'SCR-M-08', title: '내 정보', member: true },
         component: () => import('@/views/buyer/MyInfo.vue')
       },
-      {
-        path: 'connect',
-        name: 'connect',
-        meta: { id: 'TEST', title: '데이터 연결' },
-        component: () => import('@/views/DataConnect.vue')
-      },
-      { path: 'todo/:id', name: 'todo', meta: { title: '준비 중' }, component: Todo },
+      ...TEST_PAGES,
       {
         path: ':pathMatch(.*)*',
         name: 'notfound',

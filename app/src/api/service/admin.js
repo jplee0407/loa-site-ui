@@ -5,6 +5,9 @@ import {
   BizError,
   session,
   setSession,
+  requireCurrentPassword,
+  emailJustChanged,
+  isEmail,
   requireAdmin,
   requireForPassword,
   requireNotTemp,
@@ -13,7 +16,6 @@ import {
   audit,
   mail,
   hashPwd,
-  checkPwd,
   tempPassword,
   yn,
   SYSTEM_MAIL
@@ -327,23 +329,13 @@ async function saveMemberCompany(cur, input, editor) {
 }
 // 회원 임시 비밀번호 발행 (FR-46, 비상용): 모든 관리자. 등록된 이메일로만 보내고 잠금도 푼다. 기록의 비밀번호는 가림
 // 계정 도용 방지: 관리자가 이메일을 바꾼 지 24시간이 안 됐으면 본부장·팀장만. 바꾼 때는 감사로그(saveMember 가 남긴 '회원 N: …이메일…')로 확인
-const MAIL_HOLD_MS = 24 * 60 * 60 * 1000;
 export async function issueMemberTempPassword({ member_id }) {
   const s = requireAdmin();
   const m = (await rows('tb_member')).find(x => x.member_id === +member_id);
   if (!m) throw new BizError('회원 정보를 찾을 수 없습니다.');
   if (m.status_cd === 'WITHDRAWN') throw new BizError('탈퇴한 회원에게는 임시 비밀번호를 보낼 수 없습니다.');
   if (s.role !== 'LEAD') {
-    const pre = '회원 ' + m.member_id + ': ';
-    const recent = (await rows('tb_audit_log')).some(
-      l =>
-        l.actor_type_cd === 'ADMIN' &&
-        l.action_cd === 'UPDATE' &&
-        String(l.target).startsWith(pre) &&
-        l.target.slice(pre.length).split(', ').includes(PERSON_LABEL.email) &&
-        Date.now() - new Date(l.reg_dt).getTime() < MAIL_HOLD_MS
-    );
-    if (recent)
+    if (await emailJustChanged(m.member_id))
       throw new BizError(
         '이메일을 바꾼 지 24시간이 지나지 않아 본부장·팀장만 임시 비밀번호를 보낼 수 있습니다.',
         'FORBIDDEN'
@@ -1252,12 +1244,12 @@ export async function updateMyAdmin(input) {
   const a = (await rows('tb_admin')).find(x => x.admin_id === s.id);
   const v = k => String(input[k] ?? '').trim();
   if (!v('admin_nm') || !v('email')) throw new BizError('이름과 이메일을 입력해 주세요.');
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v('email'))) throw new BizError('이메일 주소를 정확히 입력해 주세요.');
+  if (!isEmail(v('email'))) throw new BizError('이메일 주소를 정확히 입력해 주세요.');
   await requirePersonalEmail(v('email'));
   if (!teamOk(v('dept_nm'), a.dept_nm)) throw new BizError(TEAM_GUIDE);
   const mailChg = v('email').toLowerCase() !== String(a.email).toLowerCase();
-  if (mailChg && !(await checkPwd(input.current || '', a.pwd_hash)))
-    throw new BizError('이메일을 바꾸려면 현재 비밀번호를 입력해 주세요.');
+  if (mailChg)
+    await requireCurrentPassword(s, input.current, a.pwd_hash, '이메일을 바꾸려면 현재 비밀번호를 입력해 주세요.');
   if (mailChg) {
     const eb = await bidx('tb_admin', 'email', v('email'));
     if ((await rows('tb_admin')).some(x => x.admin_id !== s.id && x.email_bidx === eb))
@@ -1285,8 +1277,7 @@ export async function updateMyAdmin(input) {
 export async function changeAdminPassword({ current, password }) {
   const s = requireForPassword('ADMIN');
   const a = (await rows('tb_admin')).find(x => x.admin_id === s.id);
-  if (!s.pw_change && !(await checkPwd(current || '', a.pwd_hash)))
-    throw new BizError('현재 비밀번호가 일치하지 않습니다.');
+  if (!s.pw_change) await requireCurrentPassword(s, current, a.pwd_hash);
   if (!pwOk(password, a.login_id))
     throw new BizError('비밀번호는 영문·숫자·특수문자를 넣어 8~20자로 입력해 주세요. (공백·아이디 사용 불가)');
   await requireNotTemp(s, password, a.pwd_hash);

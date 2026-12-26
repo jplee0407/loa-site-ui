@@ -37,7 +37,7 @@ export async function getProductDetail({ product_id }) {
     kcia_yn: p.kcia_yn
   };
   if (!s || s.type !== 'MEMBER') return { ...base, locked: true };
-  if (p.sale_yn !== 'Y') return base;
+  if (p.sale_yn !== 'Y' || p.status_cd !== 'ON_SALE') return base;
   const prices = priceMap(await rows('tb_product_price'), p.product_id);
   // state: OK 견적 / INQUIRY 가격이 없어 별도 문의 (FR-16). test_krw = 시험자료 가격(원화), 톤수 상향에서 보여 줌 (FR-14)
   const fx = await loadFx();
