@@ -1,6 +1,8 @@
-# API 명세 (테스트 단계 기능 = 운영 REST API)
+# API 명세 (기능별 동작)
 
-화면은 `app/src/api`의 `api.<기능>()`만 부릅니다. 테스트 단계에서는 같은 이름의 서비스 함수(`app/src/api/service/*.js`, 파일 DB)가 처리하고, 운영에서는 `app/src/api/routes.js`의 표대로 서버 REST를 호출합니다. **운영 서버(Spring Boot + MyBatis)는 이 표의 경로·요청·응답대로 구현하고, 서비스 로직은 테스트 단계 서비스 함수를 기준으로 옮깁니다.**
+**서버의 주소 전체와 권한은 서버 저장소의 `docs/api.md`가 기준이다**(코드와 다르면 서버 시험이 실패한다). 이 문서는 화면이 부르는 기능의 이름, 쓰는 표, 요구사항 번호, 자세한 동작을 적는다.
+
+화면은 `app/src/api`의 `api.<기능>()`만 부른다. 서버에 연결하면 `app/src/api/routes.js`의 주소로 서버를 부르고, 테스트 사이트에서는 같은 이름의 함수(`app/src/api/service/*.js`, 파일 DB)가 처리한다. **갱신**: `routes.js`에 기능을 더하고 이 문서에 적지 않으면 단위 시험(`routes.test.js`)이 실패한다.
 
 - 응답 형식(운영): `{ "data": ... }`, 오류 `{ "code": "BIZ|AUTH|FORBIDDEN|LOCKED", "message": "..." }` (HTTP 4xx). 예상하지 못한 오류는 500 `SERVER`와 공통 문구. 주소가 깨진 요청과 `/error`도 번호 없는 공통 문구로 답하고, 브라우저로 직접 열면 간단한 한국어 안내 화면이 나온다(NFR-13)
 - 목록(운영): 회원, 상품, 견적 이력, 내 견적, 문의, 내 문의, 공지, 환율 이력 3개, 판매자 변경 이력은 한 페이지씩 보낸다. 요청 `?page=1&size=20&q=찾을말&from=날짜&to=날짜&by=기준날짜칸&sort=칸이름&dir=asc&mine=true`(모두 선택, size 최대 1000), 응답 `{ "rows": [...], "total": 전체 건수, "page": 1, "size": 20 }`. 카트·관리자 계정·코드는 한 번에 보낸다. 물질 검색(`GET /products`)도 한 페이지씩 보내며 `q`·`page`·`size`·`sort`(cas_no, name_ko, ke_no, max_band)·`dir`만 쓴다. 구매 이력(`GET /me/applications`), 구매요청(`GET /admin/requests`), 감사로그(`GET /admin/audit`)도 한 페이지씩 보내며, 앞의 둘은 `status`, 감사로그는 `action`·`actorType`을 더 쓴다. 칸별 조건은 `has[칸이름]=일부 글자`(띄어쓰기 무시), `is[칸이름]=정확한 값`으로 붙이고, 쓸 수 있는 칸은 `app/src/api/server/lists.js`와 서버의 `mapper/*.xml`에 있다. 엑셀은 같은 주소를 size 1000으로 끝까지 받는다
@@ -13,7 +15,7 @@
   - 메일 이력: `GET /admin/mails?group=BIZ|SYS&kind=종류`. 한 페이지씩 보낸다. 받는 주소는 암호문이라 찾기에서 빠진다
 - 서비스 중지 시간(운영): 구매자·비회원 요청은 503 `SERVICE_STOP`. 관리자는 그대로 쓴다
 - 인증(운영): 세션 쿠키. `/admin/**`은 관리자, 회원 기능은 회원 로그인 필요. 표의 권한 칸 참고
-- 상태: ● 구현·테스트 완료 / ○ 예정. **2026-12-21 현행화**: 테스트 앱의 기능 전부 ●(자동 테스트 통과). 경로는 `app/src/api/routes.js`가 기준
+- 상태: ● 구현·테스트 완료 / ○ 예정
 
 ## 인증·공통
 
@@ -133,3 +135,7 @@
 | saveFile | POST /files | 파일 올리기(storeFile 검사) | ● |
 | setProductStatus | PUT /admin/products/{product_id}/status | 판매중지·재개 · FR-44 | ● |
 | updateMyAdmin | PUT /admin/me | 관리자 내 정보 저장(이메일 변경은 현재 비밀번호 필요) · SCR-A-16 | ● |
+| listAlphas | GET /admin/forms/alphas | 양식 미리보기에 넣는 α 안내 문구 · FR-67 | ● |
+| listProductDetails | GET /admin/products/details | 신청서 미리보기에 쓰는 전체 상품의 자세한 내용 · FR-68 | ● |
+
+화면의 기능 이름 없이 주소로 바로 부르는 것(서버만): `GET /quotes/{quote_no}/pdf`, `GET /application-docs/{doc_no}/pdf`, `GET /applications/{app_id}/preview`, `GET /files/{file_id}/content`, `GET /admin/forms/{form}/versions/{version_no}`. `saveFile`(POST /files)은 테스트 사이트에만 있고, 서버는 날인본·공지·양식처럼 쓰는 곳의 주소로 파일을 함께 받는다.

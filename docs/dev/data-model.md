@@ -1,8 +1,11 @@
 # 데이터 구조 (파일 DB = 운영 DB 설계)
 
+- **서버가 실제로 쓰는 표와 칸 전부는 서버 저장소의 `docs/db.md`가 기준이다**(표 관계 그림 포함. DB와 다르면 서버 시험이 실패한다). 이 문서는 테스트 사이트의 자료 형식, 상태 값, 문서 버전, 양식 형식을 적는다
+- **서버에만 있는 것**: 표 `tb_fx_feed`·`tb_send_limit`·`tb_visit_log`, 칸 `tb_admin`·`tb_member`의 `temp_pwd_until`, `tb_application`의 `bill_krw`·`reissue_yn`, `tb_application_upload`·`tb_quote`의 `visit_counted_yn`, `tb_quote.valid_until`, `tb_auth_code.try_cnt`, `tb_file.enc_yn`, `tb_fx_rate`의 살 때·팔 때 4칸, `tb_mail_log`의 `send_status_cd`·`sent_dt`·`fail_reason`. `db/schema.sql`에 넣으면 테스트 사이트의 자료도 바꿔야 해서 넣지 않았다
+
 - 운영 DDL: [db/schema.sql](../../db/schema.sql) (PostgreSQL)
 - 테스트 단계 파일 DB: 데이터 저장소 `jplee0407/loa-site-data`의 `<테이블>.json` (이 저장소의 `data/`는 초기값)
-- 일치 검사: `cd app && npm run check:schema` — DDL 컬럼과 파일 행의 키가 다르면 실패. GitHub Actions 빌드에서도 검사
+- 일치 검사: `cd app && npm run check:schema` — DDL 컬럼과 파일 행의 키가 다르면 실패. `db/schema.sql`의 표가 이 문서에 없어도 실패. GitHub Actions 빌드에서도 검사
 
 ## 파일 형식
 

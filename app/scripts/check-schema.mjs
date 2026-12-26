@@ -44,5 +44,13 @@ Object.keys(ddl)
     console.log('파일 없음:', n);
     bad++;
   });
+// 표를 더하고 설명 문서에 적지 않으면 실패 (12-26 상무: 문서도 계속 갱신)
+const guide = fs.readFileSync(path.join(root, 'docs/dev/data-model.md'), 'utf8');
+Object.keys(ddl)
+  .filter(n => !new RegExp(`\\b${n}\\b`).test(guide))
+  .forEach(n => {
+    console.log('docs/dev/data-model.md 에 설명 없음:', n);
+    bad++;
+  });
 console.log(bad ? `불일치 ${bad}건` : `일치: 테이블 ${Object.keys(ddl).length}개`);
 process.exit(bad ? 1 : 0);
