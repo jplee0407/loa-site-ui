@@ -76,6 +76,8 @@ python tests/run_all.py --only buyer,admin   # 화면 테스트는 영향 범위
 | `docs/dev/test-cases.md` | 테스트 케이스·결과 | 테스트를 더할 때 | 테스트를 더하거나 전체 결과가 나올 때 |
 | `docs/dev/data-model.md`, `security.md`, `seo.md`, `api-spec.md` | 데이터·보안·검색·API | 그 분야를 고칠 때 | 그 분야가 바뀔 때. 보안 방식을 바꾸면 `security.md` 10장의 표 2개도 |
 | 서버 저장소 `docs/api.md`, `docs/db.md`, `README.md` 3장 | 서버 주소·권한 전체, DB 표·칸 전체, 서버 폴더 | 서버를 고칠 때 | **주소·표·폴더를 바꾸는 같은 작업에서**. 안 고치면 서버 시험 `ReferenceDocTest`가 실패(고치는 법은 문서 맨 위) |
+| `docs/admin-guide.md` | 관리자 사용 설명서(현업용) | 관리자 화면을 고칠 때 | 관리자 화면·단추·권한이 바뀔 때 |
+| 서버 저장소 `docs/deploy.md`, `operations.md`, `handover.md`, `requests.md` | 배포, 운영, 계정·키 담당자, 담당자 요청문(비공개) | 서버를 준비·배포할 때 | 설정 값(환경변수)·서버 구성·담당자가 바뀔 때 |
 | `docs/dev-plan.md` | 기술 스택과 용도(1-1), 이관 계획 | 백엔드 작업 때 | 계획이 바뀔 때 |
 | `rules/*.json` | 업무 규칙 시험 값 | 규칙 함수를 고칠 때 | 규칙이 바뀔 때 함께 |
 | `docs/review/` | 독립 코드 검토 결과 | 고칠 것을 고를 때 | 검토를 할 때마다 새 파일 |
