@@ -6,6 +6,8 @@
 //     - v1 = 키 버전. 키를 바꿀 때는 v2 키를 추가하고, 읽을 때 앞의 버전으로 키를 고른다 (예전 값도 계속 읽힘)
 //  ② 검색용 지문(블라인드 인덱스)  소문자 16진수( HMAC-SHA256( 지문 키, 정규화한 값 ) )  — 암호문은 매번 달라 검색이 안 되므로 따로 둔다
 //  ③ 비밀번호  pbkdf2_sha256$<반복 횟수>$<base64 솔트 16바이트>$<base64 해시 32바이트>   PBKDF2-HMAC-SHA256 (단방향)
+import { randomInt } from '../../domain/random.js';
+export { randomInt };
 const C = () => globalThis.crypto;
 const te = new TextEncoder(),
   td = new TextDecoder();
@@ -31,15 +33,6 @@ export function hex(bytes) {
 }
 export function randomBytes(n) {
   return C().getRandomValues(new Uint8Array(n));
-}
-// 보안용 난수 (Math.random 금지): 0 ≤ 값 < max
-export function randomInt(max) {
-  const lim = Math.floor(0x100000000 / max) * max;
-  let v;
-  do {
-    v = C().getRandomValues(new Uint32Array(1))[0];
-  } while (v >= lim);
-  return v % max;
 }
 export function randomDigits(n) {
   let s = '';

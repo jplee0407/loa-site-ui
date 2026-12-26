@@ -16,8 +16,8 @@ async def signup(p, uid):
     await p.fill('#uid', uid); await p.click('#idcheck'); await wait(p, '#idmsg', '사용할 수')
     await p.fill('#pw1', 'testpass12!'); await p.fill('#pw2', 'testpass12!'); await p.fill('#mname', '시험자')
     await p.fill('#phone', '010-1111-2222'); await p.fill('#email', uid + '@example.com')
-    await p.click('#code-send'); await p.wait_for_selector('#ecode-test .tcode')
-    await p.fill('#ecode', (await text(p, '#ecode-test .tcode')).strip()); await p.click('#code-ok'); await wait(p, '#ecode-msg', '인증이 완료'); await layout(p, '가입')
+    await p.click('#code-send')
+    await p.fill('#ecode', await mail_code(p, '#ecode-test .tcode')); await p.click('#code-ok'); await wait(p, '#ecode-msg', '인증이 완료'); await layout(p, '가입')
     await p.click('.step >> nth=2 >> .btn.primary'); ok('회원가입 완료', await wait(p, 'main', '회원가입이 완료되었습니다'), await text(p, 'main'))
 
 
@@ -74,7 +74,7 @@ async def mypage(p):
 
 async def lists(p):
     await p.goto(U + 'notices'); await p.wait_for_selector('#ngrid tbody a'); first = await text(p, '#ngrid tbody tr >> nth=0')
-    await p.click('#ngrid th:has-text("번호")'); await p.wait_for_function('t => document.querySelector("#ngrid tbody tr").innerText !== t', arg=first)
+    await p.click('#ngrid th:has-text("번호")'); await until_true(p, 't => document.querySelector("#ngrid tbody tr").innerText !== t', first)
     ok('공지: 번호 정렬(서버)', (await text(p, '#ngrid tbody tr >> nth=0')).startswith('1\t'))
     await p.click('#ngrid tbody a >> nth=0'); ok('공지 상세', await wait(p, '#art', '공지') or await p.locator('#art h2').count())
     await p.goto(U + 'notices/999999'); ok('없는 공지 안내', await wait(p, 'main', '공개가 종료된 공지'))

@@ -153,7 +153,7 @@ import AddrPopup from '@/components/AddrPopup.vue';
 import AddrPreview from '@/components/AddrPreview.vue';
 import PwRules from '@/components/PwRules.vue';
 import { api, fileUrl } from '@/api';
-import { pwRules } from '@/api/service/member';
+import { pwRules } from '@/domain/password';
 import { toast, errMsg } from '@/composables/ui';
 import { readFile } from '@/composables/file';
 import { refreshSession } from '@/composables/session';

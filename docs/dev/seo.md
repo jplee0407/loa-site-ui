@@ -28,11 +28,11 @@
 | 검색 | 모든 화면 noindex, robots.txt 전체 차단 (테스트 사이트가 검색에 잡히면 운영 사이트와 경쟁·혼동) | 공개 화면만 index |
 | sitemap | 만들지 않음 | 만듦 |
 
-운영 도메인은 **loahub.net**(2026-12-21 결정·구매 완료). 운영 빌드에 `VITE_SITE_URL=https://loahub.net`만 넣으면 된다. 테스트 사이트(GitHub Pages) 빌드에는 넣지 않는다(검색엔진이 아직 열리지 않은 운영 주소를 대표 주소로 잡지 않도록).
+운영 도메인은 **loahub.net**(2026-12-21 결정·구매 완료). 운영 빌드(`npm run build:prod`)에는 이 주소가 들어 있다. 테스트 사이트(GitHub Pages) 빌드에는 넣지 않는다(검색엔진이 아직 열리지 않은 운영 주소를 대표 주소로 잡지 않도록).
 
 ## 3. 운영 이관 (Spring Boot / Node.js)
 
-1. **빌드**: `VITE_SITE_URL=https://<도메인> VITE_BASE=/ VITE_DATA_MODE=rest npm run build` → `python scripts/prerender.py`(빌드 서버에 Python+Playwright, 또는 같은 일을 하는 Node Puppeteer 스크립트). 결과 `dist/` 를 Apache 문서 폴더에 올린다.
+1. **빌드**: `npm run build:prod`(결과 `app/dist-prod/`, 주소 설정이 들어 있음, notes.md 2-2-1). 사전 렌더링은 아직 이 명령에 없다(할 일 나23). 공지와 첫 화면이 서버 자료를 쓰므로 서버를 켠 채 만들어야 한다(빌드 서버에 Python+Playwright, 또는 같은 일을 하는 Node Puppeteer 스크립트). 결과 폴더를 Apache 문서 폴더에 올린다.
    - 사전 렌더링은 렌더링할 때의 공지 목록을 담는다. 공지를 새로 올리면 다시 만들거나(배포 작업에 넣기), 아래 4번처럼 서버가 만든다.
 2. **Apache**: 실제 파일이 있으면 그 파일(`/guide/loa/index.html`), 없으면 `index.html` 로 넘긴다.
    ```apache
@@ -44,9 +44,9 @@
    ```
    (Node: `express.static(dist)` 뒤에 `app.get('*', (req, res) => res.sendFile('index.html'))`)
 3. **관리자 화면**: 회사 안에서만 열리게 하고(security.md 12장), robots.txt·noindex 에 더해 서버에서 `X-Robots-Tag: noindex` 헤더를 붙인다.
-4. **sitemap 을 서버가 만들기(권장)**: Spring `@GetMapping("/sitemap.xml")` 에서 공개 화면 + 전체 공개 공지(`target_cd='ALL' AND del_yn='N'`)를 내보낸다. 규칙은 `scripts/seo-files.mjs` 와 같게.
+4. **sitemap 을 서버가 만들기(권장)**: 운영용 빌드의 sitemap 에는 공지 주소가 없다(시험 공지가 섞이지 않게 12-26에 뺌). Spring `@GetMapping("/sitemap.xml")` 에서 공개 화면 + 전체 공개 공지(`target_cd='ALL' AND del_yn='N'`)를 내보낸다. 규칙은 `scripts/seo-files.mjs` 와 같게.
 5. **검색 등록**: 운영 오픈 후 Google Search Console, 네이버 서치어드바이저, Bing 웹마스터 도구에 사이트 등록·sitemap 제출(사이트 소유 확인용 meta 태그 또는 파일은 그때 받아 넣는다).
-6. **운영 빌드에서 테스트 전용 코드 빼기**: 지금 번들에는 로컬 모드용 초기 데이터(`data/*.json`, 테스트 값)와 테스트 안내(`TestNote`, 하단 테스트 막대)가 들어 있다. `rest` 모드에서는 테스트 안내가 자동으로 숨겨지지만, 초기 데이터는 운영 빌드에서 빼도록 저장소 선택 코드를 나눈다(이관 작업 항목).
+6. **운영 빌드에서 테스트 전용 코드 빼기**: 12-26에 끝냄(notes.md 2-2-1).
 
 ## 4. 앞으로 검토할 것
 

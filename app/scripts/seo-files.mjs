@@ -10,13 +10,15 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { GUIDES } from '../src/content/guide.js';
 const here = path.dirname(fileURLToPath(import.meta.url)),
-  dist = path.join(here, '..', 'dist');
+  dist = path.join(here, '..', process.env.LOA_OUT_DIR || 'dist');
 const SITE = (process.env.VITE_SITE_URL || '').replace(/\/+$/, '');
 const BASE = process.env.VITE_BASE || '/loa-site-ui/app/';
 const abs = p => SITE + BASE.replace(/\/$/, '') + p;
 
 // 공지: 테스트 DB(../../loa-site-data)가 있으면 그것, 없으면 초기 데이터(../../data)
+// 운영에는 시험 공지 주소를 넣지 않는다. 운영 공지는 서버가 만드는 sitemap 에서 더한다 (docs/dev/seo.md)
 function notices() {
+  if (SITE) return [];
   for (const d of [path.join(here, '..', '..', '..', 'loa-site-data'), path.join(here, '..', '..', 'data')]) {
     const f = path.join(d, 'tb_notice.json');
     if (fs.existsSync(f))

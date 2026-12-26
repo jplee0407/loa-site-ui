@@ -1,6 +1,7 @@
 // 회원가입·찾기·내 정보·탈퇴 (FR-09~13, FR-54, FR-60)
 import { bizNoCheck, BIZNO_MSG } from '@/domain/bizno';
 import { COMPANY_KEYS, maskName } from '@/domain/company';
+import { pwRules } from '@/domain/password';
 import { rows, mutate, now, bidx } from '../store/db';
 import {
   BizError,
@@ -28,19 +29,6 @@ const exp = mins => {
     z = x => ('0' + x).slice(-2);
   return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())}`;
 };
-// 비밀번호 규칙 (FR-54, KISA 권고): 영문·숫자·특수문자 3종류 모두, 8~20자, 공백 없음, 아이디 포함 금지
-export const PW_SPECIAL = /[!-/:-@[-`{-~]/; // 키보드 특수문자 (ASCII 구두점)
-export function pwRules(pw, id) {
-  return {
-    len: pw.length >= 8 && pw.length <= 20,
-    alpha: /[A-Za-z]/.test(pw),
-    digit: /\d/.test(pw),
-    special: PW_SPECIAL.test(pw),
-    space: !/\s/.test(pw),
-    noid: !!pw && (!id || !pw.toLowerCase().includes(String(id).toLowerCase()))
-  };
-}
-export const pwOk = (pw, id) => Object.values(pwRules(String(pw || ''), id)).every(Boolean);
 export async function checkLoginId({ login_id }) {
   if (!/^[A-Za-z0-9]{4,20}$/.test(login_id || '')) throw new BizError('아이디는 영문·숫자 4~20자로 입력해 주세요.');
   const used = (await rows('tb_member')).some(m => m.login_id.toLowerCase() === login_id.toLowerCase());

@@ -10,6 +10,7 @@
     "prebuild": "node scripts/copy-seed.mjs",
     "build": "vite build",
     "postbuild": "node scripts/seo-files.mjs",
+    "build:prod": "node scripts/build-prod.mjs",
     "prerender": "python scripts/prerender.py",
     "preview": "vite preview",
     "test": "vitest run",

@@ -114,7 +114,7 @@ async def fx_fetch(p):
                (200, {'data': {'status': 'NOT_YET', 'notice_dt': '2026-12-24'}}, '아직 나오지 않아'), (503, {'code': 'FX_FETCH_FAIL', 'message': '연결하지 못했습니다.'}, '연결하지 못했습니다')]
     for status, body, words in answers:
         await p.route('**/api/admin/fx/fetch', lambda route: route.fulfill(status=status, json=body)); await p.click('#fx-fetch'); ok('환율 가져오기 안내: ' + words, await wait(p, '#fx-fetch-msg', words)); await p.unroute('**/api/admin/fx/fetch')
-    await p.wait_for_function("!document.querySelector('#fx-fetch').disabled")
+    await until_true(p, "() => !document.querySelector('#fx-fetch').disabled", None)
     await p.click('#fx-feed-off'); ask = await text(p, '.modal'); await p.click('.modal footer .btn:not(.primary)'); ok('가져오기 중단: 확인 창, 취소하면 그대로', '중단할까요' in ask and '적용 환율' in ask and await p.locator('#fx-feed-off').count() == 1, ask)
     try:
         await p.click('#fx-feed-off'); await p.click('#fx-feed-ok'); await p.wait_for_selector('#fx-feed-on'); await wait(p, '#fx-chip', '가져오기 중단 중')

@@ -361,6 +361,15 @@ python tests/server/e2e_buyer.py --phone  # 같은 흐름을 휴대폰 크기로
 python tests/server/e2e_admin.py          # 목록·엑셀·상세·회원·상품·양식·공지
 python tests/server/e2e_states.py         # 관리자 로그인 화면, 다른 기기 로그인, 자동 로그아웃, 서비스 중지 안내(끝나면 중지를 끔)
 ```
+**운영용 파일로 같은 시험 하기**(12-26, 나13): `npm run build:prod` 뒤 다른 창에 운영용 파일을 띄우고, 위 명령 뒤에 `--prod`를 붙인다.
+```powershell
+$env:VITE_BASE = '/'; npx vite preview --outDir dist-prod --port 4174   # 다른 창에 띄워 둔 채로
+$env:DEV_URL = 'http://localhost:5173/loa-site-ui/app/'                 # 개발 화면이 5180이 아니라 5173에 떠 있을 때만
+python tests/server/e2e_prod.py --prod    # 테스트 안내와 테스트 화면이 나오지 않는지(로그인 안 함)
+python tests/server/e2e_buyer.py --prod   # e2e_admin.py, e2e_states.py 도 같음
+```
+화면은 운영용 파일(4174)로 보고, 준비용 호출만 개발 화면에서 한다. 인증코드는 화면에 없는지 확인하고 서버 응답에서 읽는다.
+
 시험 DB에 회원과 구매건을 새로 만든다. `lead`, `hong01`로 로그인하므로 그 계정을 쓰던 사람은 로그아웃된다. 셋을 동시에 돌리지 않는다. 노트북 주소가 아니면 돌지 않는다. 메모리가 적은 PC에서는 화면 시험을 한꺼번에 여러 개 돌리지 않는다(브라우저가 꺼짐).
 
 ## 신청서 내려받은 뒤 안내·접수 후 절차 안내 (2026-12-22, FR-27·FR-82, tests/e2e_buyer.py)

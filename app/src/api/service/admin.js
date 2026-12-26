@@ -23,7 +23,8 @@ import {
 import { issuedTempMail, adminIdMail, adminTempMail } from './mailText';
 import { handOverProducts } from './productOwner';
 import { storeFile } from './files';
-import { pwOk, checkBizNo, moveMember } from './member';
+import { pwOk } from '@/domain/password';
+import { checkBizNo, moveMember } from './member';
 import {
   membersWithCompany,
   memberWithCompany,

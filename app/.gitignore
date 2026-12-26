@@ -2,3 +2,4 @@ node_modules
 dist
 public/seed
 __pycache__/
+dist-prod

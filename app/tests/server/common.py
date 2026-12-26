@@ -2,9 +2,14 @@
 #   먼저 띄울 것: 서버(8080, start.ps1), 화면(npm run dev:server -- --port 5180)
 #   실행: python tests/server/e2e_buyer.py  /  python tests/server/e2e_admin.py   (주소를 바꾸려면 뒤에 붙임)
 # 노트북의 시험 DB에 회원·견적서·신청서를 새로 만든다. 운영 서버에 대고 돌리지 않는다
-import json, os, random, re, sys
+#   운영용 파일로: npm run build:prod 뒤 아래를 띄우고, 시험 명령 뒤에 --prod 를 붙인다 (할 일 나13)
+#     $env:VITE_BASE='/'; npx vite preview --outDir dist-prod --port 4174
+#     화면은 운영용 파일(4174)로 보고, 준비·확인용 기능 호출(call)만 개발 화면(5180)에서 한다. 로그인 쿠키는 포트가 달라도 함께 쓰인다
+import asyncio, json, os, random, re, sys, time
 sys.stdout.reconfigure(encoding='utf-8')
-U = next((a for a in sys.argv[1:] if a.startswith('http')), 'http://localhost:5180/loa-site-ui/app/')
+PROD = '--prod' in sys.argv
+DEV_URL = os.environ.get('DEV_URL', 'http://localhost:5180/loa-site-ui/app/')  # 개발 화면이 이미 5173에 떠 있으면 그 주소를 넣는다
+U = next((a for a in sys.argv[1:] if a.startswith('http')), 'http://localhost:4174/' if PROD else DEV_URL)
 assert re.match(r'http://(localhost|127\.0\.0\.1)[:/]', U), '노트북에서 띄운 화면에만 돌린다'
 R = []
 PHONE = '--phone' in sys.argv  # 휴대폰 크기(390px, 손가락 누르기)로 돌리고 화면마다 겹침·넘침도 본다. 구매자 화면만
@@ -30,13 +35,46 @@ async def new_page(browser, errors, **options):
     await c.add_init_script("sessionStorage.setItem('loa.notice.seen', JSON.stringify([...Array(200).keys()]))")  # 공지 팝업은 이미 본 것으로
     p = await c.new_page(); p.set_default_timeout(12000)
     p.on('pageerror', lambda e: errors.append(str(e)))
+    if PROD: p.on('response', lambda r: asyncio.ensure_future(keep_code(p, r)))
     return p
+
+
+CODES = {}  # 운영용 화면은 인증코드를 보여 주지 않으므로 노트북 서버의 응답에서 꺼내 둔다
+
+
+async def keep_code(p, res):
+    if '/api/' not in res.url or res.request.method != 'POST': return
+    try:
+        code = ((await res.json()).get('data') or {}).get('test_code')
+    except Exception:
+        return
+    if code: CODES[p] = code
+
+
+async def mail_code(p, box):
+    """메일로 갈 인증코드. 테스트 화면은 안내 상자에서 읽고, 운영용 화면은 상자가 없는지 보고 응답에서 읽는다"""
+    if not PROD:
+        await p.wait_for_selector(box); return (await text(p, box)).strip()
+    until = time.time() + 12
+    while p not in CODES and time.time() < until: await p.wait_for_timeout(50)
+    await p.wait_for_timeout(300); ok('운영용: 인증코드가 화면에 없음', CODES[p] not in await text(p, 'body') and not await p.locator('.test-note, .tcode').count())
+    return CODES.pop(p)
 
 
 async def call(p, op, payload=None):
     """화면의 연결부로 기능을 바로 부름 (준비·확인용)"""
-    return await p.evaluate("""async ([op, payload]) => { const { api } = await import('/loa-site-ui/app/src/api/index.js');
-      try { return await api[op](payload) } catch (e) { return { ERR: e.code || String(e), message: e.message } } }""", [op, payload])
+    page = p
+    if PROD:
+        page = await p.context.new_page(); await page.goto(DEV_URL + 'favicon.svg')
+    try:
+        return await page.evaluate(CALL_JS, [op, payload, '/admin/' if re.match(re.escape(U) + 'admin', p.url) else '/'])
+    finally:
+        if PROD: await page.close()
+
+
+CALL_JS = """async ([op, payload, path]) => { const { api } = await import('/loa-site-ui/app/src/api/index.js');
+      (await import('/loa-site-ui/app/src/api/area.js')).setLoginArea(path);
+      try { return await api[op](payload) } catch (e) { return { ERR: e.code || String(e), message: e.message } } }"""
 
 
 async def login(p, admin, uid, pw='test1234!'):
@@ -53,8 +91,8 @@ async def login(p, admin, uid, pw='test1234!'):
 async def close(browser):
     """모두 로그아웃하고 닫음. 그냥 닫으면 30분 동안 '다른 기기에서 사용 중'으로 남아 사람이 로그인할 때 묻는다"""
     for c in browser.contexts:
-        if c.pages: await c.pages[0].evaluate("""async () => { const { API_BASE } = await import('/loa-site-ui/app/src/config.js');
-          for (const area of ['ADMIN', 'MEMBER']) await fetch(API_BASE + '/auth/logout?area=' + area, { method: 'POST', credentials: 'include' }) }""")
+        if c.pages: await c.pages[0].evaluate("""async () => {
+          for (const area of ['ADMIN', 'MEMBER']) await fetch('/api/auth/logout?area=' + area, { method: 'POST', credentials: 'include' }) }""")
     await browser.close()
 
 
@@ -72,11 +110,19 @@ async def text(p, sel):
 
 async def wait(p, sel, words, ms=12000):
     """그 자리에 글자가 나올 때까지 기다림. 안 나오면 False"""
-    try:
-        await p.wait_for_function("([s, w]) => [...document.querySelectorAll(s)].some(e => e.innerText.includes(w))", arg=[sel, words], timeout=ms)
-        return True
-    except Exception:
-        return False
+    return await until_true(p, "([s, w]) => [...document.querySelectorAll(s)].some(e => e.innerText.includes(w))", [sel, words], ms)
+
+
+async def until_true(p, js, arg, ms=12000):
+    """조건이 참이 될 때까지 기다림. wait_for_function 은 운영용 화면의 보안 정책(CSP)에 막혀서 쓰지 않는다"""
+    until = time.time() + ms / 1000
+    while time.time() < until:
+        try:
+            if await p.evaluate(js, arg): return True
+        except Exception as e:  # 기다리는 사이 다른 화면으로 넘어간 경우만 이어서 기다린다
+            if 'context was destroyed' not in str(e) and 'navigat' not in str(e): raise
+        await asyncio.sleep(0.05)
+    return False
 
 
 async def download(p, click):

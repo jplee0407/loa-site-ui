@@ -5,7 +5,7 @@
 </template>
 <script setup>
 import { computed } from 'vue';
-import { pwRules } from '@/api/service/member';
+import { pwRules } from '@/domain/password';
 const props = defineProps({ pw: String, uid: String });
 const R = [
   ['len', '8~20자'],
