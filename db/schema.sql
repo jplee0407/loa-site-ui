@@ -423,7 +423,7 @@ CREATE TABLE tb_inquiry (
 -- 알림 메일 (테스트 단계: 발송 대신 기록만, 수신메일 조회 화면에서 확인)
 CREATE TABLE tb_mail_log (
   mail_id       bigint       PRIMARY KEY,
-  mail_kind_cd  varchar(30)  NOT NULL,           -- INQUIRY / UPLOAD / CANCEL / OWNER_CHANGE / AUTH_CODE / TEMP_PWD(관리자가 회원에게 임시 비밀번호 발행) / ...
+  mail_kind_cd  varchar(30)  NOT NULL,           -- INQUIRY / UPLOAD / CANCEL / OWNER_CHANGE / FX_FAIL(환율 수신 실패) / AUTH_CODE / TEMP_PWD(관리자가 회원에게 임시 비밀번호 발행) / ...
   req_type_cd   varchar(10),                     -- 요청자 구분: MEMBER / ADMIN / SYSTEM(인증코드·계정 안내) (FR-50, 2026-12-20)
   req_id        bigint,                          -- 요청자 member_id 또는 admin_id (SYSTEM이면 비움)
   to_addr       text         NOT NULL,           -- 암호문 enc:v1 (AES-256-GCM, db/crypto-columns.json)
@@ -435,7 +435,7 @@ CREATE TABLE tb_mail_log (
 -- 감사로그 (수정·삭제 불가)
 CREATE TABLE tb_audit_log (
   log_id        bigint       PRIMARY KEY,
-  actor_type_cd varchar(10)  NOT NULL,           -- ADMIN / MEMBER / GUEST
+  actor_type_cd varchar(10)  NOT NULL,           -- ADMIN / MEMBER / GUEST / SYSTEM(서버가 스스로 한 일)
   actor_id      varchar(50),
   action_cd     varchar(30)  NOT NULL,           -- LOGIN / LOGIN_FAIL / MENU / CREATE / UPDATE / DELETE / DOWNLOAD / UPLOAD / MAIL
   target        varchar(300),

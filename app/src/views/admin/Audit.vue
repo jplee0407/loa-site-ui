@@ -16,6 +16,7 @@
           <option value="">사용자 전체</option>
           <option value="ADMIN">관리자</option>
           <option value="MEMBER">회원</option>
+          <option value="SYSTEM">시스템</option>
           <option value="GUEST">비회원</option></select
         ><select class="field" id="f-r" v-model="r">
           <option value="">결과 전체</option>
@@ -54,7 +55,7 @@ const ACT = {
   UPLOAD: '업로드',
   MAIL: '메일 발송'
 };
-const TYP = { ADMIN: '관리자', MEMBER: '회원', GUEST: '비회원' };
+const TYP = { ADMIN: '관리자', MEMBER: '회원', GUEST: '비회원', SYSTEM: '시스템' };
 const ymdhms = d => String(d || '').replace('T', ' ');
 // v = 화면에 보이는 글자 → 칸 필터·정렬·찾기가 같은 글자를 씀 (AG Grid, 12-21)
 const cols = [
