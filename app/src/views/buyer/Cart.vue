@@ -33,22 +33,24 @@
         </div>
         <MockGrid
           v-else-if="loaded"
+          ref="grid"
           :cols="cols"
           :rows="items"
           pager
           find-ph="물질명·CAS 번호로 찾기"
           row-key="cart_item_id"
+          date-key="reg_dt"
         >
           <template #h0
             ><input
               type="checkbox"
               class="chk"
               id="chk-all"
-              :checked="quotable.length > 0 && sel.length === quotable.length"
-              :indeterminate.prop="sel.length > 0 && sel.length < quotable.length"
+              :checked="canCheck > 0 && checked.length === canCheck"
+              :indeterminate.prop="checked.length > 0 && checked.length < canCheck"
               aria-label="전체 선택"
               title="전체 선택"
-              @change="sel = $event.target.checked ? quotable.map(i => i.cart_item_id) : []"
+              @change="sel = toggleShown(shown, sel, $event.target.checked)"
           /></template>
           <template #c0="{ row }"
             ><input
@@ -123,7 +125,7 @@
       </div>
       <div v-if="items.length" class="btns end" style="margin-top: 14px">
         <router-link class="btn ghost" to="/search">물질 더 찾기</router-link
-        ><button class="btn primary" data-quote="all" @click="issue(selected(), 'COMBINED')">통합 견적서</button>
+        ><button class="btn primary" data-quote="all" @click="issue(checked, 'COMBINED')">통합 견적서</button>
       </div>
     </div>
   </section>
@@ -203,6 +205,7 @@ import { api } from '@/api';
 import { run, toast, errMsg } from '@/composables/ui';
 import { justAddedIds } from '@/composables/justAdded';
 import { regListNm, bandText } from '@/domain/order';
+import { checkedRows, firstSelection, quotableRows, toggleShown } from '@/domain/cartSelect';
 import { num, ymdhm } from '@/domain/format';
 const cols = [
   { label: '', nosort: true },
@@ -217,6 +220,7 @@ const cols = [
 ];
 const items = ref([]),
   sel = ref([]),
+  grid = ref(null),
   loaded = ref(false),
   quote = ref(null),
   asking = ref(null),
@@ -224,20 +228,18 @@ const items = ref([]),
   changed = ref(null);
 // 가격이 없는 구간은 금액·견적서·신청서 없이 별도 문의 (FR-16)
 const bulk = r => !!r.error;
-const quotable = computed(() => items.value.filter(i => !bulk(i)));
+// 찾기·기간 조회로 걸러진 줄(다음 쪽 포함). 통합 견적서와 전체 선택은 이 줄에만 적용한다 (FR-71)
+const shown = computed(() => grid.value?.visible || items.value),
+  checked = computed(() => checkedRows(shown.value, sel.value)),
+  canCheck = computed(() => quotableRows(shown.value).length);
 const amtTxt = r => (bulk(r) ? '별도 문의' : num(r.amount.krw) + '원'); // 관리자 가격·저장된 환율 기준 (견적서 발급 금액과 같음)
-// 처음 열 때의 선택: 방금 담은 물질만, 없으면 전체 (FR-16)
-function firstSelection() {
-  const all = quotable.value.map(i => i.cart_item_id),
-    added = justAddedIds().filter(id => all.includes(id));
-  return added.length ? added : all;
-}
 async function load() {
   items.value = (await api.loadCart()).sort((a, b) => b.cart_item_id - a.cart_item_id); // 최근에 담은 것이 위 (12-23)
-  sel.value = loaded.value ? sel.value.filter(id => quotable.value.some(i => i.cart_item_id === id)) : firstSelection();
+  sel.value = loaded.value
+    ? checkedRows(items.value, sel.value).map(i => i.cart_item_id)
+    : firstSelection(items.value, justAddedIds());
   loaded.value = true;
 }
-const selected = () => items.value.filter(i => sel.value.includes(i.cart_item_id));
 // 발급: 화면에 보이는 금액(환율 뺀 비교값)을 같이 보내고, 관리자가 가격을 바꿨으면 서버가 멈추고 알려 줌 (FR-17)
 async function issue(list, kind) {
   const l = [...list].sort((a, b) => a.cart_item_id - b.cart_item_id); // 견적서에는 담은 순서대로

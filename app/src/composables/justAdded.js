@@ -10,7 +10,7 @@ const read = () => {
 const write = v => {
   try {
     sessionStorage.setItem(KEY, JSON.stringify(v));
-  } catch (e) {} // 저장할 수 없으면 예전처럼 전체 선택
+  } catch (e) {} // 저장할 수 없으면 아무것도 체크되지 않는다
 };
 // 카트를 연 뒤에 담으면 새 묶음으로 시작하고, 그 전까지 이어서 담은 것은 한 묶음
 export function rememberAdded(id) {

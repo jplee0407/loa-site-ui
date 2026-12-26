@@ -25,7 +25,7 @@ async def run(p,w):
     async def snap(n,sel=None):
         await W(g,600); await g.add_style_tag(content='*{caret-color:transparent!important;transition:none!important;animation:none!important}.toast{display:none!important}'); await g.mouse.move(0,0); d=await (g.locator(sel).first.screenshot() if sel else g.screenshot(full_page=True)); H[f'{w} {n}']=hashlib.md5(d).hexdigest(); open(f'{OUT}/pc-{NAME}-{w}-{n}.png','wb').write(d)
     await member(g); await detail(g,'108-88-3'); await g.check('input[name=band][value="1"]'); await snap('물질상세'); await g.click('.modal [data-act=add]'); await W(g,900)
-    await g.goto(U+'cart'); await W(g,1300); await snap('카트')
+    await g.goto(U+'cart'); await W(g,1300); await snap('카트'); await g.check('#chk-all')
     for s,n in (('[data-quote-one]','견적개별'),('[data-quote=all]','견적통합')):
         await g.locator(s).first.click(); await W(g,2000); await snap(n,'.modal .qdoc'); await snap(n+'창'); await g.locator('.modal footer .btn.ghost').click(); await W(g,300)
     await g.locator('#cart a.btn:has-text("신청서")').first.click(); await W(g,1800); await snap('신청서작성')
