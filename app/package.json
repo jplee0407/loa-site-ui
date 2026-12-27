@@ -9,7 +9,7 @@
     "dev:server": "vite --mode server",
     "prebuild": "node scripts/copy-seed.mjs",
     "build": "vite build",
-    "postbuild": "node scripts/seo-files.mjs",
+    "postbuild": "node scripts/seo-files.mjs && node scripts/error-pages.mjs",
     "build:prod": "node scripts/build-prod.mjs",
     "prerender": "python scripts/prerender.py",
     "preview": "vite preview",

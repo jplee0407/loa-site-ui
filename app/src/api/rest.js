@@ -56,10 +56,16 @@ async function readData(res) {
   return (await res.json()).data;
 }
 
+/** 앱 대신 웹서버가 답했을 때(앱이 꺼짐, 파일이 너무 큼)의 안내. 오류 번호는 보여 주지 않는다 (NFR-13) */
+const plainMessage = status =>
+  status === 413
+    ? '파일이 너무 큽니다. 크기나 개수를 줄여 다시 올려 주세요.'
+    : '일시적인 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.';
+
 /** 서버의 오류 응답 → 화면이 쓰는 오류. 안내 창에 쓸 값(items·changes 등)도 함께 옮긴다 */
 async function errorOf(res) {
   const answer = await res.json().catch(() => ({}));
-  const error = Object.assign(new Error(answer.message || '오류 ' + res.status), answer);
+  const error = Object.assign(new Error(answer.message || plainMessage(res.status)), answer);
   if (STATE_CODES.includes(error.code)) window.dispatchEvent(new CustomEvent(SERVER_STATE_EVENT, { detail: error }));
   return error;
 }

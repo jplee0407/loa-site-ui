@@ -26,14 +26,17 @@
     <div class="two">
       <div class="panel">
         <h2>
-          양식 정보 <span class="tag blue" id="f-ver">v{{ F.cur_version_no }}</span>
+          양식 정보
+          <span class="tag blue" id="f-ver">{{ F.cur_version_no ? 'v' + F.cur_version_no : '아직 없음' }}</span>
         </h2>
         <dl class="kv">
           <dt>적용 대상</dt>
           <dd id="f-use">{{ isKc ? '화산협 물질' : '비화산협 물질' }} · {{ isChg ? '변경등록' : '후발등록' }}</dd>
           <dt>원본 파일</dt>
           <dd>
-            <span id="f-file">{{ F.src_file_nm }}</span><br /><label class="btn sm ghost" style="margin-top: 6px"
+            <span id="f-file">{{ F.src_file_nm || '없음' }}</span><br /><label
+              class="btn sm ghost"
+              style="margin-top: 6px"
               >원본 올리기 (docx)<input type="file" id="f-up" accept=".docx" hidden @change="up('src', $event)"
             /></label>
             <p class="src-note" id="f-src-note">
@@ -320,7 +323,8 @@
     </div>
     <div class="btns end fe-save">
       <span v-if="dirty" class="muted" style="font-size: 13px">저장하지 않은 변경이 있습니다</span
-      ><button class="btn" type="button" id="f-prev" @click="openBig">A4 미리보기·PDF 확인</button
+      ><button class="btn" type="button" id="f-prev" :disabled="!samples.length" @click="openBig">
+        A4 미리보기·PDF 확인</button
       ><button class="btn primary" id="f-save" type="button" @click="save">저장 (새 버전)</button>
     </div>
 
@@ -558,6 +562,11 @@ function sampleDoc() {
 }
 function renderLive() {
   if (!D || !F.value) return;
+  if (!samples.value.length) {
+    live.value =
+      '<p class="muted" style="font-size: 22px; padding: 24px">상품을 하나 이상 등록하면 미리보기가 나옵니다. 양식은 지금도 저장할 수 있습니다.</p>';
+    return;
+  }
   const { pm, st } = sampleDoc();
   live.value = D.fullApp(pm, st, '', false, { blk: true, auto: true });
   nextTick(markLive);
