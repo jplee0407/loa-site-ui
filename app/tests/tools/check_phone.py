@@ -19,9 +19,11 @@ LOCAL = """try { localStorage.setItem('loa.datamode', 'local');
 FIND_JS = r"""root=>{const top=document.querySelector(root)||document.body,vw=document.documentElement.clientWidth,T=[];
 const skip=e=>e.closest('.proto-bar,.scr-badge,[data-proto],.a4doc .seal,.qseal')||[...function*(x){while(x&&x!==top.parentElement){yield x;x=x.parentElement}}(e)].some(x=>getComputedStyle(x).position==='fixed'&&!x.matches('.modal-back'));
 const w=document.createTreeWalker(top,NodeFilter.SHOW_TEXT);while(w.nextNode()){const n=w.currentNode;if(!n.textContent.trim())continue;const e=n.parentElement,cs=getComputedStyle(e);if(!e.checkVisibility()||cs.visibility==='hidden'||cs.opacity==='0'||e.closest('option,select,script,style')||skip(e))continue;const g=document.createRange();g.selectNodeContents(n);
- // 가로 스크롤 상자 밖으로 잘린 부분은 보이는 만큼만
+ // 스크롤 상자 밖으로 잘린 부분은 가로·세로 모두 보이는 만큼만
  let c={l:-1e9,r:1e9,t:-1e9,b:1e9};for(let p=e;p&&p!==document.body;p=p.parentElement){const o=getComputedStyle(p).overflowX;if(o!=='visible'){const b=p.getBoundingClientRect();c.l=Math.max(c.l,b.left);c.r=Math.min(c.r,b.right);if(o!=='clip'&&p.scrollHeight>p.clientHeight+1&&!p.matches('.modal')){c.t=Math.max(c.t,b.top);c.b=Math.min(c.b,b.bottom)}}}
- for(const r of g.getClientRects()){const l=Math.max(r.left,c.l),R=Math.min(r.right,c.r);if(R-l>1&&r.height>2&&r.top<c.b-3&&r.bottom>c.t+3)T.push({e,t:n.textContent.trim().slice(0,22),l,r:R,y:r.top+r.height*.22,b:r.bottom-r.height*.22})}}
+ // 창 아래에 붙어 있는 불투명한 단추 칸 뒤로 지나가는 글은 가려져 보이지 않으므로 단추 칸 위까지만
+ const foot=e.closest('.modal')?.querySelector('footer');if(foot&&!foot.contains(e)&&getComputedStyle(foot).position==='sticky'&&/^rgb\(/.test(getComputedStyle(foot).backgroundColor))c.b=Math.min(c.b,foot.getBoundingClientRect().top);
+ for(const r of g.getClientRects()){const l=Math.max(r.left,c.l),R=Math.min(r.right,c.r);if(R-l>1&&r.height>2&&r.top<c.b-3&&r.bottom>c.t+3)T.push({e,t:n.textContent.trim().slice(0,22),l,r:R,y:Math.max(r.top+r.height*.22,c.t),b:Math.min(r.bottom-r.height*.22,c.b)})}}
 for(const e of top.querySelectorAll('input,select,textarea')){const r=e.getBoundingClientRect();if(r.width>30&&!['radio','checkbox','file'].includes(e.type)&&!skip(e)&&!e.closest('.grid-wrap'))T.push({e,t:'['+(e.id||e.type)+' 칸]',l:r.left,r:r.right,y:r.top+4,b:r.bottom-4})}
 const O=new Set();T.sort((a,b)=>a.y-b.y);for(let i=0;i<T.length;i++)for(let j=i+1;j<T.length&&T[j].y<T[i].b;j++){const a=T[i],b=T[j];if(a.e===b.e)continue;const x=Math.min(a.r,b.r)-Math.max(a.l,b.l),y=Math.min(a.b,b.b)-Math.max(a.y,b.y);if(x>2&&y>2)O.add(a.t+' × '+b.t)}
 const over=[...new Set(T.filter(t=>t.r>vw+1).map(t=>t.t))];// 카드·창보다 오른쪽으로 나간 입력칸·버튼 (옆으로 미는 표 안은 제외)
