@@ -13,13 +13,14 @@ import {
   orderProduct,
   orderOfSt,
   withKeco,
-  calcDoc
+  calcDoc,
+  followsOriginal
 } from './docShared';
 
 const pm = (v, cur) => (v == null ? '-' : (SYM[cur] || '') + num(v)); // 외화는 원본처럼 외화 그대로
 const td = (html, cls, attr) => '<td' + (cls ? ' class="' + cls + '"' : '') + (attr || '') + '>' + html + '</td>';
-/** 표의 줄을 만들 때 함께 쓰는 값. kc 화산협 양식, chg 변경등록 양식, up 톤수 상향, cost [별지 2] 비용 표 */
-function formBase(m, st, fk, cost) {
+/** 표의 줄을 만들 때 함께 쓰는 값. kc 화산협 양식, chg 변경등록 양식, up 톤수 상향, cost [별지 2] 비용 표, original 원본 Word와 맞춘 문서 */
+function formBase(ctx, m, st, fk, cost) {
   const prices = pricesOf(m),
     order = orderOfSt(st),
     kc = fk[0] === 'k',
@@ -28,6 +29,7 @@ function formBase(m, st, fk, cost) {
     m,
     st,
     cost,
+    original: followsOriginal(ctx),
     kc,
     up,
     chg: fk.length === 3,
@@ -43,7 +45,8 @@ const tonRows = b =>
   TON_LONG.map((t, i) => ({
     k: 't' + i,
     g: 0,
-    n: i === 0 ? '시험자료 참조권<br>(등록 톤수구간 선택 1)' : null,
+    n:
+      i === 0 ? '시험자료 참조권<br>(등록 톤수구간 ' + (b.original && b.cost && !b.kc ? '택일' : '선택 1') + ')' : null,
     span: true,
     t,
     a: agree(b.st.band === i, b.kc ? '-' : ''),
@@ -75,8 +78,12 @@ function changeTonRow(ctx, b) {
   };
 }
 /** 위해성 자료 줄의 이름: 양식 4종과 표 2종의 원본 문구가 서로 다르다 */
-function riskName({ m, kc, chg, cost }) {
+function riskName({ m, kc, chg, cost, original }) {
   if (kc) return chg && cost ? '위해성에 관한 자료(선택)' : '위해성에 관한 자료<br>- 유해성 파트(공통)';
+  if (!chg && original)
+    return (
+      '위해성에 관한 자료<br>' + (m.simple && !cost ? '(소비자용도 있을 경우,<br>10톤이상 필수)' : '(10톤이상 필수)')
+    );
   if (!chg) return cost ? '위해성에 관한 자료(선택)' : '위해성에 관한 자료<br>(10톤 이상 필수)';
   if (cost) return '위해성에 관한 자료<br>(필수)';
   return '위해성에 관한 자료<br>' + (m.simple ? '(소비자용도 있을 경우,<br>10톤이상 필수)' : '(10톤이상 필수)');
@@ -125,7 +132,7 @@ function consultingRows(b) {
 }
 /** 표의 줄 목록. k 항목, g 0 협의체 참조권 / 1 컨설팅 수수료, n 이름, t 톤수구간, a 구매동의, c 비용. span: 이름 칸을 합칠 줄 수 */
 function formRows(env, m, st, fk, cost) {
-  const b = formBase(m, st, fk, cost);
+  const b = formBase(env.ctx, m, st, fk, cost);
   const operation = {
     k: 'op',
     g: 0,
@@ -143,12 +150,13 @@ function formTable(env, m, st, fk, cost) {
     nT = R.filter(r => r.span).length;
   const w = cost ? [10, 38, 35, 17] : [10, 43, 34, 13];
   let out =
-    '<table class="ftab"><colgroup>' +
+    '<table class="ftab' +
+    (cost ? ' cost' : '') +
+    '"><colgroup>' +
     w.map(x => '<col style="width:' + x + '%">').join('') +
     '</colgroup><thead><tr><th colspan="2">구매항목</th><th>등록 톤수구간</th><th>' +
     (cost ? '비용' : '구매동의') +
     '</th></tr></thead><tbody>';
-  let firstT = true;
   R.forEach((r, i) => {
     out += '<tr' + (r.tall ? ' class="tall"' : '') + '>';
     if (i === 0 || R[i - 1].g !== r.g)
@@ -158,17 +166,16 @@ function formTable(env, m, st, fk, cost) {
         ' rowspan="' + R.filter(x => x.g === r.g).length + '"'
       );
     if (r.span) {
-      if (firstT) out += td('시험자료 참조권<br>(등록 톤수구간 선택 1)', '', ' rowspan="' + nT + '"');
-      firstT = false;
+      if (r.n) out += td(r.n, '', ' rowspan="' + nT + '"');
     } else out += td(r.n);
     out += td(r.t) + (cost ? td(r.c, 'right') : td(r.a)) + '</tr>';
   });
-  // 소비자용도 O/X 줄은 원본에 있는 티오이십일 변경등록 양식에만 (FR-70)
-  if (!cost && fk === 'toc')
+  // 소비자용도 O/X 줄은 원본에 있는 티오이십일 양식에만 (FR-70)
+  if (!cost && (fk === 'toc' || (fk === 'to' && followsOriginal(env.ctx))))
     out += '<tr><td colspan="2">소비자용도 유무(O/X)(필수)</td><td>-</td><td>' + esc(st.cu || '') + '</td></tr>';
   return out + '</tbody></table>';
 }
-function buyerBox(st, fk) {
+function buyerBox(st, fk, original) {
   const kc = fk[0] === 'k',
     pn = kc ? '규약당사자' : '협약당사자',
     b = st.b,
@@ -181,7 +188,7 @@ function buyerBox(st, fk) {
   const who = fk === 'toc' ? tag + '<br>' + (party ? blank(2) : '') + nm : nm + '<br>' + tag;
   const no = esc(b.no || '');
   const L =
-    fk === 'to'
+    fk === 'to' && !original
       ? ['업 체명 : ' + esc(b.co), '주' + blank(3) + '소 : ' + esc(b.addr)]
       : [
           '업체명 : ' + esc(b.co),
@@ -239,9 +246,9 @@ function alphaBox(ctx, m, order, alpha, hl) {
     '</td></tr></table>'
   );
 }
-/** 비고 목록. α 상자는 (α)를 설명하는 비고 바로 아래, 없으면 맨 끝 */
-function noteList(list, box, cls) {
-  const at = list.findIndex(t => t.includes('(α)'));
+/** 비고 목록. α 상자는 별도 비용(α)을 설명하는 비고 바로 아래, 없으면 맨 끝 */
+function noteList(list, box, cls, original) {
+  const at = list.findIndex(t => t.includes('(α)') || (original && t.includes('별도의 비용이 발생')));
   return (
     list.map((t, i) => '<p class="' + pCls(t) + cls + '">' + esc(t) + '</p>' + (i === at ? box : '')).join('') +
     (at < 0 ? box : '')
@@ -264,7 +271,7 @@ function noteBlock(env, m, st, fk, hl) {
   return (
     (fk === 'kcc' && o.reg === 'UP' ? upgradeNote(m, o) : '') +
     footNote(r.foot, hl) +
-    noteList(list, alphaBox(env.ctx, m, o, r.alpha, hl), marked(hl, r.notes.src)) +
+    noteList(list, alphaBox(env.ctx, m, o, r.alpha, hl), marked(hl, r.notes.src), followsOriginal(env.ctx)) +
     (hl ? hiddenNote(r, env.itemName) : '')
   );
 }
@@ -275,20 +282,25 @@ export function fullApp(env, m, st, no, hl, vo) {
   st = { reg: 'NEW', from: null, uses: 1, party: 'NONPARTY', ...st };
   const fk = vo.fk || formKey(m.kcia, st.reg);
   const F = (ctx.APPFORMS || {})[fk] || { head: [], b1: [], b3: [] };
-  const nm = m.en || m.name,
+  const original = followsOriginal(ctx),
+    nm = m.en || m.name,
     v = {
       업체명: st.b.co,
       주소: st.b.addr,
       계약일: String(st.b.date).replace(/^(\d+)-0?(\d+)-0?(\d+)$/, '$1년 $2월 $3일')
     };
-  const mat = (max, px, bold) => '[' + nobr(fitW(nm, max, px, bold)) + ', CAS No. ' + m.cas + ']';
+  const mat = (max, px, bold) => '[' + (original ? nm : nobr(fitW(nm, max, px, bold))) + ', CAS No. ' + m.cas + ']';
+  // CAS 번호를 한 줄에 둔다. 보이지 않는 글자를 넣으면 PDF에서 번호로 찾을 수 없으므로 모양으로만 막는다
+  const casText = 'CAS No. ' + esc(m.cas);
+  const keepCas = html =>
+    original ? html.replaceAll(casText, 'CAS No. <span class="cas">' + esc(m.cas) + '</span>') : html;
   const sec = (list, key) =>
     (list || [])
       .filter(x => vo.blk || String(x[1]).trim())
       .map(x => {
         const i = list.indexOf(x),
           ttl = x[0] === 't',
-          t = fill(x[1], { ...v, 물질: ttl ? mat(330, 21, true) : mat(300, 17) }),
+          t = keepCas(fill(x[1], { ...v, 물질: ttl ? mat(330, 21, true) : mat(300, 17) })),
           a = vo.blk ? ' data-blk="' + key + ':' + i + '"' : '';
         return ttl
           ? '<h2 class="ftitle"' + a + '><span>' + t + '</span></h2>'
@@ -310,9 +322,9 @@ export function fullApp(env, m, st, no, hl, vo) {
       : '';
   return (
     '<div class="a4doc v2 f-' +
-    fk +
+    (fk === 'to' && original ? 'to4' : fk) +
     '" data-frame="' +
-    (fk === 'to' ? 'thin' : 'double') +
+    (fk === 'to' && !original ? 'thin' : 'double') +
     '" data-no="' +
     esc(no || '') +
     '"' +
@@ -324,7 +336,7 @@ export function fullApp(env, m, st, no, hl, vo) {
       '<div class="keep"><h3 class="center">&lt; 구매 동의사항 &gt;</h3>' +
         formTable(env, m, st, fk, false) +
         foot1 +
-        buyerBox(st, fk) +
+        buyerBox(st, fk, original) +
         '</div>',
       '자동 생성 · 구매 동의사항·구매자 정보 (상품 가격·회원 정보)'
     ) +

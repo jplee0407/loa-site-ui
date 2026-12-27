@@ -11,6 +11,10 @@ export const FORM_CDS = { kc: 'KCIA', to: 'TO21', kcc: 'KCIA_CHG', toc: 'TO21_CH
 /** 양식 열쇠 → 워터마크 그림 이름 (imageFiles) */
 export const WM_KEYS = { kc: 'kcia', to: 'to21', kcc: 'kcia_chg', toc: 'to21_chg' };
 
+/** 이 문서 버전부터 후발등록 신청서를 현업 원본 Word와 맞춘다. 그 전에 발급한 신청서는 발급한 때의 모양 그대로 그린다 */
+export const ORIGINAL_FORM_VERSION = 4;
+export const followsOriginal = ctx => ctx.v >= ORIGINAL_FORM_VERSION;
+
 /** 문서용 상품(mockProduct)의 가격 → 금액 계산용 */
 export function pricesOf(m) {
   const o = {};

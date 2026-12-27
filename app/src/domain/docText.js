@@ -30,11 +30,8 @@ export function fitW(text, maxPx, px, bold) {
   }
   return cutAt(lo);
 }
-/** 문장 안 물질명이 줄 끝에서 둘로 나뉘지 않게 */
-export const nobr = t =>
-  String(t)
-    .replace(/ /g, '\u00a0')
-    .replace(/([-/])/g, '$1\u2060');
+/** 물질명이 - 와 / 뒤에서 둘로 나뉘지 않게. 빈칸은 그대로 둔다(줄바꿈 금지 빈칸은 신청서 글꼴에 없어 PDF에 네모로 찍힌다) */
+export const nobr = t => String(t).replace(/([-/])/g, '$1\u2060');
 /** 문구 안의 {{칸 이름}} 을 값으로 바꾼다. 값은 태그 없이 넣는다(PDF에서 글자가 겹치지 않게). 모르는 칸은 그대로 */
 export const fill = (text, values) =>
   esc(text).replace(/\{\{(\S+?)\}\}/g, (_, k) => (values[k] != null ? esc(values[k]) : '{{' + k + '}}'));

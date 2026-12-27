@@ -3176,7 +3176,10 @@ body.svc-body-bg {
   margin: 0 0 17.5pt;
   word-break: keep-all;
 }
-.a4doc.v2 .ftitle span {
+.a4doc.v2 .cas {
+  white-space: nowrap;
+}
+.a4doc.v2 .ftitle > span {
   text-decoration: underline double;
   text-underline-offset: 4px;
 }
@@ -3362,6 +3365,21 @@ textarea.locked {
   .a4doc.v2:not(.pdfmode) .ftab .nw {
     white-space: normal;
     letter-spacing: 0;
+  }
+  /* 비용 칸을 넓혀 금액이 두 줄로 나뉘지 않게 한다 */
+  .a4doc.v2:not(.pdfmode) .ftab.cost col:nth-child(2),
+  .a4doc.v2:not(.pdfmode) .ftab.cost col:nth-child(3) {
+    width: 32% !important;
+  }
+  .a4doc.v2:not(.pdfmode) .ftab.cost col:nth-child(4) {
+    width: 26% !important;
+  }
+  .a4doc.v2:not(.pdfmode) .ftab.cost td.right {
+    white-space: nowrap;
+  }
+  /* 좁은 폭에서 양쪽 맞춤을 하면 낱말 사이가 크게 벌어진다 */
+  .a4doc.v2:not(.pdfmode) p:not(.center, .unit) {
+    text-align: left;
   }
   .a4doc.v2:not(.pdfmode) .fbuyer td {
     font-size: 10pt;

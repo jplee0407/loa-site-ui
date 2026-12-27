@@ -562,6 +562,7 @@ python tests/server/e2e_buyer.py --prod   # e2e_admin.py, e2e_states.py 도 같�
 
 | 날짜 | 범위 | 결과 |
 |---|---|---|
+| 2026-12-27 | 후발등록 신청서를 원본과 맞춤(전체 아님) | 서버 자동 410, 단위 353. 테스트 사이트: order 94, buyer 103, admin 67. 서버 연결: 구매자 45. PDF 10개. 모두 통과 |
 | 2026-12-27 | v0.92 (full test) | 화면 테스트 14묶음 641건 통과: phase1 15, buyer 103, admin 67, admin-gh3 67, quote 18, inquiry 26, order 94, security 22, seo 16, tabs 26, lists 80, preprod 29, ops 60, aggrid 18. 휴대폰 점검 전체(30개 화면 × 360·390px, chromium·webkit) 문제 0건, PDF 점검 전체(10개 × chromium·webkit) 문제 0건. 서버 자동 410, 단위 347 |
 | 2026-12-26 | 신청서 버튼 상태(전체 아님) | 단위 309. 테스트 사이트: order 92, buyer 88, quote 17, tabs 26, lists 78. 서버 연결: 구매자 PC 38. 모두 통과 |
 | 2026-12-26 | 긴 함수 나누기와 시험 속도(전체 아님) | 단위 309. 테스트 사이트: buyer 88, admin 67, order 91, quote 17, lists 78, ops 52, aggrid 18. 모두 통과. 저장 지연(admin-gh3) 67은 함수를 나누기 전에 통과. 옛 코드와 비교: 금액 46,080가지, 문서 76,800개, 엑셀 7개(시트 보호 암호값 제외), 관리자 표 30개의 칸 너비가 같음(감사로그 접속 시각 칸 1px은 옛 화면끼리도 다름) |
