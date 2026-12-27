@@ -21,7 +21,7 @@ export default defineConfig({
   plugins: [SITE_URL && noTestCode(), vue({ template: { compilerOptions: { nodeTransforms: SITE_URL ? [stripTestNotes] : [] } } }), seoHtml(), cspHtml()],
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)), '@seed': fileURLToPath(new URL('../data', import.meta.url)), '@db': fileURLToPath(new URL('../db', import.meta.url)) } },
   // /api 는 노트북 서버(loa-site-api)로 넘긴다. 서버에 연결해 띄울 때(npm run dev:server)만 쓰인다
-  server: { fs: { allow: ['..'] }, proxy: { '/api': 'http://127.0.0.1:8080' } },
+  server: { fs: { allow: ['..'] }, proxy: { '/api': process.env.LOA_API || 'http://127.0.0.1:8080' } },
   // 큰 라이브러리(엑셀·PDF)는 필요할 때만 따로 불러오므로 크기 경고 기준을 올림, 빌드 시간 표는 끔
   build: { outDir: process.env.LOA_OUT_DIR || 'dist', chunkSizeWarningLimit: 1000, rolldownOptions: { checks: { pluginTimings: false } } },
   test: { environment: 'jsdom', globals: true }

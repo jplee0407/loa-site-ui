@@ -27,7 +27,7 @@
       <div class="panel">
         <h2>
           양식 정보
-          <span class="tag blue" id="f-ver">{{ F.cur_version_no ? 'v' + F.cur_version_no : '아직 없음' }}</span>
+          <span class="tag blue" id="f-ver">v{{ F.cur_version_no }}</span>
         </h2>
         <dl class="kv">
           <dt>적용 대상</dt>
@@ -356,7 +356,7 @@
       <h2>버전 이력 <small class="muted">이미 발급한 신청서는 발급 당시 버전을 유지</small></h2>
       <ul class="timeline" id="f-hist">
         <li v-for="v in F.versions" :key="v.version_no">
-          v{{ v.version_no }} · {{ ymd(v.reg_dt) }} · {{ v.reg_admin_nm }}
+          v{{ v.version_no }} · {{ ymd(v.reg_dt) }} · {{ v.reg_admin_nm || '기본 양식' }}
         </li>
       </ul>
     </div>

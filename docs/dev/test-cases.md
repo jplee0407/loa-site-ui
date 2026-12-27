@@ -81,7 +81,7 @@ python tests/e2e_preprod.py     # 운영 전 확인 항목(동시 저장·읽기
 | TC-A4-06 | FR-68 | 저장 전 [신청서 미리보기]·PDF | 입력 중인 내용으로 A4·워터마크 | 통과 (자동 e2e_preprod) |
 | TC-A4-07 | FR-40, FR-42 | 엑셀 올리기 (기존 CAS·새 CAS) | 기존은 갱신(이력), 새 것은 등록, 확인 화면 | 양식 내려받기 통과 (자동 e2e_admin) / 올리기는 수동(12-20 확인) |
 | TC-A8-01 | FR-49, CFG-09 | 티오이십일 양식 본문 수정·저장 | 버전 증가, 새 신청서 반영, 기존 신청서 그대로 | 통과 (자동 e2e_admin, 양식 편집 9건) |
-| TC-A8-02 | FR-49 | 빈 DB의 신청서 양식 4종 | '아직 없음'으로 보이고 본문과 워터마크를 저장하면 v1. 그 전에는 신청서를 만들 수 없음. 서버 시험 `EmptyFormTest` | 통과 (12-27, 서버 자동) |
+| TC-A8-02 | FR-49 | 새 서버(빈 DB)의 신청서 양식 4종 | 4종 모두 v1 본문·공통 문구·워터마크가 들어 있고 시험 문구가 없음. 저장하면 v2. 서버 시험 `EmptyFormTest`, 화면 시험 `tests/server/e2e_fresh.py` | 통과 (12-27) |
 | TC-A10-01 | FR-51 | 관리자 계정 추가·삭제·잠금 해제 | 본부장/팀장만 가능 | 통과 (자동 e2e_admin, e2e_lists) |
 
 ## 4. 구매자 흐름 (단계 ③)
@@ -229,7 +229,7 @@ python tests/e2e_preprod.py     # 운영 전 확인 항목(동시 저장·읽기
 | TC-A9-08 | FR-50 | 업무메일 이력 칸 순서 | 보낸 일시·결과·구분·요청자·받는 사람·제목 (12-25: 결과 칸 추가) | 통과 (12-21, 자동) |
 | TC-A9-09 | FR-50 | 메일 결과 | 테스트 사이트는 모두 기록만, 다시 보내기 없음. 실패·다시 보내기는 서버 시험 `MailSendingTest` | 통과 (자동 e2e_ops) |
 | TC-A9-10 | FR-75, FR-50, FR-55 | 환율 수신 실패 메일 | 15:00까지 실패하면 대표 메일로 하루 한 번. 받음·공휴일·직접 입력·중단이면 없음. 기록은 시스템 메일에만. 서버 시험 `FxFetchTest`·`MailSendingTest` | 통과 (12-27, 서버 자동) |
-| TC-A10-06 | FR-51 | 빈 DB의 첫 관리자 | 설정으로 하나만 만들고, 메일로 받은 임시 비밀번호로 들어와 다른 관리자를 만듦. 서버 시험 `FirstAdminTest` | 통과 (12-27, 서버 자동) |
+| TC-A10-06 | FR-51, FR-58 | 새 서버(빈 DB)의 기본 관리자 `admin` | 본부장/팀장으로 하나만 저절로 만들어짐. [비밀번호 찾기] → 임시 비밀번호 → 로그인과 인증코드 → 새 비밀번호 → 관리자 화면. 개발서버처럼 시험 관리자가 있어도 만들어짐. 이메일 설정이 없거나 틀리면 만들지 않고 로그에 이유. 서버 시험 `FirstAdminTest`, 화면 시험 `tests/server/e2e_fresh.py` | 통과 (12-27) |
 | TC-A7-S1~S7 | FR-80 | 공지 관리 > 서비스 중지 안내 탭 | 실무 담당자는 보기만, 구분별 기본 문구·미리보기, 시작 없음·끝<시작 안내, 예고 중 표시, 탭에 '중지 중', 감사로그 | 통과 (12-21, 자동 e2e_ops) |
 | TC-P8-01~06 | FR-80 | 서비스 중지 안내 화면(SCR-P-08) | 중지 중 어느 주소든 안내(제목·중지 시간·문구·문의), noindex, 관리자 주소·화면은 그대로, 사용 안 함이면 원래 화면, 미리보기(?preview=1) | 통과 (12-21, 자동 e2e_ops) |
 | TC-P8-07~08 | FR-80 | 화면을 열어 둔 채 중지 시작 / 끝 시각이 지남 | 다음 이동 때 안내 화면, 중지 중 [다시 확인]은 그대로 / 지난 뒤 [다시 확인]은 가려던 화면으로 | 통과 (자동 e2e_ops, 서버 e2e_states) |
@@ -385,6 +385,18 @@ python tests/server/e2e_buyer.py          # 가입 → 견적서 → 신청서 �
 python tests/server/e2e_buyer.py --phone  # 같은 흐름을 휴대폰 크기로 + 화면 겹침·넘침 (뒤에 webkit을 붙이면 아이폰과 같은 엔진)
 python tests/server/e2e_admin.py          # 목록·엑셀·상세·회원·상품·양식·공지
 python tests/server/e2e_states.py         # 관리자 로그인 화면, 다른 기기 로그인, 자동 로그아웃, 서비스 중지 안내(끝나면 중지를 끔)
+```
+**새 서버를 처음 여는 순서 시험하기**(12-27, FR-49·51): 빈 DB 구역으로 임시 서버(8081)를 켜고 `e2e_fresh.py`를 돌린다. 1분 안에 다시 돌리면 비밀번호 찾기가 제한에 걸린다. **개발서버 조건**은 `--spring.flyway.locations`를 빼면 된다(시험 자료와 `lead` 등이 함께 들어감).
+```powershell
+# 창 1 (loa-site-api)
+.\gradlew.bat bootJar
+java -jar build\libs\loa-site-api-0.0.1-SNAPSHOT.jar --spring.profiles.active=local --server.port=8081 "--spring.datasource.url=jdbc:postgresql://localhost:5432/loahub?currentSchema=loahub_test_ui" --spring.flyway.schemas=loahub_test_ui --spring.flyway.locations=classpath:db/migration --loa.file-dir=./data/files-test-ui --loa.first-admin.email=first@example.com
+# 창 2 (loa-site-ui\app)
+$env:LOA_OUT_DIR = 'dist-fresh'; npx vite build --mode server
+$env:LOA_API = 'http://127.0.0.1:8081'; npx vite preview --outDir dist-fresh --port 5182
+# 창 3 (loa-site-ui\app)
+python tests/server/e2e_fresh.py http://localhost:5182/loa-site-ui/app/
+# 끝나면 psql에서: DROP SCHEMA loahub_test_ui CASCADE;
 ```
 **운영용 파일로 같은 시험 하기**(12-26, 나13): `npm run build:prod` 뒤 다른 창에 운영용 파일을 띄우고, 위 명령 뒤에 `--prod`를 붙인다.
 ```powershell
