@@ -10,10 +10,11 @@ const MAX_LENGTHS = [
   { key: 'name_en', label: '영문명', max: 300 },
   { key: 'ke_no', label: 'KE 번호', max: 30 }
 ];
-/** 검증 단계에서 안내하는 항목. key 는 아래 규칙의 check 와 같다 */
+/** 검증 단계에서 안내하는 항목. key 는 아래 규칙의 check 와 같다. byList = 기존화학물질 목록과 견주는 항목(domain/substance.js) */
 export const CHECKS = {
   errors: [
     { key: 'CAS', name: 'CAS No.', what: '비었는지, 번호가 맞는지(확인 숫자)' },
+    { key: 'KE_MISMATCH', name: 'CAS·KE 번호', what: '기존화학물질 목록의 짝과 같은지', byList: true },
     { key: 'DUP', name: 'CAS 중복', what: '엑셀 안에 같은 CAS가 두 번 있는지' },
     { key: 'NAME', name: '물질명·영문명', what: '비었는지' },
     { key: 'LENGTH', name: '글자 수', what: '물질명 200자, 영문명 300자, KE 번호 30자 이내인지' },
@@ -28,6 +29,8 @@ export const CHECKS = {
   warns: [
     { key: 'NAME_DIFF', name: '물질명', what: '기존 물질명과 다른지' },
     { key: 'KE_BLANK', name: 'KE 번호', what: '비었는지' },
+    { key: 'NOT_LISTED', name: '목록에 없음', what: '기존화학물질 목록에 있는 CAS인지', byList: true },
+    { key: 'EN_DIFF', name: '영문명', what: '기존화학물질 목록의 이름과 같은지', byList: true },
     { key: 'OWNER_BLANK', name: '실무 담당자', what: '비었는지' },
     { key: 'AMOUNT', name: '금액 변동', what: '2배 이상 또는 절반 이하로 바뀌는지' },
     { key: 'CURRENCY', name: '통화 변경', what: '기존 통화와 다른지' },

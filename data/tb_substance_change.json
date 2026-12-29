@@ -1,0 +1,18 @@
+{
+ "table": "tb_substance_change",
+ "next_id": 2,
+ "rows": [
+  {
+   "change_id": 1,
+   "file_nm": "시험용 목록.xlsx",
+   "total_cnt": 12,
+   "no_cas_cnt": 1,
+   "added_cnt": 12,
+   "removed_cnt": 0,
+   "changed_cnt": 0,
+   "admin_id": 1,
+   "admin_nm": "최팀장",
+   "reg_dt": "2026-12-29T09:00:00"
+  }
+ ]
+}

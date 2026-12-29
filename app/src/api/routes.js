@@ -111,5 +111,10 @@ export const ROUTES = {
   startImport: ['POST', '/admin/products/imports'], // 원본 엑셀과 이력을 남기고 번호를 받음 (FR-42)
   commitImport: ['POST', '/admin/products/import'],
   listImports: ['GET', '/admin/products/imports'],
+  searchSubstances: ['GET', '/admin/substances'], // 기존화학물질 목록 (FR-90)
+  matchSubstance: ['GET', '/admin/substances/match'],
+  listSubstanceChanges: ['GET', '/admin/substances/changes'],
+  previewSubstances: ['POST', '/admin/substances/preview'],
+  replaceSubstances: ['POST', '/admin/substances'],
   getPriceItems: ['GET', '/price-items']
 };

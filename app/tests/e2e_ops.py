@@ -95,9 +95,62 @@ async def owner(c, pg):
     ok('TC-A9-08 업무메일 이력 칸 순서: 보낸 일시·결과·구분·요청자·받는 사람·제목', hm[:6] == ['보낸 일시', '결과', '구분', '요청자', '받는 사람', '제목'], hm)
 
 
+NO_LIST = "() => localStorage.setItem('loadb:tb_substance', JSON.stringify({ table: 'tb_substance', next_id: 1, rows: [] }))"
+
+
+async def substances(c, pg):
+    # 기존화학물질 목록 (FR-90, SCR-A-19): 실무 담당자도 바꿀 수 있다
+    await admin_login(pg, 'kim')
+    await pg.goto(U + 'admin/substances'); await pg.wait_for_selector('#sub-found tbody tr')
+    folder = tempfile.mkdtemp(); await pg.fill('#sub-q', 'methyl alcohol'); await pg.click('#sub-find'); await W(pg, 400)
+    found = await pg.inner_text('#sub-found tbody')
+    ok('TC-A19-01 지금 목록의 수와 찾기', '12' in await pg.inner_text('#sub-now .count') and 'KE-23193' in found and await pg.locator('#sub-found tbody tr').count() == 1, found)
+    async with pg.expect_download(timeout=60000) as d: await pg.click('#sub-form')
+    form = os.path.join(folder, 'form.xlsx'); await (await d.value).save_as(form); wb = openpyxl.load_workbook(form); ws = wb.worksheets[0]
+    head = [x.value for x in ws[1]]
+    ok('TC-A19-02 업로드 양식의 칸이 원본과 같고 CAS 칸은 글자 서식', head == ['연번', 'KE 번호', '화학물질명', 'CAS NO(일반)', 'CAS NO(NO)'] and ws.cell(2, 4).number_format == '@', head)
+    async def pick(rows, name):  # 양식에 적어 고르고 확인 내용이 나올 때까지
+        book = openpyxl.load_workbook(form); sheet = book.worksheets[0]
+        for i, row in enumerate(rows):
+            for k, v in enumerate(row): sheet.cell(i + 2, k + 1).value = v
+        path = os.path.join(folder, name); book.save(path); await pg.set_input_files('#sub-file', path)
+        await pg.wait_for_selector('#sub-preview, #sub-error', timeout=20000); await W(pg, 200)
+        return ' '.join((await pg.inner_text('#sub-new')).split())
+    wrong = await pick([(1, 'KE-1', 'A', '-', '-'), (2, 'KE-1', 'B', '-', '-'), (3, '', 'C', '-', '-')], 'wrong.xlsx')
+    ok('TC-A19-03 잘못된 줄은 엑셀 줄 번호로 알리고 바꿀 수 없음', '3행: KE 번호(KE-1)가 두 번' in wrong and '4행: KE 번호가 비어' in wrong and await pg.is_disabled('#sub-save'), wrong)
+    new = [(1, 'KE-33936', 'Toluene', '108-88-3', '108883'), (2, 'KE-99999', 'Nickel', '7440-02-0', '7440020'), (3, 'KE-64175', 'Ethanol; Ethyl alcohol', '64-17-5', '64175'), (4, 'KE-00049', 'No CAS', '-', '-')]
+    text = await pick(new, '새 목록.xlsx'); await pg.click('#sub-products'); wrongs = await pg.inner_text('#sub-preview')
+    ok('TC-A19-04 바꾸기 전 확인: 수, 절반 넘게 없어짐, 목록과 다른 상품', '전체 4종 (추가 2 · 삭제 10 · 내용 바뀜 1)' in text and 'CAS 번호가 없는 물질 1종' in text and '절반 넘게' in text and '다른 것 1개' in text and '니켈' in wrongs and 'KE-99999' in wrongs, wrongs)
+    await pg.click('#sub-save'); await pg.wait_for_selector('#sub-history tbody tr:nth-child(2)', timeout=10000); await W(pg, 300); top = await pg.inner_text('#sub-history tbody tr')
+    ok('TC-A19-05 바꾸면 이력에 파일, 수, 사람이 남음', all(x in top for x in ('새 목록.xlsx', '추가 2 · 삭제 10 · 내용 바뀜 1', '김담당')) and '4' in await pg.inner_text('#sub-now .count') and await pg.locator('#sub-preview').count() == 0, top)
+    # 개별 상품등록: 빈칸 채움, 앞서 채운 값은 CAS를 고치면 바뀜, 어긋나면 저장 안 됨
+    await pg.goto(U + 'admin/product-new'); await pg.wait_for_selector('#p-cas'); val = lambda i: pg.input_value(i)
+    await pg.fill('#p-name', '목록시험'); await pg.fill('#p-cas', '64175'); await pg.locator('#p-cas').blur(); await W(pg, 500); first = [await val('#p-ke'), await val('#p-en')]
+    await pg.fill('#p-cas', '67-64-1'); await pg.locator('#p-cas').blur(); await W(pg, 500); second = [await val('#p-ke'), await val('#p-en'), await pg.inner_text('#p-listed')]
+    ok('TC-A19-06 개별 등록: CAS를 넣으면 KE 번호와 영문명을 채우고, 목록에 없으면 비우고 알림', first == ['KE-64175', 'Ethanol'] and second[:2] == ['', ''] and '목록에 없음' in second[2], [first, second])
+    await pg.fill('#p-cas', '64-17-5'); await pg.locator('#p-cas').blur(); await W(pg, 500); await pg.fill('#p-ke', 'KE-33936'); await pg.locator('#p-ke').blur(); await W(pg, 500); err = await pg.inner_text('#p-listed.err')
+    await pg.click('[data-sec=상품]'); await W(pg, 700); stay = pg.url.endswith('/admin/product-new'); box = await pg.locator('[data-sec=상품]').bounding_box(); await pg.fill('#p-ke', 'KE-64175'); await W(pg, 600); moved = (await pg.locator('[data-sec=상품]').bounding_box())['y'] - box['y']; await pg.click('[data-sec=상품]'); await W(pg, 1200)
+    ok('TC-A19-07 KE 번호가 목록과 다르면 이유를 보이고 저장하지 않으며, 고치면 저장됨', 'KE-64175' in err and stay and moved == 0 and re.search(r'/admin/products/\d+$', pg.url) and await pg.locator('#p-listed.err').count() == 0, [err, stay, moved, pg.url])
+
+
+async def substances_excel(c, pg):
+    # 엑셀 일괄 등록의 비교: KE가 다르면 오류, 목록에 없거나 영문명이 다르면 주의
+    await admin_login(pg, 'lead'); await pg.goto(U + 'admin/product-excel'); await W(pg, 800)
+    async with pg.expect_download(timeout=60000) as d: await pg.click('#xtpl')
+    fn = os.path.join(tempfile.mkdtemp(), 'x.xlsx'); await (await d.value).save_as(fn); wb = openpyxl.load_workbook(fn); ws = wb['상품 등록']; ws.protection.sheet = False
+    hr = next(r for r in range(1, 40) if str(ws.cell(r, 1).value or '').startswith('CAS No.')); at = {' '.join(str(x.value).replace('*', '').split()): x.column for x in ws[hr] if x.value}
+    for i, (cas, ko, en, ke) in enumerate([('108-88-3', '톨루엔', 'Toluene', 'KE-23193'), ('67-56-1', '메탄올', 'Wood alcohol', 'KE-23193'), ('67-64-1', '아세톤', 'Acetone', 'KE-1')]):
+        for k, v in {'CAS No.': cas, '물질명': ko, '영문명': en, 'KE 번호': ke, '최대 톤수': 1, '판매 여부': 'N', '화산협 여부': 'N', '실무 담당자': 'lee'}.items(): ws.cell(hr + 2 + i, at[k]).value = v
+    wb.save(fn); await pg.set_input_files('#xfile', fn); await pg.click('#xcheck'); await pg.wait_for_selector('#xcounts', timeout=20000); await W(pg, 500)
+    n = [await pg.inner_text(f'[data-check={k}]') for k in ('KE_MISMATCH', 'NOT_LISTED', 'EN_DIFF')]; res = ''
+    for k in ('KE_MISMATCH', 'NOT_LISTED', 'EN_DIFF'): await pg.click(f'[data-check={k}] button'); await W(pg, 300); res += await pg.inner_text('#xres')
+    ok('TC-A19-08 엑셀 등록: 목록과 다르면 오류, 목록에 없음과 영문명은 주의', all('1건' in x for x in n) and 'KE-33936입니다' in res and '67-64-1' in res and 'Methanol; Methyl alcohol' in res, [n, res])
+
+
 async def import_form(c, pg):
     # ── 3. 상품 일괄 등록 양식: 작성 가이드·머리글·예시 줄 잠금, 입력 칸만 열림, 상품 등록 항목 모두
     await admin_login(pg, 'lead')
+    await pg.evaluate(NO_LIST)  # 양식 검사만 본다. 기존화학물질 목록과의 비교는 substances 주제에서 본다
     await pg.goto(U + 'admin/product-excel'); await W(pg, 1000)
     async with pg.expect_download(timeout=60000) as d: await pg.click('#xtpl')
     path = os.path.join(tempfile.mkdtemp(), 'tpl.xlsx'); await (await d.value).save_as(path); wb = openpyxl.load_workbook(path); ws = wb['상품 등록']
@@ -136,7 +189,7 @@ async def import_form(c, pg):
     ok('TC-A4-2-T22 읽을 수 없는 파일이면 파일 업로드로 돌아와 이유를 알림', await pg.is_visible('#xcheck') and await pg.inner_text('#xmsg') != '', await pg.inner_text('#xmsg'))
     counts = await upload(); bar = await pg.get_attribute('.xbar', 'aria-valuenow'); res = await pg.inner_text('#xres'); checks = await pg.inner_text('#xchecks')
     ok('TC-A4-2-T4 검증 결과: 건수, 걸린 칸마다 엑셀 줄·칸·사유, CAS를 빠뜨린 줄도 오류', counts == '전체 3 신규 1 변경 0 변경 없음 0 주의 2 오류 2' and bar == '100' and all(x in res for x in ('최대 톤수는 0~3', 'KE 번호를 비움', '판매 상품인데 금액이 없습니다', 'CAS No.를 입력해 주세요', str(hr + 4))) and await pg.is_disabled('#xcommit') and '등록할 수 없습니다' in await pg.inner_text('#xstop'), [counts, res])
-    ok('TC-A4-2-T12 검증 항목 안내: 오류 11개·주의 6개, 통과와 건수', await pg.locator('#xchecks p').count() == 17 and '확인 숫자' in checks and '통과' in await pg.inner_text('[data-check=DUP]') and '2건' in await pg.inner_text('[data-check=BAND]'), checks)
+    ok('TC-A4-2-T12 검증 항목 안내: 오류 12개·주의 8개, 통과와 건수, 목록이 없으면 통과라고 하지 않음', await pg.locator('#xchecks p').count() == 20 and await pg.inner_text('[data-check=KE_MISMATCH] em') == '목록 없음' and '확인 숫자' in checks and '통과' in await pg.inner_text('[data-check=DUP]') and '2건' in await pg.inner_text('[data-check=BAND]'), checks)
     ok('TC-A4-2-T23 시험자료가 아닌 금액에 달러를 고르면 원화 고정 오류', '1건' in await pg.inner_text('[data-check=WON_ONLY]'), checks)
     await pg.click('[data-check=BAND] button'); await W(pg, 300); only = await pg.locator('#xres .ag-row').count(); await pg.click('#xcounts [data-count=created]'); await W(pg, 400); chg = await pg.inner_text('#xchg')
     ok('TC-A4-2-T13 건수를 누르면 그 항목만, 신규를 누르면 등록할 내용', only == 2 and '자동시험에탄올' in chg and '신규 등록' in chg and '금액 2개 항목' in chg, [only, chg])
@@ -155,7 +208,7 @@ async def import_form(c, pg):
     w2.cell(r2, col['EXP 통화']).value = 'KRW'
     for k in ('물질명', 'OP 금액'): w2.cell(hr + 4, col[k]).value = None
     await pg.click('#xback'); counts = await upload(w2b)
-    ok('TC-A4-2-T9 고쳐서 다시 올리면 통과하고 [등록]이 켜짐', counts == '전체 2 신규 2 변경 0 변경 없음 0 주의 0 오류 0' and await pg.inner_text('#xcommit') == '등록' and await pg.is_enabled('#xcommit') and '모든 검증을 통과' in await pg.inner_text('#xpass') and await pg.locator('#xchecks em').count() == 17, counts)
+    ok('TC-A4-2-T9 고쳐서 다시 올리면 통과하고 [등록]이 켜짐', counts == '전체 2 신규 2 변경 0 변경 없음 0 주의 0 오류 0' and await pg.inner_text('#xcommit') == '등록' and await pg.is_enabled('#xcommit') and '모든 검증을 통과' in await pg.inner_text('#xpass') and await pg.locator('#xchecks em').count() == 20, counts)
     await pg.click('#xcommit'); await pg.wait_for_selector('#xdone', timeout=20000); done = await pg.inner_text('#xdone')
     ok('TC-A4-2-T7 등록 완료: 성공·실패 건수와 등록한 상품', '2건 성공 · 0건 실패' in done and '자동시험아세톤' in done and await pg.locator('#xfailxls').count() == 0, done[:300])
     # 주의: 방금 등록한 상품의 이름·금액을 바꾸고 담당자와 KE 번호를 비움
@@ -210,6 +263,6 @@ async def traffic(c, pg):
 
 
 # 주제마다 새 브라우저에서 로그인부터 시작하므로 하나만 골라 돌려도 된다: python tests/run_all.py --only ops --part stop
-PARTS = {'stop': service_stop, 'owner': owner, 'import': import_form, 'excel': excel_button, 'traffic': traffic}
+PARTS = {'stop': service_stop, 'owner': owner, 'substances': substances, 'subexcel': substances_excel, 'import': import_form, 'excel': excel_button, 'traffic': traffic}
 INIT = "try{localStorage.setItem('loa.datamode','local');Object.keys(localStorage).filter(k=>k.startsWith('loa.notice')).forEach(k=>localStorage.setItem(k,'2999-01-01'))}catch(e){}"
 asyncio.run(run_parts(PARTS, U, ok, R, INIT))

@@ -46,6 +46,7 @@
 | tb_product | 상품 기본정보, 판매 상태, 담당자, 견적 비고 | CFG-04, CFG-07 | FR-40~44 |
 | tb_product_price, tb_product_price_hist | 항목별 통화·금액, 가격 변동 이력 | CFG-05 | FR-43, FR-62 |
 | tb_product_import | 엑셀 일괄 등록 이력 (12-26). 실패 수 = 전체 - created_cnt - updated_cnt. updated_cnt는 이미 있던 상품이고, 그 가운데 내용이 같던 수가 same_cnt(변경 없음)다. 나눠 세기 전의 이력은 same_cnt가 NULL. 원본 파일은 tb_file(암호화). 테스트 사이트는 file_id가 비어 있음 | | FR-42 |
+| tb_substance, tb_substance_change | 기존화학물질 목록(열쇠 ke_no, cas_no는 없을 수 있음)과 목록을 바꾼 이력. 엑셀을 올릴 때마다 목록 전체를 바꾼다. 비어 있으면 상품과 비교하지 않는다 | | FR-90 |
 | tb_app_common_text, tb_app_alpha | 신청서 공통 문구, α 안내 | CFG-08 | FR-67 |
 | tb_product_app_text | 상품별 신청서 문구 (공통 따름/직접 입력/표시 안 함) | CFG-08 | FR-67~69 |
 | tb_app_form, tb_app_form_version | 신청서 양식, 버전별 본문(+ 그 버전의 [별지 2] 공통 문구 `b2c`) | CFG-09 | FR-49, FR-65 |

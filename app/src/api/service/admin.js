@@ -22,6 +22,8 @@ import {
 } from './common';
 import { issuedTempMail, adminIdMail, adminTempMail } from './mailText';
 import { handOverProducts } from './productOwner';
+import { openSubstanceBook, requireListedNumbers } from './substances';
+import { substanceErrors, substanceWarnings } from '@/domain/substance';
 import { storeFile } from './files';
 import { pwOk } from '@/domain/password';
 import { checkBizNo, moveMember } from './member';
@@ -1042,6 +1044,7 @@ async function saveProductOnly({ section = 'ALL', product: input, prices, app_te
     old = all.find(p => p.product_id === oldId) || {},
     ownerBefore = old.owner_admin_id || null;
   const product = saves(section, 'PRODUCT') ? checkedProduct(input, all, oldId) : input;
+  if (saves(section, 'PRODUCT')) await requireListedNumbers(product, old);
   requireOwnerRight(s, section, old, product);
   if (!oldId && !saves(section, 'PRODUCT')) throw new BizError('먼저 상품 정보를 저장해 주세요.');
   if (prices) checkPrices(prices);
@@ -1090,6 +1093,7 @@ export async function deleteProduct({ product_id }) {
 export async function previewImport({ items, earlier_cas = [] }) {
   requireAdmin(true); // 일괄 등록은 본부장·팀장만 (FR-86)
   const lookup = await importLookup(),
+    book = await openSubstanceBook(), // 기존화학물질 목록 (FR-90)
     seen = new Set(
       earlier_cas
         .map(parseCas)
@@ -1103,11 +1107,14 @@ export async function previewImport({ items, earlier_cas = [] }) {
       row = { ...item };
     for (const key of ['sale_yn', 'kcia_yn', ...Object.keys(OPTIONAL_FLAGS)])
       row[key] = String(item[key] || '').toUpperCase();
-    row.errors = importErrors(row, saved, Object.keys(lookup.adminNames), lookup.itemNames);
+    row.errors = [
+      ...importErrors(row, saved, Object.keys(lookup.adminNames), lookup.itemNames),
+      ...substanceErrors(row, book)
+    ];
     if (cas.ok && seen.has(cas.std))
       row.errors.push({ check: 'DUP', cell: 'cas_no', text: '같은 CAS No.가 엑셀에 두 번 있습니다.' });
     seen.add(cas.std);
-    row.warns = importWarnings(row, saved, lookup.itemNames);
+    row.warns = [...importWarnings(row, saved, lookup.itemNames), ...substanceWarnings(row, book)];
     if (row.errors.length)
       return { ...row, kind: '오류', err: row.errors.map(e => e.text).join(' / '), product_id: null };
     return {

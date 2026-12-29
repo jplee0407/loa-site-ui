@@ -16,25 +16,32 @@
           @click="$emit('pick', c.key)"
         >
           {{ counts[c.key].toLocaleString('ko-KR') }}건</button
-        ><em v-else>통과</em>
+        ><em v-else-if="c.byList && !listInUse" class="skip">목록 없음</em><em v-else>통과</em>
       </p>
     </div>
   </div>
   <p class="muted checks-note">
-    CAS 번호와 물질명이 서로 맞는 짝인지는 확인하지 못합니다. 특히 신규 상품은 직접 확인해 주세요.
+    국문 물질명이 CAS 번호와 맞는지는 확인하지 못합니다. 특히 신규 상품은 직접 확인해 주세요.
   </p>
 </template>
 <script setup>
+import { onMounted, ref } from 'vue';
+import { api } from '@/api';
 import { CHECKS } from '@/domain/productImport';
 import { OK_WORD } from '@/composables/importReview';
 defineProps({ counts: { type: Object, required: true }, picked: { type: String, default: '' } }); // counts: { 항목: 건수 }
 defineEmits(['pick']);
+const listInUse = ref(true); // 기존화학물질 목록을 아직 올리지 않았으면 '통과'로 보이지 않게 한다 (FR-90)
+onMounted(async () => (listInUse.value = (await api.matchSubstance({})).in_use));
 const GROUPS = [
   { title: '오류 검사', note: '고쳐야 등록할 수 있음', tone: 'bad', list: CHECKS.errors },
   { title: '주의 검사', note: `맞으면 엑셀에서 "${OK_WORD}"을 고름`, tone: 'warn', list: CHECKS.warns }
 ];
 </script>
 <style scoped>
+.checks p em.skip {
+  color: #64748b;
+}
 .checks {
   display: grid;
   grid-template-columns: 1fr 1fr;

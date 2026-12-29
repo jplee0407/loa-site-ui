@@ -8,9 +8,15 @@
           <h2><span class="catno">1</span>상품 <small class="muted">물질 기본 정보와 판매 구분</small></h2>
           <div class="form">
             <label class="req">물질명</label><input id="p-name" v-model="p.name_ko" /><label>영문명</label
-            ><input id="p-en" v-model="p.name_en" /><label class="req">CAS No.</label
-            ><input id="p-cas" v-model="p.cas_no" @blur="dupCheck" /><span class="hint err" id="dup">{{ dup }}</span
-            ><label class="req">KE 번호</label><input id="p-ke" v-model="p.ke_no" /> <label>판매 구분</label
+            ><input id="p-en" v-model="p.name_en" @input="compareSoon" /><label class="req">CAS No.</label
+            ><input id="p-cas" v-model="p.cas_no" @blur="checkCas" /><span class="hint err" id="dup">{{ dup }}</span
+            ><label class="req">KE 번호</label><input id="p-ke" v-model="p.ke_no" @input="compareSoon" /><span
+              class="hint"
+              :class="listed.kind"
+              id="p-listed"
+              >{{ listed.text }}</span
+            >
+            <label>판매 구분</label
             ><select id="p-sale" v-model="p.sale_yn">
               <option value="Y">판매</option>
               <option value="N">비판매</option>
@@ -463,6 +469,7 @@
 </template>
 <script setup>
 import { parseCas, normCas, CAS_ERR } from '@/domain/search';
+import { fillFrom, substanceBook, substanceErrors, substanceWarnings } from '@/domain/substance';
 import { ref, reactive, computed, onMounted } from 'vue';
 import TestNote from '@/components/TestNote.vue';
 import { useRoute, useRouter } from 'vue-router';
@@ -599,6 +606,7 @@ async function load() {
     notesTxt.value = A.notes.list.join('\n');
     hist.value = await api.getPriceHistory({ product_id: pid.value });
     setTab(p.name_ko);
+    await compare();
   } else {
     if (lead.value) p.owner_admin_id = (admins.value.find(a => a.role_cd === 'STAFF') || admins.value[0]).admin_id;
     p.quote_admin_id = (admins.value.find(a => a.role_cd === 'LEAD') || admins.value[0]).admin_id;
@@ -619,6 +627,39 @@ function dupCheck() {
   p.cas_no = c.std;
   const d = data.value.products.find(x => normCas(x.cas) === c.std && x.id !== pid.value);
   dup.value = d ? '이미 등록된 CAS 번호입니다 (' + short(d.name) + ').' : '';
+}
+// 기존화학물질 목록과 비교 (FR-90): CAS를 넣으면 빈 KE 번호와 영문명을 채운다. 앞서 채운 값은 CAS를 고치면 함께 바꾼다
+const listed = reactive({ kind: '', text: '' }); // kind: err(저장 안 됨) 또는 warn(저장 가능)
+let filled = {};
+async function checkCas() {
+  dupCheck();
+  if (dup.value) return;
+  const book = await readBook();
+  const values = fillFrom(p.cas_no, book) || {};
+  for (const key of ['ke_no', 'name_en']) {
+    const untouched = !p[key].trim() || p[key] === filled[key];
+    if (untouched && p.cas_no.trim()) p[key] = values[key] || '';
+  }
+  filled = values;
+  await compare();
+}
+async function readBook() {
+  const { in_use, rows } = await api.matchSubstance({ cas_no: p.cas_no, ke_no: p.ke_no });
+  return substanceBook(in_use, rows);
+}
+async function compare() {
+  const [cas, ke] = [p.cas_no, p.ke_no],
+    book = await readBook();
+  if (cas !== p.cas_no || ke !== p.ke_no) return; // 기다리는 동안 더 고쳤으면 그때의 비교에 맡긴다
+  const errors = substanceErrors(p, book).map(e => e.text),
+    warnings = substanceWarnings(p, book).map(w => `${w.reason}: ${w.change}`);
+  listed.kind = errors.length ? 'err' : warnings.length ? 'warn' : '';
+  listed.text = [...errors, ...warnings].join(' ');
+}
+let timer;
+function compareSoon() {
+  clearTimeout(timer);
+  timer = setTimeout(compare, 250); // 쓰는 동안 비교해 두어, 저장 단추를 누르는 순간에 안내가 바뀌지 않게 한다
 }
 function appRows() {
   const list = notesTxt.value
@@ -749,6 +790,19 @@ onMounted(load);
 </script>
 <style scoped src="@/styles/price-box.css"></style>
 <style scoped>
+/* 안내 줄이 생기고 없어질 때 아래의 저장 단추가 움직이면 누름이 빗나간다. 한 줄 자리를 늘 비워 둔다 */
+#dup,
+#p-listed {
+  min-height: 1.6em;
+  line-height: 1.6;
+}
+#dup,
+#p-listed.err {
+  color: #be123c;
+}
+#p-listed.warn {
+  color: #b45309;
+}
 .pe-cols {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 138px;

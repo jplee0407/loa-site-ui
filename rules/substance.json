@@ -1,0 +1,377 @@
+{
+  "title": "기존화학물질 목록과 견주기",
+  "ref": "FR-90 · app/src/domain/substance.js",
+  "note": "fixtures.list는 [KE 번호, 화학물질명, CAS]. 오류는 등록할 수 없고 주의는 확인하면 등록할 수 있다. in.in_use가 false면 목록이 없는 것이다.",
+  "fixtures": {
+    "list": [
+      [
+        "KE-33936",
+        "Toluene",
+        "108-88-3"
+      ],
+      [
+        "KE-23193",
+        "Methanol; Methyl alcohol",
+        "67-56-1"
+      ],
+      [
+        "KE-10687",
+        "6-(Dihydrogen phosphate) .beta.-D-glucopyranose, monosodium salt",
+        "84332-92-3"
+      ],
+      [
+        "KE-17755",
+        "D-Glucose-6-phosphate monosodium salt",
+        "84332-92-3"
+      ],
+      [
+        "KE-00049",
+        "Acetic acid fatty acid(C=10-22) Ca complex",
+        null
+      ]
+    ]
+  },
+  "cases": [
+    {
+      "fn": "substanceErrors",
+      "name": "모두 같으면 알릴 것이 없다",
+      "in": {
+        "cas_no": "108-88-3",
+        "ke_no": "KE-33936",
+        "name_en": "Toluene"
+      },
+      "out": []
+    },
+    {
+      "fn": "substanceWarnings",
+      "name": "모두 같으면 알릴 것이 없다",
+      "in": {
+        "cas_no": "108-88-3",
+        "ke_no": "KE-33936",
+        "name_en": "Toluene"
+      },
+      "out": []
+    },
+    {
+      "fn": "substanceErrors",
+      "name": "하이픈 없는 CAS, 소문자 KE, 대문자와 띄어쓰기가 다른 이름도 같은 것으로 본다",
+      "in": {
+        "cas_no": "108883",
+        "ke_no": " ke-33936 ",
+        "name_en": "TOL uene"
+      },
+      "out": []
+    },
+    {
+      "fn": "substanceWarnings",
+      "name": "하이픈 없는 CAS, 소문자 KE, 대문자와 띄어쓰기가 다른 이름도 같은 것으로 본다",
+      "in": {
+        "cas_no": "108883",
+        "ke_no": " ke-33936 ",
+        "name_en": "TOL uene"
+      },
+      "out": []
+    },
+    {
+      "fn": "substanceErrors",
+      "name": "목록의 이름이 여러 개면 하나와 같으면 된다",
+      "in": {
+        "cas_no": "67-56-1",
+        "ke_no": "KE-23193",
+        "name_en": "Methyl alcohol"
+      },
+      "out": []
+    },
+    {
+      "fn": "substanceWarnings",
+      "name": "목록의 이름이 여러 개면 하나와 같으면 된다",
+      "in": {
+        "cas_no": "67-56-1",
+        "ke_no": "KE-23193",
+        "name_en": "Methyl alcohol"
+      },
+      "out": []
+    },
+    {
+      "fn": "substanceErrors",
+      "name": "목록에 적힌 여러 이름을 그대로 적어도 된다",
+      "in": {
+        "cas_no": "67-56-1",
+        "ke_no": "KE-23193",
+        "name_en": "Methanol; Methyl alcohol"
+      },
+      "out": []
+    },
+    {
+      "fn": "substanceWarnings",
+      "name": "목록에 적힌 여러 이름을 그대로 적어도 된다",
+      "in": {
+        "cas_no": "67-56-1",
+        "ke_no": "KE-23193",
+        "name_en": "Methanol; Methyl alcohol"
+      },
+      "out": []
+    },
+    {
+      "fn": "substanceErrors",
+      "name": "CAS는 있는데 KE가 다르면 오류이고 이름은 따로 알리지 않는다",
+      "in": {
+        "cas_no": "108-88-3",
+        "ke_no": "KE-23193",
+        "name_en": "Other"
+      },
+      "out": [
+        {
+          "check": "KE_MISMATCH",
+          "cell": "ke_no",
+          "text": "KE 번호가 기존화학물질 목록과 다릅니다. 목록에서 108-88-3의 KE 번호는 KE-33936입니다."
+        }
+      ]
+    },
+    {
+      "fn": "substanceWarnings",
+      "name": "CAS는 있는데 KE가 다르면 오류이고 이름은 따로 알리지 않는다",
+      "in": {
+        "cas_no": "108-88-3",
+        "ke_no": "KE-23193",
+        "name_en": "Other"
+      },
+      "out": []
+    },
+    {
+      "fn": "substanceErrors",
+      "name": "CAS 하나에 KE가 둘이면 어느 것이든 맞다",
+      "in": {
+        "cas_no": "84332-92-3",
+        "ke_no": "KE-17755",
+        "name_en": "D-Glucose-6-phosphate monosodium salt"
+      },
+      "out": []
+    },
+    {
+      "fn": "substanceWarnings",
+      "name": "CAS 하나에 KE가 둘이면 어느 것이든 맞다",
+      "in": {
+        "cas_no": "84332-92-3",
+        "ke_no": "KE-17755",
+        "name_en": "D-Glucose-6-phosphate monosodium salt"
+      },
+      "out": []
+    },
+    {
+      "fn": "substanceErrors",
+      "name": "CAS 하나에 KE가 둘인데 둘 다 아니면 모두 알려 준다",
+      "in": {
+        "cas_no": "84332-92-3",
+        "ke_no": "KE-1",
+        "name_en": "A"
+      },
+      "out": [
+        {
+          "check": "KE_MISMATCH",
+          "cell": "ke_no",
+          "text": "KE 번호가 기존화학물질 목록과 다릅니다. 목록에서 84332-92-3의 KE 번호는 KE-10687, KE-17755입니다."
+        }
+      ]
+    },
+    {
+      "fn": "substanceWarnings",
+      "name": "CAS 하나에 KE가 둘인데 둘 다 아니면 모두 알려 준다",
+      "in": {
+        "cas_no": "84332-92-3",
+        "ke_no": "KE-1",
+        "name_en": "A"
+      },
+      "out": []
+    },
+    {
+      "fn": "substanceErrors",
+      "name": "목록에 없는 CAS에 다른 물질의 KE를 적으면 오류",
+      "in": {
+        "cas_no": "71-43-2",
+        "ke_no": "KE-33936",
+        "name_en": "Benzene"
+      },
+      "out": [
+        {
+          "check": "KE_MISMATCH",
+          "cell": "ke_no",
+          "text": "KE 번호가 기존화학물질 목록과 다릅니다. 목록에서 KE-33936은(는) CAS 108-88-3의 번호입니다."
+        }
+      ]
+    },
+    {
+      "fn": "substanceWarnings",
+      "name": "목록에 없는 CAS에 다른 물질의 KE를 적으면 오류",
+      "in": {
+        "cas_no": "71-43-2",
+        "ke_no": "KE-33936",
+        "name_en": "Benzene"
+      },
+      "out": []
+    },
+    {
+      "fn": "substanceErrors",
+      "name": "CAS도 KE도 목록에 없으면 주의",
+      "in": {
+        "cas_no": "71-43-2",
+        "ke_no": "KE-1",
+        "name_en": "Benzene"
+      },
+      "out": []
+    },
+    {
+      "fn": "substanceWarnings",
+      "name": "CAS도 KE도 목록에 없으면 주의",
+      "in": {
+        "cas_no": "71-43-2",
+        "ke_no": "KE-1",
+        "name_en": "Benzene"
+      },
+      "out": [
+        {
+          "check": "NOT_LISTED",
+          "cell": "cas_no",
+          "reason": "기존화학물질 목록에 없음",
+          "change": "71-43-2"
+        }
+      ]
+    },
+    {
+      "fn": "substanceErrors",
+      "name": "목록에 CAS가 없는 물질은 KE 번호로만 견준다",
+      "in": {
+        "cas_no": "71-43-2",
+        "ke_no": "KE-00049",
+        "name_en": "Acetic acid fatty acid(C=10-22) Ca complex"
+      },
+      "out": []
+    },
+    {
+      "fn": "substanceWarnings",
+      "name": "목록에 CAS가 없는 물질은 KE 번호로만 견준다",
+      "in": {
+        "cas_no": "71-43-2",
+        "ke_no": "KE-00049",
+        "name_en": "Acetic acid fatty acid(C=10-22) Ca complex"
+      },
+      "out": []
+    },
+    {
+      "fn": "substanceErrors",
+      "name": "KE를 비우면 오류로 보지 않고 이름만 견준다",
+      "in": {
+        "cas_no": "108-88-3",
+        "ke_no": "",
+        "name_en": "Methylbenzene"
+      },
+      "out": []
+    },
+    {
+      "fn": "substanceWarnings",
+      "name": "KE를 비우면 오류로 보지 않고 이름만 견준다",
+      "in": {
+        "cas_no": "108-88-3",
+        "ke_no": "",
+        "name_en": "Methylbenzene"
+      },
+      "out": [
+        {
+          "check": "EN_DIFF",
+          "cell": "name_en",
+          "reason": "영문명이 기존화학물질 목록과 다름",
+          "change": "Methylbenzene (목록: Toluene)"
+        }
+      ]
+    },
+    {
+      "fn": "substanceErrors",
+      "name": "영문명이 다르면 주의",
+      "in": {
+        "cas_no": "67-56-1",
+        "ke_no": "KE-23193",
+        "name_en": "Wood alcohol"
+      },
+      "out": []
+    },
+    {
+      "fn": "substanceWarnings",
+      "name": "영문명이 다르면 주의",
+      "in": {
+        "cas_no": "67-56-1",
+        "ke_no": "KE-23193",
+        "name_en": "Wood alcohol"
+      },
+      "out": [
+        {
+          "check": "EN_DIFF",
+          "cell": "name_en",
+          "reason": "영문명이 기존화학물질 목록과 다름",
+          "change": "Wood alcohol (목록: Methanol; Methyl alcohol)"
+        }
+      ]
+    },
+    {
+      "fn": "substanceErrors",
+      "name": "영문명을 비우면 이름은 견주지 않는다",
+      "in": {
+        "cas_no": "108-88-3",
+        "ke_no": "KE-33936",
+        "name_en": ""
+      },
+      "out": []
+    },
+    {
+      "fn": "substanceWarnings",
+      "name": "영문명을 비우면 이름은 견주지 않는다",
+      "in": {
+        "cas_no": "108-88-3",
+        "ke_no": "KE-33936",
+        "name_en": ""
+      },
+      "out": []
+    },
+    {
+      "fn": "substanceErrors",
+      "name": "틀린 CAS는 견주지 않는다(CAS 오류로 알림)",
+      "in": {
+        "cas_no": "108-88-4",
+        "ke_no": "KE-33936",
+        "name_en": "Toluene"
+      },
+      "out": []
+    },
+    {
+      "fn": "substanceWarnings",
+      "name": "틀린 CAS는 견주지 않는다(CAS 오류로 알림)",
+      "in": {
+        "cas_no": "108-88-4",
+        "ke_no": "KE-33936",
+        "name_en": "Toluene"
+      },
+      "out": []
+    },
+    {
+      "fn": "substanceErrors",
+      "name": "목록을 아직 올리지 않았으면 견주지 않는다",
+      "in": {
+        "cas_no": "108-88-3",
+        "ke_no": "KE-1",
+        "name_en": "Other",
+        "in_use": false
+      },
+      "out": []
+    },
+    {
+      "fn": "substanceWarnings",
+      "name": "목록을 아직 올리지 않았으면 견주지 않는다",
+      "in": {
+        "cas_no": "108-88-3",
+        "ke_no": "KE-1",
+        "name_en": "Other",
+        "in_use": false
+      },
+      "out": []
+    }
+  ]
+}

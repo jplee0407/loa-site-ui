@@ -212,6 +212,27 @@ CREATE TABLE tb_product_import (
   reg_dt        timestamp    NOT NULL
 );
 
+-- 기존화학물질 목록과 바꾼 이력 (FR-90). 목록은 엑셀을 올려 통째로 바꾼다
+CREATE TABLE tb_substance (
+  ke_no         varchar(30)   PRIMARY KEY,
+  seq_no        integer       NOT NULL,          -- 원본 목록의 연번
+  name_en       varchar(1000) NOT NULL,          -- 이름이 여러 개면 ;로 이어져 있음
+  cas_no        varchar(30)                      -- 없는 물질은 NULL. 하나의 CAS에 KE가 둘일 수 있음
+);
+CREATE INDEX ix_substance_cas ON tb_substance (cas_no);
+CREATE TABLE tb_substance_change (
+  change_id     bigint       PRIMARY KEY,
+  file_nm       varchar(255) NOT NULL,
+  total_cnt     integer      NOT NULL,
+  no_cas_cnt    integer      NOT NULL,           -- CAS가 없는 물질
+  added_cnt     integer      NOT NULL,
+  removed_cnt   integer      NOT NULL,
+  changed_cnt   integer      NOT NULL,           -- 이름이나 CAS가 바뀐 물질
+  admin_id      bigint       NOT NULL,           -- 계정을 지워도 이력은 남으므로 참조로 묶지 않는다
+  admin_nm      varchar(50)  NOT NULL,
+  reg_dt        timestamp    NOT NULL
+);
+
 -- CFG-08 신청서 문구: 양식 공통 + 상품별
 CREATE TABLE tb_app_common_text (
   form_cd       varchar(10)  NOT NULL,           -- KCIA / TO21 / KCIA_CHG / TO21_CHG(변경등록)

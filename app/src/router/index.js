@@ -30,7 +30,8 @@ export const ADMIN_MENU = [
     items: [
       ['products', 'SCR-A-04', '상품 목록'],
       ['product-new', 'SCR-A-04-1', '개별 상품등록'],
-      ['product-excel', 'SCR-A-04-2', '엑셀 일괄 등록']
+      ['product-excel', 'SCR-A-04-2', '엑셀 일괄 등록'],
+      ['substances', 'SCR-A-19', '기존화학물질 목록']
     ]
   },
   {
@@ -64,6 +65,7 @@ const V = {
   products: 'Products',
   'product-new': 'ProductEdit',
   'product-excel': 'ProductExcel',
+  substances: 'Substances',
   members: 'Members',
   notices: 'NoticesAdmin',
   forms: 'Forms',

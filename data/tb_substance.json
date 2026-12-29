@@ -1,0 +1,78 @@
+{
+ "table": "tb_substance",
+ "next_id": 1,
+ "rows": [
+  {
+   "ke_no": "KE-00001",
+   "seq_no": 1,
+   "name_en": "Abitol",
+   "cas_no": "1333-89-7"
+  },
+  {
+   "ke_no": "KE-00049",
+   "seq_no": 49,
+   "name_en": "Acetic acid fatty acid(C=10-22) Ca complex",
+   "cas_no": null
+  },
+  {
+   "ke_no": "KE-02150",
+   "seq_no": 2150,
+   "name_en": "Benzene",
+   "cas_no": "71-43-2"
+  },
+  {
+   "ke_no": "KE-10687",
+   "seq_no": 10687,
+   "name_en": "6-(Dihydrogen phosphate) .beta.-D-glucopyranose, monosodium salt",
+   "cas_no": "84332-92-3"
+  },
+  {
+   "ke_no": "KE-17074",
+   "seq_no": 17074,
+   "name_en": "Formaldehyde; Formalin",
+   "cas_no": "50-00-0"
+  },
+  {
+   "ke_no": "KE-17755",
+   "seq_no": 17755,
+   "name_en": "D-Glucose-6-phosphate monosodium salt",
+   "cas_no": "84332-92-3"
+  },
+  {
+   "ke_no": "KE-20189",
+   "seq_no": 20189,
+   "name_en": "Hydrogen chloride; Hydrochloric acid",
+   "cas_no": "7647-01-0"
+  },
+  {
+   "ke_no": "KE-23193",
+   "seq_no": 23193,
+   "name_en": "Methanol; Methyl alcohol",
+   "cas_no": "67-56-1"
+  },
+  {
+   "ke_no": "KE-25818",
+   "seq_no": 25818,
+   "name_en": "Nickel; Raney nickel",
+   "cas_no": "7440-02-0"
+  },
+  {
+   "ke_no": "KE-32570",
+   "seq_no": 32570,
+   "name_en": "Sulfuric acid",
+   "cas_no": "7664-93-9"
+  },
+  {
+   "ke_no": "KE-33936",
+   "seq_no": 33936,
+   "name_en": "Toluene",
+   "cas_no": "108-88-3"
+  },
+  {
+   "ke_no": "KE-35427",
+   "seq_no": 35427,
+   "name_en": "Xylene; Dimethylbenzene",
+   "cas_no": "1330-20-7"
+  }
+ ]
+}

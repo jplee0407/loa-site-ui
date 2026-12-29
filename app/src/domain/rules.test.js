@@ -19,10 +19,18 @@ import { bizNoCheck, formatBizNo, bizNoWithCheck } from './bizno';
 import { formatTel, formatMobile } from './tel';
 import { checkInquiry } from './inquiry';
 import { importChanges, importErrors, importWarnings } from './productImport';
+import { substanceBook, substanceErrors, substanceWarnings } from './substance';
 
 const DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../rules');
 
+const bookOf = (i, f) =>
+  substanceBook(
+    i.in_use !== false,
+    f.list.map(([ke_no, name_en, cas_no]) => ({ ke_no, name_en, cas_no }))
+  );
 const RUN = {
+  substanceErrors: (i, f) => substanceErrors(i, bookOf(i, f)),
+  substanceWarnings: (i, f) => substanceWarnings(i, bookOf(i, f)),
   canEditPrice: i => canEditPrice(i.role, i.edit),
   calcOrder: (i, f) => {
     const { prices, ...p } = f.order.products[i.p];
