@@ -43,7 +43,8 @@
 | getSellerHist | GET /admin/settings/seller/history | 관리자 | tb_seller_hist | CFG-01 | ● |
 | getDashboard | GET /admin/dashboard | 관리자 | tb_application·tb_application_upload·tb_quote·tb_manual_quote·tb_inquiry (quote = quote_system + quote_manual, 이번 달·지난달·12주 건수, 내 담당 구매요청) | FR-76 | ● |
 | recordVisit | POST /visits `{ref_host, utm_source}` (사이트 이름만, 같은 IP에서 1분 60번까지) | 누구나 | tb_visit_log | FR-89 | ● (서버) |
-| getTraffic | GET /admin/traffic?from=&to= (비우면 30일, 최대 1년) | 본부장/팀장 | tb_visit_log | FR-89 | ● (테스트 사이트는 견본) |
+| getTraffic | GET /admin/traffic?from=&to= (비우면 30일, 최대 1년) | 관리자 | tb_visit_log | FR-89 | ● (테스트 사이트는 견본) |
+| listVisits | GET /admin/traffic/visits?from=&to=&page= (최근 3개월, 최신순) | 관리자 | tb_visit_detail | FR-89 | ● (테스트 사이트는 견본) |
 | getFxCurrent | GET /admin/fx/current | 관리자 | tb_fx_rate (현재 환율·갱신 안 됨 여부) | CFG-12 | ● |
 | getFxHist | GET /admin/fx | 관리자 | tb_fx_rate (입력·갱신 이력, 입력자) | CFG-12 | ● |
 | saveFxRate | POST /admin/fx (usd·eur = 살 때 환율) | 관리자(누구나) | tb_fx_rate, tb_audit_log | CFG-12 | ● |
@@ -100,6 +101,8 @@
 | issueMemberTempPassword | POST /admin/members/{member_id}/temp-password | tb_member, tb_mail_log | FR-46, FR-50 | ● |
 | resendMail | POST /admin/mails/{mail_id}/resend | 실패한 업무 메일 다시 보내기 | FR-50 | ● |
 | changeProductOwner | PUT /admin/products/{product_id}/owner | 물질의 실무 담당자 변경(본부장·팀장). 그 물질의 구매요청도 넘어가고 두 담당자에게 메일 | FR-36 | ● |
+| listOwnerHistory | GET /admin/products/{product_id}/owner-history | tb_product_owner_hist: 담당자마다 맡은 기간과 견적·문의·구매 건수 | FR-36 | ● |
+| listOwnerWorks | GET /admin/owner-history/{hist_id}/works?kind=QUOTE·INQUIRY·ORDER | 그 기간의 목록 | FR-36 | ● |
 | getProductOwner | GET /admin/products/{product_id}/owner | 담당자 변경 확인 창(물질, 지금 담당자, 구매요청 수) | FR-36 | ● |
 | listMails | GET /admin/mails?group=BIZ\|SYS&status=SENT\|FAIL | tb_mail_log. 12-21: group = BIZ(업무메일 이력, SCR-A-09) / SYS(시스템 메일, SCR-A-09-1), 없으면 전체 | FR-50 | ● |
 | listAudit | GET /admin/audit (엑셀은 화면에 걸러진 목록으로 만듦) | tb_audit_log | FR-55 | ● |

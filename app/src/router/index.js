@@ -46,7 +46,7 @@ export const ADMIN_MENU = [
       ['fx', 'SCR-A-14', '환율 관리'],
       ['seller', 'SCR-A-13', '판매자 정보 관리'],
       ['admins', 'SCR-A-10', '관리자 계정 관리'],
-      ['traffic', 'SCR-A-17', '유입 통계', 'LEAD'] // 넷째 값: 메뉴가 보이는 권한 (없으면 모든 관리자)
+      ['traffic', 'SCR-A-17', '유입 통계']
     ]
   },
   {
@@ -98,6 +98,7 @@ const adminChildren = ADMIN_MENU.flatMap(g => g.items)
     { path: 'me', name: 'a-me', meta: { id: 'SCR-A-16', title: '내 정보' }, component: view('AdminMe') }
   ]); // 내 정보: 오른쪽 위 이름을 누름 (12-20)
 const routes = [
+  { path: '/card', redirect: '/' }, // 명함 QR의 주소 (FR-89). 인쇄한 명함에 들어 있으므로 지우지 않는다
   {
     path: '/',
     component: BuyerLayout,

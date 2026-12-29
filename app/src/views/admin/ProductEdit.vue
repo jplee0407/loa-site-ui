@@ -33,7 +33,7 @@
               <option v-for="(b, i) in BANDS" :key="i" :value="i">{{ b }}</option>
             </select>
             <label>실무 담당자</label>
-            <div>
+            <div class="owner-row">
               <select
                 id="p-owner"
                 class="field"
@@ -47,6 +47,9 @@
               <span id="p-team"
                 >담당팀 <b>{{ team || '-' }}</b></span
               >
+              <button v-if="pid" class="btn sm" type="button" id="p-owner-hist" @click="ownerHist = true">
+                담당자 이력
+              </button>
               <span class="muted" id="owner-hint" style="font-size: 13px">{{
                 lead ? '알림 메일·내 담당 필터 기준' : '본부장·팀장만 바꿀 수 있습니다'
               }}</span>
@@ -466,6 +469,7 @@
       ><button class="btn danger" data-ok @click="del">삭제</button></template
     ></Modal
   >
+  <OwnerHistory v-if="ownerHist" :product-id="pid" @close="ownerHist = false" />
 </template>
 <script setup>
 import { parseCas, normCas, CAS_ERR } from '@/domain/search';
@@ -475,6 +479,7 @@ import TestNote from '@/components/TestNote.vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useTabTitle } from '@/composables/adminTabs';
 import Modal from '@/components/Modal.vue';
+import OwnerHistory from '@/components/OwnerHistory.vue';
 import PriceHistView from '@/components/PriceHistView.vue';
 import PriceInput from '@/components/PriceInput.vue';
 import ReferencePrice from '@/components/ReferencePrice.vue';
@@ -517,6 +522,7 @@ const pid = ref(route.params.id ? +route.params.id : null),
   dup = ref(''),
   prev = ref(''),
   delAsk = ref(false),
+  ownerHist = ref(false),
   stamps = ref([]); // 정부수입인지(기업 구분별): 보기만
 // 오른쪽 바로가기 (FR-41)
 const SECS = [
@@ -788,7 +794,14 @@ async function del() {
 }
 onMounted(load);
 </script>
-<style scoped src="@/styles/price-box.css"></style>
+<style scoped src="@/styles/price-box.css">
+.owner-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+</style>
 <style scoped>
 /* 안내 줄이 생기고 없어질 때 아래의 저장 단추가 움직이면 누름이 빗나간다. 한 줄 자리를 늘 비워 둔다 */
 #dup,

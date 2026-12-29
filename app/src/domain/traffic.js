@@ -6,9 +6,26 @@ export const CHANNEL_NAMES = {
   CHATGPT: 'ChatGPT',
   CLAUDE: 'Claude',
   GEMINI: 'Gemini',
+  CARD: '명함 QR',
   DIRECT: '직접 접속',
   ETC: '기타'
 };
+
+/**
+ * 어디에서 들어왔는지. 서버에는 바로 전 사이트의 이름과 ? 앞까지의 주소만 보낸다
+ * @param {{referrer: string, url: string, isNew: boolean}} page isNew: 새로고침이나 뒤로 가기로 다시 열린 것이 아님
+ */
+export function arrivalOf({ referrer, url, isNew }) {
+  const here = new URL(url),
+    before = isNew && referrer ? new URL(referrer) : null,
+    isOutside = !!before && before.hostname !== here.hostname;
+  const utm = /\/card\/?$/.test(here.pathname) ? 'card-qr' : here.searchParams.get('utm_source') || '';
+  return {
+    ref_host: isOutside ? before.hostname : '',
+    ref_url: isOutside ? referrer.split(/[?#]/)[0] : '',
+    utm_source: isNew ? utm : ''
+  };
+}
 
 /** 비율. 나눌 값이 없으면 '-' */
 export const percent = (part, whole) => (whole ? ((part / whole) * 100).toFixed(1) + '%' : '-');

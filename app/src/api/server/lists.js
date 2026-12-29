@@ -124,6 +124,8 @@ export const LISTS = {
     ...application,
     ...rest
   })),
+  listVisits: list('listVisits', { sort: [], find: [] }),
+  listOwnerWorks: list('listOwnerWorks', { sort: [], find: [] }),
   getSellerHist: list('getSellerHist', { sort: ['reg_dt', 'reg_admin_nm', 'chg_items'], find: [] })
 };
 

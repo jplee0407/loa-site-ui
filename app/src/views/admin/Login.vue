@@ -3,7 +3,7 @@
     <div class="card">
       <h1 style="font-size: 22px; margin: 0 0 4px"><b style="color: #2563eb">LOA</b>HUB 관리자</h1>
       <p class="muted" style="margin: 0 0 18px; font-size: 13px">관리자 전용 페이지입니다</p>
-      <form v-if="!step2" id="alogin" class="form" style="grid-template-columns: 1fr" @submit.prevent="go">
+      <form v-if="!step2" id="alogin" class="form" style="grid-template-columns: 1fr" @submit.prevent="go()">
         <label for="aid">아이디</label><input id="aid" v-model="id" autocomplete="username" /><label for="apw"
           >비밀번호</label
         ><input id="apw" type="password" v-model="pw" autocomplete="current-password" />
@@ -33,7 +33,7 @@
         <p class="err" id="acerr">{{ err }}</p>
         <button class="btn primary" :disabled="busy">인증하고 로그인</button>
         <div class="btns" style="justify-content: space-between">
-          <button class="link sm-link" type="button" @click="go">코드 다시 받기</button
+          <button class="link sm-link" type="button" @click="go()">코드 다시 받기</button
           ><button class="link sm-link" type="button" @click="reset">처음으로</button>
         </div>
         <TestNote v-if="step2.test_code"
@@ -46,7 +46,7 @@
       </p>
     </div>
   </div>
-  <InUseConfirm v-if="inUse" :message="inUse" @close="inUse = ''" @ok="verify(true)" />
+  <InUseConfirm v-if="inUse" :message="inUse" @close="inUse = ''" @ok="step2 ? verify(true) : go(true)" />
   <MockBar />
 </template>
 <script setup>
@@ -80,18 +80,27 @@ function tick() {
     timer.value = String(Math.floor(left / 60)).padStart(2, '0') + ':' + String(left % 60).padStart(2, '0');
   }, 1000);
 }
-async function go() {
+const enter = () => router.push(safeNext(route.query.next, '/admin'));
+/** 서버 설정으로 메일 인증코드를 끄면 비밀번호만으로 들어간다 (FR-61). force: 다른 기기를 로그아웃하고 계속 */
+async function go(force = false) {
+  inUse.value = '';
   busy.value = true;
   err.value = '';
   try {
-    step2.value = await api.adminLogin({ login_id: id.value.trim(), password: pw.value });
+    const answer = await api.adminLogin({ login_id: id.value.trim(), password: pw.value, force });
+    if (!answer.need_code) return enter();
+    step2.value = answer;
     code.value = '';
     tick();
   } catch (e) {
-    err.value = errMsg(e);
+    showError(e);
   } finally {
     busy.value = false;
   }
+}
+function showError(e) {
+  if (e.code === 'IN_USE') inUse.value = e.message;
+  else err.value = errMsg(e);
 }
 async function verify(force = false) {
   inUse.value = '';
@@ -99,10 +108,9 @@ async function verify(force = false) {
   err.value = '';
   try {
     await api.verifyAdminCode({ login_id: id.value.trim(), code: code.value, force });
-    router.push(safeNext(route.query.next, '/admin'));
+    enter();
   } catch (e) {
-    if (e.code === 'IN_USE') inUse.value = e.message;
-    else err.value = errMsg(e);
+    showError(e);
   } finally {
     busy.value = false;
   }

@@ -9,7 +9,8 @@ const SAMPLE = [
   ['CHATGPT', 64, 55, 14, 4],
   ['CLAUDE', 18, 14, 5, 2],
   ['GEMINI', 21, 17, 3, 1],
-  ['DIRECT', 305, 221, 52, 17],
+  ['CARD', 12, 11, 2, 1],
+  ['DIRECT', 293, 210, 50, 16],
   ['ETC', 75, 65, 8, 1]
 ];
 const SAMPLE_SITES = [
@@ -35,8 +36,31 @@ function sampleDays(from, to) {
   return days;
 }
 
+// 세부 이력의 견본: [며칠 전, 시각, 경로, 들어오기 전 사이트]
+const SAMPLE_VISITS = [
+  [0, '09:08:47', 'ETC', 'https://www.example.com/board/12'],
+  [0, '08:52:20', 'NAVER', 'https://search.naver.com/search.naver'],
+  [0, '08:31:05', 'CARD', ''],
+  [1, '17:47:12', 'GOOGLE', 'https://www.google.com/'],
+  [1, '15:30:58', 'DIRECT', ''],
+  [1, '10:15:33', 'DAUM', 'https://search.daum.net/search'],
+  [3, '14:20:20', 'CHATGPT', 'https://chatgpt.com/'],
+  [9, '11:02:41', 'CLAUDE', 'https://claude.ai/'],
+  [20, '13:36:09', 'GEMINI', 'https://gemini.google.com/'],
+  [45, '16:11:27', 'NAVER', 'https://blog.naver.com/']
+];
+
+export async function listVisits() {
+  requireAdmin();
+  return SAMPLE_VISITS.map(([daysAgo, time, channel, referer_url]) => {
+    const day = new Date();
+    day.setDate(day.getDate() - daysAgo);
+    return { visit_dt: localYmd(day) + 'T' + time, channel, referer_url };
+  });
+}
+
 export async function getTraffic({ from, to }) {
-  requireAdmin(true);
+  requireAdmin();
   return {
     is_sample: true,
     from,

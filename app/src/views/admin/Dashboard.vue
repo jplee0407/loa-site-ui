@@ -1,5 +1,7 @@
 <template>
   <h1>대시보드</h1>
+  <button class="btn sm" id="qr-open" @click="qrOpen = true">명함 QR 내려받기</button>
+  <CardQr v-if="qrOpen" @close="qrOpen = false" />
   <p class="muted" style="margin: -6px 0 12px; font-size: 13.5px">
     위쪽 숫자는 사이트 전체의 이번 달 건수(지난달 대비)와 최근 12주 추이입니다. 아래는 내가 실무 담당자인
     구매요청입니다.
@@ -122,12 +124,14 @@
 // 대시보드 (FR-76, docs/screens/SCR-A-15.md). 숫자는 모두 서비스(getDashboard)가 계산하고 화면은 보여 주기만 한다
 import { ref, computed, onMounted } from 'vue';
 import AgList from '@/components/AgList.vue';
+import CardQr from '@/components/CardQr.vue';
 import { api } from '@/api';
 import { run } from '@/composables/ui';
 import { num, ymd } from '@/domain/format';
 const d = ref(null),
   st = ref(''),
-  hv = ref(null);
+  hv = ref(null),
+  qrOpen = ref(false);
 import { REQ_ST as ST } from '@/composables/admin';
 /** 시스템(회원이 사이트에서)과 수기(담당자가 발급)로 나눈 건수 */
 const split = key => [
@@ -196,6 +200,10 @@ onMounted(async () => {
 });
 </script>
 <style scoped>
+#qr-open {
+  float: right;
+  margin-top: -44px;
+}
 .dash-cards {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

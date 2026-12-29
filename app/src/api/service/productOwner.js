@@ -3,6 +3,7 @@ import { rows, mutate, now } from '../store/db';
 import { short } from '@/domain/format';
 import { audit, mail, requireAdmin } from './common';
 import { ownerMail } from './mailText';
+import { keepOwnerTerms } from './ownerHistory';
 const MAX_ROWS = 50;
 /** changes: [{ product, before, after }] — before·after는 관리자 번호(없으면 null) */
 export async function handOverProducts(changes, { notify = true } = {}) {
@@ -16,6 +17,7 @@ export async function handOverProducts(changes, { notify = true } = {}) {
       r => r.forEach(a => newOwner.has(a.product_id) && (a.owner_admin_id = newOwner.get(a.product_id))),
       'owner by product'
     );
+  await keepOwnerTerms(moved);
   const admins = await rows('tb_admin'),
     find = id => admins.find(a => a.admin_id === id),
     nameOf = id => (find(id) || {}).admin_nm || '지정 안 됨';

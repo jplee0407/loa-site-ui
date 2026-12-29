@@ -519,6 +519,18 @@ CREATE TABLE tb_audit_log (
   detail        text                             -- 고치기 전후: 한 줄에 '항목: 전 → 후'
 );
 
+-- 실무 담당자가 물질을 맡은 기간 (FR-36, 2026-12-29). 계정을 지워도 이력은 남도록 이름을 함께 둔다
+CREATE TABLE tb_product_owner_hist (
+  hist_id       bigint       PRIMARY KEY,
+  product_id    bigint       NOT NULL REFERENCES tb_product(product_id),
+  admin_id      bigint       NOT NULL,
+  admin_nm      varchar(50)  NOT NULL,           -- 맡을 때의 이름
+  dept_nm       varchar(50),                     -- 맡을 때의 부서
+  start_dt      timestamp    NOT NULL,
+  end_dt        timestamp                        -- 지금 맡고 있으면 비움
+);
+CREATE INDEX ix_owner_hist_product ON tb_product_owner_hist(product_id);
+
 -- 검색용 지문(블라인드 인덱스) 색인: 이메일로 찾기 (암호문은 매번 달라 직접 검색할 수 없음)
 CREATE INDEX ix_member_email_bidx ON tb_member(email_bidx);
 CREATE INDEX ix_admin_email_bidx ON tb_admin(email_bidx);

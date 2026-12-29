@@ -64,7 +64,8 @@ export const ROUTES = {
   loadApplicationData: ['POST', '/applications/form'],
   getDashboard: ['GET', '/admin/dashboard'], // 대시보드 (FR-76)
   recordVisit: ['POST', '/visits'], // 유입 통계 기록 (FR-89)
-  getTraffic: ['GET', '/admin/traffic'], // 유입 통계 화면. 본부장/팀장만
+  getTraffic: ['GET', '/admin/traffic'], // 유입 통계 화면
+  listVisits: ['GET', '/admin/traffic/visits'], // 유입 통계의 세부 이력
   listRequests: ['GET', '/admin/requests'],
   getProductOwner: ['GET', '/admin/products/{product_id}/owner'], // 담당자 변경 확인 창 (FR-36)
   changeProductOwner: ['PUT', '/admin/products/{product_id}/owner'], // 그 물질의 구매요청도 함께 넘어간다
@@ -72,6 +73,8 @@ export const ROUTES = {
   getMyAdmin: ['GET', '/admin/me'],
   updateMyAdmin: ['PUT', '/admin/me'],
   changeAdminPassword: ['PUT', '/admin/me/password'], // 관리자 내 정보 (SCR-A-16)
+  listOwnerHistory: ['GET', '/admin/products/{product_id}/owner-history'], // 담당자마다 맡은 기간과 업무 수 (FR-36)
+  listOwnerWorks: ['GET', '/admin/owner-history/{hist_id}/works'], // 그 기간의 견적·문의·구매 목록
   listQuotesAdmin: ['GET', '/admin/quotes'],
   listInquiries: ['GET', '/admin/inquiries'],
   getMemberDetail: ['GET', '/admin/members/{member_id}'],

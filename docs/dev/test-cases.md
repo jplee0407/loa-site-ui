@@ -416,7 +416,10 @@ python tests/server/e2e_buyer.py --prod   # e2e_admin.py, e2e_states.py 도 같�
 
 | ID | 요구사항 | 확인하는 것 | 결과 |
 |---|---|---|---|
-| TC-A17-01~06 | FR-89 | 테스트 사이트: 실무 담당자는 볼 수 없음, 견본 표시와 카드 4개, 경로 8가지 순서, 기타의 사이트 이름, 기간과 그래프, 마우스 안내 | 통과 (tests/e2e_ops.py --part traffic) |
+| TC-A17-01~06 | FR-89 | 테스트 사이트: 실무 담당자도 봄, 견본 표시와 카드 4개, 경로 9가지 순서, 기타의 사이트 이름, 기간과 그래프, 마우스 안내 | 통과 (tests/e2e_ops.py --part traffic) |
+| TC-A17-07~10 | FR-89 | 세부 이력의 순서와 기간, 명함 QR의 SVG·PNG, `/card`가 첫 화면으로 | 통과 (tests/e2e_ops.py --part traffic) |
+| TC-A4-HIST1~2 | FR-36 | 담당자 이력: 맡은 기간과 건수, 숫자를 누르면 목록 | 통과 (tests/e2e_ops.py --part owner) |
+| TC-A1-NOCODE | FR-61 | 메일 인증코드를 끈 서버: 비밀번호만으로 로그인, 틀린 비밀번호 안내, 다른 기기 확인 | 통과 (tests/server/e2e_nocode.py, 서버를 `LOA_ADMIN_MAIL_CODE=false`로 켜고) |
 | TC-A17-S | FR-89 | 서버 연결: 네이버·ChatGPT·직접·기타 판정, 쿠키 내용과 90일, 같은 날 다시 와도 1명, 견적 두 번에 1명, 로봇·관리자 화면은 세지 않음, 기록이 실패해도 검색됨, 권한 | 통과 (tests/server/e2e_traffic.py) |
 | 서버 자동 | FR-89 | 경로 판정, 고친 쿠키 거절, 기간 안에서 1명, 기록 표가 없어도 견적 발급, 날인본 접수 기록, 저장하는 칸 | 통과 (loa-site-api traffic 시험) |
 

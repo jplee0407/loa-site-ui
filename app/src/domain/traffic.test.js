@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { percent, sortChannels, axisTicks, dateTicks } from './traffic';
+import { arrivalOf, percent, sortChannels, axisTicks, dateTicks } from './traffic';
 
 describe('유입 통계 계산 (FR-89)', () => {
   it('비율은 소수 첫째 자리까지, 방문자가 없으면 -', () => {
@@ -27,5 +27,25 @@ describe('유입 통계 계산 (FR-89)', () => {
     expect(dateTicks(1)).toEqual([0]);
     expect(dateTicks(30)).toEqual([0, 6, 12, 17, 23, 29]);
     expect(dateTicks(366)).toHaveLength(6);
+  });
+  it('들어온 곳: ? 뒤는 빼고, 우리 사이트 안에서 옮긴 것과 새로고침은 직접 접속', () => {
+    const from = (referrer, url = 'https://loahub.net/', isNew = true) =>
+      Object.values(arrivalOf({ referrer, url, isNew }));
+    expect(from('https://search.naver.com/search.naver?query=a#b')).toEqual([
+      'search.naver.com',
+      'https://search.naver.com/search.naver',
+      ''
+    ]);
+    expect(from('')).toEqual(['', '', '']);
+    expect(from('https://loahub.net/notices')).toEqual(['', '', '']);
+    expect(from('https://www.google.com/', 'https://loahub.net/', false)).toEqual(['', '', '']);
+    expect(from('', 'https://loahub.net/?utm_source=chatgpt.com')).toEqual(['', '', 'chatgpt.com']);
+  });
+  it('명함 QR 주소', () => {
+    const card = path => arrivalOf({ referrer: '', url: 'https://loahub.net' + path, isNew: true }).utm_source;
+    expect(card('/card')).toBe('card-qr');
+    expect(card('/card/')).toBe('card-qr');
+    expect(card('/cart')).toBe('');
+    expect(card('/notices/card-1')).toBe('');
   });
 });

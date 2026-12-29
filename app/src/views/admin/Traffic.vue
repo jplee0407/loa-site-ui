@@ -1,7 +1,20 @@
-<!-- SCR-A-17 유입 통계 (FR-89): 본부장/팀장만. 숫자는 서버가 센다 -->
+<!-- SCR-A-17 유입 통계 (FR-89). 숫자는 서버가 센다 -->
 <template>
   <h1>유입 통계 <span v-if="report?.is_sample" class="sample" id="traffic-sample">견본 숫자</span></h1>
   <p class="muted lead">방문자가 처음 어디에서 들어왔는지, 견적과 구매신청으로 얼마나 이어졌는지 봅니다.</p>
+  <div class="tabs" role="tablist" id="t-tabs">
+    <button type="button" role="tab" :class="{ on: tab === 'sum' }" :aria-selected="tab === 'sum'" @click="tab = 'sum'">
+      통계</button
+    ><button
+      type="button"
+      role="tab"
+      :class="{ on: tab === 'log' }"
+      :aria-selected="tab === 'log'"
+      @click="tab = 'log'"
+    >
+      세부 이력
+    </button>
+  </div>
   <div class="grid-tools">
     <span class="drange" role="group" aria-label="기간 조회"
       ><span class="dlbl">기간</span>
@@ -22,7 +35,8 @@
     >
   </div>
   <p v-if="error" class="note err" id="traffic-error" role="alert">{{ error }}</p>
-  <template v-if="report && !error">
+  <VisitLog v-if="tab === 'log' && !error" :from="from" :to="to" />
+  <template v-else-if="report && !error">
     <div class="tiles" id="traffic-tiles">
       <div v-for="t in tiles" :key="t.label" class="panel tile">
         <div class="tile-label">{{ t.label }}</div>
@@ -110,6 +124,7 @@ import { api } from '@/api';
 import { localYmd, num } from '@/domain/format';
 import { CHANNEL_NAMES, percent, sortChannels } from '@/domain/traffic';
 import DailyVisitors from '@/components/DailyVisitors.vue';
+import VisitLog from '@/components/VisitLog.vue';
 
 const QUICK = [
   { label: '오늘', days: 1 },
@@ -122,7 +137,8 @@ const from = ref(''),
   quick = ref(''),
   report = ref(null),
   error = ref(''),
-  showSites = ref(false);
+  showSites = ref(false),
+  tab = ref('sum');
 let lastAsk = 0;
 
 async function load() {

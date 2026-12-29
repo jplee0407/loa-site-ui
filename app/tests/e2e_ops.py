@@ -91,6 +91,14 @@ async def owner(c, pg):
     await pg.goto(U + 'admin/requests'); await W(pg, 1200); shown = await pg.inner_text('#g .ag-row:has-text("7440-02-0") >> nth=0 >> .ag-cell[col-id=c7]'); edit = await pg.locator('#g select.owner-sel').count(); await pg.click('#g .ag-row:has-text("7440-02-0") >> nth=0 >> a'); await W(pg, 1200)
     ok('TC-A2-OW6 구매요청 목록·상세는 담당자를 보여 주기만', shown.strip() == '이담당' and edit == 0 and (await pg.inner_text('#owner')).strip() == '이담당' and await pg.locator('main select, #owner-save').count() == 0 and '상품 목록' in await pg.inner_text('#owner-note'), (shown, edit))
     await pg.goto(U + 'admin/products'); await W(pg, 1200); await pg.select_option(SEL, '3'); await W(pg, 700); await pg.click('#owner-ok'); await W(pg, 1500)
+    # 담당자 이력: 위에서 네 번 바꿨으므로 다섯 줄이고, 이 회원의 견적은 첫 기간에 받음
+    await pg.goto(U + 'admin/products/1'); await pg.click('#p-owner-hist'); await pg.wait_for_selector('#owner-hist tbody tr:has-text("건")')
+    terms = [' '.join(t.split()) for t in await pg.locator('#owner-hist tbody tr').all_inner_texts()]
+    ok('TC-A4-HIST1 담당자 이력: 담당자마다 맡은 기간과 건수, 지금 담당자가 맨 위', [t.split()[0] for t in terms] == ['김담당', '이담당', '김담당', '이담당', '김담당'] and '현재' in terms[0] and '현재' not in ''.join(terms[1:]) and '1건 0건 0건' in terms[4] and all('0건 0건 0건' in t for t in terms[:4]), terms)
+    await pg.click('#owner-hist tbody tr >> nth=4 >> [data-works=QUOTE]'); await W(pg, 500); works = await pg.inner_text('#owner-works')
+    ok('TC-A4-HIST2 숫자를 누르면 그 기간의 견적 목록', '김담당 · 견적 목록' in works and '시스템' in works and re.search(r'Q-\d{8}-\d{3}', works), works)
+    if os.environ.get('MQ_SHOTS'): await pg.screenshot(path=os.path.join(os.environ['MQ_SHOTS'], 'owner-hist.png'))
+    await pg.click('.modal footer .btn.ghost')
     await pg.goto(U + 'admin/mails'); await W(pg, 1200); hm = await pg.eval_on_selector_all('#g .ag-header-row-column .ag-header-cell', HEADS_JS)
     ok('TC-A9-08 업무메일 이력 칸 순서: 보낸 일시·결과·구분·요청자·받는 사람·제목', hm[:6] == ['보낸 일시', '결과', '구분', '요청자', '받는 사람', '제목'], hm)
 
@@ -245,14 +253,12 @@ async def excel_button(c, pg):
 
 
 async def traffic(c, pg):
-    # ── 5. 유입 통계 (FR-89): 본부장/팀장만, 테스트 사이트는 견본 숫자
-    await admin_login(pg, 'kim'); hidden = await pg.locator('#anav a[href$="/admin/traffic"]').count(); await pg.goto(U + 'admin/traffic'); await W(pg, 1000)
-    ok('TC-A17-01 실무 담당자: 메뉴가 없고 주소로 열어도 숫자가 없음', hidden == 0 and '본부장·팀장 권한' in await pg.inner_text('#traffic-error') and await pg.locator('#traffic-tiles').count() == 0)
-    await admin_login(pg, 'lead'); shown = await pg.locator('#anav a[href$="/admin/traffic"]').count(); await pg.goto(U + 'admin/traffic'); await pg.wait_for_selector('#traffic-tiles')
+    # ── 5. 유입 통계 (FR-89): 모든 관리자, 테스트 사이트는 견본 숫자
+    await admin_login(pg, 'kim'); await pg.wait_for_selector('#anav a'); shown = await pg.locator('#anav a[href$="/admin/traffic"]').count(); await pg.goto(U + 'admin/traffic'); await pg.wait_for_selector('#traffic-tiles')
     tiles = ' '.join((await pg.inner_text('#traffic-tiles')).split())
-    ok('TC-A17-02 본부장/팀장: 견본 표시와 카드 4개', shown == 1 and await pg.locator('#traffic-sample').count() == 1 and await pg.locator('.tile').count() == 4 and '1,200' in tiles and '15.8%' in tiles, tiles)
+    ok('TC-A17-02 실무 담당자도 봄: 견본 표시와 카드 4개', shown == 1 and await pg.locator('#traffic-sample').count() == 1 and await pg.locator('.tile').count() == 4 and '1,200' in tiles and '15.8%' in tiles, tiles)
     names = await pg.eval_on_selector_all('#traffic-sources tbody tr', "e => e.map(r => r.cells[0].querySelector('b').innerText)")
-    ok('TC-A17-03 유입 경로 8가지, 많은 순서, 기타는 맨 끝', names == ['네이버', '직접 접속', '구글', 'ChatGPT', '다음', 'Gemini', 'Claude', '기타'], names)
+    ok('TC-A17-03 유입 경로 9가지, 많은 순서, 기타는 맨 끝', names == ['네이버', '직접 접속', '구글', 'ChatGPT', '다음', 'Gemini', 'Claude', '명함 QR', '기타'], names)
     await pg.click('#traffic-sites'); opened = await pg.locator('#traffic-sources tr.site').count(); await pg.click('#traffic-sites'); closed = await pg.locator('#traffic-sources tr.site').count()
     ok('TC-A17-04 기타를 펼치고 접으면 사이트 이름', opened == 3 and closed == 0, (opened, closed))
     points = "document.querySelector('#traffic-days polyline').getAttribute('points').trim().split(' ').length"
@@ -260,6 +266,20 @@ async def traffic(c, pg):
     ok('TC-A17-05 기간을 바꾸면 그래프도 바뀜(하루는 점)', month == 30 and week == 7 and day == 1, (month, week, day))
     await pg.click('.dq button:has-text("30일")'); await W(pg, 500); await pg.hover('#traffic-days svg'); await W(pg, 200)
     ok('TC-A17-06 그래프에 마우스를 올리면 날짜와 수', re.search(r'\d{4}-\d\d-\d\d · \d+명', await pg.inner_text('#traffic-days .tip')))
+    async def log(): await W(pg, 500); return [await r.locator('td').all_inner_texts() for r in await pg.locator('#visit-log tbody tr').all()]
+    await pg.click('#t-tabs button:has-text("세부 이력")'); month = await log()
+    ok('TC-A17-07 세부 이력: 모든 유입처를 최신순으로', len(month) == 9 and month == sorted(month, key=lambda r: r[0], reverse=True) and month[0][1:] == ['기타', 'https://www.example.com/board/12'] and month[2][1:] == ['명함 QR', '-'] and not any('?' in r[2] for r in month), month)
+    await pg.click('.dq button:has-text("오늘")'); today = await log(); await pg.click('.dq button:has-text("3개월")'); quarter = await log()
+    ok('TC-A17-08 세부 이력도 기간대로', len(today) == 3 and len(quarter) == 10, (len(today), len(quarter)))
+    await pg.goto(U + 'admin/dashboard'); await pg.click('#qr-open'); await W(pg, 300); files = {}
+    for kind in ('svg', 'png'):
+        async with pg.expect_download() as d: await pg.click('#qr-' + kind)
+        got = await d.value; files[got.suggested_filename] = open(await got.path(), 'rb').read()
+    svg, png = files.get('LOAHUB_명함QR.svg', b''), files.get('LOAHUB_명함QR.png', b'')
+    ok('TC-A17-09 대시보드에서 명함 QR을 SVG와 PNG로 받음', svg.startswith(b'<svg') and png[:4] == b'\x89PNG' and int.from_bytes(png[16:20], 'big') == 1320, list(files))
+    if os.environ.get('MQ_SHOTS'):
+        await pg.screenshot(path=os.path.join(os.environ['MQ_SHOTS'], 'qr.png')); open(os.path.join(os.environ['MQ_SHOTS'], 'card.png'), 'wb').write(png)
+    await pg.goto(U + 'card'); await W(pg, 900); ok('TC-A17-10 명함 QR 주소는 구매자 첫 화면으로', pg.url == U, pg.url)
 
 
 async def manual(c, pg):

@@ -28,7 +28,7 @@ async def visits(b, errors, lead):
     was = await counts(lead)
     p, sent = await enter(b, errors, referer='https://search.naver.com/search.naver?query=secret')
     now = await counts(lead); ok('네이버에서 들어오면 네이버 1명', grown(was, now) == {'NAVER': (1, 0)} and now[1] == was[1] + 1, grown(was, now))
-    ok('사이트 이름만 보냄(검색어 없음)', sent == [{'ref_host': 'search.naver.com', 'utm_source': ''}], sent)
+    ok('사이트 이름과 ? 앞까지의 주소만 보냄(검색어 없음)', len(sent) == 1 and sent[0]['ref_host'] == 'search.naver.com' and '?' not in sent[0]['ref_url'] and 'secret' not in str(sent), sent)
     cookie = next((c for c in await p.context.cookies() if c['name'] == 'LOA_VISIT'), {}); days = (cookie.get('expires', 0) - time.time()) / 86400
     ok('쿠키: 경로·첫 방문일·마지막 방문일만 90일', re.fullmatch(r'NAVER/(\d{4}-\d\d-\d\d)/\1', cookie.get('value', '')) and 89.9 < days <= 90.01 and cookie['httpOnly'], cookie)
     await p.reload(); await p.wait_for_load_state('networkidle'); await p.goto(U + 'notices', referer='https://www.google.com/'); await p.wait_for_load_state('networkidle')
@@ -67,7 +67,18 @@ async def screen(b, errors, lead):
     await lead.click('#traffic-sites'); ok('기타의 사이트 이름', 'bing.com' in await text(lead, '#traffic-sources'))
     if SHOTS: await lead.screenshot(path=os.path.join(SHOTS, 'traffic.png'), full_page=True)
     await lead.fill('.drange .d1', '2025-01-01'); await lead.press('.drange .d1', 'Tab'); ok('1년이 넘으면 안내', await wait(lead, '#traffic-error', '최대 1년'))
-    kim = await new_page(b, errors); await login(kim, True, 'kim'); r = await call(kim, 'getTraffic', {'from': '', 'to': ''}); ok('실무 담당자는 볼 수 없음', r.get('ERR') == 'FORBIDDEN', r)
+    kim = await new_page(b, errors); await login(kim, True, 'kim'); r = await call(kim, 'getTraffic', {'from': '', 'to': ''}); ok('실무 담당자도 봄', len(r.get('channels', [])) == 9, r)
+
+
+async def detail(b, errors, lead):
+    was = await counts(lead)
+    p, sent = await enter(b, errors, 'card'); now = await counts(lead)
+    ok('명함 QR: 첫 화면이 열리고 명함 QR 1명', p.url == U and grown(was, now) == {'CARD': (1, 0)}, (p.url, sent, grown(was, now)))
+    await p.reload(); await p.wait_for_load_state('networkidle'); await p.goto(U + 'notices', referer='https://www.google.com/'); await p.wait_for_load_state('networkidle')
+    await lead.goto(U + 'admin/traffic'); await lead.click('#t-tabs button:has-text("세부 이력")'); await lead.wait_for_selector('#visit-log tbody tr td'); await lead.wait_for_timeout(600)
+    seen = [await r.locator('td').all_inner_texts() for r in (await lead.locator('#visit-log tbody tr').all())[:2]]
+    ok('세부 이력: 다른 사이트에서 다시 온 것은 남고 새로고침은 남지 않음', [r[1] for r in seen] == ['구글', '명함 QR'] and seen[0][2].startswith('https://www.google.com') and seen[1][2] == '-', seen)
+    if SHOTS: await lead.screenshot(path=os.path.join(SHOTS, 'visit-log.png'))
 
 
 async def main():
@@ -75,7 +86,7 @@ async def main():
     async with async_playwright() as pw:
         b = await pw.chromium.launch(); lead = await new_page(b, errors); await login(lead, True, 'lead')
         try:
-            p = await visits(b, errors, lead); await others(b, errors, lead); await quote(p, lead); await failure(b, errors); await screen(b, errors, lead)
+            p = await visits(b, errors, lead); await others(b, errors, lead); await quote(p, lead); await failure(b, errors); await detail(b, errors, lead); await screen(b, errors, lead)
         except Exception as e:
             ok('진행 중 멈춤', False, str(e)[:300])
         await close(b)

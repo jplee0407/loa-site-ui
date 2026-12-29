@@ -1,7 +1,7 @@
 # 데이터 구조 (파일 DB = 운영 DB 설계)
 
 - **서버가 실제로 쓰는 표와 칸 전부는 서버 저장소의 `docs/db.md`가 기준이다**(표 관계 그림 포함. DB와 다르면 서버 시험이 실패한다). 이 문서는 테스트 사이트의 자료 형식, 상태 값, 문서 버전, 양식 형식을 적는다
-- **서버에만 있는 것**: 표 `tb_fx_feed`·`tb_send_limit`·`tb_visit_log`, 칸 `tb_admin`·`tb_member`의 `temp_pwd_until`, `tb_application`의 `bill_krw`·`reissue_yn`, `tb_application_upload`·`tb_quote`의 `visit_counted_yn`, `tb_quote.valid_until`, `tb_auth_code.try_cnt`, `tb_file.enc_yn`, `tb_mail_log`의 `send_status_cd`·`sent_dt`·`fail_reason`. `db/schema.sql`에 넣으면 테스트 사이트의 자료도 바꿔야 해서 넣지 않았다
+- **서버에만 있는 것**: 표 `tb_fx_feed`·`tb_send_limit`·`tb_visit_log`·`tb_visit_detail`, 칸 `tb_admin`·`tb_member`의 `temp_pwd_until`, `tb_application`의 `bill_krw`·`reissue_yn`, `tb_application_upload`·`tb_quote`의 `visit_counted_yn`, `tb_quote.valid_until`, `tb_auth_code.try_cnt`, `tb_file.enc_yn`, `tb_mail_log`의 `send_status_cd`·`sent_dt`·`fail_reason`. `db/schema.sql`에 넣으면 테스트 사이트의 자료도 바꿔야 해서 넣지 않았다
 
 - 운영 DDL: [db/schema.sql](../../db/schema.sql) (PostgreSQL)
 - 테스트 단계 파일 DB: 데이터 저장소 `jplee0407/loa-site-data`의 `<테이블>.json` (이 저장소의 `data/`는 초기값)
@@ -65,6 +65,8 @@
 | tb_inquiry | 문의. from_band_no = 톤수 상향에서 문의한 경우의 기존 톤수, content = 문의 내용(암호화), mail_id = 그때 보낸 메일. 문의 구분 칸(kind_cd)은 12-24에 없앰 | | FR-19, FR-20, FR-45, FR-81 |
 | tb_mail_log | 알림 메일 (테스트: 발송 대신 기록). req_type_cd·req_id = 요청자(MEMBER / ADMIN / SYSTEM, 12-20) — 이름은 저장하지 않고 조회 때 붙임 | | FR-50 |
 | tb_audit_log | 감사로그. 회사 정보를 고친 기록에는 actor_company_nm·actor_nm(암호화)·detail(한 줄에 '항목: 전 → 후')도 남김 | | FR-55 |
+| tb_product_owner_hist | 실무 담당자가 물질을 맡은 기간(이름·부서는 맡을 때의 값, `end_dt`가 비면 지금 담당자). 서버는 V25를 적용한 때부터, 테스트 사이트는 2026-12-29부터 | | FR-36 |
+| tb_visit_detail | **서버에만 있음**(V25). 유입 세부 이력: 접속 일시, 이번에 들어온 경로, 들어오기 전 사이트의 주소(`?` 뒤 삭제). 3개월 뒤 삭제. `tb_visit_log`와 이을 수 있는 값을 두지 않는다 | | FR-89 |
 | tb_visit_log | **서버에만 있음**(V17). 유입 통계: 하루 한 줄에 종류(방문·견적·접수), 날짜, 같은 사람이 바로 전에 한 날짜, 경로, 기타의 사이트 이름. IP·회원 번호·시각은 없음. 센 견적과 접수는 `tb_quote`·`tb_application_upload`의 `visit_counted_yn`(서버에만, V18)에 표시해 하루에 두 번 세지 않는다 | | FR-89 |
 
 ## 발급 문서의 발급 당시 값 (NFR-09)

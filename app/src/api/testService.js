@@ -14,6 +14,7 @@ import * as admin from './service/admin';
 import * as substances from './service/substances';
 import * as manual from './service/manual';
 import * as traffic from './service/traffic';
+import * as ownerHistory from './service/ownerHistory';
 import * as productOwnerChange from './service/productOwnerChange';
 export { fileUrl as testFileUrl, resetLocal, invalidate as clearTestCache } from './store/db';
 export const TEST_SERVICE = {
@@ -31,5 +32,6 @@ export const TEST_SERVICE = {
   ...substances,
   ...manual,
   ...traffic,
-  ...productOwnerChange
+  ...productOwnerChange,
+  ...ownerHistory
 };
