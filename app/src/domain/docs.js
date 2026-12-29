@@ -42,17 +42,10 @@ export function mockProduct(p, { prices, appTexts, admins }) {
   const at = appTexts.filter(r => r.product_id === p.product_id),
     f = cd => at.find(r => r.field_cd === cd);
   const foot = f('FOOT'),
-    notes = f('NOTES'),
-    alpha = f('ALPHA'),
-    hide = f('HIDE_ITEMS');
+    notes = f('NOTES');
   const app = {
     foot: { m: foot ? MODE[foot.mode_cd] : 'inh', t: foot && foot.content_json ? J(foot.content_json) : '' },
-    notes: { m: notes ? MODE[notes.mode_cd] : 'inh', list: notes && notes.content_json ? J(notes.content_json) : [] },
-    alpha: {
-      m: alpha ? MODE[alpha.mode_cd] : 'inh',
-      type: alpha && alpha.content_json ? String(J(alpha.content_json)).toLowerCase() : 'nc'
-    },
-    hide: hide && hide.content_json ? J(hide.content_json).map(x => String(x).toLowerCase()) : []
+    notes: { m: notes ? MODE[notes.mode_cd] : 'inh', list: notes && notes.content_json ? J(notes.content_json) : [] }
   };
   return {
     id: p.product_id,
@@ -69,7 +62,6 @@ export function mockProduct(p, { prices, appTexts, admins }) {
     memo_same: p.note_same_yn === 'Y',
     carc: p.carc_yn === 'Y',
     simple: p.simple_yn === 'Y',
-    keco: p.keco_yn === 'Y', // 시험자료 환경공단 직접 구매 (FR-67)
     qm: mockAdmin(admins.find(a => a.admin_id === p.quote_admin_id)),
     price,
     app

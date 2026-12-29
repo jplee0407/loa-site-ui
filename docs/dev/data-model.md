@@ -80,7 +80,8 @@
 - `tb_price_item.edit_cd`: LEAD 본부장·팀장만 / ALL 실무 담당자도. `form_yn`: N이면 신청서 표에 나오지 않음.
 - 데이터 전환은 `app/scripts/migrate-2026-12-23.mjs <데이터 폴더>`(여러 번 실행해도 결과가 같음), 이어서 `migrate-2026-12-23b.mjs`, `migrate-2026-12-24.mjs`(회원의 회사 정보를 tb_company로 옮김), `migrate-2026-12-27.mjs`(후발등록 신청서 2종의 새 버전).
 - 운영 서버에서는 회사 저장 + 회원 저장 + 감사로그를 한 트랜잭션으로 묶는다(테스트 버전은 파일마다 따로 저장).
-- `tb_product.keco_yn`: Y면 후발등록 신청서(화산협·티오이십일) 비고 3번에 환경공단 안내를 넣는다(`withKeco`).
+- `tb_product.keco_yn`, `tb_product_app_text`의 `ALPHA`·`HIDE_ITEMS`: 12-29부터 쓰지 않는다(읽지도 저장하지도 않음). 예전 자료를 지우지 않으려고 칸은 남겨 둔다. 양식 공통 문구의 `ALPHA`도 발급 문서에는 쓰지 않는다. 환경공단 안내와 α 상자는 가격과 화산협 여부로 정한다.
+- 발급 문서 스냅숏의 `v`(문서 버전)는 5다(`DOC_VERSION`, `docShared.js`와 서버의 `QuoteSnapshot`·`ApplicationSnapshot`). 5부터 환경공단 안내·α 상자 자동, 나눈 용도 수. 그 전 문서는 발급한 때의 모양으로 그린다. 견적서 스냅숏을 화면에 보낼 때와 신청서 스냅숏에서 정부생산자료(`g0`~`g3`)는 금액 대신 있는지(1, 0)만 담는다.
 
 ## 신청서 양식 본문 형식 (tb_app_form_version.body_json, 2026-12-20)
 

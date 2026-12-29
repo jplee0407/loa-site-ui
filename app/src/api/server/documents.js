@@ -1,6 +1,7 @@
 // 신청서·양식 화면이 쓰는 문서 자료: 서버가 나누어 보낸 값을 테스트 서비스(service/context.js)와 같은 모양으로 모은다
 import { mockItems, mockProduct, mockQset, mockMe } from '@/domain/docs';
 import { FORM_CDS, WM_KEYS } from '@/domain/docs-v2';
+import { DOC_VERSION } from '@/domain/docShared';
 
 const today = () => new Date().toLocaleDateString('sv-SE'); // 2026-12-24 모양
 
@@ -47,7 +48,7 @@ export async function adminDocData(_, send) {
     );
   const watermarks = byKey(f => f.watermark_file);
   return {
-    v: 4,
+    v: DOC_VERSION,
     ITEMS: mockItems(items),
     products: details.map(p => mockProduct(p, { prices: p.prices, appTexts: p.app_texts, admins })),
     COMMONAPP: byKey(f => f.common),

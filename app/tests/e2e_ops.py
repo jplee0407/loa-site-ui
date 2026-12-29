@@ -106,9 +106,9 @@ async def import_form(c, pg):
     def head(v):  # 새 머리글을 짧은 이름으로: '행정비용 금액 (ADM)' → 'ADM 금액'
         t = ' '.join(str(v or '').replace(' *', '').split()); m = re.search(r'(금액|통화) (?:.+ )?\((\w+)\)$', t); return f'{m[2]} {m[1]}' if m else OLD.get(t, t)
     H = [head(ws.cell(hr, cc).value) for cc in range(1, ws.max_column + 1)]
-    need = ['CAS No.', '물질명', '영문명', 'KE 번호', '최대 톤수(0~3)', '판매(Y/N)', '화산협(Y/N)', '실무 담당자 아이디', '견적 담당자 아이디', '견적서 비고', '후발 비고를 변경에도 사용', '견적서 비고 (변경등록)', '환경공단 직접 구매', '발암물질', '간소화 등록'] + [k + s for k in ['OP', 'T0', 'T1', 'T2', 'T3', 'RISK', 'ADM', 'DOC', 'EXP'] for s in (' 금액', ' 통화')]
+    need = ['CAS No.', '물질명', '영문명', 'KE 번호', '최대 톤수(0~3)', '판매(Y/N)', '화산협(Y/N)', '실무 담당자 아이디', '견적 담당자 아이디', '견적서 비고', '후발 비고를 변경에도 사용', '견적서 비고 (변경등록)', '발암물질', '간소화 등록'] + [k + s for k in ['OP', 'T0', 'T1', 'T2', 'T3', 'RISK', 'ADM', 'DOC', 'EXP'] for s in (' 금액', ' 통화')]
     guide = ' '.join(str(ws.cell(r, cc).value or '') for r in range(1, hr) for cc in (1, 2))
-    ok('TC-A4-2-T1 양식: 상품 등록 항목 모두(견적 담당자·견적서 비고·항목별 가격·통화) + 작성 가이드', all(x in H for x in need) and '작성 가이드' in guide and '최대 톤수' in guide and '신청서 문구' in guide, [x for x in need if x not in H])
+    ok('TC-A4-2-T1 양식: 상품 등록 항목 모두(견적 담당자·견적서 비고·항목별 가격·통화) + 작성 가이드', all(x in H for x in need) and '환경공단 직접 구매' not in H and '작성 가이드' in guide and '최대 톤수' in guide and '신청서 문구' in guide, [x for x in need if x not in H])
     ok('TC-A4-2-T2 시트 보호: 가이드·머리글·예시 줄은 잠김, 입력 칸은 열림', ws.protection.sheet and ws.cell(3, 1).protection.locked and ws.cell(hr, 1).protection.locked and ws.cell(hr + 1, 1).protection.locked and not ws.cell(hr + 2, 1).protection.locked and str(ws.cell(hr + 1, 1).value).startswith('예)') and wb['참고'].protection.sheet)
     dv = ' '.join(str(x.sqref) + str(x.formula1) for x in ws.data_validations.dataValidation)
     wide = lambda t: sum(2 if ord(ch) > 255 else 1 for ch in str(t))
@@ -116,7 +116,7 @@ async def import_form(c, pg):
     ok('TC-A4-2-T3 입력 칸 고르기 목록(톤수·Y/N·담당자 아이디·통화)', '0 (1~10톤 미만),1 (10~100톤 미만)' in dv and 'Y (판매),N (비판매)' in dv and 'Y (화산협),N (비화산협)' in dv and str(wb['참고']['A4'].value).endswith(')') and '참고' in dv and 'KRW,EUR,USD' in dv and str([x.formula1 for x in ws.data_validations.dataValidation]).count('"KRW"') == 18)
     # 입력 칸에 2줄(신규 1, 오류 1) 써서 올리기
     ws.protection.sheet = False; r1, r2 = hr + 2, hr + 3; col = {h: i + 1 for i, h in enumerate(H)}
-    for k, v in {'CAS No.': '64-17-5', '물질명': '자동시험에탄올', '영문명': 'Ethanol', 'KE 번호': 'KE-AUTO1', '최대 톤수(0~3)': '2 (100~1000톤 미만)', '판매(Y/N)': 'Y (판매)', '화산협(Y/N)': 'N (비화산협)', '실무 담당자 아이디': 'kim (김담당)', '견적 담당자 아이디': 'lead (최팀장)', '견적서 비고': '자동 견적 비고', '견적서 비고 (변경등록)': '자동 변경 비고', '발암물질': 'Y (발암)', '간소화 등록': 'Y (간소화)', '환경공단 직접 구매': 'Y (직접 구매)', 'OP 금액': 1500000, 'OP 통화': 'KRW', 'T0 금액': 900000, 'T0 통화': 'EUR'}.items(): ws.cell(r1, col[k]).value = v
+    for k, v in {'CAS No.': '64-17-5', '물질명': '자동시험에탄올', '영문명': 'Ethanol', 'KE 번호': 'KE-AUTO1', '최대 톤수(0~3)': '2 (100~1000톤 미만)', '판매(Y/N)': 'Y (판매)', '화산협(Y/N)': 'N (비화산협)', '실무 담당자 아이디': 'kim (김담당)', '견적 담당자 아이디': 'lead (최팀장)', '견적서 비고': '자동 견적 비고', '견적서 비고 (변경등록)': '자동 변경 비고', '발암물질': 'Y (발암)', '간소화 등록': 'Y (간소화)', 'OP 금액': 1500000, 'OP 통화': 'KRW', 'T0 금액': 900000, 'T0 통화': 'EUR'}.items(): ws.cell(r1, col[k]).value = v
     for k, v in {'물질명': 'CAS빠뜨림', 'OP 금액': 1000}.items(): ws.cell(hr + 4, col[k]).value = v
     for k, v in {'CAS No.': '50-00-0', '물질명': '오류줄', '영문명': 'Wrong', '최대 톤수(0~3)': 5, '판매(Y/N)': 'Y', '화산협(Y/N)': 'Y', '실무 담당자 아이디': 'nobody', 'EXP 통화': 'USD'}.items(): ws.cell(r2, col[k]).value = v
     fn = os.path.join(tempfile.mkdtemp(), 'up.xlsx'); wb.save(fn)
@@ -180,7 +180,7 @@ async def import_form(c, pg):
     await pg.goto(U + 'admin/products'); await W(pg, 1200); listed = '자동시험에탄올' in await pg.inner_text('#g'); await pg.select_option('#f-t', '등록대응팀'); await W(pg, 400); teams = set(await pg.eval_on_selector_all('#g .ag-row .ag-cell[col-id=c5]', 'e => e.map(x => x.innerText.trim())')); ok('TC-A4-TEAM 상품 목록의 담당팀 칸과 팀별 보기', teams == {'등록대응팀'}, teams); href = await pg.eval_on_selector('#g .ag-row:has-text("자동시험에탄올") a[href*="/admin/products/"]', 'e => e.getAttribute("href")'); await pg.goto(U + href.split('/app/')[-1].lstrip('/')); await W(pg, 1500)
     qn = await pg.evaluate("[...document.querySelectorAll('textarea')].map(t => t.value).join('|')"); qa = await pg.evaluate("[...document.querySelectorAll('#c-quote select')].map(s => s.options[s.selectedIndex].text).join('|')")
     ok('TC-A4-TEAM-2 상품 수정 화면에 담당팀', '등록대응팀' in await pg.inner_text('#p-team'))
-    ok('TC-A4-2-T5 등록 결과: 목록에 신규 상품, 견적 담당자·견적서 비고 2개·발암물질·간소화·환경공단까지 반영', listed and '자동 견적 비고' in qn and '자동 변경 비고' in qn and all([await pg.is_checked(x) for x in ('#p-carc', '#p-simple', '#p-keco')]) and not await pg.is_checked('#p-note-same') and '최팀장' in qa, [qa])
+    ok('TC-A4-2-T5 등록 결과: 목록에 신규 상품, 견적 담당자·견적서 비고 2개·발암물질·간소화까지 반영', listed and '자동 견적 비고' in qn and '자동 변경 비고' in qn and all([await pg.is_checked(x) for x in ('#p-carc', '#p-simple')]) and not await pg.is_checked('#p-note-same') and '최팀장' in qa, [qa])
 
 
 async def excel_button(c, pg):

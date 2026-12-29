@@ -1,12 +1,138 @@
-// 신청서 환경공단 비고 (FR-67, 2026-12-23)
-import { withKeco } from './docs-v2';
-describe('환경공단 직접 구매 비고', () => {
-  it('3번 자리에 넣고 뒤 번호를 민다', () => {
+// 환경공단 안내, α 상자, 용도 수 표기 (FR-63·67·85, 2026-12-28 결정). 이미 발급한 문서(버전 4까지)는 예전 모양 그대로
+import { createDocs } from './docs-render';
+import { withKeco, withGovernmentNote } from './docs-v2';
+import { DOC_VERSION } from './docShared';
+
+describe('비고에 환경공단 안내 넣기', () => {
+  it("'위해성에 관한 자료' 비고 바로 앞에 넣고 뒤 번호를 민다", () => {
+    const r = withGovernmentNote([
+      '1. 가',
+      '2. ‘운영비용’과 ‘위해성에 관한 자료’는',
+      '3. ‘위해성에 관한 자료’ 비용',
+      '4. 라'
+    ]);
+    expect(r.map(t => t.slice(0, 5))).toEqual(['1. 가', '2. ‘운', '3. ‘시', '* 단, ', '4. ‘위', '5. 라']);
+  });
+  it('그 비고가 없으면 맨 끝에, 이미 적혀 있으면 그대로', () => {
+    expect(withGovernmentNote(['1. 가'])[1]).toMatch(/^2\. ‘시험자료/);
+    expect(withGovernmentNote([])[0]).toMatch(/^1\. ‘시험자료/);
+    expect(withGovernmentNote(['3. 한국환경공단 안내'])).toEqual(['3. 한국환경공단 안내']);
+  });
+  it('예전 문서: 3번 자리에 넣고 뒤 번호를 민다', () => {
     const r = withKeco(['1. 가', '2. 나', '3. 다', '* 다의 단서']);
     expect(r.map(t => t.slice(0, 4))).toEqual(['1. 가', '2. 나', '3. ‘', '* 단,', '4. 다', '* 다의']);
   });
-  it('항목이 적으면 끝에, 이미 있으면 그대로', () => {
-    expect(withKeco(['1. 가'])[1]).toMatch(/^2\. ‘시험자료/);
-    expect(withKeco(['3. 한국환경공단 안내'])).toEqual(['3. 한국환경공단 안내']);
+});
+
+const NOTES = {
+  foot: '',
+  notes: ['1. 가', '2. ‘위해성에 관한 자료’ 비용에는 별도의 비용이 발생한다.', '3. 끝'],
+  alpha: 'nc'
+};
+const context = v => ({
+  v,
+  products: [],
+  COMMONAPP: { kc: NOTES, kcc: NOTES, to: NOTES, toc: { ...NOTES, alpha: 'toc' } },
+  ALPHA: { nc: ['상자nc 1만원'], ncc: ['상자ncc 1만원'], to: ['상자to 1만원'], toc: ['상자toc 1만원'] },
+  APPFORMS: {}
+});
+const product = (kcia, more = {}) => ({
+  id: 1,
+  name: '니켈',
+  en: 'Nickel',
+  cas: '7440-02-0',
+  max: 3,
+  kcia,
+  qm: {},
+  price: { t1: [100, 'KRW'], g1: [1, 'KRW'], g2: [0, 'KRW'], exp: [3200000, 'KRW'], add: [2100000, 'KRW'] },
+  ...more
+});
+const BUYER = { co: '회사', addr: '서울', ceo: '대표', date: '2026-12-29', no: '' };
+const application = (v, m, st) =>
+  createDocs(context(v)).fullApp(m, { reg: 'NEW', band: 1, uses: 1, cu: 'X', opt: {}, b: BUYER, ...st }, '');
+const GUIDE = '한국환경공단에 업체 단위로 직접 구매';
+
+describe('구매신청서', () => {
+  it('환경공단 안내는 티오이십일 후발등록에서 고른 톤수에 정부생산자료 가격이 있을 때만', () => {
+    expect(application(DOC_VERSION, product(false))).toContain('2. ‘시험자료 참조권’ 비용은');
+    expect(application(DOC_VERSION, product(false), { band: 2 })).not.toContain(GUIDE);
+    expect(application(DOC_VERSION, product(false), { band: 3 })).not.toContain(GUIDE);
+    expect(application(DOC_VERSION, product(false), { reg: 'UP', from: 0 })).not.toContain(GUIDE);
+    expect(application(DOC_VERSION, product(true))).not.toContain(GUIDE);
+  });
+  it('α 상자는 화산협 구분으로 정하고, 상품에 예전에 골라 둔 값은 쓰지 않는다', () => {
+    const chosen = { app: { foot: { m: 'inh' }, notes: { m: 'inh' }, alpha: { m: 'hide' }, hide: ['doc'] } };
+    for (const reg of ['NEW', 'ADD']) {
+      expect(application(DOC_VERSION, product(true, chosen), { reg })).toContain('상자ncc ');
+      expect(application(DOC_VERSION, product(false), { reg })).toContain('상자to ');
+    }
+    expect(application(DOC_VERSION, product(true))).toContain('상자ncc 320만원');
+    expect(application(DOC_VERSION, product(true))).toMatch(/2\. ‘위해성에 관한 자료’[^<]*<\/p><table class="abox/);
+  });
+  it("화산협: 노출평가 가격이 없으면 줄은 남기고 '-'로 적으며 α 상자를 넣지 않는다", () => {
+    const html = application(DOC_VERSION, product(true, { price: { t1: [100, 'KRW'] } }));
+    expect(html).toContain('노출 시나리오');
+    expect(html).not.toContain('α');
+    expect(html).not.toContain('abox');
+  });
+  it('<참조권 구매자>는 양식 4종 모두 아래', () => {
+    for (const kcia of [true, false])
+      for (const reg of ['NEW', 'ADD'])
+        expect(application(DOC_VERSION, product(kcia), { reg })).toMatch(/공동제출의무자<br><b>&lt;참조권 구매자&gt;/);
+  });
+  it('버전 4 신청서는 그대로: 체크한 물질의 안내, 고른 α 상자, 뺀 줄, 구매자 위치', () => {
+    const app = { foot: { m: 'inh' }, notes: { m: 'inh' }, alpha: { m: 'inh', type: 'nc' }, hide: ['doc'] };
+    const old = application(4, product(true, { keco: true, app }));
+    expect(old).toContain(GUIDE);
+    expect(old).toContain('상자nc ');
+    expect(old).not.toContain('개별등록서류');
+    expect(application(4, product(false))).not.toContain(GUIDE);
+    expect(application(4, product(false), { reg: 'ADD' })).toMatch(/&lt;참조권 구매자&gt;<\/b><br>/);
+  });
+});
+
+const line = (item_cd, krw, grp = 3) => ({ item_cd, grp, name: item_cd, unit: krw, cnt: 1, krw });
+const item = (mid, more) => ({
+  mid,
+  reg: 'NEW',
+  from: null,
+  band: 1,
+  uses: 3,
+  con: 1,
+  cu: true,
+  lines: [line('EXP', 300), line('CU', 50)],
+  krw: 350,
+  foreign: true,
+  ...more
+});
+const quote = (v, items) => {
+  const products = [product(true), product(false, { id: 2, en: 'Zinc', price: {} })];
+  return createDocs({ ...context(v), products, QSET: {}, ME: { size: '대기업' }, FX: {} }).quoteDoc(items, 'Q-1');
+};
+
+describe('견적서', () => {
+  it('환경공단 안내는 환율 줄 앞, 통합이면 해당 물질 이름만', () => {
+    const one = quote(DOC_VERSION, [item(1)]);
+    expect(one).toContain('산업적(전문적) 용도 2개 · 소비자 용도 1개');
+    expect(one.indexOf(GUIDE)).toBeGreaterThan(0);
+    expect(one.indexOf(GUIDE)).toBeLessThan(one.indexOf('※ 적용 환율'));
+    expect(one).not.toContain('[한국환경공단 자료]');
+    expect(quote(DOC_VERSION, [item(1), item(2)])).toContain('[한국환경공단 자료] Nickel<');
+    expect(quote(DOC_VERSION, [item(2)])).not.toContain(GUIDE);
+    expect(quote(DOC_VERSION, [item(1, { reg: 'ADD' })])).not.toContain(GUIDE);
+  });
+  it('통합 견적서는 등록 구분과 톤수만 적는다', () => {
+    const html = quote(DOC_VERSION, [item(1), item(2)]);
+    expect(html).toContain('등록 구분<br>톤수</th>');
+    expect(html).not.toContain('용도 3');
+  });
+  it('이미 발급한 견적서는 그대로: 서버는 버전 2, 테스트 사이트는 4', () => {
+    for (const v of [2, 4]) {
+      expect(quote(v, [item(1)])).toContain('용도 3개 · 소비자 용도 있음');
+      expect(quote(v, [item(1)])).not.toContain(GUIDE);
+      const html = quote(v, [item(1), item(2)]);
+      expect(html).toContain('톤수·용도');
+      expect(html).toContain('용도 3 · 소비자 있음');
+    }
   });
 });

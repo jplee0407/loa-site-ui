@@ -1789,12 +1789,6 @@ body.admin {
   color: #64748b;
   margin-top: 6px;
 }
-.hide-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 16px;
-  font-size: 13px;
-}
 .tag.warn {
   background: #fef3c7;
   color: #92400e;
@@ -3295,6 +3289,10 @@ body.svc-body-bg {
 .a4doc.v2 .anotes p.n1,
 .a4doc.v2 .anotes p.n3 {
   line-height: 25pt;
+}
+.a4doc.v2 .anotes.tight p.n1,
+.a4doc.v2 .anotes.tight p.n3 {
+  line-height: 1.7;
 }
 .a4doc.v2.f-to .anotes p.n1,
 .a4doc.v2.f-to .anotes p.n3 {

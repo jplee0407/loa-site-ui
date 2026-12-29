@@ -45,7 +45,7 @@ const GUIDE = [
   ['화산협 여부', '신청서 양식이 정해집니다. Y (화산협) = 화산협 양식, N (비화산협) = 티오이십일 양식'],
   [
     '선택 칸',
-    '환경공단 직접 구매·발암물질·간소화 등록은 해당하는 상품만 Y를 고릅니다. 비우면 이미 등록된 상품은 기존 값을 그대로 두고, 신규는 N으로 등록합니다.'
+    '발암물질·간소화 등록은 해당하는 상품만 Y를 고릅니다. 비우면 이미 등록된 상품은 기존 값을 그대로 두고, 신규는 N으로 등록합니다.'
   ],
   [
     '견적서 비고',
@@ -148,7 +148,6 @@ function exampleRow(ws, r, items, people) {
     OPTIONS.max_band[3],
     OPTIONS.sale_yn.Y,
     OPTIONS.kcia_yn.Y,
-    OPTIONS.keco_yn.N,
     OPTIONS.carc_yn.Y,
     OPTIONS.simple_yn.N,
     people[1] || people[0] || '',

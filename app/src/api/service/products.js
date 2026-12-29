@@ -51,15 +51,11 @@ export async function getProductDetail({ product_id }) {
       return { band: b, state, test_krw: state === 'OK' ? wonOf('T' + b) + wonOf('G' + b) : null };
     })
     .filter(b => b.state !== 'OFF');
-  const hide = (await rows('tb_product_app_text')).find(
-    r => r.product_id === p.product_id && r.field_cd === 'HIDE_ITEMS'
-  );
   return {
     ...base,
     carc_yn: p.carc_yn,
     simple_yn: p.simple_yn,
-    bands,
-    hide_items: hide && hide.content_json ? JSON.parse(hide.content_json) : []
+    bands
   };
 }
 // 고른 조건의 금액 (FR-84). 항목별 가격표는 보내지 않고 계산 결과만 보낸다

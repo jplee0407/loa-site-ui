@@ -171,7 +171,7 @@ CREATE TABLE tb_product (
   simple_yn     char(1)      NOT NULL DEFAULT 'N', -- 간소화 등록 물질 Y: 10톤 이상이어도 위해성 자료 없음 (FR-84)
   quote_note_chg text,                           -- 견적서 비고(변경등록용) (FR-85). quote_note 는 후발등록용
   note_same_yn  char(1)      NOT NULL DEFAULT 'N', -- Y = 후발등록 비고를 변경등록에서도 사용
-  keco_yn       char(1)      NOT NULL DEFAULT 'N'  -- 시험자료를 한국환경공단에서 직접 구매하는 물질 Y: 후발등록 신청서에 안내 비고 (FR-67)
+  keco_yn       char(1)      NOT NULL DEFAULT 'N'  -- 쓰지 않음(2026-12-29, 정부생산자료 가격으로 정함). 예전 자료 때문에 칸만 남김
 );
 
 -- CFG-05 상품 가격 ([별지 2] 항목별)
@@ -221,7 +221,7 @@ CREATE TABLE tb_app_alpha (
 );
 CREATE TABLE tb_product_app_text (
   product_id    bigint       NOT NULL REFERENCES tb_product(product_id),
-  field_cd      varchar(20)  NOT NULL,           -- FOOT / NOTES / ALPHA / HIDE_ITEMS
+  field_cd      varchar(20)  NOT NULL,           -- FOOT / NOTES (ALPHA / HIDE_ITEMS는 2026-12-29부터 쓰지 않음)
   mode_cd       varchar(20)  NOT NULL,           -- INHERIT(공통 따름) / CUSTOM(직접 입력) / HIDE(표시 안 함)
   content_json  text,
   PRIMARY KEY (product_id, field_cd)

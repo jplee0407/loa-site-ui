@@ -1,7 +1,7 @@
-// 참조권 구매신청서 본문 (FR-83~87). env = { ctx 문서 자료, resolveApp 상품별 문구 고르기, itemName 항목 이름 }
+// 참조권 구매신청서 본문 (FR-83~87). env = { ctx 문서 자료, resolveApp 상품별 문구 고르기 }
 // 현업 원본(화산협·티오이십일, 후발·변경 4종)의 표·문구 구조를 따른다 — 임의로 바꾸지 않는다
 import { esc, num, fitW, nobr, fill } from './docText';
-import { ALPHA_PRICE_VERSION, alphaLines } from './alphaBox';
+import { ALPHA_PRICE_VERSION, alphaLines, hasExposurePrice } from './alphaBox';
 import { expItem, riskDue, testUpgradePart } from './order';
 import {
   TON_LONG,
@@ -12,8 +12,12 @@ import {
   pricesOf,
   orderProduct,
   orderOfSt,
+  alphaKind,
+  hasGovernmentPrice,
   withKeco,
-  followsOriginal
+  withGovernmentNote,
+  followsOriginal,
+  usesAutoNotes
 } from './docShared';
 
 const pm = (v, cur) => (v == null ? '-' : (SYM[cur] || '') + num(v)); // 외화는 원본처럼 외화 그대로
@@ -29,6 +33,7 @@ function formBase(ctx, m, st, fk, cost) {
     st,
     cost,
     original: followsOriginal(ctx),
+    noExposure: lacksExposure(ctx, m, order),
     kc,
     up,
     chg: fk.length === 3,
@@ -38,6 +43,9 @@ function formBase(ctx, m, st, fk, cost) {
     star: up && kc ? '<sup>*</sup>' : ''
   };
 }
+/** 화산협 표의 노출시나리오 줄을 '-'로 적는지: 팔지 않는 항목은 줄을 빼지 않고 '-'로 적는다 (12-28) */
+const lacksExposure = (ctx, m, order) =>
+  usesAutoNotes(ctx) && !!m.kcia && !hasExposurePrice(pricesOf(m), order, !!m.simple);
 const agree = (yes, none = '-') => (yes ? 'O' : none);
 /** 후발등록: 톤수 구간마다 한 줄 */
 const tonRows = b =>
@@ -125,7 +133,7 @@ function consultingRows(b) {
       n: '위해성에 관한 자료<br>- ' + (cost ? '노출 시나리오' : '노출시나리오') + ' 작성(선택)',
       t: '10톤 이상',
       a: agree(!!opt.exp && !!expItem(orderProduct(b.m), b.order)),
-      c: 'α'
+      c: b.noExposure ? '-' : 'α'
     });
   return rows;
 }
@@ -174,17 +182,18 @@ function formTable(env, m, st, fk, cost) {
     out += '<tr><td colspan="2">소비자용도 유무(O/X)(필수)</td><td>-</td><td>' + esc(st.cu || '') + '</td></tr>';
   return out + '</tbody></table>';
 }
-function buyerBox(st, fk, original) {
+function buyerBox(ctx, st, fk) {
   const kc = fk[0] === 'k',
     pn = kc ? '규약당사자' : '협약당사자',
     b = st.b,
+    original = followsOriginal(ctx),
     party = fk.length === 3 && st.party === 'PARTY';
-  // 원본 순서: 티오이십일 변경등록만 <참조권 구매자>가 위, 나머지는 아래 (12-23)
+  // <참조권 구매자>는 양식 4종 모두 아래 (12-28). 문서 버전 4까지의 티오이십일 변경등록만 위
   // 빈칸 n개. &nbsp; 는 신청서 글꼴에 없는 글자라 파이어폭스에서 네모로 찍힘 (12-24)
   const blank = n => '<span style="white-space:pre">' + ' '.repeat(n) + '</span>';
   const tag = '<b>&lt;참조권 구매자&gt;</b>',
     nm = party ? pn : pn + '가<br>아닌 공동제출의무자';
-  const who = fk === 'toc' ? tag + '<br>' + (party ? blank(2) : '') + nm : nm + '<br>' + tag;
+  const who = fk === 'toc' && !usesAutoNotes(ctx) ? tag + '<br>' + (party ? blank(2) : '') + nm : nm + '<br>' + tag;
   const no = esc(b.no || '');
   const L =
     fk === 'to' && !original
@@ -254,24 +263,40 @@ function noteList(list, box, cls, original) {
   );
 }
 /** 상품 화면 미리보기에서만: 표시하지 않기로 한 항목 안내 */
-function hiddenNote(r, itemName) {
-  const names = [
-    r.foot.src === 'h' && '판매 범위 각주',
-    r.notes.src === 'h' && '비고 항목',
-    r.alpha.src === 'h' && 'α 안내 박스',
-    ...r.hide.map(k => "표의 '" + esc(itemName(k)) + "' 줄")
-  ].filter(Boolean);
+function hiddenNote(r) {
+  const names = [r.foot.src === 'h' && '판매 범위 각주', r.notes.src === 'h' && '비고 항목'].filter(Boolean);
   return names.length ? '<p class="hl-h">표시 안 함: ' + names.join(', ') + '</p>' : '';
 }
+/** 환경공단 안내를 넣는지: 원본에 안내가 있는 티오이십일 후발등록에서, 고른 톤수에 정부생산자료 가격이 있을 때 */
+const needsNotice = (ctx, m, o, fk) => usesAutoNotes(ctx) && fk === 'to' && hasGovernmentPrice(m, o.band);
+/** 비고 목록에 환경공단 안내 넣기 */
+function noticeList(ctx, m, o, fk, notes) {
+  if (!usesAutoNotes(ctx)) return fk.length === 2 && m.keco && notes ? withKeco(notes) : notes || [];
+  return needsNotice(ctx, m, o, fk) ? withGovernmentNote(notes || []) : notes || [];
+}
+/** 어떤 α 상자를 넣는지. 예전 문서는 상품이나 양식에서 고른 것 */
+function alphaChoice(ctx, m, o, chosen) {
+  if (!usesAutoNotes(ctx)) return chosen;
+  return { v: lacksExposure(ctx, m, o) ? '' : alphaKind(m.kcia), src: 'c' };
+}
 function noteBlock(env, m, st, fk, hl) {
-  const r = env.resolveApp(m, fk),
+  const { ctx } = env,
+    r = env.resolveApp(m, fk),
     o = orderOfSt(st);
-  const list = fk.length === 2 && m.keco && r.notes.v ? withKeco(r.notes.v) : r.notes.v || [];
   return (
+    '<div class="anotes' +
+    (needsNotice(ctx, m, o, fk) ? ' tight' : '') + // 비고가 길어져도 α 상자까지 한 쪽에
+    '">' +
     (fk === 'kcc' && o.reg === 'UP' ? upgradeNote(m, o) : '') +
     footNote(r.foot, hl) +
-    noteList(list, alphaBox(env.ctx, m, o, r.alpha, hl), marked(hl, r.notes.src), followsOriginal(env.ctx)) +
-    (hl ? hiddenNote(r, env.itemName) : '')
+    noteList(
+      noticeList(ctx, m, o, fk, r.notes.v),
+      alphaBox(ctx, m, o, alphaChoice(ctx, m, o, r.alpha), hl),
+      marked(hl, r.notes.src),
+      followsOriginal(ctx)
+    ) +
+    (hl ? hiddenNote(r) : '') +
+    '</div>'
   );
 }
 // vo: 양식관리 편집 미리보기 전용 { blk: 문단마다 data-blk="묶음:번호", auto: 프로그램이 만드는 부분을 점선으로, fk: 양식을 직접 고름 } — 발급 문서·PDF에는 쓰지 않는다
@@ -335,7 +360,7 @@ export function fullApp(env, m, st, no, hl, vo) {
       '<div class="keep"><h3 class="center">&lt; 구매 동의사항 &gt;</h3>' +
         formTable(env, m, st, fk, false) +
         foot1 +
-        buyerBox(st, fk, original) +
+        buyerBox(ctx, st, fk) +
         '</div>',
       '자동 생성 · 구매 동의사항·구매자 정보 (상품 가격·회원 정보)'
     ) +
@@ -345,9 +370,8 @@ export function fullApp(env, m, st, no, hl, vo) {
     auto(
       '<div class="keep"><h3>[별지 2] 참조권 구매항목별 비용</h3><p class="unit">(단위 : 원, 부가세 별도)</p>' +
         formTable(env, m, st, fk, true) +
-        '</div><div class="anotes">' +
-        noteBlock(env, m, st, fk, hl) +
-        '</div>',
+        '</div>' +
+        noteBlock(env, m, st, fk, hl),
       '자동 생성 · [별지 2] 비용 표(상품 가격) + 각주·비고·α(아래 [별지 2] 공통 문구 또는 개별 상품등록 ④)'
     ) +
     '<div class="pbreak"></div>' +

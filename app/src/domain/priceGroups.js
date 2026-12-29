@@ -2,7 +2,7 @@
 import { BANDS } from './format';
 import { LINE_NM, ORDER_GROUPS, bandState, calcOrder } from './order';
 import { toKRW } from './pricing';
-/** @typedef {{n: string, note?: string, cds: string[]}} PriceRow 한 줄: 이름과 항목 코드(칸 제목 cols 순서) */
+/** @typedef {{sec?: string, n: string, note?: string, cds: string[]}} PriceRow 한 줄: 이름과 항목 코드(칸 제목 cols 순서). sec 이 줄 위에 넣는 소제목 */
 /** @typedef {{key: string, top: string, t: string, note?: string, cols?: string[], rows: PriceRow[]}} PriceGroup */
 /** 견적서의 큰 묶음 제목 @param {1|2|3} n @returns {string} */
 const topNm = n => n + '. ' + ORDER_GROUPS[n];
@@ -46,9 +46,9 @@ export const PRICE_GROUPS = [
     note: '10톤 이상 · 용도 1개당',
     cols: ['비발암', '발암'],
     rows: [
-      { n: '신규 작성', cds: ['EXP', 'EXPC'] },
-      { n: '용도 추가', cds: ['ADD', 'ADDC'] },
-      { n: '재작성(톤수 상향)', cds: ['REEXP', 'REEXPC'] }
+      { sec: '후발등록', n: '신규 작성', cds: ['EXP', 'EXPC'] },
+      { sec: '변경등록', n: '용도 추가', cds: ['ADD', 'ADDC'] },
+      { n: '재작성(톤수 상향)', note: '기존 10톤 미만은 신규 작성 금액', cds: ['REEXP', 'REEXPC'] }
     ]
   },
   {

@@ -26,17 +26,6 @@
             ><select id="p-max" v-model.number="p.max_band">
               <option v-for="(b, i) in BANDS" :key="i" :value="i">{{ b }}</option>
             </select>
-            <label>시험자료 구매</label>
-            <div>
-              <label class="check"
-                ><input type="checkbox" id="p-keco" true-value="Y" false-value="N" v-model="p.keco_yn" /> 환경공단 직접
-                구매</label
-              >
-              <small class="muted" style="display: block"
-                >구매자가 시험자료를 한국환경공단에서 직접 사야 하는 물질 · 후발등록 신청서 비고에 안내가
-                들어갑니다</small
-              >
-            </div>
             <label>실무 담당자</label>
             <div>
               <select
@@ -190,23 +179,28 @@
                       </tr>
                     </thead>
                     <tbody>
-                      <tr v-for="r in g.rows" :key="r.n">
-                        <th>
-                          {{ r.n }}<small v-if="r.note" class="muted">{{ r.note }}</small>
-                        </th>
-                        <td v-for="(cd, i) in r.cds" :key="cd">
-                          <PriceInput
-                            v-if="price[cd]"
-                            v-model:cur="price[cd].currency_cd"
-                            v-model:amt="price[cd].price_amt"
-                            :item="cd"
-                            :label="g.t + ' ' + priceRowName(g, r, i)"
-                            :format="comma"
-                            :disabled="!canEditPrice(role, editCd[cd])"
-                            :won-only="isWonOnly(cd)"
-                          />
-                        </td>
-                      </tr>
+                      <template v-for="r in g.rows" :key="r.n">
+                        <tr v-if="r.sec" class="pg-sec">
+                          <th :colspan="(g.cols ? g.cols.length : 1) + 1">{{ r.sec }}</th>
+                        </tr>
+                        <tr>
+                          <th>
+                            {{ r.n }}<small v-if="r.note" class="muted">{{ r.note }}</small>
+                          </th>
+                          <td v-for="(cd, i) in r.cds" :key="cd">
+                            <PriceInput
+                              v-if="price[cd]"
+                              v-model:cur="price[cd].currency_cd"
+                              v-model:amt="price[cd].price_amt"
+                              :item="cd"
+                              :label="g.t + ' ' + priceRowName(g, r, i)"
+                              :format="comma"
+                              :disabled="!canEditPrice(role, editCd[cd])"
+                              :won-only="isWonOnly(cd)"
+                            />
+                          </td>
+                        </tr>
+                      </template>
                     </tbody>
                   </table>
                 </div>
@@ -386,51 +380,21 @@
                 ><template v-else-if="A.notes.m === 'hide'">이 상품 신청서에는 비고 항목을 넣지 않습니다.</template>
               </div>
             </div>
-            <div class="tri" :class="{ 'is-cus': A.alpha.m === 'cus', 'is-hide': A.alpha.m === 'hide' }" data-f="alpha">
+            <div class="tri" data-f="alpha">
               <div class="tri-h">
-                <b>α(노출 시나리오) 안내 박스</b
-                ><span class="seg3"
-                  ><label v-for="o in ALPHA_MODES" :key="o[0]"
-                    ><input type="radio" name="a-alpha" :value="o[0]" v-model="A.alpha.m" /> {{ o[1] }}</label
-                  ></span
-                >
+                <b>α(노출 시나리오) 안내 박스</b>
+                <small class="muted">화산협 구분에 따라 자동으로 정해집니다 · 여기서는 보기만 합니다</small>
               </div>
-              <select
-                class="field"
-                id="a-alpha"
-                :value="A.alpha.m === 'inh' ? base.alpha : A.alpha.type"
-                :disabled="A.alpha.m !== 'cus'"
-                style="max-width: 260px"
-                @change="A.alpha.type = $event.target.value"
-              >
-                <option v-for="o in ALPHA_OPTS.filter(o => o[0] !== 'toc')" :key="o[0]" :value="o[0]">
-                  {{ o[1] }}
-                </option>
-              </select>
-              <AlphaPreview
-                v-if="alphaText.length"
-                id="a-alpha-text"
-                :lines="alphaText"
-                :inherited="A.alpha.m === 'inh'"
-              />
-              <div class="inh" id="i-alpha">{{ alphaGuide }}</div>
-            </div>
-            <div class="tri">
-              <div class="tri-h">
-                <b>표에서 뺄 항목</b> <small class="muted">기본은 '-'로 표시. 원본에서 줄을 뺀 물질만 체크</small>
-              </div>
-              <p class="muted" style="font-size: 12px; margin: 0 0 6px">
-                체크한 줄은 신청서의 <b>'구매 동의사항' 표와 [별지 2] 비용 표</b>에서 함께 빠집니다. 견적서와 등록한
-                가격은 그대로입니다. 단, '노출 시나리오'를 빼면 구매자가 노출평가를 선택할 수 없습니다.
+              <p style="margin: 0 0 6px">
+                <span id="a-alpha" class="tag ok">{{ p.kcia_yn === 'Y' ? '화산협' : '티오이십일' }} · 비발암+발암</span>
               </p>
-              <div id="a-hide" class="hide-list">
-                <label
-                  v-for="x in items.filter(i => i.need_cd !== 'REQUIRED' && i.form_yn !== 'N')"
-                  :key="x.item_cd"
-                  class="check"
-                  ><input type="checkbox" :value="x.item_cd.toLowerCase()" v-model="A.hide" /> {{ x.item_nm
-                  }}{{ x.band_no != null ? ' ' + BANDS[x.band_no] : '' }}</label
-                >
+              <AlphaPreview v-if="alphaText.length" id="a-alpha-text" :lines="alphaText" :inherited="true" />
+              <div class="inh" id="i-alpha">
+                {{
+                  alphaText.length
+                    ? '금액은 ② 가격의 노출평가 금액이 자동으로 들어갑니다(후발등록 기준).'
+                    : "노출평가 금액이 없어 안내 박스를 넣지 않고, 표의 노출시나리오 줄은 '-'로 적습니다."
+                }}
               </div>
             </div>
           </div>
@@ -445,7 +409,7 @@
             >
           </div>
           <p class="muted" style="font-size: 12px; margin: 8px 0 0">
-            약관·별지 1·별지 3과 '공통 따름'에 들어가는 [별지 2] 공통 문구(각주·비고·α)는 '참조권 신청서 양식관리'에서
+            약관·별지 1·별지 3과 '공통 따름'에 들어가는 [별지 2] 공통 문구(각주·비고)는 '참조권 신청서 양식관리'에서
             고칩니다.
           </p>
           <div class="sec-foot">
@@ -517,11 +481,11 @@ import { mockAdmin } from '@/domain/docs';
 import { savePdf } from '@/domain/docs';
 import { BANDS, SIZE_NM, localYmd } from '@/domain/format';
 import { LINE_NM } from '@/domain/order';
-import { alphaLines } from '@/domain/alphaBox';
+import { alphaLines, hasExposurePrice } from '@/domain/alphaBox';
 import { pricesOf } from '@/domain/docShared';
 import AlphaPreview from '@/components/AlphaPreview.vue';
 import { canEditPrice } from '@/domain/permission';
-import { formKey, ALPHA_OPTS } from '@/domain/docs-v2';
+import { formKey, alphaKind } from '@/domain/docs-v2';
 import { useAdmin } from '@/composables/admin';
 const { me, lead } = useAdmin();
 const role = computed(() => (me.value ? me.value.role : ''));
@@ -532,8 +496,6 @@ const MODES = [
   ['cus', '직접 입력'],
   ['hide', '표시 안 함']
 ];
-// α 안내는 글을 쓰지 않고 정해진 문구 중에서 고른다
-const ALPHA_MODES = MODES.map(([key, name]) => [key, key === 'cus' ? '직접 선택' : name]);
 const MD = { INHERIT: 'inh', CUSTOM: 'cus', HIDE: 'hide' },
   MDR = { inh: 'INHERIT', cus: 'CUSTOM', hide: 'HIDE' };
 const route = useRoute(),
@@ -573,36 +535,29 @@ const p = reactive({
   note_same_yn: 'N',
   carc_yn: 'N',
   simple_yn: 'N',
-  keco_yn: 'N',
   status_cd: 'ON_SALE'
 });
 const price = reactive({});
 const A = reactive({
   foot: { m: 'inh', t: '' },
-  notes: { m: 'inh', list: [] },
-  alpha: { m: 'inh', type: 'nc' },
-  hide: []
+  notes: { m: 'inh', list: [] }
 });
 const notesTxt = ref('');
 
 const team = computed(() => (admins.value.find(a => a.admin_id === p.owner_admin_id) || {}).dept_nm); // 실무 담당자의 부서 (FR-41)
 const qa = computed(() => admins.value.find(a => a.admin_id === p.quote_admin_id) || {});
 const base = computed(() =>
-  data.value ? data.value.COMMONAPP[formKey(p.kcia_yn === 'Y', 'NEW')] : { foot: '', notes: [], alpha: 'none' }
+  data.value ? data.value.COMMONAPP[formKey(p.kcia_yn === 'Y', 'NEW')] : { foot: '', notes: [] }
 );
-// α 안내 문구: 입력 중인 가격을 후발등록 기준으로 넣어 보여 준다 (FR-63)
+// α 안내 문구: 입력 중인 가격을 후발등록 기준으로 넣어 보여 준다. 종류는 화산협 구분으로 정해진다 (FR-63)
 const alphaText = computed(() => {
-  if (!data.value || A.alpha.m === 'hide') return [];
-  const lines = data.value.ALPHA[A.alpha.m === 'inh' ? base.value.alpha : A.alpha.type] || [];
-  return alphaLines(lines, pricesOf(draftMock()), { reg: 'NEW' }, p.simple_yn === 'Y');
-});
-const alphaGuide = computed(() => {
-  if (A.alpha.m === 'hide') return '이 상품 신청서에는 α 안내 박스를 넣지 않습니다.';
-  if (!alphaText.value.length) return '공통 양식에 α 안내 박스가 없습니다.';
-  return (
-    (A.alpha.m === 'inh' ? '공통 양식의 문구입니다. ' : '') +
-    '금액은 ② 가격의 노출평가 금액이 자동으로 들어갑니다(후발등록 기준). 문구는 고칠 수 없습니다.'
-  );
+  if (!data.value) return [];
+  const prices = pricesOf(draftMock()),
+    order = { reg: 'NEW' },
+    simple = p.simple_yn === 'Y',
+    kcia = p.kcia_yn === 'Y';
+  if (kcia && !hasExposurePrice(prices, order, simple)) return []; // 신청서와 같게 (applicationBody.js)
+  return alphaLines(data.value.ALPHA[alphaKind(kcia)] || [], prices, order, simple);
 });
 // 금액: 숫자만, 3자리마다 쉼표 (저장할 때 쉼표를 뺀다)
 function comma(v) {
@@ -640,11 +595,6 @@ async function load() {
         A.notes.m = MD[t.mode_cd];
         A.notes.list = v || [];
       }
-      if (t.field_cd === 'ALPHA') {
-        A.alpha.m = MD[t.mode_cd];
-        A.alpha.type = v ? String(v).toLowerCase() : 'nc';
-      }
-      if (t.field_cd === 'HIDE_ITEMS') A.hide = (v || []).map(x => String(x).toLowerCase());
     });
     notesTxt.value = A.notes.list.join('\n');
     hist.value = await api.getPriceHistory({ product_id: pid.value });
@@ -681,17 +631,8 @@ function appRows() {
       mode_cd: MDR[A.foot.m],
       content_json: A.foot.m === 'cus' ? JSON.stringify(A.foot.t.trim()) : null
     },
-    { field_cd: 'NOTES', mode_cd: MDR[A.notes.m], content_json: A.notes.m === 'cus' ? JSON.stringify(list) : null },
-    {
-      field_cd: 'ALPHA',
-      mode_cd: MDR[A.alpha.m],
-      content_json: A.alpha.m === 'cus' ? JSON.stringify(A.alpha.type.toUpperCase()) : null
-    }
-  ].concat(
-    A.hide.length
-      ? [{ field_cd: 'HIDE_ITEMS', mode_cd: 'CUSTOM', content_json: JSON.stringify(A.hide.map(h => h.toUpperCase())) }]
-      : []
-  );
+    { field_cd: 'NOTES', mode_cd: MDR[A.notes.m], content_json: A.notes.m === 'cus' ? JSON.stringify(list) : null }
+  ];
 }
 const NM = { PRODUCT: '상품', PRICE: '가격', QUOTE: '견적', APP: '참조권 구매신청서' };
 async function save(section) {
@@ -739,7 +680,6 @@ function draftMock() {
     memo_same: p.note_same_yn === 'Y',
     carc: p.carc_yn === 'Y',
     simple: p.simple_yn === 'Y',
-    keco: p.keco_yn === 'Y',
     qm: mockAdmin(qa.value),
     app: {
       foot: { ...A.foot },
@@ -749,9 +689,7 @@ function draftMock() {
           .split('\n')
           .map(s => s.trim())
           .filter(Boolean)
-      },
-      alpha: { ...A.alpha },
-      hide: [...A.hide]
+      }
     }
   };
 }
@@ -855,5 +793,10 @@ onMounted(load);
   pointer-events: none;
   user-select: none;
   cursor: default;
+}
+.pg-sec th {
+  background: #eef4ff;
+  color: #1e3a8a;
+  font-weight: 700;
 }
 </style>

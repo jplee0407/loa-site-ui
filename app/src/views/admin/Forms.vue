@@ -314,10 +314,10 @@
         </div>
         <label>α 안내 박스</label>
         <div>
-          <select class="field" id="c-alpha" v-model="common.alpha" style="max-width: 280px">
-            <option value="none">없음</option>
-            <option v-for="o in ALPHA_OPTS" :key="o[0]" :value="o[0]">{{ o[1] }}</option>
-          </select>
+          <span id="c-alpha" class="muted"
+            >화산협 / 티오이십일 구분에 따라 자동으로 들어갑니다(비발암+발암). 금액은 상품 가격의 노출평가
+            금액입니다.</span
+          >
         </div>
       </div>
     </div>
@@ -372,7 +372,7 @@
 <script setup>
 import FileLink from '@/components/FileLink.vue';
 // 참조권 구매신청서 양식 관리 (SCR-A-08, FR-49). 본문은 문단 단위 편집 + 실시간 A4 미리보기. 원본 docx는 보관만(자동으로 읽지 않음)
-import { FORM_CDS, ALPHA_OPTS } from '@/domain/docs-v2';
+import { FORM_CDS } from '@/domain/docs-v2';
 import { ref, reactive, computed, watch, nextTick, onMounted, onUnmounted, onActivated } from 'vue';
 import { useDirty, useWindowEvent } from '@/composables/adminTabs';
 import AgList from '@/components/AgList.vue';
@@ -420,7 +420,7 @@ const AUTO = {
     n: 0,
     t: '< 구매 동의사항 > 표 · 구매자 정보 표 (티오이십일 변경등록은 소비자용도 O/X 포함)',
     src: [
-      ['구매항목·톤수구간', '개별 상품등록 ① 최대 톤수 · ② 가격 (표에서 뺄 항목은 ④)'],
+      ['구매항목·톤수구간', "개별 상품등록 ① 최대 톤수 · ② 가격 (해당 없는 줄은 '-')"],
       ['구매동의 O/- · 소비자용도 O/X', '구매자가 신청서 작성 화면에서 선택'],
       ['업체명·선임번호·주소·대표이사', '회원 정보 (구매자가 신청서 작성 화면에서 확인·수정)']
     ]
@@ -430,8 +430,9 @@ const AUTO = {
     t: '[별지 2] 참조권 구매항목별 비용 표 + 판매 범위 각주·비고·α 안내',
     src: [
       ['비용', '개별 상품등록 ② 가격'],
-      ['표에서 뺄 항목 · 물질별 각주·비고·α', '개별 상품등록 ④ 참조권 구매신청서'],
-      ['공통 각주·비고·α', "이 화면 아래 '[별지 2] 공통 문구' (④에서 '공통 따름'인 물질)"]
+      ['물질별 각주·비고', '개별 상품등록 ④ 참조권 구매신청서'],
+      ['α 안내', '화산협 구분(양식 선택) · 금액은 개별 상품등록 ② 가격의 노출평가'],
+      ['공통 각주·비고', "이 화면 아래 '[별지 2] 공통 문구' (④에서 '공통 따름'인 물질)"]
     ]
   }
 };

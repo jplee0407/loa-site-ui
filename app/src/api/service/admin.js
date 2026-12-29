@@ -793,8 +793,6 @@ export async function listProductsAdmin() {
     const md = cd => (at.find(r => r.field_cd === cd) || {}).mode_cd;
     if (md('FOOT') && md('FOOT') !== 'INHERIT') diff.push('각주');
     if (md('NOTES') && md('NOTES') !== 'INHERIT') diff.push('비고');
-    if (md('ALPHA') && md('ALPHA') !== 'INHERIT') diff.push('α 안내');
-    if (at.some(r => r.field_cd === 'HIDE_ITEMS' && JSON.parse(r.content_json || '[]').length)) diff.push('뺀 항목');
     const prices = Object.fromEntries(
       PR.filter(r => r.product_id === p.product_id).map(r => [
         r.item_cd,
@@ -956,8 +954,7 @@ const productCols = product => ({
   max_band: +product.max_band,
   sale_yn: product.sale_yn,
   kcia_yn: product.kcia_yn,
-  owner_admin_id: +product.owner_admin_id || null,
-  ...('keco_yn' in product ? { keco_yn: yn(product.keco_yn === 'Y') } : {}) // 환경공단 직접 구매 (FR-67)
+  owner_admin_id: +product.owner_admin_id || null
 });
 const quoteNoteCols = product => ({
   quote_admin_id: +product.quote_admin_id,
@@ -981,7 +978,7 @@ function writeProduct(s, section, id, product, flagsChanged) {
           quote_admin_id: 1,
           quote_note: ''
         };
-        Object.assign(x, { carc_yn: 'N', simple_yn: 'N', quote_note_chg: '', note_same_yn: 'N', keco_yn: 'N' });
+        Object.assign(x, { carc_yn: 'N', simple_yn: 'N', quote_note_chg: '', note_same_yn: 'N' });
         r.push(x);
       }
       if (saves(section, 'PRODUCT')) Object.assign(x, productCols(product));
@@ -1086,7 +1083,7 @@ export async function deleteProduct({ product_id }) {
   await audit('DELETE', '상품 ' + product_id);
   return { ok: true };
 }
-// 엑셀 일괄 등록 (FR-40, FR-42): items = [{cas_no, name_ko, name_en, ke_no, max_band, sale_yn, kcia_yn, owner_login, quote_login, quote_note, note_same_yn, quote_note_chg, keco_yn, carc_yn, simple_yn, prices:{ITEM:[amt,cur]}}]
+// 엑셀 일괄 등록 (FR-40, FR-42): items = [{cas_no, name_ko, name_en, ke_no, max_band, sale_yn, kcia_yn, owner_login, quote_login, quote_note, note_same_yn, quote_note_chg, carc_yn, simple_yn, prices:{ITEM:[amt,cur]}}]
 // 2026-12-21: 견적 담당자·견적서 비고 추가, 칸마다 검사해 '오류' 줄로 보여 준다(오류 줄은 빼고 등록, 12-26). 견적 담당자·비고를 비우면 갱신은 기존 값, 신규는 기본값
 // 줄마다 kind(신규·갱신·오류), err(오류 이유), warns(등록자가 볼 것)를 붙인다. 규칙은 domain/productImport.js
 // earlier_cas: 나눠 보낼 때 앞 묶음에 있던 CAS 번호(묶음이 달라도 엑셀 안의 중복을 찾는다)
@@ -1239,7 +1236,7 @@ async function importedProduct(it, AD) {
       owner_admin_id: owner ? owner.admin_id : cur.owner_admin_id || null,
       quote_admin_id: quoter ? quoter.admin_id : cur.quote_admin_id || 1,
       ...importNotes(it, cur),
-      ...Object.fromEntries(['keco_yn', 'carc_yn', 'simple_yn'].filter(k => it[k]).map(k => [k, it[k]]))
+      ...Object.fromEntries(['carc_yn', 'simple_yn'].filter(k => it[k]).map(k => [k, it[k]]))
     },
     prices: Object.entries(it.prices || {}).map(([item_cd, [price_amt, currency]]) => ({
       item_cd,

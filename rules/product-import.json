@@ -44,7 +44,6 @@
       "kcia_yn": "N",
       "quote_nm": "최팀장",
       "quote_note": "",
-      "keco_yn": "N",
       "carc_yn": "N",
       "simple_yn": "N",
       "note_same_yn": "N",
@@ -879,8 +878,7 @@
       "name": "오류: 비워도 되는 Y/N 칸에 다른 글자",
       "in": {
         "row": {
-          "keco_yn": "O",
-          "carc_yn": "Y",
+          "carc_yn": "O",
           "simple_yn": "",
           "note_same_yn": "예"
         },
@@ -889,8 +887,8 @@
       "out": [
         {
           "check": "YN",
-          "cell": "keco_yn",
-          "text": "환경공단 직접 구매는 Y 또는 N으로 입력해 주세요."
+          "cell": "carc_yn",
+          "text": "발암물질은 Y 또는 N으로 입력해 주세요."
         },
         {
           "check": "YN",
@@ -933,10 +931,9 @@
     },
     {
       "fn": "importChanges",
-      "name": "바뀌는 칸: 발암물질·간소화·환경공단과 변경등록 비고",
+      "name": "바뀌는 칸: 발암물질·간소화와 변경등록 비고",
       "in": {
         "row": {
-          "keco_yn": "Y",
           "carc_yn": "Y",
           "simple_yn": "N",
           "quote_note": "후발",
@@ -944,11 +941,6 @@
         }
       },
       "out": [
-        {
-          "cell": "keco_yn",
-          "before": "N",
-          "after": "Y"
-        },
         {
           "cell": "carc_yn",
           "before": "N",

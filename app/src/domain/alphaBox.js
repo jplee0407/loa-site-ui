@@ -20,6 +20,12 @@ function itemsOfLine(line, base) {
   if (line.includes('제조는')) return [base, base + 'C'];
   return /(^|[^비])발암물질/.test(line) ? [base + 'C'] : [base];
 }
+/** 이 조건의 노출평가 금액이 등록되어 있는지(비발암·발암 중 하나라도)
+ * @param {import('./types').PriceMap} prices @param {{reg: string, from?: number | null}} order @param {boolean} simple @returns {boolean} */
+export function hasExposurePrice(prices, order, simple) {
+  const base = expBase(order, simple);
+  return [base, base + 'C'].some(cd => prices[cd] && prices[cd].price_amt != null);
+}
 /** @param {string[]} lines 원본 문구 @param {import('./types').PriceMap} prices
  * @param {{reg: string, from?: number | null}} order @param {boolean} simple 간소화 등록 물질 @returns {string[]} */
 export function alphaLines(lines, prices, order, simple) {

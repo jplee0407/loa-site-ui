@@ -5,6 +5,7 @@ import { loadFx } from './fx';
 import { membersWithCompany } from './company';
 const fxOrNull = () => loadFx().catch(() => ({ USD: null, EUR: null, date: '', src: '' })); // 환율이 없어도 원화 상품 문서는 만들 수 있게
 import { FORM_CDS, WM_KEYS } from '@/domain/docs-v2';
+import { DOC_VERSION } from '@/domain/docShared';
 import { mockItems, mockProduct, mockCommon, mockQset, mockMe } from '@/domain/docs';
 // 가격·회원 정보가 들어 있어 로그인한 회원·관리자만. 다른 회원(member_id)의 정보는 관리자만 지정할 수 있다
 export async function loadDocData({ member_id } = {}) {
@@ -56,7 +57,7 @@ export async function loadDocData({ member_id } = {}) {
   };
   const fks = Object.keys(FORM_CDS); // 양식 4종 (FR-49, FR-87)
   return {
-    v: 4, // 문서 버전: 운영 뒤 모양·금액 규칙이 크게 바뀌면 올려서, 그 전에 발급한 문서를 구분한다
+    v: DOC_VERSION,
     ITEMS: mockItems(items),
     products: products.filter(p => p.del_yn === 'N').map(p => mockProduct(p, { prices, appTexts, admins })),
     COMMONAPP,

@@ -10,15 +10,16 @@ export {
   WM_KEYS,
   pricesOf,
   orderProduct,
-  ALPHA_OPTS,
+  alphaKind,
   withKeco,
+  withGovernmentNote,
   stampFeeOf,
   calcDoc,
   orderOfSt
 } from './docShared';
 
-export function createV2(ctx, { resolveApp, itemName }) {
-  const env = { ctx, resolveApp, itemName };
+export function createV2(ctx, { resolveApp }) {
+  const env = { ctx, resolveApp };
   return {
     quoteDoc: (items, no, kind) => quoteDoc(ctx, items, no, kind),
     fullApp: (m, st, no, hl, vo) => fullApp(env, m, st, no, hl, vo),

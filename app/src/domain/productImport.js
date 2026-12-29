@@ -37,7 +37,6 @@ export const CHECKS = {
 const text = v => String(v ?? '').trim();
 // 비워도 되는 Y/N 칸. 비우면 갱신은 기존 값, 신규는 N
 export const OPTIONAL_FLAGS = {
-  keco_yn: '환경공단 직접 구매는',
   carc_yn: '발암물질은',
   simple_yn: '간소화 등록은',
   note_same_yn: '후발 비고를 변경에도 사용은'
@@ -214,7 +213,7 @@ export function importChanges(row, saved, adminNames) {
   add('max_band', saved.max_band, text(row.max_band));
   add('sale_yn', saved.sale_yn, text(row.sale_yn));
   add('kcia_yn', saved.kcia_yn, text(row.kcia_yn));
-  for (const key of ['keco_yn', 'carc_yn', 'simple_yn']) addFilled(key, saved[key] || 'N', text(row[key]));
+  for (const key of ['carc_yn', 'simple_yn']) addFilled(key, saved[key] || 'N', text(row[key]));
   addFilled('owner_login', saved.owner_nm, adminNames[text(row.owner_login)] || '');
   addFilled('quote_login', saved.quote_nm, adminNames[text(row.quote_login)] || '');
   const notes = importNotes(row, saved);

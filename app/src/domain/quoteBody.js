@@ -2,8 +2,8 @@
 import { BANDS } from './format';
 import { esc, num, fitW } from './docText';
 import { quoteHead, quoteFoot } from './quoteFrame';
-import { bandText, regFullNm, regNm, cuText, ORDER_GROUPS } from './order';
-import { calcDoc, productOf } from './docShared';
+import { bandText, regFullNm, regNm, cuText, consumerUses, ORDER_GROUPS } from './order';
+import { calcDoc, productOf, usesAutoNotes, hasGovernmentPrice, KECO_NOTE } from './docShared';
 
 const won = v => (v == null ? '-' : '<span class="nw">' + num(v) + '</span>');
 // [비고]: 관리자 문구 안의 {{ }} 는 등록한 금액으로 바꿈
@@ -62,12 +62,22 @@ function productNotes(ctx, items) {
   });
   return out;
 }
+/** 고른 톤수에 정부생산자료 가격이 있으면 환경공단 안내. 통합 견적서는 어느 물질인지 이름도 적는다. 용도 추가는 시험자료를 사지 않으므로 뺀다 */
+function governmentNotes(ctx, items) {
+  if (!usesAutoNotes(ctx)) return '';
+  const due = items.filter(i => i.reg !== 'ADD' && hasGovernmentPrice(productOf(ctx, i.mid), i.band));
+  if (!due.length) return '';
+  const names = [...new Set(due.map(i => productOf(ctx, i.mid)))].map(m => m.en || m.name);
+  const heading = items.length > 1 ? '<p class="nt">[한국환경공단 자료] ' + esc(names.join(', ')) + '</p>' : '';
+  return heading + KECO_NOTE.map((t, k) => '<p class="nl">' + (k ? '' : '※ ') + esc(t) + '</p>').join('');
+}
 function notes(ctx, items, foreign) {
   const f = ctx.FX || {};
   return (
     '<div class="qnotes"><h4>[비고]</h4>' +
     commonNotes(ctx, items) +
     productNotes(ctx, items) +
+    governmentNotes(ctx, items) +
     (foreign
       ? '<p class="nl fxnote">※ 적용 환율(' +
         esc(f.src || '한국수출입은행') +
@@ -80,13 +90,14 @@ function notes(ctx, items, foreign) {
     '</div>'
   );
 }
-const cond = (o, size) =>
-  (o.reg === 'ADD' ? '추가할 ' : '') +
-  '용도 ' +
-  (o.uses || 1) +
-  '개 · 소비자 용도 ' +
-  cuText(o.cu) +
-  (size ? ' · ' + esc(size) : '');
+/** 등록 조건 줄의 용도 수. 예전 견적서는 전체 용도 수와 소비자 용도 O/X */
+function usesText(ctx, o) {
+  if (!usesAutoNotes(ctx)) return '용도 ' + (o.uses || 1) + '개 · 소비자 용도 ' + cuText(o.cu);
+  const consumers = consumerUses(o);
+  return '산업적(전문적) 용도 ' + ((o.uses || 1) - consumers) + '개 · 소비자 용도 ' + consumers + '개';
+}
+const cond = (ctx, o) =>
+  (o.reg === 'ADD' ? '추가할 ' : '') + usesText(ctx, o) + (ctx.ME.size ? ' · ' + esc(ctx.ME.size) : '');
 function quoteOne(ctx, it, no) {
   const m = productOf(ctx, it.mid);
   const rows = [1, 2, 3]
@@ -126,7 +137,7 @@ function quoteOne(ctx, it, no) {
     '</b> · ' +
     bandText(it) +
     '</td></tr><tr><th>등록 조건</th><td>' +
-    cond(it, ctx.ME.size) +
+    cond(ctx, it) +
     '</td></tr></table>' +
     '<table class="qtab q1tab"><colgroup><col style="width:52%"><col style="width:18%"><col style="width:9%"><col style="width:21%"></colgroup><thead><tr><th>구분</th><th>단가(원)</th><th>건수</th><th>금액(원)</th></tr></thead><tbody>' +
     rows +
@@ -147,7 +158,8 @@ function combinedLines(lines) {
 }
 function quoteMulti(ctx, items, no) {
   const S = items.slice().sort((a, b) => Number(a.reg !== 'NEW') - Number(b.reg !== 'NEW')); // 후발등록 먼저 (FR-85)
-  const tot = S.reduce((a, i) => a + i.krw, 0);
+  const tot = S.reduce((a, i) => a + i.krw, 0),
+    auto = usesAutoNotes(ctx); // 용도 수는 적지 않는다 (12-28)
   const w = [11.5, 15.5, 9.5, 8.3, 8.3, 8, 6.7, 8.2, 8, 6.5, 9.5];
   const body = S.map(it => {
     const m = productOf(ctx, it.mid),
@@ -164,11 +176,8 @@ function quoteMulti(ctx, items, no) {
       '</b><br><span class="nw ls">' +
       (it.reg === 'UP' ? BANDS[it.from].replace('톤', '') + '→' : '') +
       BANDS[it.band] +
-      '</span><br>' +
-      (it.reg === 'ADD' ? '용도 추가 ' : '용도 ') +
-      it.uses +
-      ' · 소비자 ' +
-      cuText(it.cu) +
+      '</span>' +
+      (auto ? '' : '<br>' + (it.reg === 'ADD' ? '용도 추가 ' : '용도 ') + it.uses + ' · 소비자 ' + cuText(it.cu)) +
       '</td>' +
       combinedLines(it.lines)
         .map(l => '<td class="right">' + won(l.krw) + '</td>')
@@ -183,11 +192,17 @@ function quoteMulti(ctx, items, no) {
     quoteHead(ctx, no, tot, productOf(ctx, S[0].mid).qm, true) +
     '<table class="qtab q2tab m12"><colgroup>' +
     w.map(x => '<col style="width:' + x + '%">').join('') +
-    '</colgroup><thead><tr><th rowspan="2">물질명<br>CAS No.</th><th rowspan="2">등록 구분<br>톤수·용도</th><th colspan="4">1. 참조권 비용</th><th>2. 행정<br>수수료</th><th colspan="3">3. 컨설팅 비용</th><th rowspan="2">금액</th></tr><tr><th>협의체<br>참조권</th><th>판매<br>행정비용</th><th>유해성<br>파트</th><th>별도<br>시험</th><th>수입인지</th><th>노출평가</th><th>서류<br>작성</th><th>별지<br>26호</th></tr></thead><tbody>' +
+    '</colgroup><thead><tr><th rowspan="2">물질명<br>CAS No.</th><th rowspan="2">등록 구분<br>' +
+    (auto ? '톤수' : '톤수·용도') +
+    '</th><th colspan="4">1. 참조권 비용</th><th>2. 행정<br>수수료</th><th colspan="3">3. 컨설팅 비용</th><th rowspan="2">금액</th></tr><tr><th>협의체<br>참조권</th><th>판매<br>행정비용</th><th>유해성<br>파트</th><th>별도<br>시험</th><th>수입인지</th><th>노출평가</th><th>서류<br>작성</th><th>별지<br>26호</th></tr></thead><tbody>' +
     body +
     '</tbody><tfoot><tr><th colspan="9">총&nbsp;&nbsp;&nbsp;계 (VAT 별도)</th><th colspan="2" class="right">₩ ' +
     num(tot) +
-    '</th></tr></tfoot></table><p class="qsm">\'-\'는 선택하지 않았거나 해당하지 않는 항목입니다. 노출평가·별지 26호는 용도 수를 곱한 금액입니다.</p>' +
+    '</th></tr></tfoot></table><p class="qsm">\'-\'는 선택하지 않았거나 해당하지 않는 항목입니다. ' +
+    (auto
+      ? '노출평가와 별지 26호는 용도 수를 곱한 금액이고, 노출평가에는 소비자 용도 추가금액이 들어 있습니다.'
+      : '노출평가·별지 26호는 용도 수를 곱한 금액입니다.') +
+    '</p>' +
     notes(
       ctx,
       S,

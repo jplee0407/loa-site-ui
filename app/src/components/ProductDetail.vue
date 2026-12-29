@@ -379,10 +379,9 @@ const up = computed(() => {
   const ref = amt.value.lines.find(l => l.item_cd === 'REF');
   return { from: krw(from.value), to: krw(band.value), diff: (ref && ref.krw) || 0 };
 });
-const hide = computed(() => (d.value && d.value.hide_items) || []);
 const can = computed(() => {
   const a = (amt.value && amt.value.avail) || {};
-  return { exp: !!a.exp && !hide.value.includes('EXP'), doc: !!a.doc, f26: !!a.f26, stamp: true };
+  return { exp: !!a.exp, doc: !!a.doc, f26: !!a.f26, stamp: true };
 });
 const visibleAll = computed(() =>
   ((amt.value && amt.value.all_lines) || []).filter(l => !(l.item_cd === 'EXP' || l.item_cd === 'CU') || can.value.exp)

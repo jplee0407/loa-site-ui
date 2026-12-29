@@ -8,7 +8,6 @@ export const COLUMNS = [
   { key: 'max_band', label: '최대 톤수', old: '최대 톤수(0~3)', required: true },
   { key: 'sale_yn', label: '판매 여부', old: '판매(Y/N)', required: true },
   { key: 'kcia_yn', label: '화산협 여부', old: '화산협(Y/N)', required: true },
-  { key: 'keco_yn', label: '환경공단 직접 구매' },
   { key: 'carc_yn', label: '발암물질' },
   { key: 'simple_yn', label: '간소화 등록' },
   { key: 'owner_login', label: '실무 담당자', old: '실무 담당자 아이디' },
@@ -22,7 +21,6 @@ export const OPTIONS = {
   max_band: { 0: '0 (1~10톤 미만)', 1: '1 (10~100톤 미만)', 2: '2 (100~1000톤 미만)', 3: '3 (1000톤 이상)' },
   sale_yn: { Y: 'Y (판매)', N: 'N (비판매)' },
   kcia_yn: { Y: 'Y (화산협)', N: 'N (비화산협)' },
-  keco_yn: { Y: 'Y (직접 구매)', N: 'N (해당 없음)' },
   carc_yn: { Y: 'Y (발암)', N: 'N (비발암)' },
   simple_yn: { Y: 'Y (간소화)', N: 'N (일반)' },
   note_same_yn: { Y: 'Y (같이 사용)', N: 'N (따로 입력)' }

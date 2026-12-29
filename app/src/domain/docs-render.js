@@ -2,9 +2,9 @@
 // 실제 모양은 docs-v2.js(본문 입구), quoteFrame.js(견적서 위·아래), quotePaginate.js(쪽 나누기), docText.js(글자 도구)
 import { createV2 } from './docs-v2';
 import { paginateQuote } from './quotePaginate';
-import { BANDS } from './format';
 
 // 물질별 신청서 문구 (FR-67): 칸마다 공통 따름(inh) / 직접 입력(cus) / 표시 안 함(hide)
+// alpha(α 상자)와 hide(표에서 뺄 줄)는 문서 버전 4까지의 신청서에만 있다
 const APP_DEFAULT = {
   foot: { m: 'inh', t: '' },
   notes: { m: 'inh', list: [] },
@@ -17,7 +17,7 @@ function resolveApp(commonApp, m, formKey) {
   // 변경등록 양식(kcc·toc)은 양식 공통 문구만 쓰고, 물질별 문구는 후발등록 양식에만. 표에서 뺀 줄은 둘 다 (FR-67)
   const own = m.app || APP_DEFAULT,
     isChange = formKey.length === 3,
-    app = isChange ? { ...APP_DEFAULT, hide: own.hide } : own,
+    app = isChange ? { ...APP_DEFAULT, hide: own.hide } : { ...APP_DEFAULT, ...own },
     base = commonApp[formKey];
   const pick = (field, ownValue) => {
     const mode = app[field].m;
@@ -37,8 +37,6 @@ function appDiff(m) {
     names = [];
   if (app.foot.m !== 'inh') names.push('각주');
   if (app.notes.m !== 'inh') names.push('비고');
-  if (app.alpha.m !== 'inh') names.push('α 안내');
-  if ((app.hide || []).length) names.push('뺀 항목');
   return names;
 }
 /** 팔 수 있는 톤수 구간인지: 최대 톤수 이하이고 금액이 있음 (FR-62) */
@@ -48,11 +46,7 @@ function bandOk(m, band) {
 }
 
 export function createDocs(ctx) {
-  const itemName = key => {
-    const item = ctx.ITEMS.find(i => i.k === key);
-    return item.n + (item.band != null ? ' ' + BANDS[item.band] : '');
-  };
-  const doc = createV2(ctx, { resolveApp: (m, formKey) => resolveApp(ctx.COMMONAPP, m, formKey), itemName });
+  const doc = createV2(ctx, { resolveApp: (m, formKey) => resolveApp(ctx.COMMONAPP, m, formKey) });
   return {
     quoteDoc: doc.quoteDoc,
     fullApp: doc.fullApp,
