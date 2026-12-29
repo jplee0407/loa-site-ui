@@ -17,20 +17,15 @@
         <li v-for="(x, i) in AFTER_STEPS" :key="i">
           <b>{{ x.t }}</b> <span class="who">{{ x.who }}</span>
           <p>{{ x.d }}</p>
-          <small>예상 기간: {{ x.when }}</small>
+          <small v-if="x.when">예상 기간: {{ x.when }}</small>
         </li>
       </ol>
-      <p class="muted total">{{ AFTER_TOTAL }}</p>
-      <p v-if="amount != null" class="muted total">
-        견적서 금액 {{ num(amount) }}원 + 부가세 {{ num(total - amount) }}원. 정부수입인지 구매대행을 고른 경우 그
-        금액도 들어 있습니다.
-      </p>
     </details>
   </div>
 </template>
 <script setup>
 import { computed } from 'vue';
-import { AFTER_STEPS, AFTER_NEXT, AFTER_TOTAL } from '@/content/guide';
+import { AFTER_STEPS, AFTER_NEXT } from '@/content/guide';
 import { num, withVat } from '@/domain/format';
 const props = defineProps({ amount: { type: Number, default: null } }); // amount: 견적서의 그 물질 금액(원, VAT 별도, 고른 정부수입인지 포함) — 주면 부가세·합계를 보여 줌
 const total = computed(() => withVat(props.amount || 0));
@@ -79,9 +74,5 @@ const total = computed(() => withVat(props.amount || 0));
   border-radius: 10px;
   padding: 0 6px;
   margin-left: 4px;
-}
-.after-steps .total {
-  font-size: 13px;
-  margin: 6px 0 0;
 }
 </style>

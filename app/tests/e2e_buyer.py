@@ -175,7 +175,7 @@ async def main():
         ok('TC-M7-01 날인본 업로드', '업로드 완료' in await pg.inner_text('body'))
         md0 = await pg.inner_text('.modal .mbody'); ok('TC-M7-22 업로드 완료 창은 간결하게(접수·다음 절차·합계, 자세한 절차는 접힘)', '다음 절차 자세히 보기' in md0 and '구매신청이 접수되었습니다' in md0 and '다음 절차' in md0 and '합계 금액' in md0 and '세금계산서' not in md0, md0.replace('\n', ' '))
         await pg.click('.modal .after-steps summary'); md = await pg.inner_text('.modal'); await pg.screenshot(path=os.path.join(os.environ.get('SHOT_DIR', os.path.dirname(os.path.abspath(__file__))), 'shot_upload_done.png')) if os.environ.get('SHOT_DIR') else None
-        ok('TC-M7-20 업로드 완료 창: 이후 절차(확인 전화 → 세금계산서 → 입금 → 승인처리)·예상 기간·비용(부가세·합계) (FR-82)', all(t in md for t in ('담당자 확인 전화', '세금계산서 발행', '대금 입금', '승인처리', '예상 기간', '부가세', '합계')) and md.index('담당자 확인 전화') < md.index('세금계산서 발행'), md[-300:].replace('\n', ' '))
+        ok('TC-M7-20 업로드 완료 창: 이후 절차5단계(담당자 회신 → 세금계산서 → 입금 → 자료제공동의 → 등록신청)·1단계 예상 기간·합계 (FR-82)', (lambda at: -1 not in at and at == sorted(at))([md.find(t) for t in ('담당자 회신', '세금계산서 발행', '대금 입금', '자료제공동의', '등록신청')]) and md.count('예상 기간') == 1 and '약 2주' not in md and '견적서 금액 ' not in md and '합계' in md, md[-300:].replace('\n', ' '))
         nb = await pg.locator('.modal footer .btn').count(); await pg.click('.modal footer .btn.primary'); await W(pg, 1200); ok('TC-M7-27 업로드 완료 창은 [확인] 하나, 누르면 구매 이력으로 이동(FR-59)', nb == 1 and pg.url.endswith('/mypage') and await pg.locator('.modal').count() == 0 and '접수완료' in await pg.inner_text('#buy'), pg.url)
         await pg.goto(U + 'cart'); await W(pg, 1200); left = await pg.inner_text('#cart'); ok('TC-M7-25 접수되면 카트에서 빠짐(머리글 개수도, FR-59)', cas0 not in left and '7440-02-0' in left and '1' in await pg.inner_text('.cart-count'), left[:80])
         await pg.goto(U + 'mypage'); await W(pg, 1200); ok('마이페이지 구매 이력', '접수완료' in await pg.inner_text('#buy'))
@@ -188,7 +188,7 @@ async def main():
         await pg.click('#after-panel summary')
         ap = await pg.inner_text('#after-panel') if await pg.locator('#after-panel').count() else ''
         if os.environ.get('SHOT_DIR'): await pg.screenshot(path=os.path.join(os.environ['SHOT_DIR'], 'shot_purchase_detail.png'), full_page=True)
-        ok('TC-M7-21 접수완료 건 자세히 보기에 이후 절차·비용(참고) (FR-82)', '담당자 확인 전화' in ap and '합계' in ap, ap[-200:].replace('\n', ' '))
+        ok('TC-M7-21 접수완료 건 자세히 보기에 이후 절차·비용(참고) (FR-82)', '담당자 회신' in ap and '합계' in ap, ap[-200:].replace('\n', ' '))
         await pg.goto(U + 'mypage'); await W(pg, 1200)
         bh = [h.rstrip('▲▼↕ ').strip() for h in await pg.eval_on_selector_all('#buy thead th', 'e => e.map(x => x.textContent)')]
         ok('TC-M7-13 상세는 [자세히]', await pg.locator('#buy tbody a.btn:has-text("자세히")').count() > 0)
