@@ -24,7 +24,7 @@
                 {{ regFullNm(a.reg_cd) }} · {{ bandText({ reg: a.reg_cd, from: a.from_band_no, band: a.band_no }) }}
               </dd>
               <dt>용도</dt>
-              <dd>{{ a.use_cnt || 1 }}개 · 소비자 용도 {{ cuText(a.cu_cd === 'O') }}</dd>
+              <dd>{{ a.use_cnt || 1 }}개 · 소비자 용도 {{ cuText(a.cu_cd === 'O', a.cu_cnt) }}</dd>
               <dt>신청서 금액</dt>
               <dd>{{ num(a.amount_krw) }}원 <small class="muted">부가세·정부수입인지 별도</small></dd>
               <dt>합계 금액</dt>

@@ -1,5 +1,5 @@
-// 신청서 작성 화면의 표 (FR-24): ① 구매 동의사항의 줄, ③ 금액 확인의 [별지 2] 표시
-import { BANDS, num } from './format';
+// 신청서 작성 화면의 구매 동의사항 표 (FR-24)
+import { BANDS } from './format';
 import { bandState, bandText, optAvail, riskDue } from './order';
 
 /** 구매 동의사항 묶음. FORM_EXTRA 는 구매신청서 양식에 없는 항목 */
@@ -67,33 +67,3 @@ export function agreeRows({ product, prices, order, formKeys, hasAmount }) {
     (a, b) => order3.indexOf(a.group) - order3.indexOf(b.group)
   );
 }
-
-const FORM_KEY = { ADM: 'adm', RISK: 'risk', EXP: 'exp', DOC: 'doc', REDOC: 'doc' };
-/** [별지 2] 표시. same 견적서와 같은 금액, texts 다를 때 보여 줄 글자
- * @typedef {{same: boolean, texts: string[]}} FormAmount */
-/** 견적서 금액 한 줄이 구매신청서 [별지 2]에 어떻게 나오는지. 실제 신청서를 그리는 줄(formRows)에서 읽으므로 양식이 바뀌어도 따라간다
- * @param {{item_cd: string, krw: number | null}} line @param {{k: string, c: string}[]} costRows applicationBody formRows(…, true)
- * @param {import('./order').Order} order @returns {FormAmount} */
-export function formAmount(line, costRows, order) {
-  const costOf = key => costRows.find(r => r.k === key)?.c;
-  const same = cost => cost === num(line.krw);
-  if (line.item_cd === 'REF') {
-    const testCost = costOf(order.reg === 'NEW' ? 't' + order.band : 't'),
-      operating = costOf('op');
-    if (order.reg !== 'NEW' && same(testCost)) return { same: true, texts: [] };
-    const texts = [
-      operating && operating !== '-' && '운영비용 ' + operating,
-      testCost && testCost !== '-' && '시험자료 ' + testCost
-    ].filter(Boolean);
-    return { same: false, texts: texts.length ? /** @type {string[]} */ (texts) : ['없음'] };
-  }
-  const cost = costOf(FORM_KEY[line.item_cd]);
-  if (cost == null || cost === '-') return { same: false, texts: ['없음'] };
-  if (cost === 'α') return { same: false, texts: ['α (금액 없음)'] };
-  return same(cost) ? { same: true, texts: [] } : { same: false, texts: [cost] };
-}
-
-/** 협의체 참조권 금액에 [별지 2]에 없는 자료(정부생산자료) 비용이 들어 있는지. 이름과 금액은 고객에게 보이지 않는다(12-24)
- * @param {import('./types').PriceMap} prices @param {import('./order').Order} order @returns {boolean} */
-export const hasUnlistedData = (prices, order) =>
-  order.reg === 'NEW' && Number(prices['G' + order.band]?.price_amt) > 0;

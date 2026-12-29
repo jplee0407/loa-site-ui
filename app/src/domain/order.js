@@ -4,8 +4,8 @@ import { BANDS } from './format';
 import { INQUIRY_BAND, bandOk, toKRW } from './pricing';
 
 /** @typedef {'NEW'|'UP'|'ADD'} RegKind NEW 후발등록, UP 변경등록(톤수 상향), ADD 변경등록(용도 추가) */
-/** 신청 조건. from 은 톤수 상향의 기등록 구간, uses 용도 수, cu 소비자 용도 있음
- * @typedef {{reg: RegKind, from?: number | null, band: number, uses?: number, cu?: boolean, opt?: {exp?: boolean, doc?: boolean, f26?: boolean, stamp?: boolean, risk?: boolean}}} Order */
+/** 신청 조건. from 은 톤수 상향의 기등록 구간, uses 전체 용도 수, cu 소비자 용도 있음, con 소비자 용도 수(두 칸으로 나누기 전의 자료에는 없음)
+ * @typedef {{reg: RegKind, from?: number | null, band: number, uses?: number, cu?: boolean, con?: number | null, opt?: {exp?: boolean, doc?: boolean, f26?: boolean, stamp?: boolean, risk?: boolean}}} Order */
 /** 금액 규칙에 쓰는 물질 정보
  * @typedef {{max_band: number, carc_yn?: string, simple_yn?: string}} OrderProduct */
 /** 금액 한 줄. unit·krw 가 null 이면 해당 없음('-'). raw 는 가격이 바뀌었는지 비교하는 원래 값(환율 제외)
@@ -24,6 +24,7 @@ export const LINE_NM = {
   ETC: '별도 시험 비용(고분자 특성, 물리화학적 특성 등)',
   STAMP: '정부수입인지 구매비용',
   EXP: '위해성에 관한 자료(노출평가 파트)',
+  CU: '소비자 용도 추가금액',
   DOC: '개별서류작성 컨설팅 서비스',
   REDOC: '변경등록 서류 작성대행',
   F26: '별지 26호 서식 작성 컨설팅 서비스'
@@ -39,8 +40,14 @@ export const regListNm = reg => (reg === 'UP' ? regNm(reg) : regFullNm(reg));
 /** 톤수 글자: 톤수 상향이면 '10~100톤 → 100~1,000톤'
  * @param {{reg?: string | null, from?: number | null, band: number}} o @returns {string} */
 export const bandText = o => (o.reg === 'UP' && o.from != null ? BANDS[o.from] + ' → ' : '') + BANDS[o.band];
-/** 소비자 용도 글자 @param {boolean | undefined} cu @returns {string} */
-export const cuText = cu => (cu ? '있음' : '없음');
+/** 소비자 용도 글자: 있음(2개), 없음. 용도 수를 나누어 적지 않은 예전 자료는 개수 없이 적는다
+ * @param {boolean | undefined} cu @param {number | null} [con] @returns {string} */
+export const cuText = (cu, con = null) => (!cu ? '없음' : con == null ? '있음' : '있음(' + con + '개)');
+/** 소비자 용도 추가금액을 곱하는 수. 나누어 적지 않은 예전 자료는 용도마다 더하던 금액 그대로 계산한다
+ * @param {Order} o @returns {number} */
+export const consumerUses = o => o.con ?? (o.cu ? (o.uses ?? 1) : 0);
+/** 소비자 용도가 있는지: 수를 받았으면 그 수로, 아니면 있음/없음으로 본다 @param {Order} o @returns {boolean} */
+export const hasConsumer = o => consumerUses(o) > 0;
 
 const has = (prices, cd) => !!prices[cd] && prices[cd].price_amt != null;
 
@@ -52,6 +59,15 @@ export function bandState(product, prices, band) {
   return band <= product.max_band || band >= INQUIRY_BAND ? 'INQUIRY' : 'OFF';
 }
 
+/** 용도 수가 맞는지. 문제가 없으면 '' @param {Order} o @returns {string} */
+function usesError(o) {
+  const uses = o.uses ?? 1,
+    con = o.con ?? 0;
+  if (!Number.isInteger(uses) || uses < 1 || uses > USES_MAX)
+    return '용도 수는 1~' + USES_MAX + ' 사이 숫자로 입력해 주세요.';
+  return Number.isInteger(con) && con >= 0 && con <= uses ? '' : '소비자 용도 수를 확인해 주세요.';
+}
+
 /** 신청 조건이 맞는지. 문제가 없으면 null, 있으면 { code, msg } (code INQUIRY = 문의로 진행)
  * @param {OrderProduct} product @param {import('./types').PriceMap} prices @param {Order} o
  * @returns {{code: 'INQUIRY'|'BAD', msg: string} | null} */
@@ -60,9 +76,8 @@ export function orderError(product, prices, o) {
   const bad = msg => ({ code: 'BAD', msg });
   if (!REG_KINDS.includes(o.reg)) return bad('등록 구분을 선택해 주세요.');
   if (!Number.isInteger(o.band)) return bad('등록 톤수를 선택해 주세요.');
-  const uses = o.uses ?? 1;
-  if (!Number.isInteger(uses) || uses < 1 || uses > USES_MAX)
-    return bad('용도 수는 1~' + USES_MAX + ' 사이 숫자로 입력해 주세요.');
+  const badUses = usesError(o);
+  if (badUses) return bad(badUses);
   const from = o.from ?? null;
   if (o.reg === 'UP') {
     if (from == null || !Number.isInteger(from) || from < 0) return bad('기등록 톤수구간을 선택해 주세요.');
@@ -92,7 +107,7 @@ export function expBase(o, simple) {
 export function expItem(product, o) {
   if (o.band < 1) return null; // 10톤 미만은 위해성 자료 비용 없음
   const simple = product.simple_yn === 'Y';
-  if (simple && !o.cu) return null; // 간소화 등록 물질은 소비자 용도가 있을 때만
+  if (simple && !hasConsumer(o)) return null; // 간소화 등록 물질은 소비자 용도가 있을 때만
   return expBase(o, simple) + (product.carc_yn === 'Y' ? 'C' : '');
 }
 
@@ -100,7 +115,7 @@ export function expItem(product, o) {
 export function riskDue(product, o) {
   if (o.band < 1 || o.reg === 'ADD') return false;
   if (o.reg === 'UP' && (o.from ?? 0) >= 1) return false; // 이미 10톤 이상이면 다시 받지 않음
-  return product.simple_yn !== 'Y' || !!o.cu;
+  return product.simple_yn !== 'Y' || hasConsumer(o);
 }
 
 /** 지금 조건에서 고를 수 있는 선택 항목 (금액이 등록되지 않은 항목은 고를 수 없음)
@@ -129,9 +144,9 @@ function sumPart(prices, fx, cds) {
   });
   return { krw, raw: raw.join('+'), foreign };
 }
-/** 톤수 상향: 외화는 외화끼리 뺀 뒤 환율을 곱한다
+/** 톤수 상향의 시험자료 차액: 외화는 외화끼리 뺀 뒤 환율을 곱한다
  * @param {import('./types').PriceMap} prices @param {import('./types').FxMap} fx @param {Order} o @returns {Part} */
-function upgradePart(prices, fx, o) {
+export function testUpgradePart(prices, fx, o) {
   const a = prices['T' + o.band],
     b = prices['T' + o.from];
   if (!a || !b || a.price_amt == null || b.price_amt == null) return NONE;
@@ -144,6 +159,25 @@ function upgradePart(prices, fx, o) {
     raw: a.price_amt + a.currency_cd + '-' + b.price_amt + b.currency_cd,
     foreign: a.currency_cd !== 'KRW' || b.currency_cd !== 'KRW'
   };
+}
+/** 톤수 상향의 정부생산자료 차액: 가격이 없는 구간은 0원으로 본다
+ * @param {import('./types').PriceMap} prices @param {import('./types').FxMap} fx @param {Order} o @returns {Part} */
+function governmentUpgradePart(prices, fx, o) {
+  const to = sumPart(prices, fx, ['G' + o.band]),
+    from = sumPart(prices, fx, ['G' + o.from]);
+  if (!to.raw && !from.raw) return NONE;
+  return {
+    krw: Math.max(0, to.krw - from.krw),
+    raw: '+' + to.raw + '-' + from.raw,
+    foreign: !!(to.foreign || from.foreign)
+  };
+}
+/** 톤수 상향: 시험자료의 차액 + 정부생산자료의 차액. 각각 0원보다 작으면 0원이다
+ * @param {import('./types').PriceMap} prices @param {import('./types').FxMap} fx @param {Order} o @returns {Part} */
+function upgradePart(prices, fx, o) {
+  const test = testUpgradePart(prices, fx, o),
+    gov = governmentUpgradePart(prices, fx, o);
+  return { krw: test.krw + gov.krw, raw: test.raw + gov.raw, foreign: !!(test.foreign || gov.foreign) };
 }
 /** @param {string} cd @param {1|2|3} grp @param {string} name @param {Part} v @param {number} [cnt] @returns {OrderLine} */
 const orderLine = (cd, grp, name, v, cnt = 1) => ({
@@ -169,14 +203,15 @@ function referenceParts({ product, prices, order: o, fx, stampFee }) {
     stamp: opt.stamp && stampFee != null ? { krw: Number(stampFee), raw: 'STAMP=' + stampFee } : NONE
   };
 }
-/** 3. 컨설팅 비용의 금액: 고른 항목이고 가격이 있을 때만 @returns {Record<'exp'|'doc'|'f26', Part>} */
+/** 3. 컨설팅 비용의 금액: 고른 항목이고 가격이 있을 때만 @returns {Record<'exp'|'consumer'|'doc'|'f26', Part>} */
 function consultingParts({ product, prices, order: o, fx }) {
   const opt = o.opt || {},
     can = optAvail(product, prices, o),
     expCd = expItem(product, o),
     part = cds => sumPart(prices, fx, cds);
   return {
-    exp: opt.exp && can.exp && expCd ? part(o.cu ? [expCd, 'CU'] : [expCd]) : NONE,
+    exp: opt.exp && can.exp && expCd ? part([expCd]) : NONE,
+    consumer: opt.exp && can.exp && expCd && hasConsumer(o) ? part(['CU']) : NONE,
     doc: opt.doc && can.doc ? part([o.reg === 'NEW' ? 'DOC' : 'REDOC']) : NONE,
     f26: opt.f26 && can.f26 ? part(['F26']) : NONE
   };
@@ -187,7 +222,7 @@ function expSuffix(product, o) {
   return (expItem(product, o) || '').startsWith('REEXP') ? ' 재작성' : '';
 }
 
-/** 금액 계산. 줄은 늘 8개(없는 항목은 '-')이고 순서는 견적서 순서와 같다
+/** 금액 계산. 줄은 늘 9개(없는 항목은 '-')이고 순서는 견적서 순서와 같다
  * @param {{product: OrderProduct, prices: import('./types').PriceMap, order: Order, fx: import('./types').FxMap, stampFee?: number | null, sizeNm?: string}} a
  * @returns {{lines: OrderLine[], krw: number, foreign: boolean}} */
 export function calcOrder({ product, prices, order, fx, stampFee = null, sizeNm = '' }) {
@@ -206,6 +241,7 @@ export function calcOrder({ product, prices, order, fx, stampFee = null, sizeNm 
     orderLine('ETC', 1, LINE_NM.ETC, v.etc),
     orderLine('STAMP', 2, stampNm, v.stamp),
     orderLine('EXP', 3, LINE_NM.EXP + expSuffix(product, order), v.exp, expCnt),
+    orderLine('CU', 3, LINE_NM.CU, v.consumer, product.simple_yn === 'Y' ? 1 : consumerUses(order)),
     orderLine('DOC', 3, isNew ? LINE_NM.DOC : LINE_NM.REDOC, v.doc),
     orderLine('F26', 3, LINE_NM.F26, v.f26, uses)
   ];

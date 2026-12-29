@@ -65,7 +65,7 @@ async def owner(c, pg):
     await member_login(pg)
     await pg.goto(U + 'search?q=7440-02-0'); await W(pg); await pg.click('#results tbody tr >> nth=0 >> .btn'); await W(pg, 900); await pg.click('.modal [data-act=add]'); await W(pg, 900)
     await pg.goto(U + 'cart'); await W(pg, 1200); await pg.click('[data-quote=all]'); await W(pg, 2000); await pg.click('.modal footer .btn.ghost'); await W(pg, 300)
-    await pg.click('#cart tbody tr >> nth=0 >> a.btn'); await W(pg, 1500); await pg.check('input[name=ag-cu][value=O]'); await save_app(pg); await W(pg, 1200); await pdf_down(pg); await W(pg, 2500)  # PDF를 받아야 관리자 목록에 보인다
+    await pg.click('#cart tbody tr >> nth=0 >> a.btn'); await W(pg, 1500); await save_app(pg); await W(pg, 1200); await pdf_down(pg); await W(pg, 2500)  # PDF를 받아야 관리자 목록에 보인다
     await admin_login(pg, 'lead'); cur = ''
     for who in ('4', '3'):  # 담당자는 물질마다 정한다(12-25): 상품 수정에서 이담당 → 김담당
         await pg.goto(U + 'admin/products/1'); await W(pg, 1500); await pg.select_option('#p-owner', who); await pg.click('.sec-save[data-sec="상품"]'); await W(pg, 1500)

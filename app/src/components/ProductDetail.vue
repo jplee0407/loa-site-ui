@@ -12,7 +12,16 @@
       ></template
     >
   </Modal>
-  <Modal v-else-if="d && !added && !ask && !dup" title="물질 상세" :wide="sale" :stick="sale" @close="$emit('close')">
+  <Modal
+    v-else-if="d && !added && !ask && !dup"
+    :title="remake ? '견적서 재작성' : manual ? '구매 조건 선택' : '물질 상세'"
+    :wide="sale"
+    :stick="sale"
+    @close="$emit('close')"
+  >
+    <p v-if="remake" class="note rm-note">
+      조건을 바꾸고 [새 견적서 발급]을 누르면 새 번호로 발급되고, 신청서도 새 견적서를 따릅니다.
+    </p>
     <div class="pd-head">
       <b class="nm1" style="--nmw: 100%" :title="d.name_ko + (d.name_en ? ' · ' + d.name_en : '')"
         >{{ d.name_ko }} <small class="muted">{{ d.name_en }}</small></b
@@ -66,7 +75,7 @@
         <section class="card">
           <h3>
             <span class="no">2</span>{{ reg === 'ADD' ? '현재 등록 톤수' : '등록 톤수' }}
-            <small class="muted">톤/년<template v-if="reg === 'UP'"> · 금액은 시험자료 참조권 가격</template></small>
+            <small class="muted">톤/년<template v-if="reg === 'UP'"> · 금액은 참조권 가격</template></small>
           </h3>
           <div :class="{ two: reg === 'UP' }">
             <div v-for="l in tonLists" :key="l.id">
@@ -75,7 +84,15 @@
                 <template v-for="b in l.rows" :key="b.band">
                   <div v-if="b.ask" class="ask-row">
                     <span>{{ BANDS[b.band] }} <small class="muted">별도 문의</small></span>
-                    <button class="btn sm" type="button" data-act="ask" :data-band="b.band" @click="ask = b.ask">
+                    <small v-if="manual" class="muted">가격 없음</small
+                    ><button
+                      v-else
+                      class="btn sm"
+                      type="button"
+                      data-act="ask"
+                      :data-band="b.band"
+                      @click="ask = b.ask"
+                    >
                       문의하기
                     </button>
                   </div>
@@ -96,6 +113,11 @@
               </div>
             </div>
           </div>
+          <p v-if="noFrom && !manual" class="muted from-ask" id="from-ask">
+            기존 톤수의 금액이 없으면
+            <button type="button" class="ask-link" data-act="ask-from" @click="ask = noFrom">담당자에게 문의</button>해
+            주세요.
+          </p>
           <dl v-if="up" class="cmp" id="up-cmp">
             <div>
               <dt>변경 {{ BANDS[band] }}</dt>
@@ -114,24 +136,27 @@
           </dl>
         </section>
         <section class="card">
-          <h3><span class="no">3</span>용도</h3>
-          <div class="uses">
-            <label for="uses">{{ reg === 'ADD' ? '추가할 용도 수' : '용도 수' }}</label>
-            <input id="uses" class="field" type="number" min="1" :max="USES_MAX" step="1" v-model="uses" />
+          <h3><span class="no">3</span>{{ reg === 'ADD' ? '추가할 용도 수' : '용도 수' }}</h3>
+          <div v-for="r in useRows" :key="r.id" class="use-row uses">
+            <label :for="r.id">{{ r.nm }}</label>
+            <input :id="r.id" class="field" type="number" min="0" :max="USES_MAX" step="1" v-model="r.v.value" />
             <span class="step-btns"
-              ><button type="button" aria-label="용도 수 늘리기" :disabled="uses >= USES_MAX" @click="addUse(1)">
+              ><button type="button" :aria-label="r.nm + ' 늘리기'" :disabled="total >= USES_MAX" @click="addUse(r, 1)">
                 ▲</button
-              ><button type="button" aria-label="용도 수 줄이기" :disabled="uses <= 1" @click="addUse(-1)">
+              ><button
+                type="button"
+                :aria-label="r.nm + ' 줄이기'"
+                :disabled="r.v.value <= 0 || total <= 1"
+                @click="addUse(r, -1)"
+              >
                 ▼
               </button></span
             >
             개
-            <span class="cu"
-              >소비자 용도
-              <label class="check"><input type="radio" name="cu" :value="true" v-model="cu" /> 있음</label>
-              <label class="check"><input type="radio" name="cu" :value="false" v-model="cu" /> 없음</label></span
-            >
           </div>
+          <p class="use-sum">
+            전체 용도 <b>{{ total }}개</b>
+          </p>
         </section>
         <section class="card" id="opts">
           <h3><span class="no">4</span>선택 항목 <small class="muted">필요한 것만 고르세요</small></h3>
@@ -148,8 +173,11 @@
                 >{{ o.nm }} <small v-if="o.note" class="muted">{{ o.note }}</small></span
               >
               <span v-if="o.price" class="opt-krw"
-                >{{ num(o.price.krw) }}원<small v-if="o.price.cnt > 1" class="muted"
-                  >{{ num(o.price.unit) }}원 × {{ o.price.cnt }}</small
+                >{{ num(o.price.krw) }}원<small v-if="o.price.cnt > 1 || o.price.cu" class="muted"
+                  >{{ num(o.price.unit) }}원 × {{ o.price.cnt
+                  }}<template v-if="o.price.cu"
+                    ><br />+ 소비자 {{ num(o.price.cu.unit) }}원 × {{ o.price.cu.cnt }}</template
+                  ></small
                 ></span
               ></label
             >
@@ -163,10 +191,30 @@
         </p>
         <p v-else-if="amt && amt.error" class="err" id="order-err" role="alert">{{ amt.error.msg }}</p>
         <template v-else-if="amt">
-          <div id="brk"><OrderLines :lines="amt.lines" :krw="amt.krw" flash /></div>
-          <p v-if="delta" class="delta" :class="{ down: delta < 0 }" id="delta" role="status">{{ deltaTxt }}</p>
+          <div id="brk"><OrderLines :lines="amt.lines" :krw="amt.krw" :all="visibleAll" flash /></div>
+          <dl v-if="remake" class="rm-cmp" id="rm-cmp">
+            <div>
+              <dt>
+                기존 견적서<small>{{ remake.quote_no }}</small>
+              </dt>
+              <dd>{{ num(remake.krw) }}원</dd>
+            </div>
+            <div>
+              <dt>새 견적서<small>오늘 가격과 환율</small></dt>
+              <dd class="new">{{ num(amt.krw) }}원</dd>
+            </div>
+            <div class="gap" :class="{ down: gap < 0 }">
+              <dt>차이</dt>
+              <dd>{{ gap ? (gap > 0 ? '▲ ' : '▼ ') + num(Math.abs(gap)) + '원' : '없음' }}</dd>
+            </div>
+          </dl>
+          <p v-if="delta && !remake" class="delta" :class="{ down: delta < 0 }" id="delta" role="status">
+            {{ deltaTxt }}
+          </p>
           <p class="muted pd-note">
-            노출평가와 별지 26호는 용도 수를 곱한 금액입니다.<template v-if="reg === 'ADD'">
+            노출평가와 별지 26호는 전체 용도 수를, 소비자 용도 추가금액은 소비자 용도 수를 곱한 금액입니다.<template
+              v-if="reg === 'ADD'"
+            >
               용도 추가는 새 용도를 평가하는 금액으로 계산하며, 서류만 필요한 경우에는 담당자가 연락드려
               조정합니다.</template
             >
@@ -183,7 +231,25 @@
         ></span
       ><button class="btn ghost" @click="$emit('close')">닫기</button
       ><button
-        v-if="sale"
+        v-if="remake"
+        class="btn primary"
+        type="button"
+        id="rm-issue"
+        :disabled="issuing || calculating || !amt || !!amt.error || same"
+        @click="$emit('issue', { order, amount: amt })"
+      >
+        새 견적서 발급</button
+      ><button
+        v-if="manual && sale"
+        class="btn primary"
+        id="mq-pick"
+        type="button"
+        :disabled="calculating || !amt || !!amt.error"
+        @click="$emit('pick', { product: d, order, krw: amt.krw })"
+      >
+        {{ manual.order ? '조건 바꾸기' : '발급할 물질에 담기' }}</button
+      ><button
+        v-if="sale && !remake && !manual"
         class="btn primary"
         data-act="add"
         :disabled="busy || !amt || !!amt.error"
@@ -209,7 +275,7 @@
         <dt>등록 톤수</dt>
         <dd>{{ bandText(order) }}</dd>
         <dt>용도</dt>
-        <dd>{{ order.uses }}개 · 소비자 용도 {{ cuText(order.cu) }}</dd>
+        <dd>산업적(전문적) {{ ind }}개 · 소비자 {{ con }}개</dd>
         <dt>선택 항목</dt>
         <dd>{{ optText(order) === '-' ? '없음' : optText(order) }}</dd>
         <template v-if="amt && amt.krw != null"
@@ -238,9 +304,14 @@ import { run } from '@/composables/ui';
 import { useCartAdd } from '@/composables/cartAdd';
 import CartDup from './CartDup.vue';
 import { BANDS, num } from '@/domain/format';
-import { bandText, cuText, optText, regFullNm, USES_MAX } from '@/domain/order';
-const props = defineProps({ productId: Number });
-defineEmits(['close']);
+import { bandText, consumerUses, optText, regFullNm, USES_MAX } from '@/domain/order';
+const props = defineProps({
+  productId: Number,
+  remake: { type: Object, default: null },
+  manual: { type: Object, default: null },
+  issuing: Boolean
+}); // remake: 재작성할 견적서 { quote_no, order, krw }, manual: 견적 수기 발급에서 고르는 중 { order }
+defineEmits(['close', 'pick', 'issue']);
 const added = ref(false),
   ask = ref(null); // 문의 창: { band, from }
 const { busy, dup, addToCart } = useCartAdd();
@@ -249,8 +320,8 @@ const d = ref(null),
   chg = ref('UP'),
   from = ref(null), // 고를 수 있는 구간이 없으면 null
   band = ref(null),
-  uses = ref(1),
-  cu = ref(false),
+  ind = ref(1), // 산업적(전문적) 용도 수
+  con = ref(0), // 소비자 용도 수
   opt = reactive({ exp: false, doc: false, f26: false, stamp: true }),
   amt = ref(null),
   delta = ref(0); // 방금 바꾼 조건으로 늘거나 준 금액
@@ -291,10 +362,15 @@ const tonLists = computed(() => {
     set: b => (from.value = b),
     rows: fromList.value.map(b => ({
       ...b,
-      ask: isOk(b) ? null : { band: band.value > b.band ? band.value : b.band + 1, from: b.band }
+      off: !isOk(b),
+      ask: null
     }))
   };
   return [base, target];
+});
+const noFrom = computed(() => {
+  const b = reg.value === 'UP' && fromList.value.find(x => !isOk(x));
+  return b ? { band: Math.max(band.value ?? 0, b.band + 1), from: b.band } : null;
 });
 // 톤수 상향: 기존·변경 구간의 시험자료 가격과 받는 금액 (FR-14, FR-84)
 const up = computed(() => {
@@ -308,6 +384,9 @@ const can = computed(() => {
   const a = (amt.value && amt.value.avail) || {};
   return { exp: !!a.exp && !hide.value.includes('EXP'), doc: !!a.doc, f26: !!a.f26, stamp: true };
 });
+const visibleAll = computed(() =>
+  ((amt.value && amt.value.all_lines) || []).filter(l => !(l.item_cd === 'EXP' || l.item_cd === 'CU') || can.value.exp)
+);
 const optGroups = computed(() => {
   const price = (amt.value && amt.value.opt_price) || {},
     re = amt.value && amt.value.exp_kind === 'RE';
@@ -342,8 +421,9 @@ const order = computed(() => ({
   reg: reg.value,
   from: reg.value === 'UP' ? from.value : null,
   band: band.value,
-  uses: uses.value === '' ? NaN : Number(uses.value),
-  cu: cu.value,
+  uses: ind.value === '' || con.value === '' ? NaN : Number(ind.value) + Number(con.value),
+  cu: Number(con.value) > 0,
+  con: Number(con.value),
   opt: {
     exp: opt.exp && can.value.exp,
     doc: opt.doc && can.value.doc,
@@ -352,6 +432,9 @@ const order = computed(() => ({
   }
 }));
 let seq = 0;
+// 화면의 금액이 지금 고른 조건으로 계산한 것인지. 계산하는 동안에는 그 금액으로 발급하지 못하게 한다
+const amountKey = ref('');
+const calculating = computed(() => amountKey.value !== JSON.stringify(order.value));
 async function calc() {
   if (!sale.value || d.value.locked) return;
   const n = ++seq,
@@ -365,10 +448,12 @@ async function calc() {
   if (n !== seq) return; // 그 사이 다른 조건을 골랐으면 버림
   const before = JSON.stringify(order.value);
   amt.value = r;
+  amountKey.value = before;
   if (!r.error && JSON.stringify(order.value) !== before) {
     r = await fetchAmt(); // 고를 수 있는 항목이 바뀌었으면 그 항목까지 넣어 다시 계산
     if (n !== seq) return;
     amt.value = r;
+    amountKey.value = JSON.stringify(order.value);
   }
   delta.value = old == null || r.error ? 0 : r.krw - old;
 }
@@ -384,13 +469,42 @@ function pickBands() {
 onMounted(async () => {
   d.value = await run(() => api.getProductDetail({ product_id: props.productId }));
   if (!sale.value || d.value.locked) return;
+  const start = props.remake || (props.manual && props.manual.order ? props.manual : null);
+  if (start) {
+    const o = start.order;
+    kind.value = o.reg === 'NEW' ? 'NEW' : 'CHG';
+    if (o.reg !== 'NEW') chg.value = o.reg;
+    from.value = o.from;
+    band.value = o.band;
+    con.value = consumerUses(o);
+    ind.value = o.uses - con.value;
+    Object.assign(opt, { exp: !!o.opt.exp, doc: !!o.opt.doc, f26: !!o.opt.f26, stamp: !!o.opt.stamp });
+  }
   pickBands();
   calc();
 });
+// 조건도 금액도 기존 견적서와 같으면 다시 발급할 것이 없다
+const same = computed(() => {
+  if (!props.remake || !amt.value || amt.value.error) return false;
+  const was = props.remake.order,
+    now = order.value;
+  return (
+    amt.value.krw === props.remake.krw &&
+    ['reg', 'from', 'band', 'uses'].every(k => was[k] === now[k]) &&
+    consumerUses(was) === now.con &&
+    ['exp', 'doc', 'f26', 'stamp'].every(k => !!was.opt[k] === !!now.opt[k])
+  );
+});
+const gap = computed(() => (amt.value && props.remake ? amt.value.krw - props.remake.krw : 0));
 watch([reg, from], pickBands);
 watch(reg, () => (amt.value = null)); // 등록 구분을 바꾸면 다른 견적이므로 앞 금액과 비교하지 않음
-watch([reg, from, band, uses, cu, () => ({ ...opt })], calc);
-const addUse = n => (uses.value = Math.min(USES_MAX, Math.max(1, (Number(uses.value) || 0) + n)));
+watch([reg, from, band, ind, con, () => ({ ...opt })], calc);
+const total = computed(() => (Number(ind.value) || 0) + (Number(con.value) || 0));
+const useRows = computed(() => [
+  { id: 'uses-ind', nm: '산업적(전문적) 용도 수', v: ind },
+  { id: 'uses-con', nm: '소비자 용도 수', v: con }
+]);
+const addUse = (r, n) => (r.v.value = Math.max(0, (Number(r.v.value) || 0) + n));
 // 같은 물질이 이미 카트에 있으면 확인 창(dup)을 띄우고, [그래도 담기]일 때만 confirm으로 담음 (FR-14)
 async function add(confirm) {
   added.value = await addToCart({ product_id: d.value.product_id, ...order.value }, confirm);
@@ -621,6 +735,84 @@ async function add(confirm) {
   color: var(--navy);
   font-weight: 800;
 }
+.ask-link {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--navy);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.from-ask {
+  margin: 8px 0 0;
+  font-size: 12.5px;
+}
+.rm-note {
+  margin: 0 0 8px;
+}
+.rm-cmp {
+  margin: 12px 0 0;
+  border: 1.5px solid var(--navy);
+  border-radius: 8px;
+  padding: 4px 12px;
+  font-size: 13.5px;
+}
+.rm-cmp div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 0;
+}
+.rm-cmp div + div {
+  border-top: 1px solid var(--line);
+}
+.rm-cmp dt small {
+  display: block;
+  color: var(--muted);
+  font-size: 11.5px;
+}
+.rm-cmp dd {
+  margin: 0;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.rm-cmp .new {
+  color: var(--navy);
+  font-weight: 800;
+  font-size: 15px;
+}
+.rm-cmp .gap dd {
+  color: #b45309;
+  font-weight: 700;
+}
+.rm-cmp .gap.down dd {
+  color: #1d4ed8;
+}
+.use-row {
+  display: flex;
+  align-items: center;
+  gap: 6px 8px;
+}
+.use-row + .use-row {
+  margin-top: 6px;
+}
+.use-row {
+  flex-wrap: nowrap;
+}
+.use-row label {
+  flex: 1;
+  white-space: nowrap;
+}
+.use-sum {
+  margin: 8px 0 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+  text-align: right;
+}
 .uses {
   display: flex;
   flex-wrap: wrap;
@@ -658,12 +850,6 @@ async function add(confirm) {
 .step-btns button:disabled {
   color: #cbd5e1;
   cursor: default;
-}
-.uses .cu {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  margin-left: 14px;
 }
 .opt {
   display: flex;
@@ -748,8 +934,40 @@ async function add(confirm) {
     grid-template-columns: 1fr;
     gap: 12px;
   }
-  .uses .cu {
-    margin-left: 0;
+}
+.uses.use-row {
+  flex-wrap: nowrap;
+}
+@media (max-width: 560px) {
+  .uses.use-row {
+    gap: 6px;
+  }
+  .use-row label {
+    font-size: 14px;
+  }
+  .uses.use-row .field {
+    width: 52px;
+  }
+  .use-row .step-btns {
+    gap: 4px;
+    margin: 0;
+  }
+  .use-row .step-btns button {
+    width: 34px;
+  }
+}
+@media (max-width: 380px) {
+  .uses.use-row {
+    gap: 4px;
+  }
+  .use-row label {
+    font-size: 13px;
+  }
+  .uses.use-row .field {
+    width: 44px;
+  }
+  .use-row .step-btns button {
+    width: 32px;
   }
 }
 </style>

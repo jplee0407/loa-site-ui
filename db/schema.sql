@@ -332,6 +332,7 @@ CREATE TABLE tb_cart_item (
   from_band_no  integer,                         -- 톤수 상향: 기등록 톤수 구간
   use_cnt       integer      NOT NULL DEFAULT 1, -- 용도 수 1~99
   cu_yn         char(1)      NOT NULL DEFAULT 'N', -- 소비자 용도 있음 Y
+  cu_cnt        integer,                         -- 소비자 용도 수. 두 칸으로 나누기 전(12-29)의 자료는 비어 있음 (FR-83)
   opt_f26_yn    char(1)      NOT NULL DEFAULT 'N', -- 별지 26호 서식 작성
   opt_stamp_yn  char(1)      NOT NULL DEFAULT 'Y', -- 정부수입인지 구매대행
   opt_risk_yn   char(1)      NOT NULL DEFAULT 'Y'  -- 유해성 파트 동의 (신청서에서 빼면 N, FR-24)
@@ -361,6 +362,7 @@ CREATE TABLE tb_quote_item (
   from_band_no  integer,                         -- 톤수 상향: 기등록 톤수 구간
   use_cnt       integer      NOT NULL DEFAULT 1, -- 용도 수 1~99
   cu_yn         char(1)      NOT NULL DEFAULT 'N', -- 소비자 용도 있음 Y
+  cu_cnt        integer,                         -- 소비자 용도 수. 두 칸으로 나누기 전(12-29)의 자료는 비어 있음 (FR-83)
   opt_f26_yn    char(1)      NOT NULL DEFAULT 'N', -- 별지 26호 서식 작성
   opt_stamp_yn  char(1)      NOT NULL DEFAULT 'Y', -- 정부수입인지 구매대행
   opt_risk_yn   char(1)      NOT NULL DEFAULT 'Y', -- 유해성 파트 동의 (신청서에서 빼면 N, FR-24)
@@ -379,6 +381,7 @@ CREATE TABLE tb_application (
   band_no       integer      NOT NULL,
   opt_json      text         NOT NULL,           -- 구매 동의 항목 {doc, exp, f26, risk, stamp}. stamp(정부수입인지)는 v0.80부터
   cu_cd         char(1)      NOT NULL,           -- 소비자용도 O / X (FR-70)
+  cu_cnt        integer,                         -- 소비자 용도 수. 두 칸으로 나누기 전(12-29)의 자료는 비어 있음 (FR-83)
   buyer_json    text         NOT NULL,           -- 신청 시점 구매자 정보 (FR-47)
   amount_krw    varchar(200),                    -- 금액(숫자) -- 암호문 enc:v1 (AES-256-GCM, db/crypto-columns.json)
   status_cd     varchar(20)  NOT NULL,           -- UPLOAD_WAIT / RECEIVED / CANCELED

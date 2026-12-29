@@ -2,7 +2,7 @@
 // 현업 원본(화산협·티오이십일, 후발·변경 4종)의 표·문구 구조를 따른다 — 임의로 바꾸지 않는다
 import { esc, num, fitW, nobr, fill } from './docText';
 import { ALPHA_PRICE_VERSION, alphaLines } from './alphaBox';
-import { expItem, riskDue } from './order';
+import { expItem, riskDue, testUpgradePart } from './order';
 import {
   TON_LONG,
   TON_SHORT,
@@ -13,7 +13,6 @@ import {
   orderProduct,
   orderOfSt,
   withKeco,
-  calcDoc,
   followsOriginal
 } from './docShared';
 
@@ -59,7 +58,7 @@ function upgradeCost(ctx, b) {
   if (!b.up || !to || !from || to.price_amt == null || from.price_amt == null) return '-';
   return to.currency_cd === from.currency_cd
     ? pm(Number(to.price_amt) - Number(from.price_amt), to.currency_cd)
-    : num(calcDoc(ctx, b.m, b.order).lines[0].krw || 0);
+    : num(testUpgradePart(b.prices, ctx.FX || {}, b.order).krw || 0); // 정부생산자료 차액은 [별지 2]에 적지 않는다
 }
 /** 변경등록: 바뀌는 톤수 구간 한 줄 */
 function changeTonRow(ctx, b) {

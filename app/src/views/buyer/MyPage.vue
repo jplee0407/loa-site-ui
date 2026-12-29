@@ -175,6 +175,7 @@ const orderOfApplication = a => ({
   band: a.band_no,
   uses: a.use_cnt,
   cu: a.cu_cd === 'O',
+  con: a.cu_cnt ?? null,
   opt: { ...a.opt, stamp: a.opt.stamp ?? true } // 정부수입인지를 저장하지 않던 신청서(v0.80 전)는 기본값
 });
 const qExpired = ref(''); // 연 견적서가 만료면 그 마지막 날 (안내 띠)

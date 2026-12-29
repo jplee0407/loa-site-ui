@@ -1,6 +1,6 @@
 // 견적서와 신청서의 조건 비교 (FR-24, 2026-12-24): 조건이 다르면 견적서를 다시 받아야 신청서를 저장할 수 있다.
 // 화면과 서비스가 같은 규칙을 쓴다.
-import { bandText, cuText, optAvail, riskDue } from './order';
+import { bandText, consumerUses, cuText, hasConsumer, optAvail, riskDue } from './order';
 
 /** 고를 수 없는 선택 항목(금액 없음, 10톤 미만 노출평가 등)을 뺀 조건
  * @param {import('./order').OrderProduct} product @param {import('./types').PriceMap} prices @param {import('./order').Order} order
@@ -28,7 +28,7 @@ const conditions = (product, o) => {
   return [
     ['등록 톤수', bandText(o)],
     ['용도 수', (o.uses || 1) + '개'],
-    ['소비자 용도', cuText(o.cu)],
+    ['소비자 용도', cuText(hasConsumer(o), consumerUses(o))],
     ['유해성 파트', choice(riskDue(product, o) && opt.risk !== false)],
     ['노출평가', choice(opt.exp)],
     ['서류 작성 대행', choice(opt.doc)],

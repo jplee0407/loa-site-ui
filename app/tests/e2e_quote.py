@@ -27,13 +27,15 @@ async def main():
         await pg.click('#get-quote'); await W(pg, 2200)
         ok('TC-M6-06 신청서 화면에서 견적서 받기', await pg.query_selector('.modal .qdoc') is not None); await pg.locator('.modal:has(.qdoc) footer .btn.ghost').click(); await W(pg, 300)
         qb = await pg.inner_text('#quote-basis'); ok('TC-M6-06 받은 뒤 금액 기준 견적번호 표시·저장 가능', 'Q-' in qb and '까지' in qb and not await pg.is_disabled('#save'), qb[:80])
-        sum1 = await pg.inner_text('#amounts tfoot')
+        async def quoted():  # 금액 기준 견적서의 견적금액
+            await pg.click('#qb-no'); await pg.wait_for_selector('.modal .qdoc'); t = await pg.inner_text('.modal .qdoc'); await pg.locator('.modal:has(.qdoc) footer .btn.ghost').click(); await W(pg, 300); return t
+        sum1 = await quoted()
 
         # 견적 뒤 관리자가 가격 변경 → 신청서는 견적 금액 유지
         await patch(pg, 'tb_product_price', "t.rows.find(r => r.product_id === 1 && r.item_cd === 'OP').price_amt = 10800000")  # 저장소에는 암호문이 있으므로 평문 값으로 덮어씀(평문도 읽힘)
         await pg.goto(U + ''); await W(pg, 300); await pg.goto(U + 'cart'); await W(pg, 1200); await pg.click('#cart tbody tr >> nth=0 >> a.btn'); await W(pg, 1500)
-        sum2 = await pg.inner_text('#amounts tfoot'); ok('TC-M6-07 유효기간 안: 가격이 바뀌어도 견적 금액 유지', sum1 == sum2, (sum1.strip()[-30:], sum2.strip()[-30:]))
-        await pg.check('input[name=ag-cu][value=O]'); await save_app(pg); await W(pg, 1200)
+        sum2 = await quoted(); ok('TC-M6-07 유효기간 안: 가격이 바뀌어도 견적 금액 유지', sum1 == sum2, (sum1.strip()[-30:], sum2.strip()[-30:]))
+        await save_app(pg); await W(pg, 1200)
         app = json.loads(await pg.evaluate("localStorage.getItem('loadb:tb_application')"))['rows'][-1]
         ok('TC-M6-07 저장된 신청서에 기준 견적번호', (app.get('quote_no') or '').startswith('Q-'), app.get('quote_no'))
 
@@ -56,7 +58,7 @@ async def main():
         await pg.goto(U + 'application?app=' + str(app['app_id'])); await W(pg, 1500)
         qb = await pg.inner_text('#quote-basis'); ok('TC-M6-08 견적유효기간 지남: 안내·저장·미리보기 막힘', '지났습니다' in qb and await pg.is_disabled('#save') and await pg.is_disabled('#pdf'), qb[:70])
         await pg.click('#get-quote'); await W(pg, 2200); await pg.locator('.modal:has(.qdoc) footer .btn.ghost').click(); await W(pg, 300)
-        ok('TC-M6-08 다시 받으면 새 금액(정부수입인지를 넣은 견적금액 14,800,000)으로 작성 가능', not await pg.is_disabled('#save') and '14,800,000' in (await pg.inner_text('#amounts')).replace('\n', ''))
+        ok('TC-M6-08 다시 받으면 새 금액(정부수입인지를 넣은 견적금액 14,800,000)으로 작성 가능', not await pg.is_disabled('#save') and '14,800,000' in (await quoted()).replace('\n', ''))
 
         # 환율 안내 고정 문구 (외화 상품)
         await pg.goto(U + 'search?q=108-88-3'); await W(pg); await pg.click('#results tbody tr >> nth=0 >> .btn'); await W(pg, 900); await pg.click('.modal [data-act=add]'); await W(pg, 900)
@@ -68,7 +70,7 @@ async def main():
         # 물질별 견적서도 원화만, 8줄 고정 (FR-85)
         await expire_quotes(pg); await pg.goto(U + 'cart'); await W(pg, 1200); await pg.locator('#cart tbody tr:has-text("108-88-3") [data-quote-one]').click(); await W(pg, 2200)
         q1 = await pg.inner_text('.modal .q1tab'); n1 = await pg.locator('.modal .q1tab td.ind').count()
-        ok('TC-M5-21 물질별 견적서: 원화만, 항목 8줄(없으면 -)', '€' not in q1 and n1 == 8, n1)
+        ok('TC-M5-21 물질별 견적서: 원화만, 항목 9줄(없으면 -, 소비자 용도 추가금액은 따로)', '€' not in q1 and n1 == 9, n1)
         await pg.goto(U + 'mypage'); await W(pg, 300)
         # 긴 물질명: 화면·견적서에서 한 줄 + …, 화면은 마우스를 올리면 전체 이름(title)
         LONG = 'Phenol 4,4-(1-methylethylidene)bis-, polymer with 2,2-[(1-methylethylidene)bis(4,1-phenyleneoxymethylene)]bis[oxirane] 반응생성물'

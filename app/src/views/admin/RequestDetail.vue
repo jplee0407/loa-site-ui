@@ -55,7 +55,7 @@
             <dt>상태</dt>
             <dd>{{ ST[a.status_cd] }}</dd>
             <dt>용도</dt>
-            <dd id="use-info">{{ a.use_cnt || 1 }}개 · 소비자 용도 {{ cuText(a.cu_cd === 'O') }}</dd>
+            <dd id="use-info">{{ a.use_cnt || 1 }}개 · 소비자 용도 {{ cuText(a.cu_cd === 'O', a.cu_cnt) }}</dd>
             <template v-if="a.reg_cd && a.reg_cd !== 'NEW'"
               ><dt>구매자 구분</dt>
               <dd>{{ a.buyer_type_cd === 'PARTY' ? '당사자' : '당사자가 아닌 공동제출의무자' }}</dd></template

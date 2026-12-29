@@ -1,4 +1,4 @@
-import { agreeRows, formAmount, hasUnlistedData } from './applicationTable';
+import { agreeRows } from './applicationTable';
 import { createV2, orderProduct, pricesOf } from './docs-v2';
 
 const PRICE = {
@@ -25,7 +25,7 @@ const order = (over = {}, opt = {}) => ({
   ...over,
   opt: { exp: true, doc: true, f26: true, stamp: true, risk: true, ...opt }
 });
-/** 한 양식에서 견적 줄마다 [별지 2] 표시와 동의 항목의 묶음을 구한다 */
+/** 한 양식에서 견적 금액, [별지 2]의 비용, 동의 항목의 묶음을 구한다 */
 function view(m, o) {
   const ctx = {
     products: [m],
@@ -45,50 +45,20 @@ function view(m, o) {
     hasAmount: cd => shown.some(l => l.item_cd === cd)
   });
   return {
-    form: Object.fromEntries(
-      shown.map(l => {
-        const f = formAmount(l, costRows, o);
-        return [l.item_cd, f.same ? '같음' : f.texts.join(' / ')];
-      })
-    ),
+    quote,
+    cost: Object.fromEntries(costRows.map(r => [r.k, r.c])),
     group: Object.fromEntries(rows.map(r => [r.key, r.group]))
   };
 }
 
-describe('[별지 2] 표시: 네 가지 양식 (FR-24, FR-87)', () => {
-  it('화산협 후발등록', () => {
-    expect(view(material(), order()).form).toEqual({
-      REF: '운영비용 7,500,000 / 시험자료 € 6,900',
-      ADM: '같음',
-      RISK: '같음',
-      STAMP: '없음',
-      EXP: 'α (금액 없음)',
-      DOC: '같음',
-      F26: '없음'
-    });
-  });
-  it('티오이십일 후발등록: 유해성 파트는 α, 노출평가 줄은 없음', () => {
-    expect(view(material({ kcia: false }), order()).form).toMatchObject({
-      ADM: '같음',
-      RISK: 'α (금액 없음)',
-      EXP: '없음'
-    });
-  });
-  it('화산협 톤수 상향: 시험자료 차액을 외화로', () => {
-    expect(view(material(), order({ reg: 'UP', from: 1, band: 2 })).form).toMatchObject({
-      REF: '시험자료 € 7,300',
-      STAMP: '없음',
-      EXP: 'α (금액 없음)',
-      DOC: '같음'
-    });
-  });
-  it('티오이십일 톤수 상향: 노출평가 줄은 없음. 원화 가격이면 시험자료 차액도 같음', () => {
-    const price = { ...PRICE, t1: [6000000, 'KRW'], t2: [9000000, 'KRW'] };
-    const { form } = view(material({ kcia: false, price }), order({ reg: 'UP', from: 1, band: 2 }));
-    expect(form).toMatchObject({ REF: '같음', EXP: '없음', DOC: '같음' });
-  });
-  it('양식에서 뺀 항목은 없음', () => {
-    expect(view(material({ app: { hide: ['risk'] } }), order()).form.RISK).toBe('없음');
+describe('[별지 2] 톤수 상향의 시험자료 차액 (FR-84, FR-87)', () => {
+  const upgrade = order({ reg: 'UP', from: 1, band: 2 });
+  it('통화가 같으면 외화 차액', () => expect(view(material(), upgrade).cost.t).toBe('€ 7,300'));
+  it('통화가 다르면 원화 차액. 견적서에만 있는 정부생산자료 차액은 넣지 않는다', () => {
+    const price = { ...PRICE, t1: [6000000, 'KRW'], t2: [8000, 'EUR'], g2: [600000, 'KRW'] };
+    const { cost, quote } = view(material({ price }), upgrade);
+    expect(cost.t).toBe('6,000,000');
+    expect(quote.lines[0].krw).toBe(6200000);
   });
 });
 
@@ -113,11 +83,4 @@ describe('구매 동의사항 줄 (FR-24)', () => {
     expect(group).not.toHaveProperty('risk');
     expect(group).not.toHaveProperty('exp');
   });
-});
-
-it('[별지 2]에 없는 자료 비용은 후발등록에 금액이 있을 때만', () => {
-  const prices = pricesOf(material());
-  expect(hasUnlistedData(prices, order())).toBe(true);
-  expect(hasUnlistedData(prices, order({ band: 0 }))).toBe(false);
-  expect(hasUnlistedData(prices, order({ reg: 'ADD' }))).toBe(false);
 });

@@ -40,11 +40,10 @@ async def quote(p):
 
 
 async def apply(p):
-    await p.locator('#cart tbody tr:has-text("7440-02-0") a.btn').click(); await p.wait_for_selector('#amount-sum')
-    total = await text(p, '#amount-sum'); ok('신청서: 견적서 금액', re.match(r'[\d,]+원$', total.strip()) and len(total) > 8, total)
-    await p.check('input[name=ag-cu][value=O]'); await p.wait_for_selector('#requote')
-    ok('신청서: 조건을 바꾸면 견적서를 다시 받게 함', await p.locator('#requote').count() == 1)
-    await p.wait_for_selector('#requote:not([disabled])'); await p.click('#requote'); await p.wait_for_selector('.modal .qdoc')
+    await p.locator('#cart tbody tr:has-text("7440-02-0") a.btn').click(); await p.wait_for_selector('#qb-remake')
+    old = await text(p, '#qb-no'); await p.click('#qb-remake'); await p.wait_for_selector('#rm-cmp'); await p.fill('#uses-ind', '1'); await p.fill('#uses-con', '1'); await p.uncheck('input[name=o-stamp]')
+    await p.wait_for_selector('#rm-issue:not([disabled])'); gap = await text(p, '#rm-cmp .gap'); ok('견적서 재작성: 기존·새 금액의 차이', '▼' in gap, gap)
+    await p.click('#rm-issue'); await p.wait_for_selector('.modal .qdoc'); ok('견적서 재작성: 새 번호로 발급', await text(p, '#qb-no') != old, old)
     await p.locator('.modal footer .btn.ghost').click(); await p.wait_for_selector('#save:not([disabled])'); await p.click('#save')
     await p.wait_for_selector('#pdf:not([disabled])'); ok('신청서 저장', True); await layout(p, '신청서작성')
     await p.click('#pdf'); await p.wait_for_selector('.modal .a4doc'); a4 = await text(p, '.modal .a4doc')
@@ -53,13 +52,12 @@ async def apply(p):
     ok('신청서 PDF(서버가 만듦)', re.match(r'참조권 구매신청서_.*-v1\.pdf$', name) and pdf[:4] == b'%PDF', name)
 
 
-async def no_quote_estimate(p):
-    """견적서 없이 신청서를 열면 서버가 계산한 예상 금액을 보여 준다"""
+async def no_quote(p):
+    """견적서 없이 신청서를 열면 견적서를 먼저 받게 한다"""
     await put_in_cart(p, '67-56-1'); await p.goto(U + 'cart')
-    want = await p.locator('#cart tbody tr:has-text("67-56-1") >> td >> nth=6').inner_text()
     row = p.locator('#cart tbody tr:has-text("67-56-1")'); ok('카트: 견적서를 받기 전에는 [신청서 작성]을 누를 수 없음', await row.locator('a.btn').count() == 0)
     await p.goto(U + 'application?cart=' + await row.locator('[data-quote-one]').get_attribute('data-quote-one')); await p.wait_for_selector('#get-quote')
-    ok('견적서가 없을 때 예상 금액 = 카트 금액', await wait(p, '#amount-sum', want.strip()), (want, await text(p, '#amount-sum')))
+    ok('견적서가 없으면 확인·다운로드가 막힘', await p.is_disabled('#save') and await p.is_disabled('#pdf') and await p.locator('#qb-remake').count() == 0)
 
 
 async def mypage(p):
@@ -69,10 +67,10 @@ async def mypage(p):
     await p.locator('.modal footer .btn').last.click(); ok('접수된 물질은 카트에서 빠짐', [r['product']['cas_no'] for r in await call(p, 'listCart')] == ['108-88-3'])
     await p.click('[data-again]'); ok('다시 담기: 이미 신청한 물질이면 먼저 물음', await wait(p, '.modal', '이미 신청한 물질입니다')); await layout(p, '다시담기', '.modal'); await p.click('[data-dup=cancel]')
     await p.click('#buy tbody tr >> nth=0 >> a.btn'); await p.wait_for_selector('#pinfo')
-    info = await text(p, '#pinfo'); ok('구매건 상세', '날인본.pdf' in info and '7440-02-0' in info and '1개 · 소비자 용도 있음' in info, info)
+    info = await text(p, '#pinfo'); ok('구매건 상세', '날인본.pdf' in info and '7440-02-0' in info and '2개 · 소비자 용도 있음(1개)' in info, info)
     await layout(p, '구매건상세'); await p.click('#cancel'); await p.click('[data-ok]'); ok('구매신청 취소', await wait(p, '#pinfo', '취소')); ok('취소해도 카트로 돌아오지 않음', len(await call(p, 'listCart')) == 1)
     await p.goto(U + 'mypage'); await p.click('[data-again]'); await wait(p, '.toast', '담았습니다'); again = [r for r in await call(p, 'listCart') if r['product']['cas_no'] == '7440-02-0']
-    ok('다시 담기: 신청과 같은 조건, 새 구매라 견적서는 새로 받음', len(again) == 1 and again[0]['order']['cu'] is True and not again[0].get('quote_no'), again)
+    ok('다시 담기: 신청과 같은 조건, 새 구매라 견적서는 새로 받음', len(again) == 1 and again[0]['order']['cu'] is True and again[0]['order']['con'] == 1 and not again[0].get('quote_no'), again)
     await p.goto(U + 'mypage'); await p.click('button:has-text("견적 이력")'); await p.wait_for_selector('#quo tbody a.qno')
     n = await p.locator('#quo tbody tr').count(); ok('견적 이력 2건', n == 2, n)
     await p.fill('#quo .gq', 'Q-0000'); ok('견적 이력 찾기(서버)', await wait(p, '#quo tbody', '없습니다'))
@@ -125,7 +123,7 @@ async def main():
     async with async_playwright() as pw:
         b = await getattr(pw, ENGINE).launch(); p = await new_page(b, errors); uid = 'srv' + str(random.randint(100000, 999999))
         for step in (lambda: signup(p, uid), lambda: login(p, False, uid, 'testpass12!'), lambda: put_in_cart(p, '7440-02-0'), lambda: put_in_cart(p, '108-88-3'),
-                     lambda: quote(p), lambda: apply(p), lambda: mypage(p), lambda: no_quote_estimate(p), lambda: lists(p), lambda: pdf_failure(p), lambda: file_failure(p), lambda: temp_password(p, uid)):
+                     lambda: quote(p), lambda: apply(p), lambda: mypage(p), lambda: no_quote(p), lambda: lists(p), lambda: pdf_failure(p), lambda: file_failure(p), lambda: temp_password(p, uid)):
             try:
                 await step()
             except Exception as e:

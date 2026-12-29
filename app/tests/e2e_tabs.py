@@ -36,7 +36,7 @@ async def main():
         await detail(pg, '71-43-2'); await pg.click('.modal [data-act=ask]'); await W(pg, 300); await pg.click('.modal [data-act=ask-send]'); await W(pg, 900)
         await pg.goto(U + 'cart'); await W(pg, 1200); await pg.click('[data-quote=all]'); await W(pg, 2000); await pg.click('.modal footer .btn.ghost'); await W(pg, 300)
         await pg.click('#cart tbody tr >> nth=0 >> a.btn'); await W(pg, 1500)
-        await pg.check('input[name=ag-cu][value=O]'); await save_app(pg); await W(pg, 1200)
+        await save_app(pg); await W(pg, 1200)
         async with pg.expect_download(timeout=90000) as d: await pdf_down(pg)
         await d.value; await W(pg, 800); await pg.click('[data-act=upnow]'); await W(pg, 500)
         await pg.set_input_files('#upf', {'name': 'signed.pdf', 'mimeType': 'application/pdf', 'buffer': b'%PDF-1.4 signed'}); await pg.click('.modal footer .btn.primary'); await W(pg, 1500)

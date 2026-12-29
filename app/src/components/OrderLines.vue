@@ -17,11 +17,11 @@
           v-for="l in shown.filter(x => x.grp === +g)"
           :key="l.item_cd"
           :data-item="l.item_cd"
-          :class="{ chg: hot.has(l.item_cd) }"
+          :class="{ chg: hot.has(l.item_cd), skip: l.off }"
         >
           <td>{{ l.name }}</td>
-          <td class="center">{{ l.cnt }}</td>
-          <td class="right">{{ num(l.krw) }}</td>
+          <td class="center">{{ l.off ? '-' : l.cnt }}</td>
+          <td class="right">{{ num(l.krw) }}<small v-if="l.off">선택 안 함</small></td>
         </tr></template
       >
       <tr v-if="!shown.length">
@@ -43,9 +43,17 @@ import { ORDER_GROUPS } from '@/domain/order';
 const props = defineProps({
   lines: { type: Array, required: true },
   krw: { type: Number, required: true },
+  all: { type: Array, default: () => [] }, // 모두 골랐을 때의 줄: 고르지 않은 항목을 회색으로 보여 줌
   flash: Boolean
 });
-const shown = computed(() => props.lines.filter(l => l.krw != null));
+const shown = computed(() =>
+  props.lines
+    .map(l => {
+      const a = l.krw == null && props.all.find(x => x.item_cd === l.item_cd && x.krw != null);
+      return a ? { ...a, off: true } : l;
+    })
+    .filter(l => l.krw != null)
+);
 // flash: 조건을 바꿔 금액이 달라진 줄을 잠깐 강조 (FR-14, 12-24)
 const hot = ref(new Set());
 let timer = 0;
@@ -70,6 +78,13 @@ onUnmounted(() => clearTimeout(timer));
 }
 tbody td {
   transition: background-color 0.6s;
+}
+.skip td {
+  color: #94a3b8;
+}
+.skip small {
+  display: block;
+  font-size: 11.5px;
 }
 .chg td {
   background: #fef3c7;

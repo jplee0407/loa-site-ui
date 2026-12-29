@@ -73,6 +73,7 @@ export const orderOfSt = st => ({
   band: st.band,
   uses: st.uses || 1,
   cu: st.cu === 'O',
+  con: st.con ?? null,
   opt: { ...st.opt, stamp: false }
 });
 /** 문서 자료에서 상품 찾기 */

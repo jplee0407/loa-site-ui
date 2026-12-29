@@ -4,7 +4,10 @@
       <h1>참조권 구매신청서 작성 <small>물질마다 한 장</small></h1>
       <div class="note app-guide">
         <ul>
-          <li><span class="ag-k">입력</span><span>파란 밑줄 칸·체크 항목만 입력 (회원 정보로 미리 채움)</span></li>
+          <li>
+            <span class="ag-k">입력</span
+            ><span>구매자 정보만 입력 (회원 정보로 미리 채움). 구매 동의사항은 견적서 내용이라 고칠 수 없습니다</span>
+          </li>
           <li>
             <span class="ag-k">필수</span><span><b>*필수</b> 칸이 비면 PDF 발급 불가</span>
           </li>
@@ -28,7 +31,9 @@
             ><span class="qb-sep">발급 {{ qinfo.issue_dt.slice(0, 10) }}</span
             ><span class="qb-sep"
               >견적유효기간 <b>{{ qinfo.until }}까지</b></span
-            >
+            ><button v-if="!received" type="button" class="btn sm" id="qb-remake" :disabled="busy" @click="openRemake">
+              견적서 재작성
+            </button>
           </div>
           <div class="qb-sub">유효기간 안에는 가격이 바뀌어도 이 견적서 금액으로 신청합니다.</div></template
         >
@@ -60,10 +65,8 @@
               ><span class="nm1" style="--nmw: 40%" :title="m.en">{{ m.en }}</span> · CAS No. {{ m.cas }}</small
             >
           </h2>
-          <h3 class="step-h"><i>1</i>구매 동의사항 <small class="muted">구매신청서 원본과 같은 순서</small></h3>
-          <p v-if="st.reg !== 'NEW'" class="muted agree-help">
-            변경등록의 톤수는 견적서와 같아야 하므로 견적 카트에서 다시 골라 주세요.
-          </p>
+          <h3 class="step-h">구매 동의사항 <small class="muted">견적서에서 구매한 항목 · 고칠 수 없음</small></h3>
+          <p class="muted agree-help">구매 항목, 톤수, 용도를 바꾸려면 위의 [견적서 재작성]을 눌러 주세요.</p>
           <table class="sheet" id="agree">
             <thead>
               <tr>
@@ -80,77 +83,31 @@
               </tr>
               <tr v-for="x in g.rows" :key="x.key">
                 <td v-if="x.rowspan !== 0" :rowspan="x.rowspan">
-                  {{ x.name }} <small v-if="x.note">{{ x.note }}</small>
+                  {{ x.name }} <small v-if="x.note && x.control !== 'band'">{{ x.note }}</small>
                 </td>
                 <td>{{ x.bandName }}</td>
                 <td class="center">
-                  <label v-if="x.control === 'band'" class="check"
-                    ><input type="radio" name="ag-band" :value="x.band" v-model="st.band" /> 동의</label
-                  >
-                  <span v-else-if="x.control === 'ask'" class="muted">별도 문의</span>
-                  <label v-else-if="x.control === 'must'" class="check" title="필수 항목은 바꿀 수 없습니다"
-                    ><input type="checkbox" checked disabled /> 필수</label
-                  >
-                  <label v-else class="check"
-                    ><input type="checkbox" :name="'ag-' + x.key" v-model="st.opt[x.key]" />
-                    {{ g.note ? '선택' : '동의' }}</label
+                  <span v-if="x.control === 'ask'" class="muted">-</span
+                  ><label v-else class="check agree-fixed" :class="{ on: agreed(x) }"
+                    ><input type="checkbox" :checked="agreed(x)" disabled /> 동의</label
                   >
                 </td>
               </tr>
             </tbody>
           </table>
-          <h3 class="step-h"><i>2</i>용도</h3>
-          <div class="use-box">
-            <label
-              >용도 수
-              <input
-                id="ag-uses"
-                class="field"
-                type="number"
-                min="1"
-                :max="USES_MAX"
-                v-model="st.uses"
-                aria-label="용도 수"
-              />
-              개</label
-            >
-            <span class="cu-pick"
-              >소비자 용도
-              <label class="check"><input type="radio" name="ag-cu" value="O" v-model="st.cu" /> 있음</label
-              ><label class="check"><input type="radio" name="ag-cu" value="X" v-model="st.cu" /> 없음</label></span
-            >
-            <small class="muted">용도 수는 노출평가와 별지 26호에만 곱합니다.</small>
-          </div>
           <p v-if="orderErr" class="err" id="ag-err" role="alert">{{ orderErr.msg }}</p>
-          <template v-else>
-            <h3 class="step-h">
-              <i>3</i>금액 확인
-              <small v-if="!needQuote" class="muted">{{
-                qok ? '견적서와 같은 항목·금액' : '견적서를 받기 전 예상 금액'
-              }}</small>
-            </h3>
-            <QuoteChange
-              v-if="needQuote"
-              :quote-no="qinfo.quote_no"
-              :material="m"
-              :base="requote.base.value"
-              :order="nowOrder"
-              :next="requote.next.value"
-              :busy="busy"
-              @requote="getQuote"
-              @view="viewQuote"
-            />
-            <AmountTable
-              v-else
-              :lines="amounts.lines"
-              :krw="amounts.krw"
-              :order="nowOrder"
-              :cost-rows="costRows"
-              :unlisted="hasUnlistedData(pricesOf(m), nowOrder)"
-              :quoted="qok"
-              @view="viewQuote"
-            />
-          </template>
+          <QuoteChange
+            v-else-if="needQuote"
+            :quote-no="qinfo.quote_no"
+            :material="m"
+            :base="requote.base.value"
+            :order="nowOrder"
+            :next="requote.next.value"
+            :busy="busy"
+            @requote="getQuote"
+            @view="viewQuote"
+          />
+          <h3 class="step-h">구매자 정보</h3>
           <div v-if="st.reg !== 'NEW'" class="party" id="party">
             <b>구매자 구분</b>
             <label class="check"
@@ -224,8 +181,8 @@
         </div>
       </div>
       <div v-if="canceled" class="note" id="canceled-note" style="margin-top: 10px">
-        취소한 신청입니다. 내용을 확인하고 <b>[저장]</b>하면 <b>새 구매건</b>으로 접수되고, 취소한 예전 건은 마이페이지
-        구매목록에 '취소'로 남습니다.
+        취소한 신청입니다. 내용을 확인하고 <b>[확인]</b>을 누르면 <b>새 구매건</b>으로 접수되고, 취소한 예전 건은
+        마이페이지 구매목록에 '취소'로 남습니다.
       </div>
       <p id="app-msg" class="err" style="margin-top: 10px">{{ msg }}</p>
       <div class="btns end" style="margin-top: 10px">
@@ -238,8 +195,15 @@
           @click="getQuote"
         >
           변경한 내용으로 견적서 다시 받기</button
-        ><button v-else class="btn primary" id="save" :disabled="!dirty || busy || !qok" @click="save">저장</button
-        ><button class="btn" id="pdf" :disabled="dirty || needQuote || busy || !qok" @click="openPreview">
+        ><button v-else class="btn primary" id="save" :disabled="!ready || !dirty || busy || !qok" @click="save">
+          확인</button
+        ><button
+          class="btn"
+          :class="{ primary: !dirty }"
+          id="pdf"
+          :disabled="dirty || needQuote || busy || !qok"
+          @click="openPreview"
+        >
           신청서 다운로드
         </button>
       </div>
@@ -249,10 +213,10 @@
             ? '견적서와 조건이 달라졌습니다. 견적서를 다시 받은 뒤 저장해 주세요.'
             : dirty
               ? appId
-                ? '바뀐 내용이 있습니다. 다시 저장해야 신청서를 내려받을 수 있습니다.'
-                : '저장하면 신청서를 내려받을 수 있습니다.'
+                ? '바뀐 내용이 있습니다. [확인]을 다시 눌러야 신청서를 내려받을 수 있습니다.'
+                : '[확인]을 누르면 [신청서 다운로드]를 누를 수 있습니다.'
               : justSaved
-                ? '저장했습니다. [신청서 다운로드]를 눌러 내용을 확인한 뒤 PDF로 받으세요.'
+                ? '확인했습니다. [신청서 다운로드]를 눌러 PDF로 받으세요.'
                 : ''
         }}
       </p>
@@ -339,15 +303,23 @@
     @close="upDone = false"
   />
   <QuoteModal v-if="newQuote" :snapshot="newQuote" title="견적서 (신청서 금액 기준)" @close="newQuote = null" />
+  <ProductDetail
+    v-if="remake"
+    :product-id="m.id"
+    :remake="remake"
+    :issuing="busy"
+    @close="remake = null"
+    @issue="issueRemake"
+  />
 </template>
 <script setup>
 import { ref, reactive, computed, watch, onMounted, nextTick } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import Modal from '@/components/Modal.vue';
+import ProductDetail from '@/components/ProductDetail.vue';
 import UploadModal from '@/components/UploadModal.vue';
 import UploadDone from '@/components/UploadDone.vue';
 import QuoteModal from '@/components/QuoteModal.vue';
-import AmountTable from '@/components/AmountTable.vue';
 import QuoteChange from '@/components/QuoteChange.vue';
 import { api } from '@/api';
 import { run, toast } from '@/composables/ui';
@@ -356,8 +328,8 @@ import { savePdf } from '@/domain/docs';
 import { saveServerPdf } from '@/composables/file';
 import { usesServer } from '@/config';
 import { orderOfSt, orderProduct, pricesOf } from '@/domain/docs-v2';
-import { AGREE_GROUPS, agreeRows, hasUnlistedData } from '@/domain/applicationTable';
-import { bandText, optAvail, orderError, regFullNm, USES_MAX } from '@/domain/order';
+import { AGREE_GROUPS, agreeRows } from '@/domain/applicationTable';
+import { bandText, optAvail, orderError, regFullNm } from '@/domain/order';
 import { closestOrder } from '@/domain/quoteChange';
 import { docsFor } from '@/composables/docs';
 import { ymdhm, docFileName, docCompany, localYmd, localDt } from '@/domain/format';
@@ -375,6 +347,7 @@ async function loadData(pid) {
       band: st.band,
       uses: Number(st.uses) || 1,
       cu: st.cu === 'O',
+      con: st.con,
       opt: st.opt
     }),
     pid
@@ -411,6 +384,42 @@ async function getQuote() {
     busy.value = false;
   }
 }
+const remake = ref(null);
+// 견적서 재작성 (FR-24, 12-29): 기존 견적서 금액과 오늘 금액을 나란히 보여 주고, 새 번호로 발급한다
+function openRemake() {
+  remake.value = { quote_no: qinfo.value.quote_no, order: nowOrder.value, krw: requote.base.value.krw };
+}
+/** 신청서를 새 견적서의 조건으로 바꾼다 */
+function followOrder(o) {
+  Object.assign(st, { reg: o.reg, from: o.from, band: o.band, uses: o.uses, cu: o.cu ? 'O' : 'X', con: o.con });
+  st.opt = { ...o.opt, risk: true };
+  if (o.reg === 'NEW') st.party = 'NONPARTY';
+}
+async function issueRemake({ order: picked, amount }) {
+  busy.value = true;
+  try {
+    const r = await run(() =>
+      api.reissueQuote({
+        product_id: m.value.id,
+        cart_item_id: cartId.value,
+        prev_quote_no: qinfo.value.quote_no,
+        ...picked,
+        expect: amount.expect,
+        shown_krw: amount.krw
+      })
+    );
+    followOrder(picked);
+    dirty.value = true; // 새 견적서를 기준으로 다시 확인해야 함
+    remake.value = null;
+    await loadData(m.value.id);
+    newQuote.value = r.snapshot;
+    toast('새 견적서 ' + r.quote_no + '를 발급했습니다. 신청서도 새 견적서를 따릅니다.');
+  } catch (e) {
+    if (e.code === 'PRICE_CHANGED') remake.value = null; // 다시 열면 바뀐 금액으로 계산한다
+  } finally {
+    busy.value = false;
+  }
+}
 const m = ref(null),
   D = ref(null),
   st = reactive({
@@ -419,12 +428,14 @@ const m = ref(null),
     band: 0,
     uses: 1,
     cu: 'X',
+    con: null, // 소비자 용도 수. 두 칸으로 나누기 전(12-29)의 자료는 비어 있음
     party: 'NONPARTY',
     opt: { doc: false, exp: false, f26: false, risk: true, stamp: true },
     b: { co: '', no: '', addr: '', ceo: '', date: localYmd(new Date()) }
   });
 const router = useRouter(),
-  canceled = ref(false);
+  canceled = ref(false),
+  received = ref(false); // 접수된 신청서는 견적서를 재작성할 수 없음
 const msg = ref(''),
   tried = ref(false),
   dirty = ref(true), // 저장할 것이 있음: 고쳤거나 아직 저장한 적이 없음
@@ -499,24 +510,6 @@ const requote = useRequote({
 });
 const needQuote = requote.needed;
 const can = computed(() => (m.value ? optAvail(orderProduct(m.value), pricesOf(m.value), order.value) : {}));
-// ③ 금액 확인: 기준 견적서의 줄 그대로. 견적서를 받기 전에는 지금 가격으로 계산한 예상 금액
-const amounts = computed(
-  () =>
-    (qok.value && requote.matched.value) || (usesServer() ? estimate.value : D.value.calcOrder(m.value, nowOrder.value))
-);
-// 서버에 연결하면 신청서에 적히지 않는 가격은 화면에 오지 않으므로 예상 금액을 서버가 계산한다
-const NO_AMOUNT = { lines: [], krw: 0 },
-  estimate = ref(NO_AMOUNT);
-let estimateTurn = 0;
-watch(
-  () => usesServer() && !!m.value && !qok.value && !orderErr.value && JSON.stringify(nowOrder.value),
-  async needed => {
-    const turn = ++estimateTurn;
-    if (!needed) return;
-    const amount = await run(() => api.previewAmount({ product_id: m.value.id, ...nowOrder.value }));
-    if (turn === estimateTurn) estimate.value = amount.error ? NO_AMOUNT : amount;
-  }
-);
 const costRows = computed(() => D.value.costRows(m.value, docSt()));
 // ① 구매 동의사항: 묶음마다 해당하는 줄만
 const agree = computed(() => {
@@ -532,10 +525,10 @@ const agree = computed(() => {
   return AGREE_GROUPS.map(g => ({ ...g, rows: rows.filter(r => r.group === g.key) })).filter(g => g.rows.length);
 });
 watch(
-  () => [st.band, st.uses, st.cu, st.party, { ...st.opt }],
-  () => ready && (dirty.value = true)
+  () => [st.band, st.uses, st.cu, st.con, st.party, { ...st.opt }],
+  () => ready.value && (dirty.value = true)
 );
-let ready = false;
+const ready = ref(false); // 회원 정보까지 다 채움. 그 전에 [확인]을 누르면 빈 칸으로 보고 저장되지 않는다
 onMounted(async () => {
   let pid,
     opt = {};
@@ -546,7 +539,14 @@ onMounted(async () => {
       cartId.value = c.cart_item_id;
       pid = c.product_id;
       const o = c.order;
-      Object.assign(st, { reg: o.reg, from: o.from, band: o.band, uses: o.uses, cu: o.cu ? 'O' : 'X' });
+      Object.assign(st, {
+        reg: o.reg,
+        from: o.from,
+        band: o.band,
+        uses: o.uses,
+        cu: o.cu ? 'O' : 'X',
+        con: o.con ?? null
+      });
       opt = o.opt;
       if (c.open_app_id) {
         appQ = c.open_app_id;
@@ -558,6 +558,7 @@ onMounted(async () => {
   if (appQ) {
     const a = await api.getApplication({ app_id: appQ });
     canceled.value = a.status_cd === 'CANCELED';
+    received.value = a.status_cd === 'RECEIVED';
     appId.value = a.app_id;
     pid = a.product_id;
     Object.assign(st, {
@@ -566,6 +567,7 @@ onMounted(async () => {
       band: a.band_no,
       uses: a.use_cnt || 1,
       cu: a.cu_cd,
+      con: a.cu_cnt ?? null,
       party: a.buyer_type_cd || 'NONPARTY'
     });
     opt = a.opt;
@@ -602,7 +604,7 @@ onMounted(async () => {
     st.b.ceo = data.ME.ceo;
   }
   await nextTick();
-  ready = true; // 이제부터 바뀐 것은 다시 저장해야 함
+  ready.value = true; // 이제부터 바뀐 것은 다시 저장해야 함
 });
 function check() {
   tried.value = true;
@@ -612,6 +614,10 @@ function check() {
     (orderErr.value ? orderErr.value.msg : '');
   return !bad && !orderErr.value;
 }
+// 견적서에서 동의한 줄인지: 고른 톤수구간, 필수, 고른 선택 항목
+const agreed = row =>
+  row.control === 'must' ||
+  (row.control === 'band' ? row.band === st.band : row.control === 'option' && !!nowOrder.value.opt[row.key]);
 async function save() {
   if (!check()) return;
   busy.value = true;
@@ -630,10 +636,11 @@ async function save() {
           uses: Number(st.uses),
           opt: docSt().opt,
           cu: st.cu,
+          con: st.con,
           party: st.party,
           buyer: st.b
         }),
-      '저장했습니다.'
+      '확인했습니다.'
     );
     if (r.from_app_id) {
       issued.value = [];
@@ -765,33 +772,45 @@ async function download() {
   margin: 20px 0 8px;
   font-size: 17px;
 }
-.step-h i {
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: #2563eb;
-  color: #fff;
-  font-size: 14px;
-  font-style: normal;
-}
 .step-h small {
   font-size: 13px;
   font-weight: 400;
 }
+#qb-remake {
+  margin-left: auto;
+}
+.agree-fixed {
+  color: #94a3b8;
+  cursor: default;
+}
+.agree-fixed.on {
+  color: #1e3a8a;
+  font-weight: 700;
+}
+.agree-fixed input {
+  appearance: none;
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 4px;
+  background: #f8fafc;
+}
+.agree-fixed input:checked {
+  border-color: #2563eb;
+  background: #2563eb;
+}
+.agree-fixed input:checked::after {
+  content: '✓';
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+}
 .agree-help {
   margin: 0 0 8px;
   font-size: 13px;
-}
-.use-box {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 28px;
-  padding: 10px 12px;
-  border: 1px solid #cbd5e1;
-  font-size: 14.5px;
 }
 #ag-uses {
   width: 72px;
@@ -799,13 +818,6 @@ async function download() {
   min-height: 0;
   padding: 2px 8px;
   text-align: right;
-}
-.cu-pick {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-  font-size: inherit;
-  padding: 0;
 }
 .party {
   display: flex;

@@ -138,6 +138,13 @@ function quoteOne(ctx, it, no) {
     '</div>'
   );
 }
+/** 통합 견적서: 소비자 용도 추가금액은 노출평가 칸에 합친다 */
+function combinedLines(lines) {
+  const extra = lines.find(l => l.item_cd === 'CU');
+  return lines
+    .filter(l => l.item_cd !== 'CU')
+    .map(l => (l.item_cd === 'EXP' && extra && extra.krw ? { ...l, krw: (l.krw || 0) + extra.krw } : l));
+}
 function quoteMulti(ctx, items, no) {
   const S = items.slice().sort((a, b) => Number(a.reg !== 'NEW') - Number(b.reg !== 'NEW')); // 후발등록 먼저 (FR-85)
   const tot = S.reduce((a, i) => a + i.krw, 0);
@@ -163,7 +170,9 @@ function quoteMulti(ctx, items, no) {
       ' · 소비자 ' +
       cuText(it.cu) +
       '</td>' +
-      it.lines.map(l => '<td class="right">' + won(l.krw) + '</td>').join('') +
+      combinedLines(it.lines)
+        .map(l => '<td class="right">' + won(l.krw) + '</td>')
+        .join('') +
       '<td class="right b">' +
       num(it.krw) +
       '</td></tr>'

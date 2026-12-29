@@ -61,7 +61,7 @@ const orderInfo = (r, cu) => ({
   reg_full: regFullNm(r.reg_cd),
   band: bandText({ reg: r.reg_cd, from: r.from_band_no, band: r.band_no }),
   use_cnt: r.use_cnt || 1,
-  cu_txt: cuText(cu)
+  cu_txt: cuText(cu, r.cu_cnt)
 });
 const FORM_LIST = Object.values(FORM_CDS); // 양식 4종 (FR-87)
 // ---- 구매요청 (FR-31~37)

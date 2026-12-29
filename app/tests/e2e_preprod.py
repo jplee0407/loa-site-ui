@@ -119,7 +119,7 @@ async def local_part(b):
     await add_cart(pg, '1330-20-7'); await pg.goto(U + 'cart'); await W(pg, 1200)
     await pg.click('#cart tbody tr:has-text("1330-20-7") [data-quote-one]'); await W(pg, 2200); await close_modals(pg)
     await pg.click('#cart tbody tr:has-text("1330-20-7") a.btn'); await W(pg, 1500)
-    tpl = await pg.inner_text('#tpl'); await pg.check('input[name=ag-cu][value=O]'); await save_app(pg); await W(pg, 1200)
+    tpl = await pg.inner_text('#tpl'); await save_app(pg); await W(pg, 1200)
     await pg.click('#pdf'); await W(pg, 1500); pv = await pg.inner_text('.modal'); bg = await pg.eval_on_selector('.modal .a4doc', 'e => getComputedStyle(e).backgroundImage'); await close_modals(pg)
     ok('TC-M6-03 비화산협 신청서: 티오이십일 양식·워터마크 티오이십일', '티오이십일 양식' in tpl and '티오이십일(TO21)' in tpl and bg.startswith('url('), tpl)
     ok('TC-A4-05 구매자 신청서 미리보기에 개별 비고, 각주 없음', '개별비고-자동 첫째' in pv and all(f[:30] not in pv for f in feet))
