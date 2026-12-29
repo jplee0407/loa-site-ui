@@ -54,6 +54,7 @@ export const LISTS = {
     r => ({ ...r, product: { name_ko: r.name_ko, cas_no: r.cas_no } })
   ),
   listQuotesAdmin: list('listQuotesAdmin', {
+    // 수기 견적서의 담당자 이름은 암호화되어 있어 서버에서 찾을 수 없다
     sort: ['issue_dt', 'company', 'buyer', 'cas', 'products', 'quote_no'],
     find: ['company', 'buyer', 'cas', 'products', 'quote_no']
   }),

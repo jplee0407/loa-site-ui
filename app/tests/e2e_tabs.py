@@ -47,10 +47,10 @@ async def main():
         ok('TC-A-15-01 로그인 후 첫 화면 = 대시보드', '/admin/dashboard' in pg.url and await pg.locator('#dash-cards .dash-card').count() == 3, pg.url)
         nums = {k: (await pg.inner_text(f'#dc-{k} .dc-month')) for k in ('buy', 'quote', 'inquiry')}
         ok('TC-A-15-02 이력 카드 3개: 이번 달 건수', all(int(v) >= 1 for v in nums.values()), nums)
-        ok('TC-A-15-03 카드마다 12주 추이 그래프', await pg.locator('#dash-cards svg polyline').count() == 3 and len((await pg.get_attribute('#dc-buy polyline', 'points')).split()) == 12)
+        ok('TC-A-15-03 카드는 견적·구매·문의 순서, 12주 추이 그래프(견적은 시스템·수기 두 선)', await pg.eval_on_selector_all('#dash-cards .dash-card', "e => e.map(c => c.id + c.querySelectorAll('polyline').length).join()") == 'dc-quote2,dc-buy1,dc-inquiry1' and len((await pg.get_attribute('#dc-buy polyline', 'points')).split()) == 12)
         await pg.hover('#dc-quote .dc-chart', position={'x': 300, 'y': 30}); await W(pg, 200)
         tip = await pg.locator('#dc-quote .dc-tip').inner_text() if await pg.locator('#dc-quote .dc-tip').count() else ''
-        ok('TC-A-15-04 그래프에 마우스: 주 기간·건수', '~' in tip and '건' in tip, tip)
+        ok('TC-A-15-04 그래프에 마우스: 주 기간·건수', '~' in tip and '건' in tip and '시스템' in tip and '수기' in tip, tip)
         rows = await pg.eval_on_selector_all('#dash-mine .ag-row', ROWS_JS)
         ok('TC-A-15-05 내 담당 구매요청(김담당)', len(rows) == 1 and 'A-' in rows[0] and '접수완료' in rows[0], rows)
         await pg.click('#dash-mine [data-st=CANCELED]'); await W(pg, 200)

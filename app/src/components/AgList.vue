@@ -160,7 +160,8 @@ const props = defineProps({
   filter: Function,
   dateKey: [String, Array],
   dateKeepEmpty: Boolean,
-  freeze: { type: Number, default: 0 }
+  freeze: { type: Number, default: 0 },
+  shrinkMin: { type: Number, default: 140 } // 표가 넘칠 때 글자 칸을 줄이는 최소 너비(px). 칸에 keep: true 를 주면 줄이지 않음
 });
 const slots = useSlots(),
   root = ref(null);
@@ -327,7 +328,6 @@ function clearFilters() {
   api.value && api.value.setFilterModel(null);
 }
 // 칸 너비: 내용에 맞추고(머리글 포함), 표가 남으면 넓혀 채움. 숨은 탭(너비 0)에서는 보일 때 다시 함
-const SHRINK_MIN = 140; // 표가 넘칠 때 글자 칸을 줄이는 최소 너비(px)
 let sized = false,
   fitting = false;
 const cellsOf = (id, inner = '') => root.value.querySelectorAll('.ag-cell[col-id="' + id + '"]' + inner);
@@ -354,16 +354,21 @@ function widenToContent(a, keys) {
   }
   if (fix.length) a.setColumnWidths(fix);
 }
-/** 표보다 넓으면(긴 글자 칸 때문에 오른쪽 칸이 화면 밖으로 밀림, 12-23) 긴 글자 칸부터 줄인다. 최소 SHRINK_MIN 까지, 버튼 칸은 그대로 */
+/** 표보다 넓으면(긴 글자 칸 때문에 오른쪽 칸이 화면 밖으로 밀림, 12-23) 긴 글자 칸부터 줄인다. 최소 shrinkMin 까지, 버튼 칸과 keep 칸은 그대로 */
 function shrinkLongText(a, room) {
   const cols = visibleCols(a),
     over = widthSum(cols) - room;
-  const isText = c => c.getColDef().headerName && !cellsOf(c.getColId(), ' :is(.btn, .btns, button)').length;
-  const long = cols.filter(c => isText(c) && c.getActualWidth() > SHRINK_MIN),
-    extra = widthSum(long) - SHRINK_MIN * long.length;
+  const min = props.shrinkMin,
+    keeps = colDefs.value.filter((c, i) => props.cols[i].keep).map(c => c.colId);
+  const isText = c =>
+    c.getColDef().headerName &&
+    !keeps.includes(c.getColId()) &&
+    !cellsOf(c.getColId(), ' :is(.btn, .btns, button)').length;
+  const long = cols.filter(c => isText(c) && c.getActualWidth() > min),
+    extra = widthSum(long) - min * long.length;
   if (over <= 0 || extra <= 0) return;
   const rate = Math.min(1, over / extra);
-  const shrunk = w => Math.floor(w - (w - SHRINK_MIN) * rate);
+  const shrunk = w => Math.floor(w - (w - min) * rate);
   a.setColumnWidths(long.map(c => ({ key: c.getColId(), newWidth: shrunk(c.getActualWidth()) })));
 }
 /** 표가 남으면 남는 너비를 글자 칸에 비율대로 나눈다(버튼만 있는 칸은 그대로). sizeColumnsToFit 은 칸을 똑같이 만들어 쓰지 않음 */

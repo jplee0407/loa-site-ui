@@ -41,7 +41,7 @@
 | getSeller | GET /settings/seller | 누구나 | tb_seller, tb_file | CFG-01 | ● |
 | saveSeller | PUT /admin/settings/seller | 본부장/팀장 | tb_seller, tb_seller_hist, tb_audit_log | CFG-01 | ● |
 | getSellerHist | GET /admin/settings/seller/history | 관리자 | tb_seller_hist | CFG-01 | ● |
-| getDashboard | GET /admin/dashboard | 관리자 | tb_application·tb_application_upload·tb_quote·tb_inquiry (이번 달·지난달·12주 건수, 내 담당 구매요청) | FR-76 | ● |
+| getDashboard | GET /admin/dashboard | 관리자 | tb_application·tb_application_upload·tb_quote·tb_manual_quote·tb_inquiry (quote = quote_system + quote_manual, 이번 달·지난달·12주 건수, 내 담당 구매요청) | FR-76 | ● |
 | recordVisit | POST /visits `{ref_host, utm_source}` (사이트 이름만, 같은 IP에서 1분 60번까지) | 누구나 | tb_visit_log | FR-89 | ● (서버) |
 | getTraffic | GET /admin/traffic?from=&to= (비우면 30일, 최대 1년) | 본부장/팀장 | tb_visit_log | FR-89 | ● (테스트 사이트는 견본) |
 | getFxCurrent | GET /admin/fx/current | 관리자 | tb_fx_rate (현재 환율·갱신 안 됨 여부) | CFG-12 | ● |
@@ -93,7 +93,7 @@
 | 기능 | 메서드·경로 | 테이블 | 요구사항 | 상태 |
 |---|---|---|---|---|
 | listRequests / getApplication / settlementRows | /admin/requests (settlementRows = GET /admin/requests/settlement?from&to&include_cancel, 정산 보고서 자료: 날인본으로 접수한 신청서의 값 그대로(서버는 신청서 금액과 기준 견적서의 항목·환율), 보고서 형식 엑셀은 화면에서 만듦) | tb_application, tb_application_doc(날인본 대기 = PDF 발행 후), tb_application_upload, tb_mail_log | FR-31~37 | ● |
-| listQuotesAdmin | GET /admin/quotes | tb_quote | FR-38, FR-39 | ● |
+| listQuotesAdmin | GET /admin/quotes | tb_quote, tb_manual_quote — how_cd는 SYSTEM(회원이 받음)·MANUAL(수기 발급), is[how_cd]로 거름. 서버에서는 수기 견적서의 담당자 이름을 찾거나 정렬할 수 없음(암호화) | FR-38, FR-39 | ● |
 | listInquiries | GET /admin/inquiries | tb_inquiry, tb_member | FR-45 | ● |
 | listMyInquiries / getMyInquiryMail | GET /me/inquiries, GET /me/inquiries/{inquiry_id}/mail | tb_inquiry, tb_mail_log (회원 본인 문의만) | FR-81 | ● |
 | listMembers / saveMember | /admin/members | tb_member, tb_company | FR-46, FR-47 | ● |

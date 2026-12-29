@@ -175,5 +175,7 @@ python tests/tools/check_pc.py after before  # 고친 뒤 다시 찍어 전과 �
 - **가격 항목을 더할 때(12-23)**: `tb_price_item`에 넣고 `domain/priceGroups.js` 묶음에도 넣는다. 빠지면 단위 테스트가 알려 준다.
 - **신청서 화면의 표는 `domain/applicationTable.js`(12-24)**: 동의 줄과 [별지 2] 표시를 실제 신청서를 그리는 `applicationBody.js`의 `costRows`에서 읽는다. 양식을 고치면 화면도 함께 바뀌므로 화면에 따로 적지 않는다. 표 모양은 `full.css`의 `.sheet`.
 - **견적서 항목 이름은 `domain/order.js`의 `LINE_NM` 한 곳(12-24)**: 견적서·금액 표·가격 설정·가격 이력이 같이 쓴다. 이름을 바꾸려면 여기만 고친다.
+- **목록 칸이 많아 표를 넘칠 때(12-29)**: `AgList`에 `:shrink-min="110"`(글자 칸을 줄이는 최소 너비)을 주고, 줄이면 안 되는 칸에는 `keep: true`를 준다. 너비 1,400에서 모든 칸이 보여야 한다(TC-AG-15).
+- **서버에서 두 자료를 합쳐 찾을 때(12-29)**: 합친 표를 여러 칸으로 견주면 물질을 줄마다 다시 모아 느려진다(3,000건에 13초). 자료별로 나누어 번호 하나로 견준다(`IssuedQuoteMapper.xml`). 목록 SQL을 고치면 `gradlew speedTest`를 돌린다(`test`에는 들어 있지 않음).
 - **긴 화면의 바로가기는 `components/SectionNav.vue`(12-24)**: `items=[{id, t}]`만 넘긴다. 구분에는 `class="panel cat"`과 id를 준다.
 - `npx prettier --write src`는 약관 HTML(`src/views/static`)까지 바꾼다. 꼭 `npm run format`을 쓴다.

@@ -42,7 +42,8 @@ async def documents(p, no):
 
 async def history(p, no, company):
     await p.click('#mq-back'); await p.wait_for_selector('#mq-quo ' + LINE); await p.fill('#mq-find', company); await p.click('#mq-go'); await p.wait_for_timeout(900)
-    row = await text(p, '#mq-quo ' + LINE + ' >> nth=0'); ok('견적서 이력에서 업체명으로 찾기', await p.locator('#mq-quo ' + LINE).count() == 1 and no in row and '외 1건' in row and '신청서 보기' in row, row)
+    none = await p.locator('#mq-quo ' + LINE).count(); await p.fill('#mq-find', '없는회사이름'); await p.click('#mq-go'); await p.wait_for_timeout(900); ok('없는 이름으로 찾으면 비어 있음', none and not await p.locator('#mq-quo ' + LINE).count())
+    await p.fill('#mq-find', company); await p.click('#mq-go'); await p.wait_for_timeout(900); row = await text(p, '#mq-quo ' + LINE + ' >> nth=0'); ok('견적서 이력에서 업체명으로 찾기', await p.locator('#mq-quo ' + LINE).count() == 1 and no in row and '외 1건' in row and '신청서 보기' in row, row)
     await p.click(f'#mq-quo .qno:has-text("{no}")'); await p.wait_for_selector('.modal .qdoc'); ok('이력에서 견적서 보기', await p.locator('.modal .qdoc').count() == 2); await p.locator('.modal footer .btn.ghost').click()
     name, data = await saved(p, '#mq-xls'); ws = openpyxl.load_workbook(io.BytesIO(data)).active; ok('엑셀은 물질마다 한 줄', ws.max_row == 3, ws.max_row)
     await p.click('#mq-quo .btn:has-text("신청서 보기")'); await p.wait_for_selector('#mq-app ' + LINE); await p.wait_for_timeout(700)
@@ -51,12 +52,22 @@ async def history(p, no, company):
     ok('[고치기]에 지난번 값', [await p.input_value('#mq-' + k) for k in ('addr', 'ceo', 'party')] == ['부산시 시험구 2', '이대표', 'PARTY'])
 
 
+async def issued_list(p, no, company):
+    await p.goto(U + 'admin/quotes'); await p.wait_for_selector('#g .ag-row'); await p.select_option('#f-how', 'MANUAL'); await p.wait_for_timeout(900)
+    row = await text(p, f'#g .ag-row:has-text("{no}")'); kinds = set(await p.eval_on_selector_all('#g .ag-row .tag', 'e => e.map(x => x.innerText)'))
+    ok('견적발급 이력에서 [수기]만 보기: 업체명, 담당자, 두 물질', company in row and '김수기' in row and '니켈, 톨루엔' in row and kinds == {'수기'}, [row, kinds])
+    await p.click(f'#g [data-qno="{no}"]'); await p.wait_for_selector('.modal .qdoc'); ok('견적발급 이력에서 수기 견적서 열기', company in await text(p, '.modal')); await p.locator('.modal footer .btn.ghost').click()
+    await p.select_option('#f-how', 'SYSTEM'); await p.wait_for_timeout(900); ok('[시스템]만 보면 수기는 없음', no not in await text(p, '#g'))
+    await p.goto(U + 'admin'); await p.wait_for_selector('#dp-quote'); part = [int(x) for x in re.findall(r'\d+', await text(p, '#dp-quote'))]; total = int((await text(p, '#dc-quote .dc-month')).replace(',', ''))
+    ok('대시보드 견적이력: 합계 = 시스템 + 수기', len(part) == 2 and sum(part) == total and part[1] > 0 and await p.locator('#dp-buy').count() == 0, [part, total])
+
+
 async def main():
     errors = []; company = '수기시험' + str(random.randint(10000, 99999)) + '(주)'
     async with async_playwright() as pw:
         b = await pw.chromium.launch(); p = await new_page(b, errors); await login(p, True, 'kim')
         try:
-            no = await issue(p, company); await documents(p, no); await history(p, no, company)
+            no = await issue(p, company); await documents(p, no); await history(p, no, company); await issued_list(p, no, company)
         except Exception as e:
             ok('진행 중 멈춤', False, (p.url, str(e)[:300])); await p.screenshot(path=os.path.join(os.environ.get('SHOTS', '.'), 'fail_manual.png'))
         await close(b)

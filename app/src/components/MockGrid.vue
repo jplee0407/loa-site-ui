@@ -95,6 +95,7 @@ import { ref, computed, watch, nextTick, onMounted, onUpdated, onUnmounted } fro
 const props = defineProps({
   cols: Array,
   rows: [Array, Object], // Object = 한 페이지씩 받는 서버 목록 (api/server/pagedRows.js)
+  query: Object, // 서버 목록일 때 위쪽 조건 (배열 목록은 filter)
   pager: Boolean,
   pageSize: { type: Number, default: 20 },
   noFind: Boolean,

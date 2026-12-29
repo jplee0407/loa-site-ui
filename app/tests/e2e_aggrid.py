@@ -92,7 +92,7 @@ async def main():
         await pg.goto(U + 'admin/quotes'); await W(pg, 2000)
         fit = await pg.evaluate("""() => { const r = document.querySelector('#g .ag-root').getBoundingClientRect(); const hs = [...document.querySelectorAll('#g .ag-header-row-column .ag-header-cell')];
             return { out: hs.filter(h => h.getBoundingClientRect().right > r.right + 1).map(h => h.innerText.trim()), n: hs.length, long: document.querySelectorAll('#g .ag-row .nm1[title*="~"]').length } }""")
-        ok('TC-AG-15 긴 견적이 있어도 견적발급 이력 8개 칸이 모두 표 안에 보임(긴 칸은 … + 마우스 올리면 전체)', fit['n'] == 8 and not fit['out'] and fit['long'] > 0, fit)
+        ok('TC-AG-15 긴 견적이 있어도 견적발급 이력 9개 칸이 모두 표 안에 보임(긴 칸은 … + 마우스 올리면 전체)', fit['n'] == 9 and not fit['out'] and fit['long'] > 0, fit)
         ok('화면 오류 없음', not errs, errs[:3])
         await b.close()
     n = sum(1 for _, x in R if x); print(f'결과: {n} / {len(R)} 통과'); sys.exit(0 if n == len(R) else 1)

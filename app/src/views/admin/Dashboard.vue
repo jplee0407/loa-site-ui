@@ -20,7 +20,14 @@
         <b class="dc-month">{{ num(c.s.month) }}</b><span class="dc-unit">건</span><span class="dc-sub">이번 달</span>
         <span class="dc-diff" :class="diffCls(c.s)">{{ diffTxt(c.s) }}</span>
       </div>
-      <div class="dc-prev muted">지난달 {{ num(c.s.prev) }}건</div>
+      <div class="dc-prev muted">
+        <span>지난달 {{ num(c.s.prev) }}건</span>
+        <span v-if="c.parts" class="dc-parts" :id="'dp-' + c.key"
+          ><span v-for="p in c.parts" :key="p.nm" :class="p.cls"
+            ><i aria-hidden="true"></i>{{ p.nm }} <b>{{ num(p.s.month) }}</b></span
+          ></span
+        >
+      </div>
       <div class="dc-chart" @mousemove="hover(c.key, $event)" @mouseleave="hv = null">
         <svg
           :viewBox="'0 0 ' + W + ' ' + H"
@@ -32,12 +39,15 @@
         >
           <line :x1="0" :x2="W" :y1="H - PB" :y2="H - PB" class="dc-base" />
           <polyline
+            v-for="l in c.parts || [c]"
+            :key="l.nm"
             :points="
-              pts(c.s.weeks)
+              pts(l.s.weeks, peak(c))
                 .map(p => p.join(','))
                 .join(' ')
             "
             class="dc-line"
+            :class="l.cls"
             vector-effect="non-scaling-stroke"
           />
           <template v-if="hv && hv.key === c.key">
@@ -51,10 +61,16 @@
             />
           </template>
         </svg>
-        <span v-if="hv && hv.key === c.key" class="dc-dot" :style="dotStyle(c.s.weeks, hv.i)"></span>
-        <span v-else class="dc-dot last" :style="dotStyle(c.s.weeks, c.s.weeks.length - 1)"></span>
+        <span
+          v-for="l in c.parts || [c]"
+          :key="l.nm"
+          class="dc-dot"
+          :class="l.cls"
+          :style="dotStyle(l.s.weeks, hv && hv.key === c.key ? hv.i : l.s.weeks.length - 1, peak(c))"
+        ></span>
         <div v-if="hv && hv.key === c.key" class="dc-tip" :style="tipStyle(hv.i, c.s.weeks.length)">
-          {{ md(c.s.weeks[hv.i].from) }} ~ {{ md(c.s.weeks[hv.i].to) }} · <b>{{ c.s.weeks[hv.i].n }}건</b>
+          {{ md(c.s.weeks[hv.i].from) }} ~ {{ md(c.s.weeks[hv.i].to) }} · <b>{{ c.s.weeks[hv.i].n }}건</b
+          ><template v-if="c.parts"> ({{ c.parts.map(p => p.nm + ' ' + p.s.weeks[hv.i].n).join(', ') }})</template>
         </div>
         <div class="dc-axis muted">
           <span>{{ md(c.s.weeks[0].from) }}</span><span>최근 12주(주별)</span><span>이번 주</span>
@@ -113,14 +129,18 @@ const d = ref(null),
   st = ref(''),
   hv = ref(null);
 import { REQ_ST as ST } from '@/composables/admin';
+/** 시스템(회원이 사이트에서)과 수기(담당자가 발급)로 나눈 건수 */
+const split = key => [
+  { nm: '시스템', cls: 'sys', s: d.value[key + '_system'] },
+  { nm: '수기', cls: 'man', s: d.value[key + '_manual'] }
+];
+const CARDS = [
+  { key: 'quote', label: '견적이력', menu: '견적발급 이력', to: '/admin/quotes', byHow: true },
+  { key: 'buy', label: '구매이력', menu: '구매요청 관리', to: '/admin/requests' },
+  { key: 'inquiry', label: '문의이력', menu: '문의 이력', to: '/admin/inquiries' }
+];
 const cards = computed(() =>
-  d.value
-    ? [
-        { key: 'buy', label: '구매이력', menu: '구매요청 관리', to: '/admin/requests', s: d.value.buy },
-        { key: 'quote', label: '견적이력', menu: '견적발급 이력', to: '/admin/quotes', s: d.value.quote },
-        { key: 'inquiry', label: '문의이력', menu: '문의 이력', to: '/admin/inquiries', s: d.value.inquiry }
-      ]
-    : []
+  d.value ? CARDS.map(c => ({ ...c, s: d.value[c.key], parts: c.byHow ? split(c.key) : null })) : []
 );
 const chips = computed(() => {
   const counts = d.value ? d.value.mine_counts : {},
@@ -153,12 +173,13 @@ const W = 240,
   H = 64,
   PT = 8,
   PB = 4;
-function pts(ws) {
-  const mx = Math.max(1, ...ws.map(w => w.n));
+/** 카드 안의 선들은 같은 눈금으로 그린다 */
+const peak = c => Math.max(1, ...(c.parts || [c]).flatMap(l => l.s.weeks.map(w => w.n)));
+function pts(ws, mx = 1) {
   return ws.map((w, i) => [(i * W) / (ws.length - 1), PT + (H - PT - PB) * (1 - w.n / mx)]);
 }
-const dotStyle = (ws, i) => {
-  const p = pts(ws)[i];
+const dotStyle = (ws, i, mx) => {
+  const p = pts(ws, mx)[i];
   return { left: (p[0] / W) * 100 + '%', top: p[1] + 'px' };
 };
 const tipStyle = (i, n) => ({
@@ -241,7 +262,29 @@ onMounted(async () => {
 .dc-diff.down {
   color: #b91c1c;
 }
+.dc-parts {
+  display: flex;
+  gap: 12px;
+  color: var(--ink);
+}
+.dc-parts i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 4px;
+  border-radius: 50%;
+  background: var(--navy);
+}
+.dc-parts .man i,
+.dc-dot.man {
+  background: #d97706;
+}
+.dc-line.man {
+  stroke: #d97706;
+}
 .dc-prev {
+  display: flex;
+  justify-content: space-between;
   font-size: 12px;
   margin-top: 2px;
 }

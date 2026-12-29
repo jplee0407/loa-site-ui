@@ -8,7 +8,7 @@ const TYPING_MS = 250;
 const NO_COLUMNS = { sort: [], find: [] };
 
 /**
- * @param {{rows: any, query?: object, rowKey?: string}} props query = 화면 위쪽 조건 { mine, is: {칸: 값}, has: {칸: 글자} }
+ * @param {{rows: any, query?: object, rowKey?: string}} props query = 화면 위쪽 조건 { mine, is: {칸: 값}, has: {칸: 글자}, q, from, to }. q·기간은 목록 부품에 찾기·기간 칸이 없는 화면만 준다
  * @param {{q: any, range: any, page: any, size: any}} view 찾기 글자·기간·페이지 (목록 부품의 ref)
  */
 export function useServerRows(props, { q, range, page, size }) {
@@ -30,10 +30,10 @@ export function useServerRows(props, { q, range, page, size }) {
   const conditions = computed(() => ({
     ...props.query,
     has: { ...props.query?.has, ...find.value },
-    q: q.value.trim(),
+    q: q.value.trim() || props.query?.q || '',
     by: range.value.key,
-    from: range.value.from,
-    to: range.value.to,
+    from: range.value.from || props.query?.from || '',
+    to: range.value.to || props.query?.to || '',
     ...sort.value
   }));
 

@@ -308,6 +308,10 @@ async def manual(c, pg):
     ok('TC-A18-13 이력 찾기', none == 0 and await pg.locator('#mq-quo tr:has(.qno)').count() == 1)
     name, data = await saved('#mq-xls'); ws = openpyxl.load_workbook(io.BytesIO(data)).active
     ok('TC-A18-14 이력 엑셀은 물질마다 한 줄', ws.max_row == 3 and sum(ws.cell(r, 8).value for r in (2, 3)) == issued_total, [name, ws.max_row])
+    await pg.goto(U + 'admin/quotes'); await pg.wait_for_selector('#g .ag-row'); await W(pg, 500); row = await pg.inner_text('#g .ag-row >> nth=0'); await pg.click(f'#g [data-qno="{no}"]'); await pg.wait_for_selector('.modal .qdoc'); body = await pg.inner_text('.modal'); await pg.locator('.modal footer .btn.ghost').click(); await pg.select_option('#f-how', 'SYSTEM'); await W(pg, 400)
+    ok('TC-A3-HOW 견적발급 이력에 수기로 표시되고 열리며 [시스템]만 보면 빠진다', '수기' in row and '김수기' in row and '수기시험화학' in body and no not in await pg.inner_text('#g'), row)
+    await pg.goto(U + 'admin'); await pg.wait_for_selector('#dp-quote'); ok('TC-A15-HOW 대시보드 견적이력은 시스템과 수기로 나뉘고 구매이력에는 수기가 없다', (await pg.inner_text('#dp-quote')).split() == ['시스템', '0', '수기', '1'] and await pg.inner_text('#dc-buy .dc-month') == '0', await pg.inner_text('#dash-cards'))
+    await pg.goto(U + 'admin/manual-quotes'); await pg.wait_for_selector('#mq-quo tr:has(.qno)')
     await pg.click('#mq-quo .btn:has-text("신청서 보기")'); await pg.wait_for_selector('#mq-app tr:has(.qno)'); await W(pg, 500); await shot('apps')
     ok('TC-A18-15 신청서 이력은 물질마다 마지막 버전', await pg.locator('#mq-app tr:has(.qno)').count() == 2 and await pg.locator('#mq-app .btn:has-text("신청서 다운로드")').count() == 2)
     await pg.locator('#mq-app .btn:has-text("고치기")').first.click(); await pg.wait_for_selector('#mq-ok')

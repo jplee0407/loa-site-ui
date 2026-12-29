@@ -172,18 +172,20 @@ export async function settlementRows({ from, to, include_cancel }) {
 export async function getDashboard() {
   const s = requireAdmin();
   const today = now().slice(0, 10);
-  const [U, Q, I] = await Promise.all(['tb_application_upload', 'tb_quote', 'tb_inquiry'].map(rows));
+  const [U, Q, MQ, I] = await Promise.all(
+    ['tb_application_upload', 'tb_quote', 'tb_manual_quote', 'tb_inquiry'].map(rows)
+  );
   const mine = (await listRequests()).filter(r => r.owner_admin_id === s.id);
+  // 구매는 날인본 업로드만(취소된 업로드 제외). 수기 신청서는 세지 않는다
+  const uploads = U.filter(u => u.cancel_yn !== 'Y').map(u => u.reg_dt),
+    quotes = Q.map(q => q.issue_dt),
+    manualQuotes = MQ.map(q => q.issue_dt);
   return {
     today,
-    buy: countSeries(
-      U.filter(u => u.cancel_yn !== 'Y').map(u => u.reg_dt),
-      today
-    ), // 날인본 업로드(취소된 업로드 제외)
-    quote: countSeries(
-      Q.map(q => q.issue_dt),
-      today
-    ),
+    buy: countSeries(uploads, today),
+    quote: countSeries([...quotes, ...manualQuotes], today),
+    quote_system: countSeries(quotes, today),
+    quote_manual: countSeries(manualQuotes, today),
     inquiry: countSeries(
       I.map(i => i.reg_dt),
       today
@@ -195,11 +197,39 @@ export async function getDashboard() {
 const countBy = (list, key) =>
   list.reduce((counts, row) => ({ ...counts, [key(row)]: (counts[key(row)] || 0) + 1 }), {});
 // ---- 견적발급 이력 (FR-38, FR-39)
+/** 수기 발급 견적서를 견적발급 이력의 줄 모양으로 (FR-38, FR-91) */
+async function manualQuoteRows(products) {
+  const [quotes, items] = await Promise.all(['tb_manual_quote', 'tb_manual_quote_item'].map(rows));
+  return quotes.map(q => {
+    const own = items.filter(i => i.manual_quote_id === q.manual_quote_id).sort((a, b) => a.seq - b.seq),
+      { ME, items: lines } = JSON.parse(q.snapshot_json);
+    return {
+      quote_no: q.quote_no,
+      company: q.company_nm,
+      buyer: ME.name,
+      products: own.map(i => i.name_ko).join(', '),
+      cas: own.map(i => i.cas_no).join(' '),
+      orders: own
+        .map((i, n) => {
+          const { uses, con, cu } = lines[n],
+            o = orderInfo({ ...i, use_cnt: uses, cu_cnt: con }, !!cu);
+          return o.reg_full + ' ' + o.band + ' · 용도 ' + o.use_cnt + '(소비자 ' + o.cu_txt + ')';
+        })
+        .join(', '),
+      total_krw: q.total_krw,
+      alpha_yn: 'N',
+      issue_dt: q.issue_dt,
+      owner_ids: own.map(i => (byId(products, 'product_id', i.product_id) || {}).owner_admin_id),
+      kind_cd: q.kind_cd,
+      how_cd: 'MANUAL'
+    };
+  });
+}
 export async function listQuotesAdmin() {
   requireAdmin();
   const [Q, QI, P] = await Promise.all(['tb_quote', 'tb_quote_item', 'tb_product'].map(rows)),
     M = await membersWithCompany();
-  return Q.map(q => {
+  const bySystem = Q.map(q => {
     const m = byId(M, 'member_id', q.member_id) || {};
     const it = QI.filter(i => i.quote_id === q.quote_id);
     const ps = it.map(i => byId(P, 'product_id', i.product_id));
@@ -220,9 +250,11 @@ export async function listQuotesAdmin() {
       alpha_yn: q.alpha_yn,
       issue_dt: q.issue_dt,
       owner_ids: ps.map(p => p.owner_admin_id),
-      kind_cd: q.kind_cd
+      kind_cd: q.kind_cd,
+      how_cd: 'SYSTEM'
     };
-  }).sort((a, b) => (a.issue_dt < b.issue_dt ? 1 : -1));
+  });
+  return [...bySystem, ...(await manualQuoteRows(P))].sort((a, b) => (a.issue_dt < b.issue_dt ? 1 : -1));
 }
 // ---- 문의 이력 (FR-45)
 export async function listInquiries() {
