@@ -95,12 +95,18 @@ function paginateNotes(box, r) {
   }
 }
 
+/** 글은 쪽 안에 다 들어갔는데 문서 맨 아래 여백만 쪽 끝을 넘으면 PDF에 빈 쪽이 붙는다. 여백을 쪽 안에 남은 만큼으로 줄인다 */
+function trimBottomPadding(doc, foot, r) {
+  if (!doc.classList.contains('pdfmode')) return;
+  const left = r.pageEnd(r.pageOf(r.top(foot))) - 1 - r.bottom(foot);
+  if (left < parseFloat(getComputedStyle(doc).paddingBottom)) doc.style.paddingBottom = Math.max(0, left) + 'px';
+}
 /** 바닥글이 쪽 끝을 넘으면 다음 쪽으로 넘기고, 마지막 [비고] 상자를 늘려 바닥글을 쪽 맨 아래에 붙인다 */
 function placeFooter(doc, r) {
   const foot = doc.querySelector('.qfootw'),
     lastBox = children(doc, '.qnotes').pop();
   if (!foot) return;
-  if (r.crosses(foot)) {
+  if (r.bottom(foot) > r.pageEnd(r.pageOf(r.top(foot))) - 1) {
     const page = r.pageOf(r.top(foot));
     if (lastBox) fillPage(lastBox, r.pageOf(r.top(lastBox)), r);
     const gap = insertGap(foot);
@@ -108,7 +114,7 @@ function placeFooter(doc, r) {
   }
   const page = r.pageOf(r.top(foot)),
     room = r.pageEnd(page) - 3 * r.mm - r.bottom(foot);
-  if (room <= 0) return;
+  if (room <= 0) return trimBottomPadding(doc, foot, r);
   if (lastBox && r.pageOf(r.top(lastBox)) === page) stretchTo(lastBox, r, r.bottom(lastBox) + room);
   else foot.style.marginTop = parseFloat(getComputedStyle(foot).marginTop) + room + 'px';
 }

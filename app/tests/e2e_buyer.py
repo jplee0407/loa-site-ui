@@ -136,6 +136,7 @@ async def main():
         ok('TC-M5-09 고정 문구(슬로건·발급 사이트·하단 문구)', all(t in qtxt for t in ('사람을 먼저 생각하고', 'LOAHUB 참조권 구매사이트', 'K-REACH 대표 메일', 'Chemical Management Expert Group, TO21')))
         async with pg.expect_download(timeout=90000) as d: await pg.click('.modal footer .btn.primary')
         qf = (await d.value).suggested_filename; ok('견적서 PDF 파일 이름(견적서_회사명_CAS_번호)', __import__('re').search(r'^견적서_[^_]*화학\(주\)_\d+-\d+-\d_Q-\d{8}-\d{3}\.pdf$', qf) is not None, qf)
+        pages = len(__import__('re').findall(rb'/Type */Page\b', open(await (await d.value).path(), 'rb').read())); ok('견적서 PDF가 1쪽(맨 뒤에 빈 쪽이 붙지 않음)', pages == 1, pages)
         await pg.click('.modal footer .btn.ghost'); await W(pg, 300)
         # 카트의 기간 조회와 찾기: 가려진 물질은 통합 견적서와 전체 선택에서 빠짐 (FR-71, 12-26 상무)
         lines, ticks = (lambda: pg.locator('#cart tbody tr:has(.del)').count()), (lambda: pg.locator('#cart tbody .chk:checked').count())
