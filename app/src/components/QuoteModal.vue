@@ -35,6 +35,8 @@ const props = defineProps({
   snapshot: Object,
   title: { type: String, default: '견적서 보기' },
   expired: { type: String, default: '' },
+  parts: { type: Array, default: null }, // 물질별 견적서 여러 부를 이어서 보여 줄 때 (수기 발급)
+  download: { type: Function, default: null }, // 수기 견적서처럼 내려받는 방법이 다를 때
   viewOnly: { type: Boolean, default: false } // 화면으로만 보기 (신청서 작성 화면의 견적번호)
 });
 defineEmits(['close']);
@@ -57,11 +59,12 @@ onUnmounted(() => fitWidth.disconnect());
 let D = null;
 onMounted(async () => {
   D = await docsFor(props.snapshot);
-  html.value = D.quoteDoc(props.snapshot.items, props.snapshot.no, props.snapshot.kind);
+  html.value = (props.parts || [props.snapshot]).map(q => D.quoteDoc(q.items, q.no, q.kind)).join('');
   await nextTick();
   fitWidth.observe(docEl.value); // 글꼴이 늦게 와서 높이가 바뀌어도 다시 맞춤
 });
 async function pdf() {
+  if (props.download) return props.download();
   if (usesServer()) {
     await run(() => saveServerPdf('/quotes/' + props.snapshot.no + '/pdf'));
     return;

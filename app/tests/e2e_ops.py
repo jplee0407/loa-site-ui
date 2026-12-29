@@ -262,7 +262,63 @@ async def traffic(c, pg):
     ok('TC-A17-06 그래프에 마우스를 올리면 날짜와 수', re.search(r'\d{4}-\d\d-\d\d · \d+명', await pg.inner_text('#traffic-days .tip')))
 
 
+async def manual(c, pg):
+    # 견적 수기 발급 (FR-91, SCR-A-18): 회사 정보 → 견적서 → 신청서, 이력. 실무 담당자도 쓴다
+    await admin_login(pg, 'kim'); shots = os.environ.get('MQ_SHOTS'); folder = tempfile.mkdtemp()
+    async def shot(name):
+        if shots: await W(pg, 400); await pg.screenshot(path=os.path.join(shots, name + '.png'), full_page=True)
+    async def saved(selector):  # 누르고 받은 파일의 (이름, 내용)
+        async with pg.expect_download(timeout=90000) as d: await pg.click(selector)
+        f = await d.value; fn = os.path.join(folder, f.suggested_filename); await f.save_as(fn); return f.suggested_filename, open(fn, 'rb').read()
+    async def add(word):  # 찾아서 기본 조건으로 담기
+        await pg.fill('#mq-q', word); await pg.click('.mq-search .btn'); await pg.wait_for_selector('#mq-found tbody tr'); await pg.locator('#mq-found .btn.primary').first.click()
+        await pg.wait_for_selector('#mq-pick:enabled'); await W(pg, 500)
+    async def total(): return int(re.sub(r'\D', '', await pg.inner_text('#mq-total')))
+    async def stored(name): return await pg.evaluate("k => (JSON.parse(localStorage.getItem('loadb:' + k) || '{\"rows\":[]}')).rows.length", name)
+    untouched = ['tb_quote', 'tb_cart_item', 'tb_application', 'tb_member', 'tb_company']; before = [await stored(n) for n in untouched]
+    await pg.goto(U + 'admin/manual-quotes'); await pg.wait_for_selector('#mq-quo'); await W(pg, 500)
+    ok('TC-A18-01 메뉴 이름과 빈 이력, 최근 3개월', '견적 수기 발급' in await pg.inner_text('nav, aside') and await pg.locator('#mq-quo tr:has(.qno)').count() == 0 and await pg.input_value('#mq-list input[type=date] >> nth=0') != '')
+    await pg.click('#mq-new'); await pg.fill('#mq-q', '니켈'); await pg.click('.mq-search .btn'); await pg.wait_for_selector('#mq-found tbody tr'); await pg.locator('#mq-found .btn.primary').first.click(); await W(pg, 500)
+    ok('TC-A18-02 기업 구분을 먼저 고르게 한다', await pg.locator('#mq-pick').count() == 0 and '기업 구분을 먼저' in await pg.inner_text('body'))
+    await pg.check('#mq-size input[value=SMALL]'); await add('7440-02-0'); await pg.click('#mq-pick'); await W(pg, 400); small = await total()
+    await pg.check('#mq-size input[value=LARGE]'); await W(pg, 1200); large = await total()
+    ok('TC-A18-03 기업 구분을 바꾸면 담은 물질의 금액이 다시 계산된다', large > small > 0, [small, large])
+    await pg.locator('#mq-items .act .btn').first.click(); await pg.wait_for_selector('#mq-pick:enabled'); await pg.locator('.use-row button').first.click(); await W(pg, 900); await pg.click('#mq-pick'); await W(pg, 400)
+    ok('TC-A18-04 조건 변경은 같은 줄을 바꾼다', await pg.locator('#mq-items tbody tr').count() == 1)
+    await add('108-88-3'); await pg.check('#pick-reg input[value=CHG]'); await W(pg, 300); await pg.check('#pick-chg input[value=ADD]'); await W(pg, 900); await pg.wait_for_selector('#mq-pick:enabled'); await pg.click('#mq-pick'); await W(pg, 400)
+    await pg.click('#mq-issue'); await W(pg, 400)
+    ok('TC-A18-05 회사 정보가 비면 발급하지 않는다', '모두 입력' in await pg.inner_text('#mq-error') and await stored('tb_manual_quote') == 0)
+    for k, v in [('company', '수기시험화학(주)'), ('ceo', '홍길동'), ('bizno', '1198134254'), ('addr', '서울시 시험구 시험로 1'), ('name', '김수기'), ('email', 'manual@example.com')]: await pg.fill('#mq-' + k, v)
+    await pg.check('#mq-kind input[value=SINGLE]'); await shot('form'); await pg.click('#mq-preview'); await pg.wait_for_selector('.modal .qdoc'); body = await pg.inner_text('.modal')
+    ok('TC-A18-06 미리보기: 물질별 2부, 입력한 회사 정보, 저장하지 않음', await pg.locator('.modal .qdoc').count() == 2 and '수기시험화학' in body and await stored('tb_manual_quote') == 0)
+    await pg.locator('.modal footer .btn').last.click(); await W(pg, 300); issued_total = await total(); await pg.click('#mq-issue'); await pg.wait_for_selector('#mq-done'); await W(pg, 500); no = re.search(r'M-\d{8}-\d{3}', await pg.inner_text('#mq-done')).group()
+    ok('TC-A18-07 발급: 번호, 같은 금액, 신청서는 [확인] 전에 받을 수 없음', no.endswith('-001') and await total() == issued_total and await pg.locator('#mq-apps .btn:enabled').count() == 0 and await pg.is_disabled('#mq-zip') and await pg.is_disabled('#mq-bizno') and await pg.is_enabled('#mq-addr'), no)
+    name, data = await saved('#mq-quote-pdf'); names = zipfile.ZipFile(io.BytesIO(data)).namelist() if data[:2] == b'PK' else []
+    ok('TC-A18-08 견적서 ZIP: 물질마다 PDF 1부, 번호 뒤에 순번', name.endswith('.zip') and len(names) == 2 and all(n.endswith('.pdf') for n in names) and all(zipfile.ZipFile(io.BytesIO(data)).read(n)[:4] == b'%PDF' for n in names) and no + '-2' in names[1], [name, names])
+    await pg.select_option('#mq-party', 'PARTY'); await pg.fill('#mq-ceo', '이대표'); await pg.click('#mq-ok'); await pg.wait_for_selector('#mq-edit'); await W(pg, 300); apps = await pg.inner_text('#mq-apps')
+    ok('TC-A18-09 [확인]하면 물질마다 신청서 번호', no + '-1-v1' in apps and no + '-2-v1' in apps and await pg.input_value('#mq-party') == 'PARTY', apps); await shot('done')
+    one, pdf = await saved('#mq-apps .btn >> nth=0'); zname, zdata = await saved('#mq-zip')
+    ok('TC-A18-10 신청서 PDF 1부와 모두 받기(ZIP)', one.endswith('.pdf') and pdf[:4] == b'%PDF' and len(zipfile.ZipFile(io.BytesIO(zdata)).namelist()) == 2, [one, zname])
+    if shots: open(os.path.join(shots, 'app.pdf'), 'wb').write(pdf); [open(os.path.join(shots, 'quote%d.pdf' % i), 'wb').write(zipfile.ZipFile(io.BytesIO(data)).read(n)) for i, n in enumerate(names)]
+    await pg.click('#mq-edit'); await pg.click('#mq-ok'); await W(pg, 900); same = await stored('tb_manual_application'); await pg.click('#mq-edit'); await pg.fill('#mq-addr', '부산시 시험구 2'); await pg.click('#mq-ok'); await W(pg, 900)
+    ok('TC-A18-11 내용이 같으면 그대로, 고치면 새 버전', same == 2 and await stored('tb_manual_application') == 4 and '-1-v2' in await pg.inner_text('#mq-apps'))
+    await pg.click('#mq-back'); await pg.wait_for_selector('#mq-quo tr:has(.qno)'); row = await pg.inner_text('#mq-quo tr:has(.qno) >> nth=0'); await shot('quotes')
+    ok('TC-A18-12 견적서 이력 한 줄', no in row and '수기시험화학' in row and '외 1건' in row and '신청서 보기' in row and '김' in row, row)
+    await pg.fill('#mq-find', '없는회사'); await pg.click('#mq-go'); await W(pg, 500); none = await pg.locator('#mq-quo tr:has(.qno)').count(); await pg.fill('#mq-find', '108-88-3'); await pg.click('#mq-go'); await W(pg, 500)
+    ok('TC-A18-13 이력 찾기', none == 0 and await pg.locator('#mq-quo tr:has(.qno)').count() == 1)
+    name, data = await saved('#mq-xls'); ws = openpyxl.load_workbook(io.BytesIO(data)).active
+    ok('TC-A18-14 이력 엑셀은 물질마다 한 줄', ws.max_row == 3 and sum(ws.cell(r, 8).value for r in (2, 3)) == issued_total, [name, ws.max_row])
+    await pg.click('#mq-quo .btn:has-text("신청서 보기")'); await pg.wait_for_selector('#mq-app tr:has(.qno)'); await W(pg, 500); await shot('apps')
+    ok('TC-A18-15 신청서 이력은 물질마다 마지막 버전', await pg.locator('#mq-app tr:has(.qno)').count() == 2 and await pg.locator('#mq-app .btn:has-text("신청서 다운로드")').count() == 2)
+    await pg.locator('#mq-app .btn:has-text("고치기")').first.click(); await pg.wait_for_selector('#mq-ok')
+    ok('TC-A18-16 [고치기]는 지난번에 적은 값으로 연다', await pg.input_value('#mq-addr') == '부산시 시험구 2' and await pg.input_value('#mq-ceo') == '이대표' and await pg.input_value('#mq-party') == 'PARTY')
+    await pg.click('#mq-back'); await W(pg, 400)
+    await pg.evaluate("() => { const k = 'loadb:tb_manual_quote', t = JSON.parse(localStorage.getItem(k)); t.rows[0].valid_until = '2026-01-02'; localStorage.setItem(k, JSON.stringify(t)); }")
+    await pg.goto(U + 'admin/manual-quotes'); await pg.wait_for_selector('#mq-quo tr:has(.qno)'); row = await pg.inner_text('#mq-quo tr:has(.qno) >> nth=0'); await pg.click('#mq-tab-app'); await pg.wait_for_selector('#mq-app tr:has(.qno)'); await W(pg, 400)
+    ok('TC-A18-17 유효기간이 지나면 고칠 수 없고 받은 문서는 다시 받을 수 있다', '만료' in row and await pg.locator('#mq-app .btn:has-text("고치기")').count() == 0 and await pg.locator('#mq-app .btn:has-text("신청서 다운로드")').count() == 2, row)
+    ok('TC-A18-18 회원·견적 이력·구매요청에는 남지 않는다', [await stored(n) for n in untouched] == before, before)
+
 # 주제마다 새 브라우저에서 로그인부터 시작하므로 하나만 골라 돌려도 된다: python tests/run_all.py --only ops --part stop
-PARTS = {'stop': service_stop, 'owner': owner, 'substances': substances, 'subexcel': substances_excel, 'import': import_form, 'excel': excel_button, 'traffic': traffic}
+PARTS = {'stop': service_stop, 'owner': owner, 'substances': substances, 'subexcel': substances_excel, 'import': import_form, 'excel': excel_button, 'traffic': traffic, 'manual': manual}
 INIT = "try{localStorage.setItem('loa.datamode','local');Object.keys(localStorage).filter(k=>k.startsWith('loa.notice')).forEach(k=>localStorage.setItem(k,'2999-01-01'))}catch(e){}"
 asyncio.run(run_parts(PARTS, U, ok, R, INIT))

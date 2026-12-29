@@ -118,6 +118,11 @@ export const LISTS = {
     sort: ['reg_dt', 'notice_dt', 'usd_tts', 'eur_tts', 'src_nm', 'src_cd', 'reg_admin_nm', 'memo'],
     find: ['src_nm', 'reg_admin_nm', 'memo']
   }),
+  listManualQuotes: list('listManualQuotes', { sort: [], find: [] }, ({ quote, ...rest }) => ({ ...quote, ...rest })),
+  listManualApplications: list('listManualApplications', { sort: [], find: [] }, ({ application, ...rest }) => ({
+    ...application,
+    ...rest
+  })),
   getSellerHist: list('getSellerHist', { sort: ['reg_dt', 'reg_admin_nm', 'chg_items'], find: [] })
 };
 

@@ -181,7 +181,11 @@ watch([q, d1, d2, dk], () => {
   page.value = 1;
 });
 const from = computed(() => (props.pager ? (Math.min(Math.max(page.value, 1), pages.value) - 1) * size.value : 0));
-defineExpose({ visible: list, range }); // visible: 화면에 걸러진 줄 전체(엑셀 내려받기 등이 같은 조건을 쓰도록), range: 지금 기간 조회 값
+defineExpose({
+  visible: list,
+  range,
+  allRows: async () => (server.paged.value ? server.all() : list.value) // 조건에 맞는 줄 전체 (엑셀)
+}); // visible: 화면에 걸러진 줄 전체(엑셀 내려받기 등이 같은 조건을 쓰도록), range: 지금 기간 조회 값
 const paged = computed(() =>
   props.pager && !server.paged.value ? list.value.slice(from.value, from.value + size.value) : list.value
 );

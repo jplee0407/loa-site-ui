@@ -116,5 +116,13 @@ export const ROUTES = {
   listSubstanceChanges: ['GET', '/admin/substances/changes'],
   previewSubstances: ['POST', '/admin/substances/preview'],
   replaceSubstances: ['POST', '/admin/substances'],
+  getManualProduct: ['GET', '/admin/manual/products/{product_id}'], // 견적 수기 발급 (FR-91)
+  previewManualAmount: ['POST', '/admin/manual/products/{product_id}/amount/{size}'],
+  previewManualQuote: ['POST', '/admin/manual/quotes/preview'],
+  issueManualQuote: ['POST', '/admin/manual/quotes'],
+  getManualQuote: ['GET', '/admin/manual/quotes/{quote_no}'],
+  confirmManualApplication: ['POST', '/admin/manual/quotes/{quote_no}/applications'],
+  listManualQuotes: ['GET', '/admin/manual/quotes'],
+  listManualApplications: ['GET', '/admin/manual/applications'],
   getPriceItems: ['GET', '/price-items']
 };

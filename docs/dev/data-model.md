@@ -58,6 +58,7 @@
 | tb_auth_code | 인증코드 (가입·관리자 로그인·찾기) | | FR-60, FR-61 |
 | tb_cart_item | 견적 카트 | | FR-14~16, FR-59, FR-71 |
 | tb_quote, tb_quote_item | 견적서 (발급 당시 값 snapshot_json) | | FR-16, FR-17, FR-38, FR-39 |
+| tb_manual_quote, tb_manual_quote_item, tb_manual_application | 견적 수기 발급: 견적서, 물질, 신청서(고칠 때마다 새 버전). 회원·견적 이력·구매요청·정산과 이어지지 않는다. 금액과 발급 당시 값(고객 회사의 담당자·연락처·이메일 포함)은 암호화 | | FR-91 |
 | tb_application | 참조권 구매신청서 (물질 1건, 구매자 정보는 회원 정보와 별개). quote_no = 금액 기준 견적번호(유효기간 안의 최근 견적) | | FR-21~28, FR-70 |
 | tb_application_doc | 신청서 발급본(문서번호 A-처음 발급일-그날 순번-v버전)과 당시 내용. 내용이 바뀐 뒤 받을 때만 새 행(v+1) | | FR-25 |
 | tb_application_upload | 날인본 업로드·취소 | | FR-27, FR-28, FR-33 |

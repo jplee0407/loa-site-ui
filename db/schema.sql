@@ -233,6 +233,49 @@ CREATE TABLE tb_substance_change (
   reg_dt        timestamp    NOT NULL
 );
 
+-- 견적 수기 발급 (FR-91): 사이트를 쓰지 않는 고객의 견적서와 신청서. 회원, 견적 이력, 구매요청, 정산과 연결하지 않는다
+CREATE TABLE tb_manual_quote (
+  manual_quote_id bigint      PRIMARY KEY,
+  quote_no      varchar(30)  NOT NULL UNIQUE,    -- M-YYYYMMDD-NNN
+  kind_cd       varchar(20)  NOT NULL,           -- SINGLE(물질별) / COMBINED(통합)
+  company_nm    varchar(200) NOT NULL,
+  company_size_cd varchar(20) NOT NULL,          -- LARGE 대기업 / MIDSIZE 중견기업 / MEDIUM 중기업 / SMALL 소기업
+  total_krw     varchar(200) NOT NULL,           -- 금액(숫자) -- 암호문 enc:v1 (AES-256-GCM, db/crypto-columns.json)
+  snapshot_json text         NOT NULL,           -- 발급 당시 값(회사 정보와 담당자 연락처 포함) -- 암호문 enc:v1 (AES-256-GCM, db/crypto-columns.json)
+  issue_dt      timestamp    NOT NULL,
+  valid_until   date         NOT NULL,           -- 유효한 마지막 날
+  admin_id      bigint       NOT NULL,           -- 계정을 지워도 이력은 남으므로 참조로 묶지 않는다
+  admin_nm      varchar(50)  NOT NULL
+);
+CREATE INDEX ix_manual_quote_issue_dt ON tb_manual_quote (issue_dt);
+CREATE TABLE tb_manual_quote_item (
+  manual_quote_id bigint      NOT NULL REFERENCES tb_manual_quote(manual_quote_id),
+  seq           integer      NOT NULL,
+  product_id    bigint       NOT NULL,
+  name_ko       varchar(300) NOT NULL,           -- 발급할 때의 이름
+  cas_no        varchar(30)  NOT NULL,
+  reg_cd        varchar(10)  NOT NULL,           -- NEW 후발등록 / UP 톤수 상향 / ADD 용도 추가
+  from_band_no  integer,
+  band_no       integer      NOT NULL,
+  amount_krw    varchar(200) NOT NULL,           -- 금액(숫자) -- 암호문 enc:v1 (AES-256-GCM, db/crypto-columns.json)
+  PRIMARY KEY (manual_quote_id, seq)
+);
+CREATE TABLE tb_manual_application (             -- 물질마다 한 부. 내용을 고쳐 다시 확인하면 새 버전을 더한다
+  manual_app_id bigint       PRIMARY KEY,
+  manual_quote_id bigint      NOT NULL,
+  seq           integer      NOT NULL,
+  version_no    integer      NOT NULL,
+  doc_no        varchar(40)  NOT NULL UNIQUE,    -- 견적번호-물질 순번-v버전
+  company_nm    varchar(200) NOT NULL,           -- 신청서에 적은 업체명
+  contract_dt   date         NOT NULL,
+  snapshot_json text         NOT NULL,           -- 발급 당시 값 -- 암호문 enc:v1 (AES-256-GCM, db/crypto-columns.json)
+  reg_dt        timestamp    NOT NULL,
+  admin_id      bigint       NOT NULL,
+  admin_nm      varchar(50)  NOT NULL,
+  UNIQUE (manual_quote_id, seq, version_no),
+  FOREIGN KEY (manual_quote_id, seq) REFERENCES tb_manual_quote_item(manual_quote_id, seq)
+);
+
 -- CFG-08 신청서 문구: 양식 공통 + 상품별
 CREATE TABLE tb_app_common_text (
   form_cd       varchar(10)  NOT NULL,           -- KCIA / TO21 / KCIA_CHG / TO21_CHG(변경등록)

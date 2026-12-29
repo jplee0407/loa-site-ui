@@ -10,7 +10,7 @@ import { bandOk } from './pricing';
 import { calcOrder, orderError, bandState } from './order';
 import { quoteValidUntil } from './docs';
 import { validPeriodInForce } from './quoteValid';
-import { nextQuoteNo, nextAppDocNo } from './numbering';
+import { nextQuoteNo, nextAppDocNo, nextManualNo } from './numbering';
 import { accessCheck, canEditPrice } from './permission';
 import { parseCas, looksCas, splitTerms } from './search';
 import { expectedNoticeDay, fxStale, shouldFetchFx, parseEximRates, decideFxSave, appliedRate } from './fx';
@@ -52,6 +52,7 @@ const RUN = {
   quoteValidUntil: i => quoteValidUntil(i.issue, i.text),
   validPeriodInForce: i => validPeriodInForce({ valid_period: i.period, valid_until_dt: i.until }, i.today),
   nextQuoteNo: i => nextQuoteNo(i.existing, i.today),
+  nextManualNo: i => nextManualNo(i.existing, i.today),
   nextAppDocNo: i => nextAppDocNo(i.existing, i.prev, i.today),
   accessCheck: (i, f) => accessCheck(f.sessions[i.who], i.need, i.owner ?? null),
   parseCas: i => parseCas(i.t),

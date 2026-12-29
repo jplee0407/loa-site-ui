@@ -11,7 +11,20 @@ export const ymd8 = dt => String(dt).slice(0, 10).replace(/-/g, '');
  * @param {string} today 'YYYY-MM-DD…' (서버 시각, 한국 시간)
  * @returns {string} 예: Q-20261221-004 */
 export function nextQuoteNo(existing, today) {
-  const p = 'Q-' + ymd8(today);
+  return nextNo('Q', existing, today);
+}
+
+/** 수기 견적번호 (FR-91): M-발급일-그날 순번(3자리). 회원의 견적번호와 따로 센다
+ * @param {string[]} existing 지금까지 수기로 발급한 모든 견적번호
+ * @param {string} today 'YYYY-MM-DD…'
+ * @returns {string} 예: M-20261229-001 */
+export function nextManualNo(existing, today) {
+  return nextNo('M', existing, today);
+}
+
+/** @param {string} head @param {string[]} existing @param {string} today @returns {string} */
+function nextNo(head, existing, today) {
+  const p = head + '-' + ymd8(today);
   return p + '-' + String(existing.filter(n => n.startsWith(p)).length + 1).padStart(3, '0');
 }
 

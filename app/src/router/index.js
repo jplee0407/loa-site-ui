@@ -20,6 +20,7 @@ export const ADMIN_MENU = [
     items: [
       ['requests', 'SCR-A-02', '구매요청 관리'],
       ['quotes', 'SCR-A-03', '견적발급 이력'],
+      ['manual-quotes', 'SCR-A-18', '견적 수기 발급'],
       ['inquiries', 'SCR-A-05', '문의 이력'],
       ['mails', 'SCR-A-09', '업무메일 이력']
     ]
@@ -61,6 +62,7 @@ const V = {
   dashboard: 'Dashboard',
   requests: 'Requests',
   quotes: 'QuotesAdmin',
+  'manual-quotes': 'ManualQuotes',
   inquiries: 'Inquiries',
   products: 'Products',
   'product-new': 'ProductEdit',

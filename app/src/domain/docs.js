@@ -241,7 +241,10 @@ function drawAppFrame(pdf, { frame, no }) {
   }
 }
 // A4 PDF (목업 savePdf 와 같은 설정)
-export async function savePdf(el, name, frame) {
+export const savePdf = (el, name, frame) => makePdf(el, name, frame, w => w.save());
+/** 내려받지 않고 PDF 내용만 (여러 부를 한 파일로 묶을 때) @returns {Promise<Blob>} */
+export const pdfBlob = (el, name, frame) => makePdf(el, name, frame, w => w.outputPdf('blob'));
+async function makePdf(el, name, frame, finish) {
   let html2pdf;
   try {
     ({ default: html2pdf } = await import('html2pdf.js'));
@@ -299,9 +302,10 @@ export async function savePdf(el, name, frame) {
   });
   w = w.toPdf();
   if (frame) w = w.get('pdf').then(pdf => drawAppFrame(pdf, target.dataset));
-  await w.save();
+  const made = await finish(w);
   target.classList.remove('pdfmode');
   if (box) setTimeout(() => box.remove(), 1000);
+  return made;
 }
 // 견적유효기간 마지막 날 → domain/quoteValid.js (12-21, 달 끝은 그달 마지막 날)
 export { quoteValidUntil } from './quoteValid';

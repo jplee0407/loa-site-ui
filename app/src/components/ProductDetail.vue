@@ -245,7 +245,7 @@
         id="mq-pick"
         type="button"
         :disabled="calculating || !amt || !!amt.error"
-        @click="$emit('pick', { product: d, order, krw: amt.krw })"
+        @click="$emit('pick', { product: d, order, krw: amt.krw, expect: amt.expect })"
       >
         {{ manual.order ? '조건 바꾸기' : '발급할 물질에 담기' }}</button
       ><button
@@ -310,7 +310,7 @@ const props = defineProps({
   remake: { type: Object, default: null },
   manual: { type: Object, default: null },
   issuing: Boolean
-}); // remake: 재작성할 견적서 { quote_no, order, krw }, manual: 견적 수기 발급에서 고르는 중 { order }
+}); // remake: 재작성할 견적서 { quote_no, order, krw }, manual: 견적 수기 발급에서 고르는 중 { size: 고객의 기업 구분, order }
 defineEmits(['close', 'pick', 'issue']);
 const added = ref(false),
   ask = ref(null); // 문의 창: { band, from }
@@ -437,7 +437,10 @@ const calculating = computed(() => amountKey.value !== JSON.stringify(order.valu
 async function calc() {
   if (!sale.value || d.value.locked) return;
   const n = ++seq,
-    fetchAmt = () => api.previewAmount({ product_id: d.value.product_id, ...order.value });
+    fetchAmt = () => {
+      const picked = { product_id: d.value.product_id, ...order.value };
+      return props.manual ? api.previewManualAmount({ size: props.manual.size, ...picked }) : api.previewAmount(picked);
+    };
   if (band.value == null || (reg.value === 'UP' && from.value == null)) {
     amt.value = null;
     return;
@@ -466,7 +469,8 @@ function pickBands() {
   if (!t.some(b => b.band === band.value)) band.value = t.length ? t[0].band : null;
 }
 onMounted(async () => {
-  d.value = await run(() => api.getProductDetail({ product_id: props.productId }));
+  const id = { product_id: props.productId };
+  d.value = await run(() => (props.manual ? api.getManualProduct(id) : api.getProductDetail(id)));
   if (!sale.value || d.value.locked) return;
   const start = props.remake || (props.manual && props.manual.order ? props.manual : null);
   if (start) {

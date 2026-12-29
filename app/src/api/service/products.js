@@ -3,7 +3,7 @@ import { rows } from '../store/db';
 import { session, BizError } from './common';
 import { priceMap, toKRW } from '@/domain/pricing';
 import { bandState, calcOrder, orderError, orderSig, optAvail, expItem } from '@/domain/order';
-import { orderOf } from './trade';
+import { orderOf } from './quoteBase';
 import { memberWithCompany } from './company';
 import { SIZE_NM } from '@/domain/format';
 import { matchSearch, searchPage } from '@/domain/search';
@@ -38,6 +38,10 @@ export async function getProductDetail({ product_id }) {
   };
   if (!s || s.type !== 'MEMBER') return { ...base, locked: true };
   if (p.sale_yn !== 'Y' || p.status_cd !== 'ON_SALE') return base;
+  return { ...base, ...(await saleConditions(p)) };
+}
+/** 고를 수 있는 톤수구간과 금액 규칙에 쓰는 값. 관리자의 수기 발급(manual.js)도 쓴다 */
+export async function saleConditions(p) {
   const prices = priceMap(await rows('tb_product_price'), p.product_id);
   // state: OK 견적 / INQUIRY 가격이 없어 별도 문의 (FR-16). test_krw = 시험자료 + 정부생산자료 가격(원화), 톤수 상향에서 보여 줌 (FR-14)
   const fx = await loadFx();
@@ -51,18 +55,17 @@ export async function getProductDetail({ product_id }) {
       return { band: b, state, test_krw: state === 'OK' ? wonOf('T' + b) + wonOf('G' + b) : null };
     })
     .filter(b => b.state !== 'OFF');
-  return {
-    ...base,
-    carc_yn: p.carc_yn,
-    simple_yn: p.simple_yn,
-    bands
-  };
+  return { carc_yn: p.carc_yn, simple_yn: p.simple_yn, bands };
 }
 // 고른 조건의 금액 (FR-84). 항목별 가격표는 보내지 않고 계산 결과만 보낸다
 export async function previewAmount({ product_id, ...input }) {
   // 금액은 회원만 (FR-04)
   const s = session();
   if (!s || s.type !== 'MEMBER') throw new BizError('로그인 후 이용해 주세요.', 'AUTH');
+  return amountFor(product_id, input, async () => (await memberWithCompany(s.id)).company_size_cd);
+}
+/** @param {() => Promise<string> | string} sizeOf 정부수입인지를 정하는 기업 구분 */
+export async function amountFor(product_id, input, sizeOf) {
   const p = (await rows('tb_product')).find(
     x => x.product_id === +product_id && x.del_yn === 'N' && x.status_cd === 'ON_SALE' && x.sale_yn === 'Y'
   );
@@ -71,14 +74,14 @@ export async function previewAmount({ product_id, ...input }) {
     order = orderOf(input),
     bad = orderError(p, prices, order);
   if (bad) return { error: bad };
-  const m = await memberWithCompany(s.id);
-  const f = (await rows('tb_stamp_fee')).find(x => x.company_size_cd === m.company_size_cd);
+  const size = await sizeOf();
+  const f = (await rows('tb_stamp_fee')).find(x => x.company_size_cd === size);
   const base = {
     product: p,
     prices,
     fx: await loadFx(),
     stampFee: f ? (order.reg === 'NEW' ? f.fee_amt : f.chg_fee_amt) : null,
-    sizeNm: SIZE_NM[m.company_size_cd]
+    sizeNm: SIZE_NM[size]
   };
   // 선택 항목을 모두 골랐을 때의 줄: 고르기 전에도 항목 옆에 금액을 보여 준다 (FR-14)
   const all = calcOrder({ ...base, order: { ...order, opt: { exp: true, doc: true, f26: true, stamp: true } } });

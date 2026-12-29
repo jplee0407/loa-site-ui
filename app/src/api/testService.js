@@ -12,6 +12,7 @@ import * as address from './service/address';
 import * as context from './service/context';
 import * as admin from './service/admin';
 import * as substances from './service/substances';
+import * as manual from './service/manual';
 import * as traffic from './service/traffic';
 import * as productOwnerChange from './service/productOwnerChange';
 export { fileUrl as testFileUrl, resetLocal, invalidate as clearTestCache } from './store/db';
@@ -28,6 +29,7 @@ export const TEST_SERVICE = {
   ...context,
   ...admin,
   ...substances,
+  ...manual,
   ...traffic,
   ...productOwnerChange
 };
