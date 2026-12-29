@@ -39,7 +39,7 @@ async def request_detail(p):
     await open_list(p, 'requests'); await p.fill('#g .gq', '서버시험'); await p.wait_for_timeout(900)
     await p.click('#g .ag-cell[col-id=c8] a >> nth=0'); await p.wait_for_selector('#info'); info = await text(p, '#info')
     ok('구매요청 상세', '용도' in info and '원' in info, info); own = (await text(p, '#owner')).strip(); ok('구매요청 상세: 담당자는 보여 주기만', own and await p.locator('main select').count() == 0, own)
-    await p.click('button:has-text("신청서 보기")'); await p.wait_for_selector('.modal img.doc-page'); n = await p.locator('.modal img.doc-page').count(); ok('발행한 신청서 보기(쪽 그림)', n >= 3, n)
+    await p.click('button:has-text("신청서 보기")'); await p.wait_for_selector('.modal img.doc-page', timeout=30000); n = await p.locator('.modal img.doc-page').count(); ok('발행한 신청서 보기(쪽 그림)', n >= 3, n)
     if SHOTS: await p.screenshot(path=os.path.join(SHOTS, 'doc_pages.png'))
     await p.click('.modal header button')
     name, pdf = await download(p, 'button:has-text("PDF")'); ok('신청서 PDF', name.startswith('참조권 구매신청서_') and pdf[:4] == b'%PDF', name)

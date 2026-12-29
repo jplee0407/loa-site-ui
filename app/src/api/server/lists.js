@@ -115,7 +115,7 @@ export const LISTS = {
     find: ['admin_nm', 'file_nm']
   }),
   getFxHist: list('getFxHist', {
-    sort: ['reg_dt', 'notice_dt', 'usd_rate', 'eur_rate', 'src_nm', 'src_cd', 'reg_admin_nm', 'memo'],
+    sort: ['reg_dt', 'notice_dt', 'usd_tts', 'eur_tts', 'src_nm', 'src_cd', 'reg_admin_nm', 'memo'],
     find: ['src_nm', 'reg_admin_nm', 'memo']
   }),
   getSellerHist: list('getSellerHist', { sort: ['reg_dt', 'reg_admin_nm', 'chg_items'], find: [] })

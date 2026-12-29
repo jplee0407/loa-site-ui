@@ -1,7 +1,8 @@
 // 견적서·신청서 그리기: DB 값 → 문서용 값으로 바꿔 docs-render.js 에 넘긴다. 발급 문서는 snapshot 으로 다시 그린다 (NFR-09)
 import { createDocs } from './docs-render';
 import { FORM_CDS } from './docs-v2';
-import { SIZE_NM } from './format';
+import { SIZE_NM, localYmd } from './format';
+import { validPeriodInForce } from './quoteValid';
 import { breakPages, boxPages, cutHeight, markLayout, restoreLayout, canvasScale } from './pdfLayout';
 const NEED_NM = { REQUIRED: '필수', AUTO_10T: '10톤 이상 자동', OPTIONAL: '선택', OPTIONAL_ALPHA: '선택, α' };
 const MODE = { INHERIT: 'inh', CUSTOM: 'cus', HIDE: 'hide' };
@@ -103,7 +104,7 @@ export function mockQset(seller, setting, fees) {
     url: seller.homepage_url,
     term: setting.service_term,
     pay: setting.payment_terms,
-    valid: setting.valid_period,
+    valid: validPeriodInForce(setting, localYmd(new Date())),
     notes: setting.common_note || '',
     notes_chg: setting.common_note_chg || '',
     sts: fee('SMALL'),

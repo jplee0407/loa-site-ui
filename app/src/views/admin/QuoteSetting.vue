@@ -33,18 +33,47 @@
           <label>용역기간</label><input id="q-term" v-model="s.service_term" /><label>대금지불조건</label
           ><input id="q-pay" v-model="s.payment_terms" /><label>견적유효기간</label>
           <div>
-            <div class="inline">
-              <span>발급일로부터</span
+            <p v-if="passed" class="err" id="q-valid-passed" style="font-size: 13px; margin: 0 0 6px">
+              정한 날짜({{ passed }})가 지나 발급일로부터 {{ months }}개월로 돌아갔습니다. 확인하고 저장하면 알림이
+              사라집니다.
+            </p>
+            <label class="vrow"
+              ><input type="radio" name="q-vmode" value="M" v-model="mode" /> <span>발급일로부터</span
               ><input
                 id="q-valid"
                 v-model.number="months"
                 type="number"
-                inputmode="numeric"
-                style="max-width: 80px; text-align: right"
-              /><span>개월</span>
-            </div>
+                min="1"
+                :max="VALID_MONTHS_MAX"
+                required
+                class="field"
+                style="width: 72px; text-align: right"
+                :disabled="mode !== 'M'"
+              /><span>개월 (1~{{ VALID_MONTHS_MAX }})</span></label
+            >
+            <label class="vrow"
+              ><input type="radio" name="q-vmode" value="D" v-model="mode" /> <span>마지막 날짜</span
+              ><input
+                id="q-valid-date"
+                v-model="lastDay"
+                type="date"
+                :min="today()"
+                :max="quoteValidUntil(today(), validPeriodText(VALID_MONTHS_MAX))"
+                required
+                class="field"
+                style="width: 160px"
+                :disabled="mode !== 'D'"
+              /><span>까지</span></label
+            >
             <p class="muted" id="q-valid-ex" style="font-size: 12px; margin: 4px 0 0">
-              견적서에는 날짜로 표시됩니다. 예: 오늘 발급하면 <b>{{ validEx }}까지</b> (달 끝은 그달 마지막 날)
+              <template v-if="mode === 'M'"
+                >예: 오늘 발급하면 <b>{{ validEx }}까지</b> (달 끝은 그달 마지막 날)</template
+              >
+              <template v-else
+                >오늘 발급하면 <b>{{ lastDay }}까지</b>. 이 날짜가 지나면 자동으로
+                <b>발급일로부터 {{ months }}개월</b>로 돌아가고 관리자에게 알립니다.</template
+              >
+              <br />바꾼 뒤 발급하는 견적서부터 적용됩니다.
             </p>
           </div>
           <label>담당자 정보</label
@@ -128,11 +157,18 @@
   </form>
 </template>
 <script setup>
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed, watch, onMounted } from 'vue';
 import { api } from '@/api';
 import { run } from '@/composables/ui';
 import { SIZE_NM, num, localYmd } from '@/domain/format';
-import { validMonths, validPeriodText, quoteValidUntil, VALID_MONTHS_DEFAULT } from '@/domain/quoteValid';
+import {
+  validMonths,
+  validPeriodText,
+  quoteValidUntil,
+  validDatePassed,
+  VALID_MONTHS_DEFAULT,
+  VALID_MONTHS_MAX
+} from '@/domain/quoteValid';
 const sellerRows = [
   ['corp_nm', '법인명'],
   ['biz_no', '사업자등록번호'],
@@ -149,15 +185,30 @@ const s = ref(null),
   fees = ref([]),
   seller = ref(null),
   busy = ref(false),
+  mode = ref('M'), // 유효기간 방식: M 개월, D 마지막 날짜 (FR-64, 12-28)
+  lastDay = ref(''),
+  passed = ref(''), // 지나간 마지막 날짜
   months = ref(VALID_MONTHS_DEFAULT);
+// 날짜로 바꾸면 개월 칸이 잠기므로, 잘못 적어 둔 개월은 저장된 값으로 되돌린다(날짜가 지나면 돌아갈 값)
+watch(mode, way => {
+  if (way === 'D' && !(months.value >= 1 && months.value <= VALID_MONTHS_MAX))
+    months.value = validMonths(s.value.valid_period) || VALID_MONTHS_DEFAULT;
+});
 const today = () => localYmd(new Date());
 const validEx = computed(() =>
   quoteValidUntil(today(), validPeriodText(months.value >= 1 ? months.value : VALID_MONTHS_DEFAULT))
 );
+function readValid(setting) {
+  const isPassed = validDatePassed(setting, today());
+  months.value = validMonths(setting.valid_period) || VALID_MONTHS_DEFAULT;
+  mode.value = setting.valid_until_dt && !isPassed ? 'D' : 'M';
+  passed.value = isPassed ? setting.valid_until_dt : '';
+  lastDay.value = mode.value === 'D' ? setting.valid_until_dt : validEx.value;
+}
 async function load() {
   seller.value = await api.getSeller();
   s.value = { ...(await api.getQuoteSetting()) };
-  months.value = validMonths(s.value.valid_period) || VALID_MONTHS_DEFAULT;
+  readValid(s.value);
   const o = ['SMALL', 'MEDIUM', 'LARGE'];
   fees.value = (await api.getStampFees())
     .map(x => ({ ...x }))
@@ -176,14 +227,28 @@ async function save() {
     await run(
       () =>
         api.saveQuoteSetting({
-          setting: { ...s.value, valid_period: validPeriodText(months.value) },
+          setting: {
+            ...s.value,
+            valid_period: validPeriodText(months.value),
+            valid_until_dt: mode.value === 'D' ? lastDay.value : null
+          },
           fees: fees.value
         }),
       '저장했습니다. 다음에 발급하는 견적서부터 적용됩니다.'
     );
+    passed.value = '';
+    window.dispatchEvent(new Event('quote-setting-changed'));
   } finally {
     busy.value = false;
   }
 }
 onMounted(load);
 </script>
+<style scoped>
+.vrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 6px;
+}
+</style>

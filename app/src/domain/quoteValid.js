@@ -1,5 +1,6 @@
 // 견적유효기간 (FR-24, FR-64, CFG-02, 2026-12-21) — 운영 서버도 같은 규칙. 시험 값: rules/quote-valid.json
 // 관리자 설정: '발급일로부터 N개월' (1~12, 기본 1) → tb_quote_setting.valid_period 에 'N개월'로 저장
+// 또는 마지막 날짜 하루를 정함(12-28) → valid_until_dt. 그날이 지나면 저절로 'N개월'로 돌아감
 // 견적서 표시: 발급일 + N개월 = 'YYYY-MM-DD까지'. 달 끝은 그달 마지막 날(1월 31일 + 1개월 = 2월 28일, 윤년 29일)
 // 예전 자료의 'N주', 'N일'도 읽고, 못 읽으면 1개월
 
@@ -19,13 +20,23 @@ export const validPeriodText = n => n + '개월';
 
 import { pad2 as z } from './format';
 
+/** 날짜로 정한 유효기간이 지났는지 (지났으면 개월로 돌아가고 관리자에게 알림)
+ * @param {{valid_until_dt?: string | null}} setting @param {string} today 'YYYY-MM-DD' @returns {boolean} */
+export const validDatePassed = (setting, today) => !!setting.valid_until_dt && setting.valid_until_dt < today;
+
+/** 오늘 발급하는 견적서에 쓰는 설정 글자: 정한 날짜가 남아 있으면 날짜, 아니면 'N개월'
+ * @param {{valid_period: string, valid_until_dt?: string | null}} setting @param {string} today 'YYYY-MM-DD' @returns {string} */
+export const validPeriodInForce = (setting, today) =>
+  setting.valid_until_dt && !validDatePassed(setting, today) ? setting.valid_until_dt : setting.valid_period;
+
 /** 견적유효기간 마지막 날 'YYYY-MM-DD'
  * @param {string} issueDt 발급일(시각) 'YYYY-MM-DD…'
- * @param {string | null | undefined} text 설정 글자 ('N개월' 등)
+ * @param {string | null | undefined} text 설정 글자 ('N개월' 또는 마지막 날짜 'YYYY-MM-DD')
  * @returns {string} */
 export function quoteValidUntil(issueDt, text) {
   const [y, mo, d] = String(issueDt).slice(0, 10).split('-').map(Number),
     t = String(text || '');
+  if (/^\d{4}-\d{2}-\d{2}$/.test(t)) return t;
   let m;
   if (!(m = t.match(/(\d+)\s*개월/)) && (m = t.match(/(\d+)\s*(주|일)/))) {
     const x = new Date(Date.UTC(y, mo - 1, d + (m[2] === '주' ? 7 : 1) * +m[1]));

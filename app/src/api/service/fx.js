@@ -2,12 +2,20 @@
 // 운영: 서버 작업이 영업일 11:10·11:40·13:00·15:00에 환율 API → src_cd 'API', src_nm = API 연동 은행명(tb_fx_bank)인 행 추가 (docs/dev-plan.md 8-2)
 import { rows, mutate, now } from '../store/db';
 import { BizError, requireAdmin, audit } from './common';
-import { expectedNoticeDay, fxLagDays, fxStale, appliedRate, FX_MARGIN_DEFAULT, FX_MARGIN_RANGE } from '@/domain/fx';
+import {
+  expectedNoticeDay,
+  fxLagDays,
+  fxStale,
+  appliedRate,
+  quoteRate,
+  FX_MARGIN_DEFAULT,
+  FX_MARGIN_RANGE
+} from '@/domain/fx';
 const SRC = { API: 'API 가져오기', MANUAL: '관리자 입력' };
 export const FX_SRC_DEFAULT = '한국수출입은행';
 const latest = R =>
   R.slice().sort((a, b) => (a.notice_dt === b.notice_dt ? b.fx_id - a.fx_id : a.notice_dt < b.notice_dt ? 1 : -1))[0];
-// 실제 환율에 더하는 금액(원): 마지막 행이 현재 값
+// 살 때 환율에 더하는 금액(원): 마지막 행이 현재 값
 async function currentMargin() {
   const r = (await rows('tb_fx_margin')).slice().sort((a, b) => b.margin_id - a.margin_id)[0];
   return r ? Number(r.margin_amt) : FX_MARGIN_DEFAULT;
@@ -17,12 +25,12 @@ async function currentBank() {
   const r = (await rows('tb_fx_bank')).slice().sort((a, b) => b.bank_id - a.bank_id)[0];
   return r ? r.bank_nm : FX_SRC_DEFAULT;
 }
-// 견적·금액 계산용 환율: USD·EUR = 적용 환율(1의 자리 올림 + 더하는 금액), base = 실제 환율, date = 고시일 — 화면을 열 때 API를 부르지 않음
+// 견적·금액 계산용 환율: USD·EUR = 적용 환율(1의 자리 올림 + 더하는 금액), base = 살 때 환율, date = 고시일 — 화면을 열 때 API를 부르지 않음
 export async function loadFx() {
   const r = latest(await rows('tb_fx_rate'));
   if (!r) throw new BizError('환율 정보가 아직 등록되지 않았습니다. 잠시 후 다시 시도해 주세요.', 'FX_NONE');
   const margin = await currentMargin(),
-    base = { USD: Number(r.usd_rate), EUR: Number(r.eur_rate) };
+    base = { USD: quoteRate(r, 'usd'), EUR: quoteRate(r, 'eur') };
   return {
     USD: appliedRate(base.USD, margin),
     EUR: appliedRate(base.EUR, margin),
@@ -54,8 +62,8 @@ export async function getFxCurrent() {
     ...x,
     margin,
     api_bank,
-    usd_applied: appliedRate(Number(r.usd_rate), margin),
-    eur_applied: appliedRate(Number(r.eur_rate), margin),
+    usd_applied: appliedRate(quoteRate(r, 'usd'), margin),
+    eur_applied: appliedRate(quoteRate(r, 'eur'), margin),
     lag: fxLagDays(r.notice_dt, t),
     stale: fxStale(r.notice_dt, t),
     expected_dt: expectedNoticeDay(t)
@@ -65,7 +73,7 @@ export async function getFxHist() {
   requireAdmin();
   return withNames((await rows('tb_fx_rate')).slice().sort((a, b) => b.fx_id - a.fx_id));
 }
-// 관리자 직접 입력 — 관리자 누구나. 입력자·시각이 이력과 감사로그에 남음
+// 관리자 직접 입력(살 때 환율) — 관리자 누구나. 입력자·시각이 이력과 감사로그에 남음
 export async function saveFxRate({ notice_dt, usd, eur, memo, src_nm }) {
   const s = requireAdmin();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(notice_dt || ''))) throw new BizError('고시일을 입력해 주세요.');
@@ -93,8 +101,12 @@ export async function saveFxRate({ notice_dt, usd, eur, memo, src_nm }) {
       r.push({
         fx_id: id,
         notice_dt,
-        usd_rate: u,
-        eur_rate: e,
+        usd_rate: null, // 매매기준율과 팔 때는 은행에서 받을 때만 있음
+        eur_rate: null,
+        usd_tts: u,
+        usd_ttb: null,
+        eur_tts: e,
+        eur_ttb: null,
         src_cd: 'MANUAL',
         memo: m || null,
         reg_dt: now(),

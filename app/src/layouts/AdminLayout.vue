@@ -19,6 +19,14 @@
       ></router-link
     >
     <router-link
+      v-if="user && validBack"
+      to="/admin/quote-setting"
+      id="valid-chip"
+      class="fx-chip warn"
+      title="정한 날짜가 지났습니다. 견적서 양식 관리에서 유효기간을 확인하고 저장하면 사라집니다."
+      >⚠ 견적유효기간이 {{ validBack }}로 돌아감</router-link
+    >
+    <router-link
       v-if="user"
       id="a-me"
       to="/admin/me"
@@ -130,7 +138,9 @@
   <MockBar />
 </template>
 <script setup>
-import { num } from '@/domain/format';
+import { num, localYmd } from '@/domain/format';
+import { quoteRate } from '@/domain/fx';
+import { validDatePassed } from '@/domain/quoteValid';
 import { ref, reactive, computed, watch, nextTick, onMounted, onUnmounted, defineComponent } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { ADMIN_MENU } from '@/router';
@@ -164,7 +174,7 @@ const user = ref(null),
 const menus = computed(() =>
   ADMIN_MENU.map(g => ({ ...g, items: g.items.filter(([, , , role]) => !role || role === user.value?.role) }))
 );
-// 맨 위 환율 표시 (FR-75): 현재 적용 환율(마우스를 올리면 실제 환율)·고시일, 갱신 안 됨(주황)·미입력(빨강)
+// 맨 위 환율 표시 (FR-75): 현재 적용 환율(마우스를 올리면 살 때 환율)·고시일, 갱신 안 됨(주황)·미입력(빨강)
 const fx = ref(null);
 const fxStopped = computed(() => !!fx.value?.feed && !fx.value.feed.on); // 관리자가 은행 환율 가져오기를 중단함
 const fxTip = computed(() => {
@@ -172,10 +182,10 @@ const fxTip = computed(() => {
   if (!f) return '';
   if (f.none) return '저장된 환율이 없습니다. 눌러서 환율을 입력해 주세요.';
   return (
-    '실제 환율 USD ' +
-    num(f.usd_rate) +
+    '살 때 환율 USD ' +
+    num(quoteRate(f, 'usd')) +
     ' · EUR ' +
-    num(f.eur_rate) +
+    num(quoteRate(f, 'eur')) +
     ' (1의 자리 올림 + ' +
     f.margin +
     '원 = 적용 환율) · 고시일 ' +
@@ -194,6 +204,16 @@ async function loadFx() {
     fx.value = await api.getFxCurrent();
   } catch (e) {
     fx.value = null;
+  }
+}
+// 날짜로 정한 견적유효기간이 지나 개월로 돌아갔으면 알림 (FR-64, 12-28). 설정을 다시 저장하면 사라짐
+const validBack = ref('');
+async function loadValid() {
+  try {
+    const setting = await api.getQuoteSetting();
+    validBack.value = validDatePassed(setting, localYmd(new Date())) ? setting.valid_period : '';
+  } catch (e) {
+    validBack.value = '';
   }
 }
 const LS = (k, d) => {
@@ -255,7 +275,11 @@ onMounted(async () => {
   window.addEventListener('admin-me-changed', async () => {
     user.value = await api.me();
   });
-  if (user.value) loadFx();
+  window.addEventListener('quote-setting-changed', loadValid);
+  if (user.value) {
+    loadFx();
+    loadValid();
+  }
   api
     .getSeller()
     .then(keepTeamMail)
@@ -265,6 +289,7 @@ onUnmounted(() => {
   NARROW && NARROW.removeEventListener('change', onNarrow);
   document.removeEventListener('click', outside);
   window.removeEventListener('fx-changed', loadFx);
+  window.removeEventListener('quote-setting-changed', loadValid);
 });
 async function out() {
   await api.logout();
@@ -319,6 +344,7 @@ function refresh() {
   if (!refreshTab(route.path)) return;
   dropCache();
   loadFx();
+  loadValid();
 }
 // 지금 탭이 탭 줄 밖에 있으면 보이게 가로로 밀어 줌 (창이 좁을 때)
 watch(

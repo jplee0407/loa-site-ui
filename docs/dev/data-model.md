@@ -1,7 +1,7 @@
 # 데이터 구조 (파일 DB = 운영 DB 설계)
 
 - **서버가 실제로 쓰는 표와 칸 전부는 서버 저장소의 `docs/db.md`가 기준이다**(표 관계 그림 포함. DB와 다르면 서버 시험이 실패한다). 이 문서는 테스트 사이트의 자료 형식, 상태 값, 문서 버전, 양식 형식을 적는다
-- **서버에만 있는 것**: 표 `tb_fx_feed`·`tb_send_limit`·`tb_visit_log`, 칸 `tb_admin`·`tb_member`의 `temp_pwd_until`, `tb_application`의 `bill_krw`·`reissue_yn`, `tb_application_upload`·`tb_quote`의 `visit_counted_yn`, `tb_quote.valid_until`, `tb_auth_code.try_cnt`, `tb_file.enc_yn`, `tb_fx_rate`의 살 때·팔 때 4칸, `tb_mail_log`의 `send_status_cd`·`sent_dt`·`fail_reason`. `db/schema.sql`에 넣으면 테스트 사이트의 자료도 바꿔야 해서 넣지 않았다
+- **서버에만 있는 것**: 표 `tb_fx_feed`·`tb_send_limit`·`tb_visit_log`, 칸 `tb_admin`·`tb_member`의 `temp_pwd_until`, `tb_application`의 `bill_krw`·`reissue_yn`, `tb_application_upload`·`tb_quote`의 `visit_counted_yn`, `tb_quote.valid_until`, `tb_auth_code.try_cnt`, `tb_file.enc_yn`, `tb_mail_log`의 `send_status_cd`·`sent_dt`·`fail_reason`. `db/schema.sql`에 넣으면 테스트 사이트의 자료도 바꿔야 해서 넣지 않았다
 
 - 운영 DDL: [db/schema.sql](../../db/schema.sql) (PostgreSQL)
 - 테스트 단계 파일 DB: 데이터 저장소 `jplee0407/loa-site-data`의 `<테이블>.json` (이 저장소의 `data/`는 초기값)
@@ -35,11 +35,11 @@
 | tb_code | 공통 코드 (톤수 구간, 기업 구분, 통화, 상태 등) | | |
 | tb_file | 파일 (로고·직인·워터마크·사업자등록증·날인본·공지 첨부) | | FR-27, FR-48 |
 | tb_seller, tb_seller_hist | 판매자 정보, 변경 이력 | CFG-01 | FR-73 |
-| tb_fx_rate | 환율(고시일·USD·EUR). 입력·자동 갱신마다 새 행 = 이력. 출처 src_cd: API(서버 자동, reg_admin_id 없음) / MANUAL(관리자 입력). 현재 값 = 고시일이 가장 늦은 행(같으면 마지막 입력). 서버 DB에만 살 때·팔 때 칸(`usd_tts`·`usd_ttb`·`eur_tts`·`eur_ttb`, 참고용)이 있고, 관리자가 버튼으로 받은 행은 API이면서 reg_admin_id가 있다 | CFG-12 | FR-17, FR-75 |
-| tb_fx_margin | 환율에 더하는 금액(원). 바꿀 때마다 새 행 = 이력, 현재 값 = 마지막 행. 적용 환율 = 실제 환율의 1의 자리 올림 + 이 금액 (12-23) | CFG-12 | FR-75 |
+| tb_fx_rate | 환율(고시일·USD·EUR). 입력·자동 갱신마다 새 행 = 이력. 출처 src_cd: API(서버 자동, reg_admin_id 없음) / MANUAL(관리자 입력). 현재 값 = 고시일이 가장 늦은 행(같으면 마지막 입력). 견적 계산에는 살 때 칸(`usd_tts`·`eur_tts`)을 쓰고(12-28) 매매기준율(`usd_rate`·`eur_rate`)과 팔 때(`usd_ttb`·`eur_ttb`)는 참고용. 살 때가 빈 줄은 예전에 매매기준율로 직접 입력한 것이라 그 값으로 계산. 서버에서 관리자가 버튼으로 받은 행은 API이면서 reg_admin_id가 있다 | CFG-12 | FR-17, FR-75 |
+| tb_fx_margin | 환율에 더하는 금액(원). 바꿀 때마다 새 행 = 이력, 현재 값 = 마지막 행. 적용 환율 = 살 때 환율의 1의 자리 올림 + 이 금액 (12-23) | CFG-12 | FR-75 |
 | tb_fx_feed | 은행 환율 가져오기 중단·다시 시작 이력(서버 DB에만). 마지막 행이 현재 상태, 행이 없으면 켜짐 | CFG-12 | FR-75 |
 | tb_fx_bank | API 연동 은행명. 자동 갱신이 tb_fx_rate.src_nm에 넣는 이름. 바꿀 때마다 새 행 = 이력, 현재 값 = 마지막 행 (12-23) | CFG-12 | FR-75 |
-| tb_quote_setting | 견적 조건 (용역기간, 지불조건, 유효기간 'N개월'(기본 1개월, 견적서에는 날짜로 표시), 공통 비고(후발등록·변경등록, `common_same_yn`이 Y면 변경등록에 후발등록 내용을 복사)) | CFG-02 | FR-64 |
+| tb_quote_setting | 견적 조건 (용역기간, 지불조건, 유효기간 'N개월'(기본 1개월, 견적서에는 날짜로 표시) 또는 마지막 날짜 `valid_until_dt`(비었거나 지났으면 개월을 씀, 12-28), 공통 비고(후발등록·변경등록, `common_same_yn`이 Y면 변경등록에 후발등록 내용을 복사)) | CFG-02 | FR-64 |
 | tb_stamp_fee | 기업 구분별 정부수입인지 금액 (fee_amt 후발등록, chg_fee_amt 변경등록) | CFG-03 | FR-66 |
 | tb_price_item | [별지 2] 구매항목 (코드성) | | FR-41 |
 | tb_admin | 관리자 계정 (견적 담당자). upd_dt = 최근 갱신일(12-20) | CFG-06 | FR-51, FR-61 |

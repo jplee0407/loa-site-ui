@@ -54,17 +54,21 @@ CREATE TABLE tb_seller_hist (
 -- CFG-12 환율 (입력·자동 갱신마다 새 행 = 이력, 현재 값 = 고시일이 가장 늦은 행, FR-75)
 CREATE TABLE tb_fx_rate (
   fx_id         bigint        PRIMARY KEY,
-  notice_dt     date          NOT NULL,          -- 고시일 (한국수출입은행 매매기준율)
-  usd_rate      numeric(10,2) NOT NULL,          -- 1 USD = 원
-  eur_rate      numeric(10,2) NOT NULL,          -- 1 EUR = 원
+  notice_dt     date          NOT NULL,          -- 고시일
+  usd_rate      numeric(10,2),                   -- 1달러의 매매기준율(참고용). 직접 입력한 환율은 비어 있음(12-29 전에는 여기에 입력)
+  eur_rate      numeric(10,2),                   -- 1유로의 매매기준율(참고용)
   src_cd        varchar(10)   NOT NULL,          -- API(서버 자동 갱신) / MANUAL(관리자 입력)
   memo          varchar(200),
   reg_dt        timestamp     NOT NULL,
   reg_admin_id  bigint,                          -- 입력한 관리자 (API면 NULL)
-  src_nm        varchar(50)   NOT NULL -- 은행명(API면 tb_fx_bank 현재 값, 직접 입력이면 적은 값): 견적서 비고에 그대로 나옴 (FR-75, 2026-12-23)
+  src_nm        varchar(50)   NOT NULL, -- 은행명(API면 tb_fx_bank 현재 값, 직접 입력이면 적은 값): 견적서 비고에 그대로 나옴 (FR-75, 2026-12-23)
+  usd_tts       numeric(10,2),                   -- 1달러를 살 때(송금 보낼 때, 전신환매도율). 견적 계산에 쓰는 값. 비어 있으면(예전 직접 입력) 매매기준율로 계산
+  usd_ttb       numeric(10,2),                   -- 1달러를 팔 때(참고용)
+  eur_tts       numeric(10,2),                   -- 1유로를 살 때. 견적 계산에 쓰는 값
+  eur_ttb       numeric(10,2)                    -- 1유로를 팔 때(참고용)
 );
 CREATE INDEX ix_fx_rate_notice ON tb_fx_rate (notice_dt DESC, fx_id DESC);
--- 환율에 더하는 금액 (FR-75, 2026-12-23): 바꿀 때마다 새 행 = 이력, 현재 값 = 마지막 행. 적용 환율 = 실제 환율의 1의 자리 올림 + margin_amt
+-- 환율에 더하는 금액 (FR-75, 2026-12-23): 바꿀 때마다 새 행 = 이력, 현재 값 = 마지막 행. 적용 환율 = 살 때 환율의 1의 자리 올림 + margin_amt
 CREATE TABLE tb_fx_margin (
   margin_id     bigint        PRIMARY KEY,
   margin_amt    integer       NOT NULL,          -- 더하는 금액(원, 0~500). USD·EUR 같이 적용
@@ -91,7 +95,8 @@ CREATE TABLE tb_quote_setting (
   upd_dt        timestamp,
   upd_admin_id  bigint,
   common_note_chg text,                          -- 공통 비고, 변경등록용 (FR-85, 2026-12-23)
-  common_same_yn char(1)     NOT NULL DEFAULT 'N' -- Y = 후발등록 공통 비고를 변경등록에서도 사용(내용을 복사해 둠, 2026-12-23)
+  common_same_yn char(1)     NOT NULL DEFAULT 'N', -- Y = 후발등록 공통 비고를 변경등록에서도 사용(내용을 복사해 둠, 2026-12-23)
+  valid_until_dt date                            -- 마지막 날짜로 정한 견적유효기간(FR-64, 12-28). 비어 있거나 지났으면 valid_period를 씀
 );
 
 -- CFG-11 서비스 중지 안내 (1행, FR-80, 2026-12-21): 중지 기간에는 구매자·공개 화면 대신 안내 화면, 관리자 화면은 그대로

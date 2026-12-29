@@ -1,5 +1,5 @@
 // 환율 기준일 규칙 (FR-75) — 운영 서버도 같은 규칙. 날짜는 'YYYY-MM-DD', 시각은 now() 형식('YYYY-MM-DDTHH:mm:ss', 한국 시간)
-// 영업일은 월~금 중 공휴일(holidays 목록)이 아닌 날. 매매기준율은 영업일 11시 무렵 고시. 시험 값: rules/fx.json
+// 영업일은 월~금 중 공휴일(holidays 목록)이 아닌 날. 환율은 영업일 11시 무렵 고시. 시험 값: rules/fx.json
 export const FX_STALE_DAYS = 2; // 마지막 고시일이 영업일 기준 이만큼 지나면 '갱신 안 됨'
 const day = s => new Date(s.slice(0, 10) + 'T00:00:00Z');
 const ymd = d => d.toISOString().slice(0, 10);
@@ -42,11 +42,14 @@ export function fxLagDays(noticeDt, nowIso, holidays = []) {
 /** @param {string} noticeDt @param {string} nowIso @param {string[]} [holidays] @returns {boolean} */
 export const fxStale = (noticeDt, nowIso, holidays = []) => fxLagDays(noticeDt, nowIso, holidays) >= FX_STALE_DAYS;
 
-/** 실제 환율에 더하는 금액의 기본값(원)과 넣을 수 있는 범위 (FR-75, 2026-12-23) */
+/** 살 때 환율에 더하는 금액의 기본값(원)과 넣을 수 있는 범위 (FR-75, 2026-12-23) */
 export const FX_MARGIN_DEFAULT = 50;
 export const FX_MARGIN_RANGE = [0, 500];
-/** 적용 환율: 실제 환율의 소수점 아래를 1의 자리로 올린 뒤(1원 단위) 더하는 금액을 더함. 예) 1494.18 → 1495 → 1545, 1450 → 1450 → 1500
- * @param {number} rate 실제 환율 @param {number} margin 더하는 금액(원) @returns {number} */
+/** 견적 계산에 쓰는 은행 환율 = 살 때(송금 보낼 때, 전신환매도율) (FR-75, 12-28). 그 전에 매매기준율만 입력해 둔 환율은 그 값
+ * @param {Record<string, any>} row tb_fx_rate 한 줄 @param {'usd'|'eur'} currency @returns {number} */
+export const quoteRate = (row, currency) => Number(row[currency + '_tts'] ?? row[currency + '_rate']);
+/** 적용 환율: 살 때 환율의 소수점 아래를 1의 자리로 올린 뒤(1원 단위) 더하는 금액을 더함. 예) 1494.18 → 1495 → 1545, 1450 → 1450 → 1500
+ * @param {number} rate 살 때 환율 @param {number} margin 더하는 금액(원) @returns {number} */
 export function appliedRate(rate, margin) {
   return Math.ceil(Math.round(rate * 100) / 100) + margin; // 소수 오차를 없애려고 전(0.01원) 단위로 맞춘 뒤 올림
 }
@@ -74,8 +77,8 @@ export function shouldFetchFx(nowIso, latestApiNoticeDt, holidays = []) {
   return { fetch: true, reason: 'DUE' };
 }
 
-/** API 응답(JSON 배열) → { usd, eur } 또는 { error }
- * 응답 줄 예: { result: 1, cur_unit: 'USD', deal_bas_r: '1,350.5' }. result 1 = 정상, 2 = 요청 코드 오류, 3 = 인증키 오류, 4 = 하루 요청 수 초과
+/** API 응답(JSON 배열) → 살 때 환율 { usd, eur } 또는 { error }
+ * 응답 줄 예: { result: 1, cur_unit: 'USD', tts: '1,364.0', deal_bas_r: '1,350.5' }. result 1 = 정상, 2 = 요청 코드 오류, 3 = 인증키 오류, 4 = 하루 요청 수 초과
  * @param {unknown} body
  * @returns {{usd: number, eur: number} | {error: 'EMPTY'|'DATA'|'AUTH'|'LIMIT'|'FORMAT'|'RANGE'}} */
 export function parseEximRates(body) {
@@ -85,7 +88,7 @@ export function parseEximRates(body) {
   if (bad) return { error: { 2: 'DATA', 3: 'AUTH', 4: 'LIMIT' }[Number(bad.result)] || 'FORMAT' };
   const rate = cur => {
     const r = body.find(x => x && String(x.cur_unit).trim() === cur);
-    const v = r ? Number(String(r.deal_bas_r).replace(/,/g, '')) : NaN;
+    const v = r ? Number(String(r.tts).replace(/,/g, '')) : NaN;
     return Math.round(v * 100) / 100;
   };
   const usd = rate('USD'),
@@ -98,15 +101,15 @@ export function parseEximRates(body) {
 /** 받은 결과로 저장할 행을 만든다. 저장하지 않을 때는 save: false 와 이유(관리자 화면·로그용)
  * @param {string} nowIso
  * @param {{usd: number, eur: number} | {error: string}} parsed parseEximRates 결과
- * @returns {{save: true, row: {notice_dt: string, usd_rate: number, eur_rate: number, src_cd: 'API', memo: null, reg_dt: string, reg_admin_id: null}} | {save: false, reason: string}} */
+ * @returns {{save: true, row: {notice_dt: string, usd_tts: number, eur_tts: number, src_cd: 'API', memo: null, reg_dt: string, reg_admin_id: null}} | {save: false, reason: string}} */
 export function decideFxSave(nowIso, parsed) {
   if ('error' in parsed) return { save: false, reason: parsed.error };
   return {
     save: true,
     row: {
       notice_dt: nowIso.slice(0, 10),
-      usd_rate: parsed.usd,
-      eur_rate: parsed.eur,
+      usd_tts: parsed.usd,
+      eur_tts: parsed.eur,
       src_cd: 'API',
       memo: null,
       reg_dt: nowIso.slice(0, 19),

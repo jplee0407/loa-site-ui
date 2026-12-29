@@ -31,8 +31,8 @@
             <tbody>
               <tr>
                 <td>USD</td>
-                <td class="right" id="fx-usd">{{ num(cur.usd_rate) }}원</td>
-                <td class="right muted" id="fx-usd-tts">{{ won(cur.usd_tts) }}</td>
+                <td class="right muted" id="fx-usd">{{ won(cur.usd_rate) }}</td>
+                <td class="right" id="fx-usd-tts">{{ won(cur.usd_tts) }}</td>
                 <td class="right muted" id="fx-usd-ttb">{{ won(cur.usd_ttb) }}</td>
                 <td class="right" id="fx-usd-ap">
                   <b>{{ num(cur.usd_applied) }}원</b>
@@ -40,8 +40,8 @@
               </tr>
               <tr>
                 <td>EUR</td>
-                <td class="right" id="fx-eur">{{ num(cur.eur_rate) }}원</td>
-                <td class="right muted" id="fx-eur-tts">{{ won(cur.eur_tts) }}</td>
+                <td class="right muted" id="fx-eur">{{ won(cur.eur_rate) }}</td>
+                <td class="right" id="fx-eur-tts">{{ won(cur.eur_tts) }}</td>
                 <td class="right muted" id="fx-eur-ttb">{{ won(cur.eur_ttb) }}</td>
                 <td class="right" id="fx-eur-ap">
                   <b>{{ num(cur.eur_applied) }}원</b>
@@ -50,7 +50,10 @@
             </tbody>
           </table>
           <small class="muted"
-            >적용 환율 = 매매기준율(1원 단위로 올림) + {{ num(cur.margin) }}원 · 살 때·팔 때는 참고용</small
+            >적용 환율 = 살 때(1원 단위로 올림) + {{ num(cur.margin) }}원 · 매매기준율·팔 때는 참고용</small
+          >
+          <small v-if="!cur.usd_tts" class="muted" id="fx-old" style="display: block"
+            >예전에 매매기준율로 입력한 환율이라, 새 환율이 들어올 때까지 매매기준율로 계산합니다.</small
           >
         </dd>
         <dt>은행명</dt>
@@ -110,7 +113,10 @@
       </dl>
     </div>
     <form class="panel" id="fx-form" @submit.prevent="save">
-      <h2>환율 직접입력(매매기준율)</h2>
+      <h2>환율 직접입력(살 때)</h2>
+      <p class="muted" style="font-size: 13px; margin: 0 0 8px">
+        은행 고시표의 <b>송금 보낼 때</b>(전신환매도율) 값을 넣어 주세요.
+      </p>
       <div class="form" style="grid-template-columns: 72px minmax(0, 1fr)">
         <label class="req">고시일</label
         ><input id="fx-dt" class="field" type="date" v-model="f.notice_dt" :max="today" style="max-width: 180px" />
@@ -213,7 +219,7 @@
     </table>
   </form>
   <div class="panel" style="margin-top: 12px">
-    <h2>실제 환율 입력·갱신 이력(매매기준율)</h2>
+    <h2>환율 입력·갱신 이력(살 때)</h2>
     <div id="fx-hist">
       <AgList
         :cols="cols"
@@ -224,9 +230,9 @@
         :date-key="[{ key: 'reg_dt' }, { key: 'notice_dt' }]"
       >
         <template #c0="{ row }">{{ ymdhm(row.reg_dt) }}</template><template #c2="{ row }">{{
-          num(row.usd_rate)
+          histRate(row, 'usd')
         }}</template
-        ><template #c3="{ row }">{{ num(row.eur_rate) }}</template>
+        ><template #c3="{ row }">{{ histRate(row, 'eur') }}</template>
         <template #c6="{ row }">{{ row.reg_admin_nm || (row.src_cd === 'API' ? '(자동)' : '-') }}</template></AgList
       >
     </div>
@@ -253,12 +259,12 @@ import { api } from '@/api';
 import { usesServer } from '@/config';
 import { run, errMsg } from '@/composables/ui';
 import { num, ymdhm } from '@/domain/format';
-import { FX_FETCH_TIMES } from '@/domain/fx';
+import { FX_FETCH_TIMES, quoteRate } from '@/domain/fx';
 const cols = [
   { key: 'reg_dt', label: '입력 일시' },
   { key: 'notice_dt', label: '고시일' },
-  { key: 'usd_rate', label: 'USD(원)', cls: 'right' },
-  { key: 'eur_rate', label: 'EUR(원)', cls: 'right' },
+  { key: 'usd_tts', label: 'USD(원)', cls: 'right', v: r => quoteRate(r, 'usd') },
+  { key: 'eur_tts', label: 'EUR(원)', cls: 'right', v: r => quoteRate(r, 'eur') },
   { key: 'src_nm', label: '은행명' },
   { key: 'how_nm', srv: 'src_cd', label: '입력 방법' },
   { key: 'reg_admin_nm', label: '입력자' },
@@ -273,8 +279,9 @@ const mg = reactive({ margin: '', memo: '' }),
 const bk = reactive({ bank_nm: '', memo: '' }),
   bkHist = ref([]);
 const f = reactive({ notice_dt: '', usd: '', eur: '', src_nm: '', memo: '' });
-// 참고 환율: 직접 입력한 환율에는 없음
+// 직접 입력한 환율에는 매매기준율과 팔 때가 없음
 const won = rate => (rate ? num(rate) + '원' : '-');
+const histRate = (row, currency) => num(quoteRate(row, currency)) + (row[currency + '_tts'] ? '' : ' (매매기준율)');
 const [firstTime, ...retryTimes] = FX_FETCH_TIMES;
 // 은행 환율 가져오기 중단·다시 시작: 중단한 적이 없으면 feed가 없음
 const stopped = computed(() => !!cur.value?.feed && !cur.value.feed.on),
@@ -338,8 +345,8 @@ async function load() {
   const c = cur.value;
   Object.assign(f, {
     notice_dt: c.expected_dt,
-    usd: c.none ? '' : c.usd_rate,
-    eur: c.none ? '' : c.eur_rate,
+    usd: c.usd_tts || '',
+    eur: c.eur_tts || '',
     src_nm: '', // 직접 입력할 때마다 은행명을 적게 함
     memo: ''
   });

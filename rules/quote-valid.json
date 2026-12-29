@@ -1,7 +1,7 @@
 {
   "title": "견적 유효기간 마지막 날",
   "ref": "FR-24, FR-64 · app/src/domain/quoteValid.js quoteValidUntil",
-  "note": "관리자 설정 '발급일로부터 N개월'(1~12, 기본 1, 저장 글자 'N개월') → 견적서에는 발급일 + N개월 = 'YYYY-MM-DD까지'. 달 끝은 그달 마지막 날(1월 31일 + 1개월 = 2월 28일, 윤년 29일) — 2026-12-21 결정(Java LocalDate.plusMonths 와 같음). 예전 자료의 'N주'·'N일'도 읽고, 못 읽으면 1개월.",
+  "note": "관리자 설정 '발급일로부터 N개월'(1~12, 기본 1, 저장 글자 'N개월') → 견적서에는 발급일 + N개월 = 'YYYY-MM-DD까지'. 달 끝은 그달 마지막 날(1월 31일 + 1개월 = 2월 28일, 윤년 29일) — 2026-12-21 결정(Java LocalDate.plusMonths 와 같음). 예전 자료의 'N주'·'N일'도 읽고, 못 읽으면 1개월. 마지막 날짜로 정하면(12-28) 그 날짜 그대로이고, 날짜가 지나면 'N개월'로 돌아감.",
   "cases": [
     {
       "fn": "quoteValidUntil",
@@ -101,6 +101,55 @@
         "text": ""
       },
       "out": "2027-01-21"
+    },
+    {
+      "fn": "quoteValidUntil",
+      "name": "마지막 날짜로 정함",
+      "in": {
+        "issue": "2026-12-29T10:00:00",
+        "text": "2027-03-31"
+      },
+      "out": "2027-03-31"
+    },
+    {
+      "fn": "validPeriodInForce",
+      "name": "날짜가 남음 → 날짜",
+      "in": {
+        "period": "2개월",
+        "until": "2027-03-31",
+        "today": "2027-01-05"
+      },
+      "out": "2027-03-31"
+    },
+    {
+      "fn": "validPeriodInForce",
+      "name": "마지막 날 당일까지 날짜",
+      "in": {
+        "period": "2개월",
+        "until": "2027-03-31",
+        "today": "2027-03-31"
+      },
+      "out": "2027-03-31"
+    },
+    {
+      "fn": "validPeriodInForce",
+      "name": "날짜가 지남 → 개월로 돌아감",
+      "in": {
+        "period": "2개월",
+        "until": "2027-03-31",
+        "today": "2027-04-01"
+      },
+      "out": "2개월"
+    },
+    {
+      "fn": "validPeriodInForce",
+      "name": "날짜를 정하지 않음",
+      "in": {
+        "period": "2개월",
+        "until": null,
+        "today": "2027-04-01"
+      },
+      "out": "2개월"
     }
   ]
 }

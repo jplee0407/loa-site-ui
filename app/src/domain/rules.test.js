@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { bandOk } from './pricing';
 import { calcOrder, orderError, bandState } from './order';
 import { quoteValidUntil } from './docs';
+import { validPeriodInForce } from './quoteValid';
 import { nextQuoteNo, nextAppDocNo } from './numbering';
 import { accessCheck, canEditPrice } from './permission';
 import { parseCas, looksCas, splitTerms } from './search';
@@ -41,6 +42,7 @@ const RUN = {
   },
   bandOk: (i, f) => bandOk({ ...f.product, ...(i.product || {}) }, f.prices, i.band),
   quoteValidUntil: i => quoteValidUntil(i.issue, i.text),
+  validPeriodInForce: i => validPeriodInForce({ valid_period: i.period, valid_until_dt: i.until }, i.today),
   nextQuoteNo: i => nextQuoteNo(i.existing, i.today),
   nextAppDocNo: i => nextAppDocNo(i.existing, i.prev, i.today),
   accessCheck: (i, f) => accessCheck(f.sessions[i.who], i.need, i.owner ?? null),

@@ -63,9 +63,13 @@ async def local_part(b):
 
     # ── 관리자(LEAD): 견적유효기간·견적 담당자·판매 재개·삭제·신청서 개별 문구
     await admin_login(pg, 'lead')
-    await pg.goto(U + 'admin/quote-setting'); await W(pg, 900); ex0 = await pg.inner_text('#q-valid-ex'); await pg.fill('#q-valid', '0'); await pg.click('#qform .btn.primary'); await W(pg, 900); bad = await pg.inner_text('body')
-    ok('TC-A-09b 견적유효기간 입력: 발급일로부터 N개월(숫자), 예시 날짜 표시, 0개월은 저장 안 됨', await pg.get_attribute('#q-valid', 'type') == 'number' and until(1) in ex0 and '1~12개월' in bad, ex0)
-    await pg.fill('#q-valid', '2'); await pg.click('#qform .btn.primary'); await W(pg, 1200)
+    await pg.goto(U + 'admin/quote-setting'); await W(pg, 900); ex0 = await pg.inner_text('#q-valid-ex'); await pg.fill('#q-valid', '0'); bad = not await pg.eval_on_selector('#q-valid', 'e => e.checkValidity()')
+    ok('TC-A-09b 견적유효기간 입력: 발급일로부터 N개월(숫자), 예시 날짜 표시, 0개월은 저장 안 됨', await pg.get_attribute('#q-valid', 'type') == 'number' and until(1) in ex0 and bad, ex0)
+    day = until(3); await pg.check('input[name=q-vmode][value=D]'); await pg.fill('#q-valid-date', until(13)); late = not await pg.eval_on_selector('#q-valid-date', 'e => e.checkValidity()'); await pg.fill('#q-valid-date', day); exd = await pg.inner_text('#q-valid-ex'); await pg.click('#qform .btn.primary'); await W(pg, 1200)
+    await pg.click('#arefresh'); await W(pg, 1200); ok('TC-A-09c 견적유효기간을 마지막 날짜로: 12개월 안만, 저장한 날짜가 그대로 보임', late and day + '까지' in exd and await pg.input_value('#q-valid-date') == day and await pg.is_checked('input[name=q-vmode][value=D]') and await pg.is_disabled('#q-valid') and not await pg.locator('#valid-chip').count(), exd)
+    await pg.evaluate("() => { const k = 'loadb:tb_quote_setting', t = JSON.parse(localStorage.getItem(k)); t.rows[0].valid_until_dt = '2026-01-02'; localStorage.setItem(k, JSON.stringify(t)); }"); await pg.reload(); await W(pg, 1500); chip = await pg.inner_text('#valid-chip') if await pg.locator('#valid-chip').count() else ''
+    ok('TC-A-09d 정한 날짜가 지나면 개월로 돌아가고 맨 위와 화면에 알림', '1개월로 돌아감' in chip.replace('1 개월', '1개월') and '2026-01-02' in await pg.inner_text('#q-valid-passed') and await pg.is_checked('input[name=q-vmode][value=M]'), chip)
+    await pg.fill('#q-valid', '2'); await pg.click('#qform .btn.primary'); await W(pg, 1200); ok('TC-A-09d 다시 저장하면 알림이 사라짐', not await pg.locator('#valid-chip, #q-valid-passed').count())
     await pg.goto(U + 'admin/products/1'); await W(pg, 1200); await pg.select_option('#q-name', '3'); await W(pg, 300)
     qa = {k: await pg.input_value('#q-' + k) for k in ('title', 'tel', 'mail')}
     ok('TC-A4-04 견적 담당자를 고르면 직책·전화·이메일 자동', all(qa.values()) and '@' in qa['mail'], qa)
