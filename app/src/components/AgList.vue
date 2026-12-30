@@ -323,7 +323,8 @@ function clearFilters() {
 // 칸 너비: 내용에 맞추고(머리글 포함), 표가 남으면 넓혀 채움. 숨은 탭(너비 0)에서는 보일 때 다시 함
 let sized = false,
   fitting = false;
-const cellsOf = (id, inner = '') => root.value.querySelectorAll('.ag-cell[col-id="' + id + '"]' + inner);
+const cellsOf = (id, inner = '') =>
+  root.value ? root.value.querySelectorAll('.ag-cell[col-id="' + id + '"]' + inner) : []; // 너비를 재기 전에 화면을 떠났으면 없음
 const visibleCols = a => a.getColumns().filter(c => c.isVisible());
 const widthSum = cols => cols.reduce((s, c) => s + c.getActualWidth(), 0);
 /** 글꼴이 다 오고 칸 안 버튼(Vue)이 그려질 때까지. 먼저 재면 글자보다 좁아진다 */

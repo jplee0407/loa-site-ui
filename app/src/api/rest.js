@@ -65,7 +65,7 @@ const plainMessage = status =>
 /** 서버의 오류 응답 → 화면이 쓰는 오류. 안내 창에 쓸 값(items·changes 등)도 함께 옮긴다 */
 async function errorOf(res) {
   const answer = await res.json().catch(() => ({}));
-  const error = Object.assign(new Error(answer.message || plainMessage(res.status)), answer);
+  const error = Object.assign(new Error(answer.message || plainMessage(res.status)), answer, { status: res.status });
   if (STATE_CODES.includes(error.code)) window.dispatchEvent(new CustomEvent(SERVER_STATE_EVENT, { detail: error }));
   return error;
 }

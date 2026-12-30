@@ -37,6 +37,15 @@
     >
     <a href="#" @click.prevent="out">로그아웃</a>
   </header>
+  <div v-if="svcBand" class="svc-bar a-svc" :class="{ stop: svcBand.state === 'ACTIVE' }" id="a-svc-bar" role="status">
+    <b>{{ KINDS[svcBand.kind_cd] || '안내' }} {{ svcBand.state === 'ACTIVE' ? '중' : '예정' }}</b>
+    <span v-if="svcBand.state === 'ACTIVE'"
+      >{{ periodText(svcBand) }} · 관리자 사이트를 멈춘 상태입니다. 본부장/팀장만 이용할 수 있습니다.</span
+    ><span v-else
+      >{{ periodText(svcBand) }} 동안 관리자 사이트를 이용하실 수 없습니다. 작업하던 내용은 미리 저장해 주세요.</span
+    >
+    <router-link v-if="user && user.role === 'LEAD'" to="/admin/notices?tab=svc">안내 설정</router-link>
+  </div>
   <div class="a-body">
     <nav class="a-nav" :class="{ mini: mini || narrow, narrow }" id="anav" aria-label="관리자 메뉴">
       <button class="a-fold" type="button" title="메뉴 접기/펴기" aria-label="메뉴 접기/펴기" @click="mini = !mini">
@@ -61,7 +70,8 @@
             aria-hidden="true"
             v-html="ICON[g.key]"
           ></svg
-          ><span class="a-lbl">{{ g.group }}</span></router-link
+          ><span class="a-lbl">{{ g.group }}</span
+          ><span v-if="g.key === 'help' && hasNewChapter" class="new-tag a-new">NEW</span></router-link
         ><template v-else
           ><button class="a-top" type="button" :aria-expanded="isOpen(g)" :title="g.group" @click="toggle(g)">
             <svg
@@ -91,6 +101,9 @@
           </div></template
         >
       </div>
+      <router-link class="a-ver" id="a-ver" to="/admin/guide?c=release" title="버전마다 바뀐 내용 보기"
+        ><span class="a-lbl">버전 </span>{{ VERSION }}<span class="a-lbl"> · {{ VERSION_DATE }}</span></router-link
+      >
     </nav>
     <main class="a-main">
       <!-- 탭 줄 (FR-77, SCR-A-00): 연 화면 최대 7개 + 지금 화면 [새로고침] -->
@@ -135,17 +148,23 @@
       ></router-view>
     </main>
   </div>
+  <NoticePopups v-if="user" admin />
   <MockBar />
 </template>
 <script setup>
 import { num, localYmd } from '@/domain/format';
 import { quoteRate } from '@/domain/fx';
+import { KINDS, periodText } from '@/domain/serviceNotice';
+import { adminNotice } from '@/composables/serviceNotice';
+import { hasNewChapter, loadGuideReads } from '@/composables/guideReads';
+import { RELEASES } from '@/content/release';
 import { otherValidSetting, validDatePassed } from '@/domain/quoteValid';
 import { ref, reactive, computed, watch, nextTick, onMounted, onUnmounted, defineComponent } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { ADMIN_MENU } from '@/router';
 import { api } from '@/api';
 import MockBar from '@/components/MockBar.vue';
+import NoticePopups from '@/components/NoticePopups.vue';
 import { setBodyClass } from '@/composables/body';
 import { keepTeamMail } from '@/composables/teamMail';
 import {
@@ -161,12 +180,16 @@ import {
 } from '@/composables/adminTabs';
 import { dropCache } from '@/api';
 const ICON = {
+  help: '<path d="M5 4.5h9.5A2.5 2.5 0 0 1 17 7v13H7.5A2.5 2.5 0 0 1 5 17.5v-13Z"/><path d="M17 7h2v13h-2M8.5 9h5M8.5 12.5h5"/>',
   home: '<path d="M4 13h6V4H4v9Zm0 7h6v-4H4v4Zm10 0h6v-9h-6v9Zm0-16v4h6V4h-6Z"/>',
   buy: '<path d="M3 4h2l2.2 10.2a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.2L20 8H6.2"/><circle cx="9.5" cy="19.5" r="1.3"/><circle cx="17" cy="19.5" r="1.3"/>',
   prod: '<path d="M12 3 3.5 7.5v9L12 21l8.5-4.5v-9L12 3Z"/><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9"/>',
   sec: '<path d="M12 3 4.5 6v5.5c0 4.6 3.1 8.4 7.5 9.5 4.4-1.1 7.5-4.9 7.5-9.5V6L12 3Z"/><path d="m9 12 2 2 4-4"/>',
   ops: '<circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><path d="M16 5.2a3 3 0 0 1 0 5.6M18 14.3c1.4.7 2.3 2.2 2.6 4.7"/>'
 };
+const [{ ver: VERSION, date: VERSION_DATE }] = RELEASES;
+// 위쪽 띠: 관리자 사이트의 중지 예고와 중지 중 안내 (FR-80)
+const svcBand = computed(() => (['NOTICE', 'ACTIVE'].includes(adminNotice.data?.state) ? adminNotice.data : null));
 const user = ref(null),
   router = useRouter(),
   route = useRoute();
@@ -277,6 +300,7 @@ onMounted(async () => {
   if (user.value) {
     loadFx();
     loadValid();
+    loadGuideReads();
   }
   api
     .getSeller()

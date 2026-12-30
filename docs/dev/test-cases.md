@@ -235,6 +235,9 @@ python tests/e2e_preprod.py     # 운영 전 확인 항목(동시 저장·읽기
 | TC-A7-S1~S7 | FR-80 | 공지 관리 > 서비스 중지 안내 탭 | 실무 담당자는 보기만, 구분별 기본 문구·미리보기, 시작 없음·끝<시작 안내, 예고 중 표시, 탭에 '중지 중', 감사로그 | 통과 (12-21, 자동 e2e_ops) |
 | TC-P8-01~06 | FR-80 | 서비스 중지 안내 화면(SCR-P-08) | 중지 중 어느 주소든 안내(제목·중지 시간·문구·문의), noindex, 관리자 주소·화면은 그대로, 사용 안 함이면 원래 화면, 미리보기(?preview=1) | 통과 (12-21, 자동 e2e_ops) |
 | TC-P8-07~08 | FR-80 | 화면을 열어 둔 채 중지 시작 / 끝 시각이 지남 | 다음 이동 때 안내 화면, 중지 중 [다시 확인]은 그대로 / 지난 뒤 [다시 확인]은 가려던 화면으로 | 통과 (자동 e2e_ops, 서버 e2e_states) |
+| TC-A7-S8~S14, TC-A1-M1~M5 | FR-80 | 관리자 사이트 중지 안내 | 예고 띠, 실무 담당자만 막힘, 본부장·팀장 로그인 링크, 구매자 사이트는 그대로, 풀면 가려던 화면, 감사로그에 사이트 이름 | 통과 |
+| TC-A7-N1~N2, TC-A15-POP~POP2, TC-P6-ADM | FR-08, FR-48 | 관리자에게만 보이는 공지와 팝업 | 로그인하면 팝업(줄바꿈, 첨부), 오늘 하루 보지 않기, 구매자에게는 없음 | 통과 |
+| TC-A20-01~07 | FR-93 | 관리자 매뉴얼과 버전 | NEW는 관리자마다, 모든 장에 구매자 영향, 찾기, 화면 열기, 버전 기록 | 통과 |
 | TC-A2-OW1~3 | FR-36 | 물질의 실무 담당자 변경 | 새 담당자(지정)·원래 담당자(변경)에게 메일, 본문 '원래 → 새'(구매업체 없음), 바로 가기 링크(/admin/products/번호), 들어온 구매요청도 새 담당자에게 | 자동 e2e_ops (12-25 고침) |
 | TC-A2-OW4~6 | FR-36 | 상품 목록에서 담당자 변경, 구매요청 목록·상세 보기 | 확인 창(물질, 원래 → 새, 건수), 취소하면 그대로, 바꾸면 물질과 모든 구매요청·메일 2통. 구매요청에서는 이름만 보임 | 통과 (자동 e2e_ops) |
 | TC-A4-2-T1~T22 | FR-40, FR-42 | 상품 일괄 등록 | 양식(항목 모두, 가이드, 잠금, 고르기 목록, 머리글), 검증 결과(건수, 엑셀 줄·칸·사유)와 검증 항목 20개, 파일 없이 누른 안내가 사라짐, 읽을 수 없는 파일, 변경과 변경 없음 나눔, 건수를 누르면 그 항목만, 오류·주의가 있으면 등록 막음, 색칠된 엑셀(걸린 칸만, 예전 색 지움, '검증 결과' 시트, 실제 엑셀에서 열리는 구조), 고쳐서 다시 올리기, "맞음"과 값이 또 바뀐 경우, 변경 전·후, 등록 이력 | 통과 (12-26, 자동 e2e_ops. 단위는 productImport.test.js·importReview.test.js, 규칙은 rules/product-import.json, 이력·원본 암호화·권한은 서버 ProductAdminTest) |
@@ -379,15 +382,16 @@ python tests/run_all.py --skip-slow                      # 보안(40초)·운영
 테스트 하나만 돌릴 때도 같은 방식(`python tests/e2e_buyer.py <주소>`). 이 시험들은 테스트 방식(브라우저 저장소)용이다.
 
 ### 서버에 연결한 화면 시험 (2026-12-24)
+이 시험은 **그 서버의 자료를 바꾼다**(회원·견적·신청서를 만들고 서비스 중지를 켰다 끔). 쓰고 있는 노트북 서버(5180) 대신 아래 '새 서버' 방법의 임시 서버(8081)와 화면(5183)에 돌린다. 주소를 적지 않으면 시작하지 않는다(12-31).
 서버와 PDF 프로그램을 켠 뒤:
 ```powershell
 cd app
-npm run dev:server -- --port 5180        # 다른 창에 띄워 둔 채로
-python tests/server/e2e_buyer.py          # 가입 → 견적서 → 신청서 → PDF → 날인본 → 취소
-python tests/server/e2e_buyer.py --phone  # 같은 흐름을 휴대폰 크기로 + 화면 겹침·넘침 (뒤에 webkit을 붙이면 아이폰과 같은 엔진)
-python tests/server/e2e_admin.py          # 목록·엑셀·상세·회원·상품·양식·공지
-python tests/server/e2e_manual.py         # 견적 수기 발급 → 견적서·신청서 PDF → 이력
-python tests/server/e2e_states.py         # 관리자 로그인 화면, 다른 기기 로그인, 자동 로그아웃, 서비스 중지 안내(끝나면 중지를 끔)
+$env:LOA_API = 'http://127.0.0.1:8081'; npm run dev:server -- --port 5183   # 다른 창에 띄워 둔 채로
+python tests/server/e2e_buyer.py http://localhost:5183/loa-site-ui/app/          # 가입 → 견적서 → 신청서 → PDF → 날인본 → 취소
+python tests/server/e2e_buyer.py http://localhost:5183/loa-site-ui/app/ --phone  # 같은 흐름을 휴대폰 크기로 + 화면 겹침·넘침 (뒤에 webkit을 붙이면 아이폰과 같은 엔진)
+python tests/server/e2e_admin.py http://localhost:5183/loa-site-ui/app/          # 목록·엑셀·상세·회원·상품·양식·공지
+python tests/server/e2e_manual.py http://localhost:5183/loa-site-ui/app/         # 견적 수기 발급 → 견적서·신청서 PDF → 이력
+python tests/server/e2e_states.py http://localhost:5183/loa-site-ui/app/         # 관리자 로그인 화면, 다른 기기 로그인, 자동 로그아웃, 서비스 중지 안내(끝나면 중지를 끔)
 ```
 **새 서버를 처음 여는 순서 시험하기**(12-27, FR-49·51): 빈 DB 구역으로 임시 서버(8081)를 켜고 `e2e_fresh.py`를 돌린다. 1분 안에 다시 돌리면 비밀번호 찾기가 제한에 걸린다. **개발서버 조건**은 `--spring.flyway.locations`를 빼면 된다(시험 자료와 `lead` 등이 함께 들어감).
 ```powershell
@@ -404,7 +408,7 @@ python tests/server/e2e_fresh.py http://localhost:5182/loa-site-ui/app/
 **운영용 파일로 같은 시험 하기**(12-26, 나13): `npm run build:prod` 뒤 다른 창에 운영용 파일을 띄우고, 위 명령 뒤에 `--prod`를 붙인다.
 ```powershell
 $env:VITE_BASE = '/'; npx vite preview --outDir dist-prod --port 4174   # 다른 창에 띄워 둔 채로
-$env:DEV_URL = 'http://localhost:5173/loa-site-ui/app/'                 # 개발 화면이 5180이 아니라 5173에 떠 있을 때만
+$env:DEV_URL = 'http://localhost:5173/loa-site-ui/app/'                 # 준비용 호출을 할 개발 화면(꼭 적는다)
 python tests/server/e2e_prod.py --prod    # 테스트 안내와 테스트 화면이 나오지 않는지(로그인 안 함)
 python tests/server/e2e_buyer.py --prod   # e2e_admin.py, e2e_states.py 도 같음
 ```
@@ -584,6 +588,7 @@ python tests/server/e2e_buyer.py --prod   # e2e_admin.py, e2e_states.py 도 같�
 
 | 날짜 | 범위 | 결과 |
 |---|---|---|
+| 2026-12-31 | 12-31 요청(전체 아님) | 서버 자동 526, 단위 462. 테스트 사이트 13묶음 모두 통과(phase1, buyer 104, admin 67, quote, inquiry, order, tabs, lists, preprod, aggrid, security, seo, ops 124). 서버 연결(임시 서버, 빈 DB): 구매자 52, 관리자 85, 수기 19, 안내 화면 26. 관리자 시험은 접수완료와 취소 구매건이 하나씩 있어야 통과한다. 휴대폰·PDF 점검은 하지 않음(문서와 휴대폰 화면이 바뀌지 않음) |
 | 2026-12-30 | 12-30 저녁 수정 요청(전체 아님) | 서버 자동 522, 목록 속도 9, 단위 455. 테스트 사이트: phase1 15, buyer 104, admin 67, quote 18, inquiry 27, order 111, tabs 26, lists 80, preprod 32, aggrid 18, security 22, seo 16, ops 97. 서버 연결(임시 서버, 빈 DB): 구매자 PC 52·휴대폰 64, 관리자 85, 수기 19, 안내 화면 22. 신청서·견적서 PDF를 눈으로 확인. 모두 통과(관리자는 빈 DB라 자료를 채운 뒤 다시 돌림) |
 | 2026-12-30 | 12-30 수정 요청(전체 아님) | 서버 자동 516, 목록 속도 9, 단위 444, 화면과 서버의 금액 비교 9,280가지. 테스트 사이트: phase1 15, buyer 104, admin 67, quote 18, inquiry 27, order 98, tabs 26, lists 80, preprod 32, aggrid 18, ops의 substances 8·manual 22·import 26·excel 2. 서버 연결(임시 서버, 빈 DB): 구매자 50, 수기 19, 안내 화면 22, 관리자 79 중 77. PDF 표본 2개. 관리자의 2건은 빈 DB에 접수완료 건과 hong01 로그인 기록이 없어서이고 정산 합계는 따로 확인함. 나머지는 모두 통과. admin-gh3·security·seo는 돌리지 않음 |
 | 2026-12-27 | 후발등록 신청서를 원본과 맞춤(전체 아님) | 서버 자동 410, 단위 353. 테스트 사이트: order 94, buyer 103, admin 67. 서버 연결: 구매자 45. PDF 10개. 모두 통과 |

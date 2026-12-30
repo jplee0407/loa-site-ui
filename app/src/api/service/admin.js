@@ -608,6 +608,7 @@ export async function saveNotice(input) {
   const s = requireAdmin();
   if (!String(input.title || '').trim() || !String(input.content || '').trim())
     throw new BizError('제목과 내용을 입력해 주세요.');
+  if (!['ALL', 'MEMBER', 'ADMIN'].includes(input.target_cd)) throw new BizError('공지를 보여 줄 곳을 골라 주세요.');
   if (
     input.popup_yn === 'Y' &&
     (!input.popup_start_dt || !input.popup_end_dt || input.popup_end_dt < input.popup_start_dt)
@@ -631,7 +632,8 @@ export async function saveNotice(input) {
       Object.assign(x, {
         title: input.title,
         content: input.content,
-        target_cd: input.target_cd || 'ALL',
+        target_cd: input.target_cd,
+        kind_cd: input.target_cd === 'ADMIN' && input.kind_cd === 'PATCH' ? 'PATCH' : 'GENERAL',
         popup_yn: input.popup_yn === 'Y' ? 'Y' : 'N',
         popup_start_dt: input.popup_yn === 'Y' ? input.popup_start_dt : null,
         popup_end_dt: input.popup_yn === 'Y' ? input.popup_end_dt : null,

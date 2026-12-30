@@ -1021,4 +1021,134 @@ async function add(confirm) {
     width: 32px;
   }
 }
+/* PC: 고르는 칸이 스크롤 없이 한 화면에 들어오게 위아래 간격을 줄임 (12-31). 휴대폰은 누르기 쉽게 그대로 */
+@media screen and (min-width: 801px) {
+  .pd-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 20px;
+    padding: 6px 14px;
+    margin-bottom: 6px;
+  }
+  .pd-head > b {
+    min-width: 0;
+    font-size: 16px;
+  }
+  .pd-kv {
+    flex: none;
+    margin: 0;
+    font-size: 14px;
+  }
+  .use-row,
+  .pd-sum :deep(table) {
+    font-size: 14px;
+  }
+  .pd-sum :deep(th),
+  .pd-sum :deep(td) {
+    padding: 5px 6px;
+    font-size: 14px;
+    line-height: 20px;
+  }
+  .card,
+  .pd-sum {
+    padding: 7px 12px 8px;
+  }
+  .card + .card {
+    margin-top: 5px;
+  }
+  .card h3,
+  .pd-sum h3 {
+    margin-bottom: 4px;
+    font-size: 15px;
+    line-height: 20px;
+  }
+  .no {
+    width: 19px;
+    height: 19px;
+    font-size: 12px;
+  }
+  .sub-t {
+    margin: 5px 0 3px;
+    font-size: 13px;
+    line-height: 17px;
+  }
+  .picks label,
+  .opt,
+  .tons label,
+  .ask-row {
+    min-height: 28px;
+    padding: 3px 12px;
+    line-height: 20px;
+  }
+  .picks label {
+    font-size: 14px;
+  }
+  .picks input,
+  .tons input,
+  .opt input {
+    margin-top: 0;
+    margin-bottom: 0;
+    vertical-align: middle;
+  }
+  .ask-row {
+    padding-right: 4px;
+  }
+  .ask-row .btn {
+    min-height: 0;
+    padding: 1px 10px;
+  }
+  .tons {
+    gap: 3px;
+  }
+  .use-kind {
+    margin: 0 0 5px;
+  }
+  .use-row + .use-row {
+    margin-top: 3px;
+  }
+  .uses .field,
+  .step-btns button {
+    height: 28px;
+  }
+  .opt-krw small {
+    display: inline;
+    margin-left: 6px;
+  }
+  .cmp {
+    gap: 2px 7px;
+    margin-top: 5px;
+    padding: 3px 10px;
+    font-size: 13px;
+  }
+  .cmp dt,
+  .cmp dd {
+    line-height: 18px;
+  }
+  .from-ask {
+    margin-top: 4px;
+  }
+  .rm-note {
+    margin-bottom: 6px;
+    padding: 6px 12px;
+  }
+}
+/* 낮은 창(1920×1080을 125%로 쓰는 PC에서 즐겨찾기 줄까지 켠 크기): 조금 더 줄인다 */
+@media screen and (min-width: 801px) and (max-height: 759px) {
+  .card,
+  .pd-sum {
+    padding: 4px 12px 5px;
+  }
+  .card + .card {
+    margin-top: 4px;
+  }
+  .picks label,
+  .opt,
+  .tons label,
+  .ask-row {
+    min-height: 26px;
+    padding-top: 2px;
+    padding-bottom: 2px;
+  }
+}
 </style>

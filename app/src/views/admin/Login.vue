@@ -99,7 +99,8 @@ async function go(force = false) {
   }
 }
 function showError(e) {
-  if (e.code === 'IN_USE') inUse.value = e.message;
+  if (e.code === 'SERVICE_STOP') router.push({ name: 'a-maintenance', query: { next: route.query.next } });
+  else if (e.code === 'IN_USE') inUse.value = e.message;
   else err.value = errMsg(e);
 }
 async function verify(force = false) {

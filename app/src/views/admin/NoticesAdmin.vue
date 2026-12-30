@@ -42,9 +42,10 @@
           ><template v-if="row.popup_yn === 'Y'">{{ row.popup_start_dt }} ~ {{ row.popup_end_dt }}</template
           ><span v-else class="muted">팝업 안 함</span></template
         >
-        <template #c3="{ row }">{{ row.target_cd === 'MEMBER' ? '회원' : '전체' }}</template><template #c4="{ row }">{{
-          ymdhm(row.reg_dt)
-        }}</template>
+        <template #c3="{ row }"
+          ><span class="site-tag" :class="{ adm: row.target_cd === 'ADMIN' }">{{ siteNm(row) }}</span
+          ><small class="muted">{{ targetNm(row) }}</small></template
+        ><template #c4="{ row }">{{ ymdhm(row.reg_dt) }}</template>
         <template #c6="{ row }"
           ><button class="btn sm" :data-ed="row.notice_id" @click="open(row)">수정</button></template
         ></AgList
@@ -52,13 +53,47 @@
     </div></template
   >
   <Modal v-if="f" :title="f.notice_id ? '공지 수정' : '공지 등록'" wide @close="f = null">
+    <div class="n-site" role="radiogroup" aria-label="보이는 곳">
+      <button
+        type="button"
+        role="radio"
+        id="n-site-buyer"
+        :aria-checked="!forAdmin"
+        :class="{ on: !forAdmin }"
+        @click="pickSite(false)"
+      >
+        <b>구매자 사이트</b><small>공지사항 게시판과 첫 화면 팝업</small></button
+      ><button
+        type="button"
+        role="radio"
+        id="n-site-admin"
+        class="adm"
+        :aria-checked="forAdmin"
+        :class="{ on: forAdmin }"
+        @click="pickSite(true)"
+      >
+        <b>관리자 사이트</b><small>관리자가 로그인하면 팝업</small>
+      </button>
+    </div>
     <div class="form" style="grid-template-columns: 110px 1fr">
+      <template v-if="forAdmin"
+        ><label>구분</label>
+        <div class="inline" role="radiogroup">
+          <label class="check"><input type="radio" name="n-kind" value="PATCH" v-model="f.kind_cd" /> 패치 안내</label
+          ><label class="check"
+            ><input type="radio" name="n-kind" value="GENERAL" v-model="f.kind_cd" /> 일반 공지</label
+          >
+        </div></template
+      >
       <label class="req">제목</label><input id="n-title" v-model="f.title" /><label class="req">내용</label
-      ><textarea id="n-content" v-model="f.content"></textarea> <label>공개 대상</label
-      ><select id="n-target" v-model="f.target_cd">
-        <option value="ALL">전체</option>
-        <option value="MEMBER">회원</option>
-      </select>
+      ><textarea id="n-content" rows="9" style="height: auto" v-model="f.content"></textarea>
+      <template v-if="!forAdmin"
+        ><label>공개 대상</label
+        ><select id="n-target" v-model="f.target_cd">
+          <option value="ALL">전체</option>
+          <option value="MEMBER">회원</option>
+        </select></template
+      >
       <label>첨부파일</label>
       <div>
         <input type="file" v-file multiple id="nfiles" @change="addFiles" />
@@ -71,7 +106,9 @@
             📎 {{ x.name }} <button class="link" type="button" @click="newFiles.splice(i, 1)">삭제</button>
           </li>
         </ul>
-        <span class="muted" style="font-size: 12px">팝업과 공지사항 게시판에서 내려받을 수 있습니다.</span>
+        <span class="muted" style="font-size: 12px"
+          >{{ forAdmin ? '팝업에서' : '팝업과 공지사항 게시판에서' }} 내려받을 수 있습니다.</span
+        >
       </div>
       <label>팝업</label>
       <div>
@@ -97,7 +134,11 @@
       </div>
     </div>
     <p class="muted" style="font-size: 12px">
-      공지는 게시판에 계속 남고, 팝업은 정한 기간(기본 3일, 최대 8개)에만 뜹니다.
+      {{
+        forAdmin
+          ? '구매자에게는 보이지 않습니다. 팝업은 정한 기간에만 뜨고, 지난 내용은 공지 목록에서 다시 볼 수 있습니다.'
+          : '공지는 게시판에 계속 남고, 팝업은 정한 기간(기본 3일, 최대 8개)에만 뜹니다.'
+      }}
     </p>
     <template #foot
       ><button v-if="f.notice_id" class="btn danger" @click="del">삭제</button
@@ -109,7 +150,7 @@
   >
 </template>
 <script setup>
-import { ref, onMounted } from 'vue';
+import { computed, ref, onMounted } from 'vue';
 import { useRoute } from 'vue-router';
 import ServiceNoticeAdmin from '@/components/ServiceNoticeAdmin.vue';
 import AgList from '@/components/AgList.vue';
@@ -118,6 +159,7 @@ import { api } from '@/api';
 import { run } from '@/composables/ui';
 import { readFile } from '@/composables/file';
 import { ymdhm } from '@/domain/format';
+import { mainState } from '@/domain/serviceNotice';
 const d0 = new Date(),
   z = x => ('0' + x).slice(-2),
   fmt = d => d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate());
@@ -131,7 +173,7 @@ const cols = [
     label: '팝업 기간',
     v: r => (r.popup_yn === 'Y' ? r.popup_start_dt + ' ~ ' + r.popup_end_dt : '팝업 안 함')
   },
-  { key: 'target_cd', label: '공개 대상', v: r => (r.target_cd === 'MEMBER' ? '회원' : '전체') },
+  { key: 'target_cd', label: '보이는 곳', v: r => siteNm(r) + ' ' + targetNm(r) },
   { key: 'reg_dt', label: '등록일' },
   { key: 'reg_admin_nm', label: '등록자' },
   { label: '', nosort: true }
@@ -146,12 +188,37 @@ const list = ref([]),
   files = ref([]),
   newFiles = ref([]),
   busy = ref(false);
+// 보이는 곳: 구매자 사이트(전체·회원) 또는 관리자 사이트 (12-31)
+const siteNm = r => (r.target_cd === 'ADMIN' ? '관리자 사이트' : '구매자 사이트');
+const targetNm = r =>
+  r.target_cd === 'ADMIN' ? (r.kind_cd === 'PATCH' ? '패치' : '일반') : r.target_cd === 'MEMBER' ? '회원' : '전체';
+const forAdmin = computed(() => f.value?.target_cd === 'ADMIN');
+function pickSite(admin) {
+  if (admin === forAdmin.value) return;
+  f.value.target_cd = admin ? 'ADMIN' : 'ALL';
+  f.value.kind_cd = admin ? 'PATCH' : 'GENERAL';
+  if (admin && !pop.value) {
+    pop.value = true; // 관리자 공지는 팝업으로 알리는 것이 보통이다
+    f.value.popup_start_dt = T;
+    f.value.popup_end_dt = P3;
+  }
+}
 async function load() {
   list.value = await api.listNoticesAdmin();
 }
 async function open(r) {
   const { files: saved = [], ...n } = r ? await run(() => api.getNoticeAdmin({ notice_id: r.notice_id })) : {};
-  f.value = r ? n : { title: '', content: '', target_cd: 'ALL', popup_yn: 'N', popup_start_dt: T, popup_end_dt: P3 };
+  f.value = r
+    ? n
+    : {
+        title: '',
+        content: '',
+        target_cd: 'ALL',
+        kind_cd: 'GENERAL',
+        popup_yn: 'N',
+        popup_start_dt: T,
+        popup_end_dt: P3
+      };
   pop.value = f.value.popup_yn === 'Y';
   newFiles.value = [];
   files.value = saved;
@@ -188,9 +255,53 @@ async function del() {
 onMounted(async () => {
   await load();
   try {
-    svcState.value = (await api.getServiceNotice()).state;
+    const both = await Promise.all([api.getServiceNotice(), api.getAdminServiceNotice()]);
+    svcState.value = mainState(both.map(one => one.state));
   } catch (e) {
     /* */
   }
 });
 </script>
+<style scoped>
+.n-site {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.n-site button {
+  padding: 10px 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #e2e8f0;
+  color: #64748b;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.n-site b,
+.n-site small {
+  display: block;
+}
+.n-site .on {
+  border-color: #2563eb;
+  background: #2563eb;
+  color: #fff;
+}
+.n-site .adm.on {
+  border-color: #0f172a;
+  background: #0f172a;
+}
+.site-tag {
+  margin-right: 8px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: #dbeafe;
+  color: #1e40af;
+  font-size: 12px;
+}
+.site-tag.adm {
+  background: #0f172a;
+  color: #fff;
+}
+</style>

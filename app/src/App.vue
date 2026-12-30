@@ -9,7 +9,7 @@ import { ui, toast } from '@/composables/ui';
 import { api } from '@/api';
 import { auth } from '@/composables/session';
 import { SERVER_STATE_EVENT } from '@/api/rest';
-import { loadServiceNotice } from '@/composables/serviceNotice';
+import { loadAdminNotice, loadServiceNotice } from '@/composables/serviceNotice';
 // 자동 로그아웃 (30분 동안 사용이 없으면, 회원·관리자 공통 — NFR-12)
 const router = useRouter(),
   route = useRoute();
@@ -34,8 +34,11 @@ async function onServerState({ detail: { code, message } }) {
   await router.isReady(); // 새로고침 직후에는 어느 화면인지 정해진 뒤에 처리
   const needsLogin = route.matched.some(r => r.meta.member || r.meta.admin || r.name === 'a-new-pw');
   if (code === 'SERVICE_STOP') {
-    await loadServiceNotice(true);
-    router.push({ name: 'maintenance', query: { next: route.fullPath } });
+    const admin = route.path.startsWith('/admin');
+    await (admin ? loadAdminNotice : loadServiceNotice)(true);
+    // 요청 여러 개가 함께 막히면 여러 번 불린다. 이미 안내 화면이면 돌아갈 주소를 덮지 않게 그대로 둔다
+    const name = admin ? 'a-maintenance' : 'maintenance';
+    if (route.name !== 'a-login' && route.name !== name) router.push({ name, query: { next: route.fullPath } });
   } else if (code === 'PW_CHANGE') {
     const name = route.path.startsWith('/admin') ? 'a-new-pw' : 'new-pw';
     if (route.name !== name) router.push({ name, query: { next: route.fullPath } });

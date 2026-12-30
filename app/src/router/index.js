@@ -5,7 +5,7 @@ import { api } from '@/api';
 import { setLoginArea } from '@/api/area';
 import BuyerLayout from '@/layouts/BuyerLayout.vue';
 import AdminLayout from '@/layouts/AdminLayout.vue';
-import { loadServiceNotice } from '@/composables/serviceNotice';
+import { loadAdminNotice, loadServiceNotice } from '@/composables/serviceNotice';
 import { auth } from '@/composables/session';
 import { recordVisit } from '@/composables/visit';
 import { onAdminRoute, clearTabs, rememberScroll, restoredScroll } from '@/composables/adminTabs';
@@ -56,7 +56,8 @@ export const ADMIN_MENU = [
       ['audit', 'SCR-A-11', '감사로그'],
       ['sys-mails', 'SCR-A-09-1', '시스템 메일']
     ]
-  } // 12-21: 시스템 메일 따로
+  }, // 12-21: 시스템 메일 따로
+  { key: 'help', group: '관리자 매뉴얼', link: true, items: [['guide', 'SCR-A-20', '관리자 매뉴얼']] }
 ];
 const V = {
   dashboard: 'Dashboard',
@@ -78,7 +79,8 @@ const V = {
   'sys-mails': 'Mails',
   admins: 'Admins',
   audit: 'Audit',
-  traffic: 'Traffic'
+  traffic: 'Traffic',
+  guide: 'AdminGuide'
 };
 const views = import.meta.glob('@/views/admin/*.vue');
 const view = n => views['/src/views/admin/' + n + '.vue'];
@@ -235,6 +237,7 @@ const routes = [
   }, // FR-80: 레이아웃 없이 안내만 (noindex)
   {
     path: '/admin/find',
+    name: 'a-find',
     meta: { id: 'SCR-A-01-1', title: '관리자 아이디·비밀번호 찾기' },
     component: () => import('@/views/admin/AdminFind.vue')
   },
@@ -249,6 +252,12 @@ const routes = [
     name: 'a-mobile',
     meta: { id: 'SCR-A-01-2', title: '관리자 휴대폰 접속 안내' },
     component: () => import('@/views/admin/AdminMobile.vue')
+  },
+  {
+    path: '/admin/maintenance',
+    name: 'a-maintenance',
+    meta: { id: 'SCR-A-01-4', title: '관리자 사이트 중지 안내' },
+    component: () => import('@/views/admin/AdminMaintenance.vue')
   },
   {
     path: '/admin/login',
@@ -299,6 +308,13 @@ async function checkMember(to) {
   if (!s || s.type !== 'MEMBER') return { name: 'login', query: { next: to.fullPath } };
   return newPasswordStep(to, s, 'new-pw', '/');
 }
+/** 관리자 사이트가 중지 중인지 (FR-80). 본부장/팀장은 계속 쓰므로 안내 화면의 링크(lead=1)로 로그인할 수 있다 */
+async function adminStopped(to, inAdmin) {
+  if (to.name === 'a-maintenance' || to.name === 'a-find' || (to.name === 'a-login' && to.query.lead)) return false;
+  if ((await loadAdminNotice()).state !== 'ACTIVE') return false;
+  const user = inAdmin || to.name === 'a-new-pw' ? await signedInUser() : null;
+  return !user || user.role !== 'LEAD';
+}
 async function checkAdmin(to) {
   const s = await signedInUser();
   if (!s || s.type !== 'ADMIN') return { name: 'a-login', query: { next: to.fullPath } };
@@ -316,6 +332,8 @@ router.beforeEach(async (to, from) => {
   }
   if (!to.path.startsWith('/admin')) return checkMember(to);
   const inAdmin = to.matched.some(r => r.meta.admin);
+  if (to.name !== 'a-mobile' && (await adminStopped(to, inAdmin)))
+    return { name: 'a-maintenance', query: inAdmin ? { next: to.fullPath } : { next: to.query.next } };
   if (!inAdmin && to.name !== 'a-new-pw') return true;
   const answer = await checkAdmin(to);
   if (inAdmin && answer === true)

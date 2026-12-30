@@ -23,6 +23,8 @@ export function noticeState(n, nowStr) {
   if (!e || t < e) return 'ACTIVE';
   return 'ENDED';
 }
+/** 두 사이트의 상태 가운데 먼저 알려야 할 것 @param {string[]} states @returns {string} */
+export const mainState = states => ['ACTIVE', 'NOTICE', 'WAIT'].find(state => states.includes(state)) || 'OFF';
 const W = ['일', '월', '화', '수', '목', '금', '토'];
 // '2026-12-24(목) 02:00' 모양
 export function fmtWhen(v) {
@@ -40,6 +42,21 @@ export function periodText(n) {
 }
 export const KINDS = { REGULAR: '정기 점검', URGENT: '긴급 점검', MOVE: '서비스 이전', ETC: '기타' };
 // 문구 예시 — 관리자가 고를 수 있는 기본 문구(상용 서비스 문구, NFR-13). 고른 뒤 자유롭게 고칠 수 있다
+export const ADMIN_PRESETS = {
+  REGULAR: {
+    title: '관리자 사이트 점검 안내',
+    body: '시스템 점검으로 관리자 사이트를 잠시 멈춥니다.\n점검 시간에는 구매요청, 견적 발급, 문의, 상품 등 모든 관리자 업무를 이용하실 수 없습니다.\n점검이 끝나면 다시 로그인해 이용해 주세요.'
+  },
+  URGENT: {
+    title: '관리자 사이트 긴급 점검 안내',
+    body: '시스템 안정화를 위해 관리자 사이트의 긴급 점검을 진행하고 있습니다.\n점검 직전에 저장하지 않은 내용은 남아 있지 않을 수 있으니, 점검이 끝난 뒤 다시 확인해 주세요.'
+  },
+  MOVE: {
+    title: '관리자 사이트 이전 안내',
+    body: '새 시스템으로 옮기는 동안 관리자 사이트를 잠시 멈춥니다.\n구매요청과 견적, 상품 자료는 그대로 옮겨집니다.'
+  },
+  ETC: { title: '관리자 사이트 일시 중지 안내', body: '사정으로 관리자 사이트를 잠시 멈춥니다.' }
+};
 export const PRESETS = {
   REGULAR: {
     title: '서비스 점검 안내',

@@ -103,7 +103,7 @@ CREATE TABLE tb_quote_setting (
 
 -- CFG-11 서비스 중지 안내 (1행, FR-80, 2026-12-21): 중지 기간에는 구매자·공개 화면 대신 안내 화면, 관리자 화면은 그대로
 CREATE TABLE tb_service_notice (
-  setting_id    integer      PRIMARY KEY,        -- 항상 1
+  setting_id    integer      PRIMARY KEY,        -- 1 구매자 사이트 / 2 관리자 사이트
   use_yn        char(1)      NOT NULL,           -- Y = 중지 안내 사용(기간에 맞춰 자동 적용) / N = 사용 안 함
   kind_cd       varchar(20)  NOT NULL,           -- REGULAR(정기 점검) / URGENT(긴급 점검) / MOVE(서비스 이전) / ETC
   title         varchar(200) NOT NULL,
@@ -335,7 +335,8 @@ CREATE TABLE tb_notice (
   notice_id     bigint       PRIMARY KEY,
   title         varchar(300) NOT NULL,
   content       text         NOT NULL,
-  target_cd     varchar(10)  NOT NULL,           -- ALL / MEMBER
+  target_cd     varchar(10)  NOT NULL,           -- ALL / MEMBER / ADMIN(관리자 사이트에만, 구매자에게 주지 않음)
+  kind_cd       varchar(10)  NOT NULL DEFAULT 'GENERAL', -- 관리자 공지의 구분: GENERAL 일반 / PATCH 패치 안내
   popup_yn      char(1)      NOT NULL,
   popup_start_dt date,
   popup_end_dt  date,                            -- 기본 등록일 + 3일
@@ -343,6 +344,15 @@ CREATE TABLE tb_notice (
   del_yn        char(1)      NOT NULL DEFAULT 'N',
   reg_dt        timestamp    NOT NULL,
   reg_admin_id  bigint
+);
+
+-- 관리자 매뉴얼에서 관리자마다 읽은 장 (FR-93). 매뉴얼의 글은 화면 프로그램에 있다
+CREATE TABLE tb_admin_guide_read (
+  admin_id      bigint       NOT NULL REFERENCES tb_admin(admin_id) ON DELETE CASCADE,
+  chapter_cd    varchar(40)  NOT NULL,           -- 장의 이름표
+  read_ver      integer      NOT NULL,           -- 읽은 판. 화면의 장이 더 새 판이면 NEW
+  read_dt       timestamp    NOT NULL,
+  PRIMARY KEY (admin_id, chapter_cd)
 );
 
 -- ============ 회원·거래 ============

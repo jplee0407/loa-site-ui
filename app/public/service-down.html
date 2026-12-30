@@ -23,7 +23,7 @@ body{margin:0;min-height:100vh;font-family:Pretendard,"Malgun Gothic","맑은 �
   <p class="when"><span>중지 시간</span>작업이 끝나는 대로 다시 열립니다</p>
   <p class="body">더 안정적인 서비스를 위해 시스템 점검을 진행합니다.<br>점검 시간에는 물질 검색, 견적, 참조권 구매신청, 마이페이지 등 LOAHUB의 모든 서비스를 이용하실 수 없습니다.<br>이용에 불편을 드려 죄송합니다. 점검이 끝나면 바로 다시 이용하실 수 있습니다.</p>
   <p class="contact">문의 Tel. 02-6005-1200 · kreach@to21.co.kr</p>
-  <button class="btn" type="button" onclick="location.reload()">다시 확인</button>
+  <button class="btn" type="button" onclick="location.pathname.includes('service-down') ? location.replace('./') : location.reload()">다시 확인</button>
 </div>
 <p class="foot">LOAHUB · ㈜티오이십일 · loahub.net</p>
 </body></html>

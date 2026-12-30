@@ -45,6 +45,9 @@ async function settlementRows(payload, send) {
   };
 }
 
+const popups = op => async (_, send) =>
+  (await send(op)).map(n => ({ ...n, file_ids: n.files.map(f => f.file_id).join() }));
+
 export const ADAPTERS = {
   ...LISTS,
   getCodes: (grp, send) => send('getCodes', { grp }),
@@ -56,8 +59,8 @@ export const ADAPTERS = {
   getDashboard,
   settlementRows,
   listCompanyMembers,
-  listPopups: async (_, send) =>
-    (await send('listPopups')).map(n => ({ ...n, file_ids: n.files.map(f => f.file_id).join() })),
+  listPopups: popups('listPopups'),
+  listAdminPopups: popups('listAdminPopups'),
   hasNewNotice: async (_, send) => (await send('listNotices', { size: 1 })).rows.some(n => n.is_new),
   countUploadWait: async (_, send) => (await send('countUploadWait')).count,
   getFxMarginHist: firstRows('getFxMarginHist'),

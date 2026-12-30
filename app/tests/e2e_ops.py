@@ -348,7 +348,64 @@ async def manual(c, pg):
     nos = re.findall(r'M-\d{8}-\d{3}', await pg.inner_text('#mq-items'))
     ok('TC-A18-19 물질마다 줄의 [발급]을 누르면 따로 번호가 붙고 화면은 그대로', len(set(nos)) == 2 and await stored('tb_manual_quote') == 3 and '통합 견적서 발급' in await pg.inner_text('#mq-issue'), nos)
 
+async def try_login(v, uid, path='admin/login'):
+    await v.goto(U + path); await v.fill('#aid', uid); await v.fill('#apw', 'test1234!'); await v.click('#alogin .btn.primary'); await W(v, 900)
+
+# ── 관리자 사이트 중지 안내 (FR-80, 12-31)
+async def admin_stop(c, pg):
+    asked = []; pg.on('dialog', lambda d: asked.append(d.message))
+    await admin_login(pg, 'lead'); await pg.goto(U + 'admin/notices?tab=svc'); await pg.wait_for_selector('#svc-t-admin'); await pg.fill('#svc-s', dt(100)); await pg.fill('#svc-e', dt(200)); buyer = [await pg.input_value('#svc-s'), await pg.input_value('#svc-e')]
+    await pg.click('#svc-t-admin'); await pg.click('#svc-same'); same = [await pg.input_value('#svc-s'), await pg.input_value('#svc-e')]
+    ok('TC-A7-S8 [구매자 사이트와 같은 시간으로]', same == buyer, same)
+    await pg.select_option('#svc-kind', 'URGENT'); await pg.click('#svc-preset'); await pg.check('#svc-on'); await pg.click('#svc-save'); await W(pg, 900)
+    ok('TC-A7-S9 예고: 어느 사이트인지 묻고 관리자 사이트에만 띠', '관리자 사이트를 중지합니다' in asked[-1] and '예고' in await pg.inner_text('#svc-state') and '예정' in await pg.inner_text('#a-svc-bar'), asked)
+    v = await c.new_page(); await v.goto(U); await W(v, 1000); ok('TC-A7-S10 구매자 사이트에는 띠도 안내도 없음', await v.locator('#svc-bar').count() == 0 and 'maintenance' not in v.url)
+    await try_login(v, 'kim'); code = await v.inner_text('.tcode'); await v.fill('#acodev', code); await v.click('#acode .btn.primary'); await v.wait_for_selector('#dash-cards'); ok('TC-A7-S11 예고 중에는 실무 담당자도 씀', await v.locator('#a-svc-bar').count() == 1)
+    # 로그인은 브라우저 탭마다 따로다(sessionStorage). pg = 본부장, v = 실무 담당자
+    await pg.fill('#svc-s', dt(-5)); await pg.click('#svc-save'); await W(pg, 900)
+    ok('TC-A7-S12 바로 중지되면 한 번 더 알리고, 본부장/팀장은 빨간 띠와 함께 계속 씀', '바로 중지' in asked[-1] and '본부장/팀장만' in await pg.inner_text('#a-svc-bar.stop'), asked[-1:])
+    await pg.click('.a-nav a:has-text("회원 목록")'); await pg.wait_for_selector('#g .ag-row'); ok('TC-A7-S13 중지 중 본부장/팀장은 다른 화면도 씀', '/admin/members' in pg.url)
+    await v.goto(U + 'admin/products'); await W(v, 1000); ok('TC-A1-M1 실무 담당자는 어느 화면을 열어도 안내', '/admin/maintenance' in v.url and '긴급 점검' in await v.inner_text('#svc-card'), v.url)
+    await v.click('#am-retry'); await W(v, 600); ok('TC-A1-M2 중지 중에는 [다시 확인]을 눌러도 그대로', '/admin/maintenance' in v.url)
+    w = await c.new_page(); await w.goto(U + 'admin'); await W(w, 900); a = w.url; await w.click('#am-login'); await w.wait_for_selector('#alogin'); await w.fill('#aid', 'kim'); await w.fill('#apw', 'wrong-pw'); await w.click('#alogin .btn.primary'); await W(w, 900); wrong = await w.inner_text('#aerr')
+    await w.fill('#apw', 'test1234!'); await w.click('#alogin .btn.primary'); await W(w, 900)
+    ok('TC-A1-M3 실무 담당자 로그인: 비밀번호가 틀리면 보통 안내, 맞으면 중지 안내', '/admin/maintenance' in a and '일치하지' in wrong and '/admin/maintenance' in w.url, [a, wrong, w.url])
+    await w.click('#am-login'); await w.wait_for_selector('#alogin'); await w.fill('#aid', 'lead'); await w.fill('#apw', 'test1234!'); await w.click('#alogin .btn.primary'); await w.wait_for_selector('.tcode'); await w.fill('#acodev', await w.inner_text('.tcode')); await w.click('#acode .btn.primary')
+    await w.wait_for_selector('#dash-cards'); ok('TC-A1-M4 본부장/팀장은 안내 화면의 링크로 로그인', True); await w.close()
+    await pg.goto(U + 'admin/notices?tab=svc'); await pg.click('#svc-t-admin'); await pg.check('input[name=svc-use][value=N]'); await pg.click('#svc-save'); await W(pg, 900)
+    await v.click('#am-retry'); await W(v, 1200); ok('TC-A1-M5 중지를 끄면 [다시 확인]으로 가려던 화면', v.url.endswith('/admin/products'), v.url); await v.close()
+    await pg.goto(U + 'admin/audit'); await W(pg, 1000); ok('TC-A7-S14 감사로그에 어느 사이트인지 남음', '서비스 중지 안내(관리자 사이트)' in await pg.inner_text('main'))
+
+# ── 관리자에게만 보이는 공지와 팝업 (FR-08, FR-48, 12-31)
+async def admin_notice(c, pg):
+    await admin_login(pg, 'kim'); await pg.goto(U + 'admin/notices'); await pg.click('#new'); await pg.click('#n-site-admin')
+    ok('TC-A7-N1 관리자 사이트를 고르면 패치 안내와 팝업이 켜지고 공개 대상은 없음', await pg.is_checked('input[name=n-kind][value=PATCH]') and await pg.is_checked('#npop') and await pg.locator('#n-target').count() == 0)
+    await pg.fill('#n-title', '새 판 안내'); await pg.fill('#n-content', '첫 줄\n둘째 줄'); await pg.set_input_files('#nfiles', {'name': '안내.pdf', 'mimeType': 'application/pdf', 'buffer': b'%PDF-1.4 test'}); await pg.click('#n-save'); await W(pg, 1000)
+    row = await pg.locator('#g .ag-row', has_text='새 판 안내').inner_text(); ok('TC-A7-N2 목록에 보이는 곳', '관리자 사이트' in row and '패치' in row, row)
+    await admin_login(pg, 'lee'); await pg.wait_for_selector('#notice-layer .notice'); box = await pg.inner_text('#notice-layer'); tall = await pg.eval_on_selector('#notice-layer .body p', 'e => e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight)')
+    await pg.wait_for_selector('#notice-layer .att a')
+    ok('TC-A15-POP 로그인하면 팝업: 패치 안내 표시, 줄바꿈, 첨부', '패치 안내' in box and '새 판 안내' in box and tall > 1.5, [box, tall])
+    await pg.click('#notice-layer .foot button:has-text("오늘 하루")'); await pg.reload(); await W(pg, 1200); ok('TC-A15-POP2 [오늘 하루 보지 않기]를 누르면 다시 뜨지 않음', await pg.locator('#notice-layer .notice').count() == 0)
+    v = await c.new_page(); await v.goto(U); await W(v, 1200); home = await v.inner_text('body'); await v.goto(U + 'notices'); await W(v, 900); guest = await v.inner_text('body')
+    await member_login(v); await v.goto(U + 'notices'); await W(v, 900); member = await v.inner_text('body')
+    ok('TC-P6-ADM 구매자(비회원·회원)에게는 팝업도 목록도 없음', all('새 판 안내' not in x for x in (home, guest, member))); await v.close()
+
+# ── 관리자 매뉴얼과 버전 (FR-93, 12-31)
+async def guide(c, pg):
+    await admin_login(pg, 'kim'); await pg.wait_for_selector('.a-nav .a-new'); ver = await pg.inner_text('#a-ver'); ok('TC-A20-01 메뉴에 NEW, 맨 아래에 버전', re.search(r'\d+\.\d+\.\d+', ver), ver)
+    await pg.click('.a-nav a:has-text("관리자 매뉴얼")'); await pg.wait_for_selector('#gd-body'); await W(pg, 900)
+    ok('TC-A20-02 바뀐 장을 읽으면 NEW가 사라지고 최근 바뀐 내용은 남음', await pg.locator('.a-new, #gd-toc .new-tag').count() == 0 and await pg.locator('#gd-recent button').count() >= 1)
+    n = await pg.locator('#gd-toc button[data-c]').count(); bad = []
+    for i in range(n - 1):
+        await pg.locator('#gd-toc button[data-c]').nth(i).click(); await W(pg, 120)
+        if len(await pg.inner_text('#gd-effect')) < 20 or '**' in await pg.inner_text('#gd-body') or not await pg.evaluate("document.documentElement.scrollWidth <= innerWidth"): bad.append(await pg.inner_text('#gd-body h2'))
+    ok('TC-A20-03 모든 장에 구매자 화면에 미치는 영향이 있고 옆으로 넘치지 않음', n > 20 and not bad, [n, bad])
+    await pg.fill('#gd-find', '시험자료 비우면'); await pg.wait_for_selector('.mn-hit'); await pg.locator('.mn-hit', has_text='② 가격').click(); await W(pg, 300)
+    ok('TC-A20-04 찾아서 열기', '② 가격' in await pg.inner_text('#gd-body h2')); await pg.click('#gd-go'); await W(pg, 1000); ok('TC-A20-05 [이 화면 열기]', '/admin/products' in pg.url, pg.url)
+    await pg.click('#a-ver'); await pg.wait_for_selector('#gd-release'); ok('TC-A20-06 버전을 누르면 버전 기록', ver.replace('버전', '').split('·')[0].strip() in await pg.inner_text('#gd-release'))
+    await admin_login(pg, 'lee'); await W(pg, 800); ok('TC-A20-07 다른 관리자에게는 NEW가 남아 있음', await pg.locator('.a-new').count() == 1)
+
 # 주제마다 새 브라우저에서 로그인부터 시작하므로 하나만 골라 돌려도 된다: python tests/run_all.py --only ops --part stop
-PARTS = {'stop': service_stop, 'owner': owner, 'substances': substances, 'subexcel': substances_excel, 'import': import_form, 'excel': excel_button, 'traffic': traffic, 'manual': manual}
+PARTS = {'stop': service_stop, 'adminstop': admin_stop, 'adminnotice': admin_notice, 'guide': guide, 'owner': owner, 'substances': substances, 'subexcel': substances_excel, 'import': import_form, 'excel': excel_button, 'traffic': traffic, 'manual': manual}
 INIT = "try{localStorage.setItem('loa.datamode','local');Object.keys(localStorage).filter(k=>k.startsWith('loa.notice')).forEach(k=>localStorage.setItem(k,'2999-01-01'))}catch(e){}"
 asyncio.run(run_parts(PARTS, U, ok, R, INIT))

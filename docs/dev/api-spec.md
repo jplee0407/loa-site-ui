@@ -131,9 +131,12 @@
 | getPriceItems | GET /price-items | 가격 항목 목록 · FR-62 | ● |
 | listNoticesAdmin | GET /admin/notices | 공지 관리 목록 · FR-48 | ● |
 | getServiceNotice | GET /service-notice | 서비스 중지 안내(누구나): 설정 + state(OFF/WAIT/NOTICE/ACTIVE/ENDED), 수정자 제외 · FR-80 | ● |
-| saveServiceNotice | PUT /admin/service-notice | 서비스 중지 안내 저장(본부장/팀장), 감사로그 · FR-80 | ● |
+| getAdminServiceNotice | GET /auth/admin/service-notice | 관리자 사이트의 중지 안내(로그인 화면도 읽으므로 누구나) · FR-80 | ● |
+| saveServiceNotice | PUT /admin/service-notice | 서비스 중지 안내 저장(본부장/팀장). site_cd = BUYER 또는 ADMIN, 감사로그 · FR-80 | ● |
 | countUploadWait | GET /me/applications/upload-wait | 날인본을 올려야 할 건수 · FR-27 | ● |
 | listPopups | GET /notices/popups | 지금 띄울 팝업 공지 · FR-08 | ● |
+| listAdminPopups | GET /admin/notices/popups | 관리자 사이트에 띄울 팝업(관리자) · FR-08 | ● |
+| listGuideReads / markGuideRead (chapter_cd, read_ver) | GET·PUT /admin/guide-reads | 관리자 매뉴얼에서 내가 읽은 장(관리자 본인 것만) · FR-93 | ● |
 | getNoticeAdmin | GET /admin/notices/{notice_id} | 공지 수정 창(본문·첨부) · FR-48 | ● |
 | listCompanies | GET /admin/members/companies | 회사별 보기 · FR-46 | ● |
 | getDocPages | GET /application-docs/{doc_no}/pages | 발급한 신청서의 쪽 그림 · FR-25 | ● |

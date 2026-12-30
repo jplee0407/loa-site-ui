@@ -30,14 +30,25 @@ async def main():
         await m.goto(U + 'mypage'); await m.wait_for_selector('#buy')
         try:
             now = await when(-1)
-            before = await call(second, 'getServiceNotice'); r = await call(second, 'saveServiceNotice', {**before, 'use_yn': 'Y', 'start_dt': now}); assert not r.get('ERR'), r
+            before = await call(second, 'getServiceNotice'); assert not before.get('ERR'), before; r = await call(second, 'saveServiceNotice', {**before, 'site_cd': 'BUYER', 'use_yn': 'Y', 'start_dt': now}); assert not r.get('ERR'), r
             await m.click('#site-head a:has-text("공지사항")'); ok('서비스 중지: 열어 둔 화면에서 이동하면 안내 화면', await wait(m, 'body', '시스템 점검을 진행합니다') and '/maintenance' in m.url, m.url)
             await m.goto(U + 'cart'); ok('서비스 중지: 구매자에게 안내 화면', await wait(m, 'body', '시스템 점검을 진행합니다'), m.url)
             await second.goto(U + 'admin/members'); ok('서비스 중지 중에도 관리자는 사용', bool(await second.wait_for_selector('#g .ag-row')))
-            r = await call(second, 'saveServiceNotice', {**before, 'use_yn': 'Y', 'start_dt': await when(-60), 'end_dt': await when(-1)}); assert not r.get('ERR'), r
+            r = await call(second, 'saveServiceNotice', {**before, 'site_cd': 'BUYER', 'use_yn': 'Y', 'start_dt': await when(-60), 'end_dt': await when(-1)}); assert not r.get('ERR'), r
             await m.click('#svc-retry'); ok('끝 시각이 지나면 [다시 확인]으로 가려던 화면(카트)', await wait(m, 'main', '카트') and m.url.endswith('/cart'), m.url)
         finally:
-            r = await call(second, 'saveServiceNotice', {**before, 'use_yn': 'N', 'start_dt': None}); print('원래대로:', r.get('state'))
+            r = await call(second, 'saveServiceNotice', {**before, 'site_cd': 'BUYER', 'use_yn': 'N', 'start_dt': None}); print('원래대로:', r.get('state'))
+        # 관리자 사이트 중지 (FR-80, 12-31): 실무 담당자만 막힘
+        staff = await new_page(b, errors); await login(staff, True, 'kim'); await staff.goto(U + 'admin/members'); await staff.wait_for_selector('#g .ag-row')
+        stop = {**await call(second, 'getAdminServiceNotice'), 'site_cd': 'ADMIN'}; assert not stop.get('ERR'), stop  # 못 읽었으면 저장하지 않는다(문구가 지워짐)
+        try:
+            r = await call(second, 'saveServiceNotice', {**stop, 'use_yn': 'Y', 'start_dt': await when(-1), 'end_dt': None}); assert not r.get('ERR'), r
+            await staff.click('#arefresh'); ok('관리자 사이트 중지: 쓰던 실무 담당자도 서버가 막아 안내 화면', await wait(staff, 'body', '관리자 사이트를 잠시 멈춥니다') and staff.url.endswith('/admin/maintenance?next=/admin/members'), staff.url)
+            await second.goto(U + 'admin/members'); ok('관리자 사이트 중지: 본부장/팀장은 사용', bool(await second.wait_for_selector('#g .ag-row')) and await second.locator('#a-svc-bar.stop').count() == 1)
+            await m.goto(U + 'cart'); ok('관리자 사이트 중지: 구매자는 그대로', await wait(m, 'main', '카트'), m.url)
+        finally:
+            r = await call(second, 'saveServiceNotice', {**stop, 'use_yn': 'N', 'start_dt': None}); print('원래대로(관리자):', r.get('state'))
+        await staff.click('#am-retry'); ok('관리자 사이트 중지를 끄면 [다시 확인]으로 돌아감', bool(await staff.wait_for_selector('#g .ag-row')), staff.url); await call(staff, 'logout'); await staff.close()
         await m.goto(U + 'cart'); ok('중지를 끄면 다시 사용', await wait(m, 'main', '카트'), m.url)
         # 한 브라우저에서 관리자와 회원 로그인이 함께 유지됨 (NFR-12, 12-25)
         await second.goto(U + 'admin/members'); tab = await second.context.new_page(); tab.set_default_timeout(12000)

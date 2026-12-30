@@ -1,6 +1,6 @@
 # 서버(loa-site-api)에 연결한 화면의 자동 테스트 공통 부분 (2026-12-24)
 #   먼저 띄울 것: 서버(8080, start.ps1), 화면(npm run dev:server -- --port 5180)
-#   실행: python tests/server/e2e_buyer.py  /  python tests/server/e2e_admin.py   (주소를 바꾸려면 뒤에 붙임)
+#   실행: python tests/server/e2e_buyer.py  /  python tests/server/e2e_admin.py   (뒤에 화면 주소를 꼭 붙인다)
 # 노트북의 시험 DB에 회원·견적서·신청서를 새로 만든다. 운영 서버에 대고 돌리지 않는다
 #   운영용 파일로: npm run build:prod 뒤 아래를 띄우고, 시험 명령 뒤에 --prod 를 붙인다 (할 일 나13)
 #     $env:VITE_BASE='/'; npx vite preview --outDir dist-prod --port 4174
@@ -8,8 +8,10 @@
 import asyncio, json, os, random, re, sys, time
 sys.stdout.reconfigure(encoding='utf-8')
 PROD = '--prod' in sys.argv
-DEV_URL = os.environ.get('DEV_URL', 'http://localhost:5180/loa-site-ui/app/')  # 개발 화면이 이미 5173에 떠 있으면 그 주소를 넣는다
-U = next((a for a in sys.argv[1:] if a.startswith('http')), 'http://localhost:4174/' if PROD else DEV_URL)
+given = next((a for a in sys.argv[1:] if a.startswith('http')), '')
+DEV_URL = os.environ.get('DEV_URL', '' if PROD else given)
+if not DEV_URL: sys.exit('시험할 개발 화면의 주소를 적어 주세요. 이 시험은 그 서버의 자료를 바꿉니다. 예: python tests/server/e2e_states.py http://localhost:5183/loa-site-ui/app/ (--prod는 DEV_URL로)')  # 적지 않으면 쓰고 있는 노트북 서버(5180)의 자료를 바꾸는 일이 있어 처음 값을 두지 않는다(12-31)
+U = given or ('http://localhost:4174/' if PROD else DEV_URL)
 assert re.match(r'http://(localhost|127\.0\.0\.1)[:/]', U), '노트북에서 띄운 화면에만 돌린다'
 R = []
 PHONE = '--phone' in sys.argv  # 휴대폰 크기(390px, 손가락 누르기)로 돌리고 화면마다 겹침·넘침도 본다. 구매자 화면만

@@ -97,8 +97,12 @@ export const ROUTES = {
   resetAdminPassword: ['POST', '/auth/admin/reset-password'],
   uploadSellerImage: ['POST', '/admin/settings/seller/image'],
   getServiceNotice: ['GET', '/service-notice'], // 서비스 중지 안내 (FR-80): 누구나
+  getAdminServiceNotice: ['GET', '/auth/admin/service-notice'], // 관리자 사이트의 안내: 로그인 화면도 읽는다
+  listGuideReads: ['GET', '/admin/guide-reads'], // 관리자 매뉴얼에서 읽은 장 (FR-93)
+  markGuideRead: ['PUT', '/admin/guide-reads'],
   saveServiceNotice: ['PUT', '/admin/service-notice'], // 본부장/팀장
   listNoticesAdmin: ['GET', '/admin/notices'],
+  listAdminPopups: ['GET', '/admin/notices/popups'], // 관리자 사이트 팝업
   getNoticeAdmin: ['GET', '/admin/notices/{notice_id}'],
   saveNotice: ['PUT', '/admin/notices'],
   deleteNotice: ['DELETE', '/admin/notices/{notice_id}'],
