@@ -862,6 +862,7 @@ async function add(confirm) {
 .use-row label {
   flex: 1;
   white-space: nowrap;
+  font-size: 14px; /* 선택 항목(.opt)과 같은 크기 */
 }
 .uses {
   display: flex;

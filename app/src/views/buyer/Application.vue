@@ -11,9 +11,6 @@
           <li>
             <span class="ag-k">필수</span><span><b>*필수</b> 칸이 비면 PDF 발급 불가</span>
           </li>
-          <li>
-            <span class="ag-k">적용 양식</span><b id="tpl">{{ m ? tplNm + ' · 워터마크 ' + D.watermark(m) : '' }}</b>
-          </li>
         </ul>
       </div>
       <div
@@ -231,12 +228,7 @@
       </div>
     </div>
   </section>
-  <Modal
-    v-if="preview"
-    :title="'신청서 확인 – ' + tplNm + ' · 워터마크 ' + D.watermark(m) + ' (A4)'"
-    wide
-    a4
-    @close="preview = false"
+  <Modal v-if="preview" title="신청서 확인 (A4)" wide a4 @close="preview = false"
     ><div v-html="previewHtml"></div>
     <template #foot
       ><button class="btn ghost" @click="preview = false">닫기</button

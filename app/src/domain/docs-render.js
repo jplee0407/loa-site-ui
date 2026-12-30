@@ -57,7 +57,6 @@ export function createDocs(ctx) {
     appDiff,
     bandOk,
     paginateQuote,
-    template: m => (m.kcia ? '화산협 양식' : '티오이십일 양식'),
-    watermark: m => (m.kcia ? '화산협(KCIA)' : '티오이십일(TO21)')
+    template: m => (m.kcia ? '화산협 양식' : '티오이십일 양식')
   };
 }

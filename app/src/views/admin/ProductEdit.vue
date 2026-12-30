@@ -432,7 +432,7 @@
             <div class="tri" data-f="alpha">
               <div class="tri-h">
                 <b>α(노출 시나리오) 안내 박스</b>
-                <small class="muted">비고에 (α)를 적은 번호 바로 아래에 들어갑니다 · 여기서는 보기만 합니다</small>
+                <small class="muted">비고에 (α)가 포함된 문장의 하단에 들어갑니다 · 여기서는 보기만 합니다.</small>
               </div>
               <p style="margin: 0 0 6px">
                 <span id="a-alpha" class="tag ok">{{
@@ -486,12 +486,7 @@
       </div>
     </div>
   </div>
-  <Modal
-    v-if="prev"
-    :title="'신청서 미리보기 – ' + (p.kcia_yn === 'Y' ? '화산협 양식' : '티오이십일 양식') + ' + 이 상품 문구 (A4)'"
-    wide
-    a4
-    @close="prev = ''"
+  <Modal v-if="prev" title="신청서 미리보기 (A4)" wide a4 @close="prev = ''"
     ><p class="muted" style="font-size: 13px; margin: 0 0 8px">
       노란색: 이 상품에서 직접 넣은 부분 · 회색 줄: 표시 안 함으로 뺀 부분 (구매자 PDF에는 색이 없습니다)
     </p>
