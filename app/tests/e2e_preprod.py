@@ -63,13 +63,16 @@ async def local_part(b):
 
     # ── 관리자(LEAD): 견적유효기간·견적 담당자·판매 재개·삭제·신청서 개별 문구
     await admin_login(pg, 'lead')
-    await pg.goto(U + 'admin/quote-setting'); await W(pg, 900); ex0 = await pg.inner_text('#q-valid-ex'); await pg.fill('#q-valid', '0'); bad = not await pg.eval_on_selector('#q-valid', 'e => e.checkValidity()')
-    ok('TC-A-09b 견적유효기간 입력: 발급일로부터 N개월(숫자), 예시 날짜 표시, 0개월은 저장 안 됨', await pg.get_attribute('#q-valid', 'type') == 'number' and until(1) in ex0 and bad, ex0)
-    day = until(3); await pg.check('input[name=q-vmode][value=D]'); await pg.fill('#q-valid-date', until(13)); late = not await pg.eval_on_selector('#q-valid-date', 'e => e.checkValidity()'); await pg.fill('#q-valid-date', day); exd = await pg.inner_text('#q-valid-ex'); await pg.click('#qform .btn.primary'); await W(pg, 1200)
-    await pg.click('#arefresh'); await W(pg, 1200); ok('TC-A-09c 견적유효기간을 마지막 날짜로: 12개월 안만, 저장한 날짜가 그대로 보임', late and day + '까지' in exd and await pg.input_value('#q-valid-date') == day and await pg.is_checked('input[name=q-vmode][value=D]') and await pg.is_disabled('#q-valid') and not await pg.locator('#valid-chip').count(), exd)
+    await pg.goto(U + 'admin/quote-setting'); await W(pg, 900); V = '#q-valid-kcia '; ex0 = await pg.inner_text(V + '.ex'); await pg.fill(V + '.n', '0'); bad = not await pg.eval_on_selector(V + '.n', 'e => e.checkValidity()')
+    ok('TC-A-09b 견적유효기간 입력: 발급일로부터 N개월(숫자), 예시 날짜 표시, 0개월은 저장 안 됨', await pg.get_attribute(V + '.n', 'type') == 'number' and await pg.locator('#q-valid-other .n').count() == 1 and until(1) in ex0 and bad, ex0)
+    day = until(3); picked = lambda: pg.eval_on_selector_all(V + 'select', "e => e.map(x => x.value.padStart(2, '0')).join('-')")
+    async def pick(ymd):  # 년 → 월 → 일 순서로 고른다
+        for part, v in zip('ymd', ymd.split('-')): await pg.select_option(V + f'[data-part={part}]', str(int(v)))
+    await pg.check(V + 'input[value=D]'); last = f'{datetime.date.today().year + 1}-12-31'; await pick(last); await pg.click('#qform .btn.primary'); await W(pg, 900); late = (last <= until(12) or '12개월' in await pg.inner_text('body')) and (last <= until(12) or await pg.evaluate("((JSON.parse(localStorage.getItem('loadb:tb_quote_setting') || 'null') || { rows: [{}] }).rows[0].valid_until_dt) ?? null") is None); await pick(day); exd = await pg.inner_text(V + '.ex'); await pg.click('#qform .btn.primary'); await W(pg, 1200)
+    await pg.click('#arefresh'); await W(pg, 1200); ok('TC-A-09c 견적유효기간을 마지막 날짜로: 12개월 안만, 저장한 날짜가 그대로 보임', late and day + '까지' in exd and await picked() == day and await pg.is_checked(V + 'input[value=D]') and await pg.is_disabled(V + '.n') and not await pg.locator('#valid-chip').count(), exd)
     await pg.evaluate("() => { const k = 'loadb:tb_quote_setting', t = JSON.parse(localStorage.getItem(k)); t.rows[0].valid_until_dt = '2026-01-02'; localStorage.setItem(k, JSON.stringify(t)); }"); await pg.reload(); await W(pg, 1500); chip = await pg.inner_text('#valid-chip') if await pg.locator('#valid-chip').count() else ''
-    ok('TC-A-09d 정한 날짜가 지나면 개월로 돌아가고 맨 위와 화면에 알림', '1개월로 돌아감' in chip.replace('1 개월', '1개월') and '2026-01-02' in await pg.inner_text('#q-valid-passed') and await pg.is_checked('input[name=q-vmode][value=M]'), chip)
-    await pg.fill('#q-valid', '2'); await pg.click('#qform .btn.primary'); await W(pg, 1200); ok('TC-A-09d 다시 저장하면 알림이 사라짐', not await pg.locator('#valid-chip, #q-valid-passed').count())
+    ok('TC-A-09d 정한 날짜가 지나면 개월로 돌아가고 맨 위와 화면에 알림', '1개월로 돌아감' in chip.replace('1 개월', '1개월') and '2026-01-02' in await pg.inner_text(V + '.passed') and await pg.is_checked(V + 'input[value=M]'), chip)
+    await pg.fill(V + '.n', '2'); await pg.click('#qform .btn.primary'); await W(pg, 1200); ok('TC-A-09d 다시 저장하면 알림이 사라짐', not await pg.locator('#valid-chip, .vp .passed').count())
     await pg.goto(U + 'admin/products/1'); await W(pg, 1200); await pg.select_option('#q-name', '3'); await W(pg, 300)
     qa = {k: await pg.input_value('#q-' + k) for k in ('title', 'tel', 'mail')}
     ok('TC-A4-04 견적 담당자를 고르면 직책·전화·이메일 자동', all(qa.values()) and '@' in qa['mail'], qa)
@@ -84,14 +87,12 @@ async def local_part(b):
     ok('TC-A4-03 상품 삭제: 목록에서 빠짐', '/admin/products' in pg.url and '7647-01-0' not in await pg.inner_text('#g'))
     # 신청서 비고 '직접 입력'·각주 '표시 안 함' (상품 6 크실렌, 비화산협) — 저장 전 미리보기·PDF (FR-67, FR-68)
     await pg.goto(U + 'admin/products/6'); await W(pg, 1500)
-    await pg.check('input[name=a-foot][value=inh]'); await W(pg, 200); base_foot = (await pg.inner_text('#i-foot')).replace('공통 양식:', '').strip()
-    cus_foot = await pg.input_value('#a-foot'); await pg.check('input[name=a-foot][value=hide]')
+    await pg.fill('#a-foot', '* 지울 각주'); await pg.fill('#a-foot', '')
     await pg.check('input[name=a-notes][value=cus]'); await pg.fill('#a-notes', '1. 개별비고-자동 첫째\n2. 개별비고-자동 둘째'); await W(pg, 300)
     await pg.click('#a-prev'); await W(pg, 1500)
     pv = await pg.inner_text('.modal'); pvt = await pg.inner_text('.modal header, .modal .modal-head, .modal h2, .modal h3 >> nth=0') if await pg.locator('.modal h2, .modal header').count() else pv[:80]
     bg = await pg.eval_on_selector('.modal .a4doc', 'e => getComputedStyle(e).backgroundImage')
-    feet = [x for x in (base_foot, cus_foot) if x and x != '(각주 없음)']
-    ok('TC-A4-06 저장 전 [신청서 미리보기]: 입력 중인 비고(직접 입력)로 표시, 각주 표시 안 함', '개별비고-자동 첫째' in pv and '개별비고-자동 둘째' in pv and all(f[:30] not in pv for f in feet), feet)
+    ok('TC-A4-06 저장 전 [신청서 미리보기]: 입력 중인 비고(직접 입력)로 표시, 비운 각주는 넣지 않음', '개별비고-자동 첫째' in pv and '개별비고-자동 둘째' in pv and '지울 각주' not in pv)
     ok('TC-M6-03 비화산협 물질: 티오이십일 양식 + 워터마크(A4)', '티오이십일 양식' in pv and bg.startswith('url('), [pvt[:60], bg[:30]])
     async with pg.expect_download(timeout=90000) as dl: await pg.click('.modal [data-apdf]')
     ok('TC-A4-06 미리보기에서 PDF 내려받기', (await dl.value).suggested_filename.endswith('.pdf'), (await dl.value).suggested_filename)
@@ -126,7 +127,7 @@ async def local_part(b):
     tpl = await pg.inner_text('#tpl'); await save_app(pg); await W(pg, 1200)
     await pg.click('#pdf'); await W(pg, 1500); pv = await pg.inner_text('.modal'); bg = await pg.eval_on_selector('.modal .a4doc', 'e => getComputedStyle(e).backgroundImage'); await close_modals(pg)
     ok('TC-M6-03 비화산협 신청서: 티오이십일 양식·워터마크 티오이십일', '티오이십일 양식' in tpl and '티오이십일(TO21)' in tpl and bg.startswith('url('), tpl)
-    ok('TC-A4-05 구매자 신청서 미리보기에 개별 비고, 각주 없음', '개별비고-자동 첫째' in pv and all(f[:30] not in pv for f in feet))
+    ok('TC-A4-05 구매자 신청서 미리보기에 개별 비고, 각주 없음', '개별비고-자동 첫째' in pv and '지울 각주' not in pv)
     async with pg.expect_download(timeout=90000) as dl: await pdf_down(pg)
     await dl.value; await W(pg, 800); dm = await pg.inner_text('.modal'); await close_modals(pg); hist = await pg.inner_text('main')
     ok('TC-M6-03 신청서 PDF: 안내에 문서번호, 발급 이력에 티오이십일 양식', '문서번호 A-' in dm and '다운로드 · 티오이십일 양식' in hist, dm.replace('\n', ' ')[:120])

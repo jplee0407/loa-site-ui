@@ -27,7 +27,7 @@
             <tr>
               <th>CAS No.</th>
               <th>KE 번호</th>
-              <th>화학물질명</th>
+              <th>영문 물질명</th>
             </tr>
           </thead>
           <tbody>
@@ -57,8 +57,8 @@
         </button>
       </h2>
       <p class="muted small">
-        양식의 칸: 연번 · KE 번호 · 화학물질명 · CAS NO(일반) · CAS NO(NO). 받은 원본 목록도 칸 이름이 같으면 그대로
-        올릴 수 있습니다. 올린 파일의 내용이 전체 목록이 됩니다.
+        양식의 칸: CAS 번호 · KE 번호 · 영문 물질명. 받은 원본 목록(연번 · KE 번호 · 화학물질명 · CAS NO)도 그대로 올릴
+        수 있습니다. 올린 파일의 내용이 전체 목록이 됩니다.
       </p>
       <input :key="fileKey" type="file" v-file id="sub-file" accept=".xlsx" @change="check" />
       <p v-if="busy" class="muted" id="sub-busy" role="status">{{ busy }}</p>

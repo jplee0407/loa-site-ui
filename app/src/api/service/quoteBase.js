@@ -3,6 +3,7 @@ import { rows, now } from '../store/db';
 import { BizError } from './common';
 import { calcDoc } from '@/domain/docs-v2';
 import { orderError, orderSig } from '@/domain/order';
+import { quoteValidText } from '@/domain/quoteValid';
 import { priceMap } from '@/domain/pricing';
 import { availableOrder } from '@/domain/quoteChange';
 export async function product(id) {
@@ -23,8 +24,15 @@ export function orderOf(i) {
     uses: i.uses == null || i.uses === '' ? 1 : +i.uses,
     cu: con == null ? !!i.cu : con > 0,
     con,
-    opt: { exp: !!o.exp, doc: !!o.doc, f26: !!o.f26, stamp: !!o.stamp, risk: o.risk !== false }
+    use_kind: reg === 'UP' ? i.use_kind || 'SAME' : null,
+    opt: { cu: o.cu !== false, exp: !!o.exp, doc: !!o.doc, f26: !!o.f26, stamp: !!o.stamp, risk: o.risk !== false }
   };
+}
+/** 저장된 신청 조건. 12-30 전의 자료에 없던 값(톤수 상향의 용도, 추가금액 선택)은 채우지 않고 비워 두어 비교하지 않는다 */
+export function savedOrder(i) {
+  const o = orderOf(i),
+    cu = (i.opt || {}).cu;
+  return { ...o, use_kind: i.use_kind ?? null, opt: { ...o.opt, cu: cu == null ? undefined : !!cu } };
 }
 // 신청 조건이 맞는지: 가격이 없는 구간은 INQUIRY_BAND(별도 문의, FR-16)
 export function requireOrder(prod, prices, o) {
@@ -47,11 +55,20 @@ export async function quoteLines(data, items) {
 }
 /** 발급한 견적서를 나중에도 똑같이 그릴 수 있게 그때의 자료를 통째로 담는다 */
 export function quoteSnapshot(data, lines, kind) {
+  const products = data.products.filter(p => lines.some(l => l.mid === p.id)),
+    { valid_other, ...QSET } = data.QSET;
   return {
     v: data.v,
     ITEMS: data.ITEMS,
-    products: data.products.filter(p => lines.some(l => l.mid === p.id)),
-    QSET: data.QSET,
+    products,
+    QSET: {
+      ...QSET,
+      valid: quoteValidText(
+        data.QSET,
+        products.map(p => p.kcia),
+        now().slice(0, 10)
+      )
+    },
     ME: data.ME,
     FX: data.FX,
     today: now().slice(0, 10),

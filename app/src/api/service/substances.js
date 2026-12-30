@@ -1,19 +1,18 @@
 // 기존화학물질 목록 (FR-90, SCR-A-19). 테스트 사이트용이며 서버는 substance 폴더가 같은 일을 한다
 import { rows, mutate, now } from '../store/db';
 import { BizError, audit, requireAdmin } from './common';
-import { normCas } from '@/domain/search';
+import { byFound, normCas } from '@/domain/search';
 import { keKey, substanceBook, substanceErrors } from '@/domain/substance';
 import { countNoCas, countOddCas, listDiff, listProblems, productProblems, toSubstance } from '@/domain/substanceList';
 
 export const TEST_MAX_ROWS = 3000; // 브라우저와 공개 저장소에 저장하므로 전체 목록(약 37,000종)은 받지 않는다
 
+/** 하이픈 없이 적은 CAS 번호는 숫자가 모두 같을 때만 찾는다 */
+const exactDigits = (cas, q) => ((cas || '').replaceAll('-', '') === q.trim() ? q.trim() : '');
 export async function searchSubstances({ q = '', size = 50 } = {}) {
   requireAdmin();
-  const word = q.trim().toLowerCase();
-  const has = r => [r.ke_no, r.name_en, r.cas_no || ''].some(v => v.toLowerCase().includes(word));
-  const found = (await rows('tb_substance'))
-    .filter(r => !word || has(r) || (r.cas_no || '').replaceAll('-', '') === word)
-    .sort((a, b) => a.seq_no - b.seq_no);
+  const all = (await rows('tb_substance')).toSorted((a, b) => a.seq_no - b.seq_no),
+    found = byFound(all, q, r => [r.ke_no, r.name_en, r.cas_no, exactDigits(r.cas_no, q)]);
   return { rows: found.slice(0, size), total: found.length };
 }
 

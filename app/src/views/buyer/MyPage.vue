@@ -128,7 +128,7 @@ import { api } from '@/api';
 import { run, toast } from '@/composables/ui';
 import { useCartAdd } from '@/composables/cartAdd';
 import { num, ymdhm, BUY_ST_NM as ST, buyStCls as stCls } from '@/domain/format';
-const regNm = r => r.reg_full.replace('(톤수 상향)', ''); // 옆의 톤수 칸에 '10~100톤 → 100~1,000톤'으로 보인다
+const regNm = r => r.reg_full.replace(/\(톤수 상향[^)]*\)/, ''); // 옆의 톤수 칸에 '10~100톤 → 100~1,000톤'으로 보인다
 // 핵심 칸만 보여 준다(12-25). 용도·문서번호는 [자세히], 견적 조건은 견적서에서 본다
 const bcols = [
   { key: 'reg_dt', label: '신청일' },
@@ -171,6 +171,7 @@ async function addAgain(row, confirm = false) {
 const orderOfApplication = a => ({
   product_id: a.product_id,
   reg: a.reg_cd,
+  use_kind: a.use_kind_cd,
   from: a.from_band_no,
   band: a.band_no,
   uses: a.use_cnt,

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { matchSearch, searchPage, splitTerms, looksCas, normCas, casCheckOk, parseCas } from './search';
+import { byFound, matchSearch, searchPage, splitTerms, looksCas, normCas, casCheckOk, parseCas } from './search';
 const P = [
   { product_id: 1, cas_no: '7440-02-0', name_ko: '니켈', name_en: 'Nickel' },
   { product_id: 2, cas_no: '108-88-3', name_ko: '톨루엔', name_en: 'Toluene' },
@@ -43,6 +43,27 @@ describe('검색 규칙 (FR-01)', () => {
   });
   it('물질명은 국문·영문 일부로 찾고 같은 물질은 한 번만', () => {
     expect(ids(matchSearch(P, 'nickel;니켈;아세톤'))).toEqual([1, 3, 'X:아세톤']);
+  });
+});
+
+describe('찾은 순서 (FR-02)', () => {
+  const rows = ['염화니켈', '니켈', '니켈 황화물', '톨루엔', 'Nickel', '질산니켈'].map((name, id) => ({ id, name }));
+  const order = q => byFound(rows, q, r => [r.name]).map(r => r.id);
+  it('똑같은 것, 그 글자로 시작하는 것, 들어 있는 것 순서이고 같은 순위는 원래 순서', () => {
+    expect(order('니켈')).toEqual([1, 2, 0, 5]);
+    expect(order(' NICK ')).toEqual([4]);
+  });
+  it('찾을 말이 없으면 그대로, 여러 칸이면 가장 앞선 칸을 따른다', () => {
+    expect(order('')).toEqual([0, 1, 2, 3, 4, 5]);
+    const two = [
+      { id: 1, a: '가나', b: null },
+      { id: 2, a: '다', b: '나' }
+    ];
+    expect(byFound(two, '나', r => [r.a, r.b]).map(r => r.id)).toEqual([2, 1]);
+  });
+  it('물질 검색도 같은 순서', () => {
+    const products = rows.map(r => ({ product_id: r.id, name_ko: r.name, name_en: null, cas_no: '108-88-3' }));
+    expect(matchSearch(products, '니켈').map(r => r.product_id)).toEqual([1, 2, 0, 5]);
   });
 });
 

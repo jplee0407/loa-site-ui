@@ -1,4 +1,4 @@
-// 환경공단 안내, α 상자, 용도 수 표기 (FR-63·67·85, 2026-12-28 결정). 이미 발급한 문서(버전 4까지)는 예전 모양 그대로
+// 환경공단 안내, α 상자, 용도 수 표기 (FR-63·67·85, 2026-12-28 결정). 이미 발급한 문서(버전 5까지)는 예전 모양 그대로
 import { createDocs } from './docs-render';
 import { withKeco, withGovernmentNote } from './docs-v2';
 import { DOC_VERSION } from './docShared';
@@ -52,22 +52,64 @@ const application = (v, m, st) =>
   createDocs(context(v)).fullApp(m, { reg: 'NEW', band: 1, uses: 1, cu: 'X', opt: {}, b: BUYER, ...st }, '');
 const GUIDE = '한국환경공단에 업체 단위로 직접 구매';
 
-describe('구매신청서', () => {
-  it('환경공단 안내는 티오이십일 후발등록에서 고른 톤수에 정부생산자료 가격이 있을 때만', () => {
-    expect(application(DOC_VERSION, product(false))).toContain('2. ‘시험자료 참조권’ 비용은');
-    expect(application(DOC_VERSION, product(false), { band: 2 })).not.toContain(GUIDE);
-    expect(application(DOC_VERSION, product(false), { band: 3 })).not.toContain(GUIDE);
-    expect(application(DOC_VERSION, product(false), { reg: 'UP', from: 0 })).not.toContain(GUIDE);
-    expect(application(DOC_VERSION, product(true))).not.toContain(GUIDE);
+const OWN = {
+  foot: { m: 'cus', t: '이 물질만의 각주' },
+  notes: { m: 'cus', list: ['1. 가', '2. 별도의 비용(α)이 발생한다.', '3. 끝'] },
+  notes_chg: { m: 'cus', list: ['1. 변경등록 비고(α)'] },
+  hide: []
+};
+describe('구매신청서: 물질마다 정한 대로 (문서 버전 6, 12-30)', () => {
+  it('환경공단 안내는 네 양식 모두, 고른 톤수에 정부생산자료 가격이 있을 때. 용도 추가는 뺀다', () => {
+    for (const kcia of [true, false]) {
+      expect(application(6, product(kcia))).toContain(GUIDE);
+      expect(application(6, product(kcia), { reg: 'UP', from: 0 })).toContain(GUIDE);
+      expect(application(6, product(kcia), { reg: 'ADD' })).not.toContain(GUIDE);
+      expect(application(6, product(kcia), { band: 2 })).not.toContain(GUIDE);
+    }
   });
-  it('α 상자는 화산협 구분으로 정하고, 상품에 예전에 골라 둔 값은 쓰지 않는다', () => {
+  it('물질에 적은 환경공단 문구가 있으면 그 문구', () => {
+    const html = application(6, product(true, { keco_note: '첫 줄 안내\n* 둘째 줄' }));
+    expect(html).toContain('첫 줄 안내');
+    expect(html).toContain('* 둘째 줄');
+    expect(html).not.toContain(GUIDE);
+  });
+  it('α 상자는 비고에 (α)가 있는 물질에만, 그 비고 바로 아래', () => {
+    expect(application(6, product(true, { noncarc: true }))).not.toContain('abox');
+    const html = application(6, product(true, { noncarc: true, app: OWN }));
+    expect(html).toMatch(/별도의 비용\(α\)이 발생한다\.<\/p><table class="abox[^>]*><tr><td><div>상자nc /);
+    expect(application(6, product(true, { noncarc: true, carc: true, app: OWN }))).toContain('상자ncc ');
+  });
+  it('각주는 물질에 적은 것만 표 바로 아래, 변경등록은 변경등록 비고', () => {
+    const html = application(6, product(true, { app: OWN }));
+    expect(html).toContain('foot2">이 물질만의 각주');
+    const changed = application(6, product(true, { app: OWN }), { reg: 'ADD' });
+    expect(changed).toContain('1. 변경등록 비고(α)');
+    expect(changed).not.toContain('별도의 비용(α)');
+    expect(application(5, product(true, { app: OWN }), { reg: 'ADD' })).not.toContain('변경등록 비고');
+  });
+  it("0원은 '-'로 적는다. 버전 5까지는 적힌 그대로", () => {
+    const free = product(true, { price: { t1: [100, 'KRW'], adm: [0, 'KRW'] } });
+    expect(application(6, free)).not.toMatch(/>\D?0</);
+    expect(application(5, free)).toMatch(/>\D?0</);
+  });
+});
+
+describe('구매신청서', () => {
+  it('버전 5: 환경공단 안내는 티오이십일 후발등록에서 고른 톤수에 정부생산자료 가격이 있을 때만', () => {
+    expect(application(5, product(false))).toContain('2. ‘시험자료 참조권’ 비용은');
+    expect(application(5, product(false), { band: 2 })).not.toContain(GUIDE);
+    expect(application(5, product(false), { band: 3 })).not.toContain(GUIDE);
+    expect(application(5, product(false), { reg: 'UP', from: 0 })).not.toContain(GUIDE);
+    expect(application(5, product(true))).not.toContain(GUIDE);
+  });
+  it('버전 5: α 상자는 화산협 구분으로 정하고, 상품에 예전에 골라 둔 값은 쓰지 않는다', () => {
     const chosen = { app: { foot: { m: 'inh' }, notes: { m: 'inh' }, alpha: { m: 'hide' }, hide: ['doc'] } };
     for (const reg of ['NEW', 'ADD']) {
-      expect(application(DOC_VERSION, product(true, chosen), { reg })).toContain('상자ncc ');
-      expect(application(DOC_VERSION, product(false), { reg })).toContain('상자to ');
+      expect(application(5, product(true, chosen), { reg })).toContain('상자ncc ');
+      expect(application(5, product(false), { reg })).toContain('상자to ');
     }
-    expect(application(DOC_VERSION, product(true))).toContain('상자ncc 320만원');
-    expect(application(DOC_VERSION, product(true))).toMatch(/2\. ‘위해성에 관한 자료’[^<]*<\/p><table class="abox/);
+    expect(application(5, product(true))).toContain('상자ncc 320만원');
+    expect(application(5, product(true))).toMatch(/2\. ‘위해성에 관한 자료’[^<]*<\/p><table class="abox/);
   });
   it("화산협: 노출평가 가격이 없으면 줄은 남기고 '-'로 적으며 α 상자를 넣지 않는다", () => {
     const html = application(DOC_VERSION, product(true, { price: { t1: [100, 'KRW'] } }));
@@ -113,7 +155,8 @@ const quote = (v, items) => {
 describe('견적서', () => {
   it('환경공단 안내는 환율 줄 앞, 통합이면 해당 물질 이름만', () => {
     const one = quote(DOC_VERSION, [item(1)]);
-    expect(one).toContain('산업적(전문적) 용도 2개 · 소비자 용도 1개');
+    expect(one).toContain('산업적(전문적) 용도 2개 · 전문가/소비자 용도 1개');
+    expect(quote(5, [item(1)])).toContain('산업적(전문적) 용도 2개 · 소비자 용도 1개');
     expect(one.indexOf(GUIDE)).toBeGreaterThan(0);
     expect(one.indexOf(GUIDE)).toBeLessThan(one.indexOf('※ 적용 환율'));
     expect(one).not.toContain('[한국환경공단 자료]');

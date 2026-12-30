@@ -6,7 +6,7 @@ export const INQUIRY_BAND = 3;
  * @param {Pick<import('./types').Product, 'max_band'>} product @param {import('./types').PriceMap} prices @param {number} band @returns {boolean} */
 export function bandOk(product, prices, band) {
   const p = prices['T' + band];
-  return band <= product.max_band && !!p && p.price_amt != null;
+  return band <= product.max_band && !!p && Number(p.price_amt) > 0;
 }
 /** 원화 환산: 외화 × 환율을 원 단위 반올림
  * @param {number | null} v @param {string} cur @param {import('./types').FxMap} fx @returns {number} */

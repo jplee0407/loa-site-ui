@@ -21,18 +21,32 @@ function itemsOfLine(line, base) {
   return /(^|[^비])발암물질/.test(line) ? [base + 'C'] : [base];
 }
 /** 이 조건의 노출평가 금액이 등록되어 있는지(비발암·발암 중 하나라도)
- * @param {import('./types').PriceMap} prices @param {{reg: string, from?: number | null}} order @param {boolean} simple @returns {boolean} */
-export function hasExposurePrice(prices, order, simple) {
-  const base = expBase(order, simple);
+ * @param {import('./types').PriceMap} prices @param {{reg: string, from?: number | null, use_kind?: import('./order').UseKind | null}} order @param {boolean} simple
+ * @param {boolean} [oldRules] 문서 버전 5까지의 규칙 @returns {boolean} */
+export function hasExposurePrice(prices, order, simple, oldRules = false) {
+  const base = expBase(order, simple, oldRules);
   return [base, base + 'C'].some(cd => prices[cd] && prices[cd].price_amt != null);
 }
 /** @param {string[]} lines 원본 문구 @param {import('./types').PriceMap} prices
- * @param {{reg: string, from?: number | null}} order @param {boolean} simple 간소화 등록 물질 @returns {string[]} */
-export function alphaLines(lines, prices, order, simple) {
-  const base = expBase(order, simple);
+ * @param {{reg: string, from?: number | null, use_kind?: import('./order').UseKind | null}} order @param {boolean} simple 간소화 등록 물질
+ * @param {boolean} [oldRules] 문서 버전 5까지의 규칙 @returns {string[]} */
+export function alphaLines(lines, prices, order, simple, oldRules = false) {
+  const base = expBase(order, simple, oldRules);
   return lines.map(line => {
     const items = itemsOfLine(line, base);
     let at = 0;
     return line.replace(FIXED_AMOUNT, () => amountText(prices[items[Math.min(at++, items.length - 1)]]));
   });
+}
+/** 물질마다 정한 α 안내: 고른 발암·비발암의 문구만, 금액은 등록한 가격. 간소화 등록 물질과 노출평가 가격이 없는 물질은 없음 (FR-63, 12-30)
+ * @param {Record<string, string[]>} texts 양식의 문구(nc 비발암, ncc 비발암과 발암)
+ * @param {{carc?: boolean, noncarc?: boolean, simple?: boolean}} m @param {import('./types').PriceMap} prices
+ * @param {Parameters<typeof alphaLines>[2]} order @returns {string[]} */
+export function ownAlphaLines(texts, m, prices, order) {
+  if (m.simple || !hasExposurePrice(prices, order, false)) return [];
+  if (m.carc && m.noncarc) return alphaLines(texts.ncc || [], prices, order, false);
+  if (!m.carc) return alphaLines(texts.nc || [], prices, order, false);
+  const carcPrices = { ...prices, EXP: prices.EXPC, ADD: prices.ADDC, REEXP: prices.REEXPC };
+  const lines = (texts.nc || []).map(t => t.replace('비발암물질', '발암물질'));
+  return alphaLines(lines, carcPrices, order, false);
 }

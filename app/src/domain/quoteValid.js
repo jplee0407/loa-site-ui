@@ -29,6 +29,20 @@ export const validDatePassed = (setting, today) => !!setting.valid_until_dt && s
 export const validPeriodInForce = (setting, today) =>
   setting.valid_until_dt && !validDatePassed(setting, today) ? setting.valid_until_dt : setting.valid_period;
 
+/** 비화산협 물질의 설정을 같은 모양으로. 12-30 전의 설정에는 칸이 없어 화산협과 같은 값을 쓴다 (FR-64)
+ * @param {{valid_period: string, valid_until_dt?: string | null, other_valid_period?: string, other_valid_until_dt?: string | null}} setting
+ * @returns {{valid_period: string, valid_until_dt?: string | null}} */
+export const otherValidSetting = setting =>
+  setting.other_valid_period
+    ? { valid_period: setting.other_valid_period, valid_until_dt: setting.other_valid_until_dt }
+    : setting;
+/** 한 견적서에 화산협과 비화산협이 섞이면 먼저 끝나는 쪽을 쓴다 (FR-64)
+ * @param {{valid: string, valid_other?: string}} qset @param {boolean[]} kcias 물질마다 화산협인지 @param {string} today @returns {string} */
+export function quoteValidText(qset, kcias, today) {
+  const texts = [...new Set(kcias)].map(kcia => (kcia ? qset.valid : (qset.valid_other ?? qset.valid)));
+  return texts.sort((a, b) => quoteValidUntil(today, a).localeCompare(quoteValidUntil(today, b)))[0] ?? qset.valid;
+}
+
 /** 견적유효기간 마지막 날 'YYYY-MM-DD'
  * @param {string} issueDt 발급일(시각) 'YYYY-MM-DD…'
  * @param {string | null | undefined} text 설정 글자 ('N개월' 또는 마지막 날짜 'YYYY-MM-DD')

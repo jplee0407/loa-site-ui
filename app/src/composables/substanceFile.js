@@ -2,13 +2,12 @@
 import { readSheets } from './xlsx';
 import { box, fill, FONT, NAVY, save, TINT } from './reportSheet';
 
-const COLUMNS = [
-  { key: 'seq_no', label: '연번', width: 10 },
-  { key: 'ke_no', label: 'KE 번호', width: 16, must: true },
-  { key: 'name_en', label: '화학물질명', width: 60, must: true },
-  { key: 'cas_no', label: 'CAS NO(일반)', width: 18, must: true },
-  { key: 'cas_digits', label: 'CAS NO(NO)', width: 18 }
-];
+const FORM_COLUMNS = [
+  { key: 'cas_no', label: 'CAS 번호', width: 18, origin: 'CAS NO(일반)' },
+  { key: 'ke_no', label: 'KE 번호', width: 16 },
+  { key: 'name_en', label: '영문 물질명', width: 60, origin: '화학물질명' }
+]; // origin: 받은 원본 목록의 칸 이름
+const ORIGIN_ONLY = { seq_no: '연번', cas_digits: 'CAS NO(NO)' }; // 원본 목록에만 있는 칸. 없어도 된다
 const FORM_ROWS = 2000; // 글자 서식을 미리 넣어 두는 줄 수. 넘어도 올릴 수 있다
 const clean = v => String(v ?? '').trim();
 const headKey = v => clean(v).replace(/\s/g, '').toUpperCase();
@@ -27,8 +26,8 @@ export async function readSubstanceFile(file) {
   if (at < 0) throw guide("머리글('KE 번호')을 찾을 수 없습니다. [업로드 양식 다운로드]의 칸 이름을 확인해 주세요.");
   const rows = sheets[at].rows,
     head = rows[heads[at]].map(headKey),
-    spot = Object.fromEntries(COLUMNS.map(c => [c.key, head.indexOf(headKey(c.label))]));
-  const missing = COLUMNS.filter(c => c.must && spot[c.key] < 0).map(c => c.label);
+    spot = columnSpots(head);
+  const missing = FORM_COLUMNS.filter(c => spot[c.key] < 0).map(c => c.label);
   if (missing.length) throw guide(`엑셀에 '${missing.join("', '")}' 칸이 없습니다.`);
   const list = rows
     .map((cells, i) => toRow(cells, i + 1, spot))
@@ -36,6 +35,14 @@ export async function readSubstanceFile(file) {
     .filter(r => r.ke_no || r.name_en || r.cas_no);
   if (!list.length) throw guide('목록에 물질이 없습니다. 머리글 아래에 물질을 입력해 주세요.');
   return list;
+}
+/** 칸 이름 → 몇 번째 칸인지. 없으면 -1 */
+function columnSpots(head) {
+  const find = label => (label ? head.indexOf(headKey(label)) : -1);
+  return {
+    ...Object.fromEntries(FORM_COLUMNS.map(c => [c.key, Math.max(find(c.label), find(c.origin))])),
+    ...Object.fromEntries(Object.entries(ORIGIN_ONLY).map(([key, label]) => [key, find(label)]))
+  };
 }
 function toRow(cells, row_no, spot) {
   const at = key => (spot[key] < 0 ? '' : clean(cells[spot[key]]));
@@ -54,7 +61,7 @@ export async function downloadSubstanceForm() {
   const { default: ExcelJS } = await import('exceljs');
   const wb = new ExcelJS.Workbook(),
     ws = wb.addWorksheet('기존화학물질', { views: [{ state: 'frozen', ySplit: 1 }] });
-  COLUMNS.forEach((c, i) => {
+  FORM_COLUMNS.forEach((c, i) => {
     ws.getColumn(i + 1).width = c.width;
     const cell = ws.getCell(1, i + 1);
     cell.value = c.label;

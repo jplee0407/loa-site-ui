@@ -67,7 +67,7 @@ async def mypage(p):
     await p.locator('.modal footer .btn').last.click(); ok('접수된 물질은 카트에서 빠짐', [r['product']['cas_no'] for r in await call(p, 'listCart')] == ['108-88-3'])
     await p.click('[data-again]'); ok('다시 담기: 이미 신청한 물질이면 먼저 물음', await wait(p, '.modal', '이미 신청한 물질입니다')); await layout(p, '다시담기', '.modal'); await p.click('[data-dup=cancel]')
     await p.click('#buy tbody tr >> nth=0 >> a.btn'); await p.wait_for_selector('#pinfo')
-    info = await text(p, '#pinfo'); ok('구매건 상세', '날인본.pdf' in info and '7440-02-0' in info and '2개 · 소비자 용도 있음(1개)' in info, info)
+    info = await text(p, '#pinfo'); ok('구매건 상세', '날인본.pdf' in info and '7440-02-0' in info and '산업적(전문적) 1개 · 전문가/소비자 1개' in info, info)
     await layout(p, '구매건상세'); await p.click('#cancel'); await p.click('[data-ok]'); ok('구매신청 취소', await wait(p, '#pinfo', '취소')); ok('취소해도 카트로 돌아오지 않음', len(await call(p, 'listCart')) == 1)
     await p.goto(U + 'mypage'); await p.click('[data-again]'); await wait(p, '.toast', '담았습니다'); again = [r for r in await call(p, 'listCart') if r['product']['cas_no'] == '7440-02-0']
     ok('다시 담기: 신청과 같은 조건, 새 구매라 견적서는 새로 받음', len(again) == 1 and again[0]['order']['cu'] is True and again[0]['order']['con'] == 1 and not again[0].get('quote_no'), again)
@@ -92,6 +92,20 @@ async def lists(p):
     ok('사업자등록증: 올린 사람은 열 수 있음', await link.count() == 1 and (await p.request.get(await link.evaluate('a => a.href'))).ok)
     await p.click('#withdraw'); await p.check('#wd-ok'); await p.fill('#wd-pw', 'wrongpass1!'); await p.click('.modal [data-ok]'); ok('탈퇴: 틀린 비밀번호는 거절', await wait(p, '#wd-err', '일치하지'))
     await layout(p, '탈퇴', '.modal'); await p.click('.modal footer .btn.ghost'); await p.wait_for_selector('.modal', state='detached')
+
+
+async def upgrade(p):
+    """톤수 상향의 용도 신규추가가 화면 → 카트 → 견적서 → 신청서까지 이어지고 금액이 다르다 (FR-83·84)"""
+    await p.goto(U + 'search?q=108-88-3'); await p.click('#results tbody tr >> nth=0 >> .btn'); await p.wait_for_selector('.modal [data-item=STAMP]')
+    await p.check('input[name=reg][value=CHG]'); await p.check('input[name=from][value="1"]'); await p.check('input[name=band][value="2"]'); await p.check('input[name=o-exp]'); await p.wait_for_timeout(700)
+    same = await text(p, '.modal [data-item=EXP]'); await p.check('input[name=usekind][value=ADD]'); await p.wait_for_timeout(700); add = await text(p, '.modal [data-item=EXP]')
+    ok('톤수 상향: 용도 변경없음과 용도 신규추가의 금액이 다름', same != add and '원' in await text(p, '.modal .order-lines'), (same, add))
+    await p.click('.modal [data-act=add]')
+    if await wait(p, '.modal', '이미'): await p.locator('[data-dup=add]').click()
+    await p.wait_for_timeout(900); line = next(r for r in await call(p, 'listCart') if r['order']['reg'] == 'UP'); ok('카트에 고른 용도가 남음', line['order']['use_kind'] == 'ADD', line['order'])
+    await p.goto(U + 'cart'); await p.locator('#cart tbody tr:has-text("변경등록") [data-quote-one]').click(); await p.wait_for_selector('.modal .qdoc'); q = await text(p, '.modal .qdoc'); ok('견적서에 용도 신규추가', '용도 신규추가' in q, q[:400])
+    await p.locator('.modal footer .btn.ghost').click(); await p.locator('#cart tbody tr:has-text("변경등록") a.btn').click(); await p.wait_for_selector('#save:not([disabled])'); bar = await text(p, '.regbar-v'); await p.click('#save'); await p.wait_for_selector('#pdf:not([disabled])'); ok('신청서에 용도 신규추가, 저장됨', '용도 신규추가' in bar, bar)
+    await p.goto(U + 'mypage'); await p.click('#buy tbody tr >> nth=0 >> a.btn'); await p.wait_for_selector('#pinfo'); info = await text(p, '#pinfo'); ok('구매건 상세에 용도 신규추가', '용도 신규추가' in info, info)
 
 
 async def pdf_failure(p):
@@ -123,7 +137,7 @@ async def main():
     async with async_playwright() as pw:
         b = await getattr(pw, ENGINE).launch(); p = await new_page(b, errors); uid = 'srv' + str(random.randint(100000, 999999))
         for step in (lambda: signup(p, uid), lambda: login(p, False, uid, 'testpass12!'), lambda: put_in_cart(p, '7440-02-0'), lambda: put_in_cart(p, '108-88-3'),
-                     lambda: quote(p), lambda: apply(p), lambda: mypage(p), lambda: no_quote(p), lambda: lists(p), lambda: pdf_failure(p), lambda: file_failure(p), lambda: temp_password(p, uid)):
+                     lambda: quote(p), lambda: apply(p), lambda: mypage(p), lambda: no_quote(p), lambda: lists(p), lambda: upgrade(p), lambda: pdf_failure(p), lambda: file_failure(p), lambda: temp_password(p, uid)):
             try:
                 await step()
             except Exception as e:

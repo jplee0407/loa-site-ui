@@ -91,6 +91,7 @@
 <script setup>
 import { useDateRange } from '@/composables/dateRange';
 import { useServerRows } from '@/composables/serverRows';
+import { byFound } from '@/domain/search';
 import { ref, computed, watch, nextTick, onMounted, onUpdated, onUnmounted } from 'vue';
 const props = defineProps({
   cols: Array,
@@ -154,15 +155,7 @@ const sortCls = i => (key.value === i ? (dir.value === 1 ? 'asc' : 'desc') : '')
 const list = computed(() => {
   if (server.paged.value) return server.rows.value;
   let l = props.rows.filter(r => (!props.filter || props.filter(r)) && inDate(r));
-  const s = q.value.trim().toLowerCase();
-  if (s)
-    l = l.filter(r =>
-      props.cols.some(c =>
-        String(val(r, c) ?? '')
-          .toLowerCase()
-          .includes(s)
-      )
-    );
+  l = byFound(l, q.value, r => props.cols.map(c => val(r, c)));
   if (key.value !== null) {
     const c = props.cols[key.value];
     l.sort((a, b) => {

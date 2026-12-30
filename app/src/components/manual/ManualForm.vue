@@ -38,7 +38,9 @@
           <tr v-for="p in found" :key="p.product_id">
             <td>{{ p.cas_no }}</td>
             <td>
-              <b>{{ p.name_ko }}</b> <small class="muted">{{ p.name_en }}</small>
+              <b class="nm1" style="--nmw: 420px" :title="p.name_ko + ' ' + p.name_en"
+                >{{ p.name_ko }} <small class="muted">{{ p.name_en }}</small></b
+              >
             </td>
             <td>{{ p.ke_no }}</td>
             <td>{{ BANDS[p.max_band] }}</td>
@@ -56,14 +58,16 @@
       <ManualItems id="mq-items" :items="items">
         <template #act="{ item, index }"
           ><button class="btn sm" type="button" @click="choose(item.product_id, index)">조건 변경</button
-          ><button class="btn sm ghost mq-del" type="button" @click="items.splice(index, 1)">빼기</button></template
+          ><button class="btn sm ghost mq-del" type="button" @click="items.splice(index, 1)">빼기</button
+          ><button class="btn sm primary mq-del" type="button" :disabled="busy" @click="issueOne(item)">발급</button
+          ><small v-if="item.issued" class="mq-no">{{ item.issued }} 발급됨</small></template
         >
       </ManualItems>
       <p v-if="items.length > 1" class="mq-kind" id="mq-kind">
-        <b>견적서</b>
-        <label><input v-model="kind" type="radio" name="mq-kind" value="COMBINED" /> 통합 1부</label>
-        <label><input v-model="kind" type="radio" name="mq-kind" value="SINGLE" /> 물질별</label>
-        <span class="muted">신청서는 물질마다 1부씩 나옵니다</span>
+        <span class="muted"
+          >물질별 견적서는 줄마다 [발급], 모두 한 부로 만들 때는 아래 [통합 견적서 발급]을 누릅니다. 물질별은 누를
+          때마다 새 번호가 붙습니다.</span
+        >
       </p>
     </section>
     <p v-if="error" class="note err" id="mq-error" role="alert">{{ error }}</p>
@@ -72,7 +76,7 @@
       ><button class="btn" type="button" id="mq-preview" :disabled="!items.length || busy" @click="preview">
         미리보기</button
       ><button class="btn primary" type="button" id="mq-issue" :disabled="!items.length || busy" @click="issue">
-        견적서 발급
+        {{ items.length > 1 ? '통합 견적서 발급 (' + items.length + '개 물질)' : '견적서 발급' }}
       </button>
     </div>
     <p class="muted mq-hint">발급하면 번호가 붙고 내용을 고칠 수 없습니다. 바꿀 때는 새로 발급합니다.</p>
@@ -101,7 +105,6 @@ import { COMPANY_FIELDS, MANUAL_SIZES, companyError, quoteParts } from '@/domain
 const emit = defineEmits(['back', 'issued', 'dirty']);
 const company = reactive({ size: '', ...Object.fromEntries(COMPANY_FIELDS.map(f => [f[0], ''])) }),
   items = ref([]), // { product_id, name_ko, cas_no, order, krw, expect }
-  kind = ref('COMBINED'),
   word = ref(''),
   found = ref(null),
   picking = ref(null), // 조건을 고르는 물질 { id, size, at: 바꿀 줄, order }
@@ -163,7 +166,7 @@ watch(
 
 const request = () => ({
   company: { ...company },
-  kind: kind.value,
+  kind: 'COMBINED', // 물질이 하나면 서버가 한 물질 견적서로 만든다
   items: items.value.map(x => ({ product_id: x.product_id, ...x.order, expect: x.expect, shown_krw: x.krw }))
 });
 /** 회사 정보를 확인하고 보낸다. 가격이 바뀌었으면 새 금액을 보여 주고 다시 누르게 한다 */
@@ -182,6 +185,16 @@ async function send(work) {
   }
 }
 const preview = () => send(async () => (shown.value = (await api.previewManualQuote(request())).snapshot));
+const issueOne = item =>
+  send(async () => {
+    const all = request();
+    const { quote_no } = await api.issueManualQuote({
+      ...all,
+      kind: 'SINGLE',
+      items: [all.items[items.value.indexOf(item)]]
+    });
+    item.issued = quote_no;
+  });
 const issue = () =>
   send(async () => {
     const { quote_no } = await api.issueManualQuote(request());
@@ -210,6 +223,11 @@ const issue = () =>
 .mq-h {
   margin: 20px 0 8px;
   font-size: 15px;
+}
+.mq-no {
+  display: block;
+  margin-top: 4px;
+  color: #15803d;
 }
 .mq-del {
   margin-left: 6px;

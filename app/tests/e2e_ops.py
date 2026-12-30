@@ -116,7 +116,7 @@ async def substances(c, pg):
     async with pg.expect_download(timeout=60000) as d: await pg.click('#sub-form')
     form = os.path.join(folder, 'form.xlsx'); await (await d.value).save_as(form); wb = openpyxl.load_workbook(form); ws = wb.worksheets[0]
     head = [x.value for x in ws[1]]
-    ok('TC-A19-02 업로드 양식의 칸이 원본과 같고 CAS 칸은 글자 서식', head == ['연번', 'KE 번호', '화학물질명', 'CAS NO(일반)', 'CAS NO(NO)'] and ws.cell(2, 4).number_format == '@', head)
+    ok('TC-A19-02 업로드 양식은 3칸이고 CAS 칸은 글자 서식', head == ['CAS 번호', 'KE 번호', '영문 물질명'] and ws.cell(2, 1).number_format == '@', head)
     async def pick(rows, name):  # 양식에 적어 고르고 확인 내용이 나올 때까지
         book = openpyxl.load_workbook(form); sheet = book.worksheets[0]
         for i, row in enumerate(rows):
@@ -124,9 +124,9 @@ async def substances(c, pg):
         path = os.path.join(folder, name); book.save(path); await pg.set_input_files('#sub-file', path)
         await pg.wait_for_selector('#sub-preview, #sub-error', timeout=20000); await W(pg, 200)
         return ' '.join((await pg.inner_text('#sub-new')).split())
-    wrong = await pick([(1, 'KE-1', 'A', '-', '-'), (2, 'KE-1', 'B', '-', '-'), (3, '', 'C', '-', '-')], 'wrong.xlsx')
+    wrong = await pick([('-', 'KE-1', 'A'), ('-', 'KE-1', 'B'), ('-', '', 'C')], 'wrong.xlsx')
     ok('TC-A19-03 잘못된 줄은 엑셀 줄 번호로 알리고 바꿀 수 없음', '3행: KE 번호(KE-1)가 두 번' in wrong and '4행: KE 번호가 비어' in wrong and await pg.is_disabled('#sub-save'), wrong)
-    new = [(1, 'KE-33936', 'Toluene', '108-88-3', '108883'), (2, 'KE-99999', 'Nickel', '7440-02-0', '7440020'), (3, 'KE-64175', 'Ethanol; Ethyl alcohol', '64-17-5', '64175'), (4, 'KE-00049', 'No CAS', '-', '-')]
+    new = [('108-88-3', 'KE-33936', 'Toluene'), ('7440-02-0', 'KE-99999', 'Nickel'), ('64-17-5', 'KE-64175', 'Ethanol; Ethyl alcohol'), ('-', 'KE-00049', 'No CAS')]
     text = await pick(new, '새 목록.xlsx'); await pg.click('#sub-products'); wrongs = await pg.inner_text('#sub-preview')
     ok('TC-A19-04 바꾸기 전 확인: 수, 절반 넘게 없어짐, 목록과 다른 상품', '전체 4종 (추가 2 · 삭제 10 · 내용 바뀜 1)' in text and 'CAS 번호가 없는 물질 1종' in text and '절반 넘게' in text and '다른 것 1개' in text and '니켈' in wrongs and 'KE-99999' in wrongs, wrongs)
     await pg.click('#sub-save'); await pg.wait_for_selector('#sub-history tbody tr:nth-child(2)', timeout=10000); await W(pg, 300); top = await pg.inner_text('#sub-history tbody tr')
@@ -167,7 +167,7 @@ async def import_form(c, pg):
     def head(v):  # 새 머리글을 짧은 이름으로: '행정비용 금액 (ADM)' → 'ADM 금액'
         t = ' '.join(str(v or '').replace(' *', '').split()); m = re.search(r'(금액|통화) (?:.+ )?\((\w+)\)$', t); return f'{m[2]} {m[1]}' if m else OLD.get(t, t)
     H = [head(ws.cell(hr, cc).value) for cc in range(1, ws.max_column + 1)]
-    need = ['CAS No.', '물질명', '영문명', 'KE 번호', '최대 톤수(0~3)', '판매(Y/N)', '화산협(Y/N)', '실무 담당자 아이디', '견적 담당자 아이디', '견적서 비고', '후발 비고를 변경에도 사용', '견적서 비고 (변경등록)', '발암물질', '간소화 등록'] + [k + s for k in ['OP', 'T0', 'T1', 'T2', 'T3', 'RISK', 'ADM', 'DOC', 'EXP'] for s in (' 금액', ' 통화')]
+    need = ['CAS No.', '물질명', '영문명', 'KE 번호', '최대 톤수(0~3)', '판매(Y/N)', '화산협(Y/N)', '실무 담당자 아이디', '견적 담당자 아이디', '견적서 비고', '후발 비고를 변경에도 사용', '견적서 비고 (변경등록)', '비발암물질', '발암물질', '간소화 등록'] + [k + s for k in ['OP', 'T0', 'T1', 'T2', 'T3', 'RISK', 'ADM', 'DOC', 'EXP'] for s in (' 금액', ' 통화')]
     guide = ' '.join(str(ws.cell(r, cc).value or '') for r in range(1, hr) for cc in (1, 2))
     ok('TC-A4-2-T1 양식: 상품 등록 항목 모두(견적 담당자·견적서 비고·항목별 가격·통화) + 작성 가이드', all(x in H for x in need) and '환경공단 직접 구매' not in H and '작성 가이드' in guide and '최대 톤수' in guide and '신청서 문구' in guide, [x for x in need if x not in H])
     ok('TC-A4-2-T2 시트 보호: 가이드·머리글·예시 줄은 잠김, 입력 칸은 열림', ws.protection.sheet and ws.cell(3, 1).protection.locked and ws.cell(hr, 1).protection.locked and ws.cell(hr + 1, 1).protection.locked and not ws.cell(hr + 2, 1).protection.locked and str(ws.cell(hr + 1, 1).value).startswith('예)') and wb['참고'].protection.sheet)
@@ -309,17 +309,17 @@ async def manual(c, pg):
     await pg.click('#mq-issue'); await W(pg, 400)
     ok('TC-A18-05 회사 정보가 비면 발급하지 않는다', '모두 입력' in await pg.inner_text('#mq-error') and await stored('tb_manual_quote') == 0)
     for k, v in [('company', '수기시험화학(주)'), ('ceo', '홍길동'), ('bizno', '1198134254'), ('addr', '서울시 시험구 시험로 1'), ('name', '김수기'), ('email', 'manual@example.com')]: await pg.fill('#mq-' + k, v)
-    await pg.check('#mq-kind input[value=SINGLE]'); await shot('form'); await pg.click('#mq-preview'); await pg.wait_for_selector('.modal .qdoc'); body = await pg.inner_text('.modal')
-    ok('TC-A18-06 미리보기: 물질별 2부, 입력한 회사 정보, 저장하지 않음', await pg.locator('.modal .qdoc').count() == 2 and '수기시험화학' in body and await stored('tb_manual_quote') == 0)
+    await shot('form'); await pg.click('#mq-preview'); await pg.wait_for_selector('.modal .qdoc'); body = await pg.inner_text('.modal')
+    ok('TC-A18-06 미리보기: 통합 1부, 입력한 회사 정보, 저장하지 않음', await pg.locator('.modal .qdoc').count() == 1 and '7440-02-0' in body and '108-88-3' in body and '수기시험화학' in body and await stored('tb_manual_quote') == 0)
     await pg.locator('.modal footer .btn').last.click(); await W(pg, 300); issued_total = await total(); await pg.click('#mq-issue'); await pg.wait_for_selector('#mq-done'); await W(pg, 500); no = re.search(r'M-\d{8}-\d{3}', await pg.inner_text('#mq-done')).group()
-    ok('TC-A18-07 발급: 번호, 같은 금액, 신청서는 [확인] 전에 받을 수 없음', no.endswith('-001') and await total() == issued_total and await pg.locator('#mq-apps .btn:enabled').count() == 0 and await pg.is_disabled('#mq-zip') and await pg.is_disabled('#mq-bizno') and await pg.is_enabled('#mq-addr'), no)
-    name, data = await saved('#mq-quote-pdf'); names = zipfile.ZipFile(io.BytesIO(data)).namelist() if data[:2] == b'PK' else []
-    ok('TC-A18-08 견적서 ZIP: 물질마다 PDF 1부, 번호 뒤에 순번', name.endswith('.zip') and len(names) == 2 and all(n.endswith('.pdf') for n in names) and all(zipfile.ZipFile(io.BytesIO(data)).read(n)[:4] == b'%PDF' for n in names) and no + '-2' in names[1], [name, names])
+    ok('TC-A18-07 발급: 번호, 같은 금액, 신청서는 [확인] 전에 받을 수 없음', no.endswith('-001') and await total() == issued_total and await pg.locator('#mq-apps .btn:enabled').count() == 0 and await pg.is_disabled('#mq-bizno') and await pg.is_enabled('#mq-addr'), no)
+    name, data = await saved('#mq-quote-pdf'); quote = data
+    ok('TC-A18-08 통합 견적서는 PDF 1부', name.endswith('.pdf') and data[:4] == b'%PDF' and no in name, name)
     await pg.select_option('#mq-party', 'PARTY'); await pg.fill('#mq-ceo', '이대표'); await pg.click('#mq-ok'); await pg.wait_for_selector('#mq-edit'); await W(pg, 300); apps = await pg.inner_text('#mq-apps')
     ok('TC-A18-09 [확인]하면 물질마다 신청서 번호', no + '-1-v1' in apps and no + '-2-v1' in apps and await pg.input_value('#mq-party') == 'PARTY', apps); await shot('done')
-    one, pdf = await saved('#mq-apps .btn >> nth=0'); zname, zdata = await saved('#mq-zip')
-    ok('TC-A18-10 신청서 PDF 1부와 모두 받기(ZIP)', one.endswith('.pdf') and pdf[:4] == b'%PDF' and len(zipfile.ZipFile(io.BytesIO(zdata)).namelist()) == 2, [one, zname])
-    if shots: open(os.path.join(shots, 'app.pdf'), 'wb').write(pdf); [open(os.path.join(shots, 'quote%d.pdf' % i), 'wb').write(zipfile.ZipFile(io.BytesIO(data)).read(n)) for i, n in enumerate(names)]
+    one, pdf = await saved('#mq-apps .btn >> nth=0'); two, pdf2 = await saved('#mq-apps .btn >> nth=1')
+    ok('TC-A18-10 신청서는 물질마다 PDF 1부', one != two and one.endswith('.pdf') and pdf[:4] == pdf2[:4] == b'%PDF', [one, two])
+    if shots: open(os.path.join(shots, 'app.pdf'), 'wb').write(pdf); open(os.path.join(shots, 'quote.pdf'), 'wb').write(quote)
     await pg.click('#mq-edit'); await pg.click('#mq-ok'); await W(pg, 900); same = await stored('tb_manual_application'); await pg.click('#mq-edit'); await pg.fill('#mq-addr', '부산시 시험구 2'); await pg.click('#mq-ok'); await W(pg, 900)
     ok('TC-A18-11 내용이 같으면 그대로, 고치면 새 버전', same == 2 and await stored('tb_manual_application') == 4 and '-1-v2' in await pg.inner_text('#mq-apps'))
     await pg.click('#mq-back'); await pg.wait_for_selector('#mq-quo tr:has(.qno)'); row = await pg.inner_text('#mq-quo tr:has(.qno) >> nth=0'); await shot('quotes')
@@ -341,6 +341,12 @@ async def manual(c, pg):
     await pg.goto(U + 'admin/manual-quotes'); await pg.wait_for_selector('#mq-quo tr:has(.qno)'); row = await pg.inner_text('#mq-quo tr:has(.qno) >> nth=0'); await pg.click('#mq-tab-app'); await pg.wait_for_selector('#mq-app tr:has(.qno)'); await W(pg, 400)
     ok('TC-A18-17 유효기간이 지나면 고칠 수 없고 받은 문서는 다시 받을 수 있다', '만료' in row and await pg.locator('#mq-app .btn:has-text("고치기")').count() == 0 and await pg.locator('#mq-app .btn:has-text("신청서 다운로드")').count() == 2, row)
     ok('TC-A18-18 회원·견적 이력·구매요청에는 남지 않는다', [await stored(n) for n in untouched] == before, before)
+    await pg.goto(U + 'admin/manual-quotes'); await pg.click('#mq-new'); await pg.check('#mq-size input[value=SMALL]')
+    for cas in ('7440-02-0', '108-88-3'): await add(cas); await pg.click('#mq-pick'); await W(pg, 400)
+    for k, v in [('company', '줄마다화학(주)'), ('ceo', '홍길동'), ('bizno', '1198134254'), ('addr', '서울시 시험구 시험로 1'), ('name', '김수기'), ('email', 'manual@example.com')]: await pg.fill('#mq-' + k, v)
+    for i in (0, 1): await pg.locator('#mq-items tbody tr').nth(i).locator('.btn:text-is("발급")').click(); await W(pg, 900)
+    nos = re.findall(r'M-\d{8}-\d{3}', await pg.inner_text('#mq-items'))
+    ok('TC-A18-19 물질마다 줄의 [발급]을 누르면 따로 번호가 붙고 화면은 그대로', len(set(nos)) == 2 and await stored('tb_manual_quote') == 3 and '통합 견적서 발급' in await pg.inner_text('#mq-issue'), nos)
 
 # 주제마다 새 브라우저에서 로그인부터 시작하므로 하나만 골라 돌려도 된다: python tests/run_all.py --only ops --part stop
 PARTS = {'stop': service_stop, 'owner': owner, 'substances': substances, 'subexcel': substances_excel, 'import': import_form, 'excel': excel_button, 'traffic': traffic, 'manual': manual}

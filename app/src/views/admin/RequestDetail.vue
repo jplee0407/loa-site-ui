@@ -37,7 +37,8 @@
             </dd>
             <dt>등록 톤수</dt>
             <dd>
-              {{ regFullNm(a.reg_cd) }} · {{ bandText({ reg: a.reg_cd, from: a.from_band_no, band: a.band_no }) }}
+              {{ regFullNm(a.reg_cd, a.use_kind_cd) }} ·
+              {{ bandText({ reg: a.reg_cd, from: a.from_band_no, band: a.band_no }) }}
             </dd>
             <dt>신청서 금액</dt>
             <dd>
@@ -55,7 +56,7 @@
             <dt>상태</dt>
             <dd>{{ ST[a.status_cd] }}</dd>
             <dt>용도</dt>
-            <dd id="use-info">{{ a.use_cnt || 1 }}개 · 소비자 용도 {{ cuText(a.cu_cd === 'O', a.cu_cnt) }}</dd>
+            <dd id="use-info">{{ usesText({ uses: a.use_cnt, cu: a.cu_cd === 'O', con: a.cu_cnt }) }}</dd>
             <template v-if="a.reg_cd && a.reg_cd !== 'NEW'"
               ><dt>구매자 구분</dt>
               <dd>{{ a.buyer_type_cd === 'PARTY' ? '당사자' : '당사자가 아닌 공동제출의무자' }}</dd></template
@@ -113,7 +114,7 @@ import { savePdf } from '@/domain/docs';
 import { saveServerPdf } from '@/composables/file';
 import { usesServer } from '@/config';
 import { FORM_NM } from '@/composables/admin';
-import { bandText, cuText, regFullNm } from '@/domain/order';
+import { bandText, regFullNm, usesText } from '@/domain/order';
 import { num, withVat, ymdhm, docFileName, docCompany, REQ_ST_NM as ST } from '@/domain/format';
 const route = useRoute();
 const setTab = useTabTitle();

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { companyError, feeSizeOf, matchesHistory, quoteParts } from './manualQuote';
+import { companyError, feeSizeOf, findHistory, quoteParts } from './manualQuote';
 
 const company = {
   size: 'MIDSIZE',
@@ -38,9 +38,16 @@ test('물질별 견적서는 물질마다 한 부로 나누고 번호 뒤에 순
 });
 
 test('이력 찾기: 기간은 양쪽 날을 포함하고 일부 글자로 찾는다', () => {
+  const found = (words, day, q) =>
+    findHistory(
+      [{ words, day }],
+      q,
+      r => r.day,
+      r => r.words
+    ).length > 0;
   const query = { q: '', from: '2026-12-01', to: '2026-12-29' };
-  expect(matchesHistory(['니켈'], '2026-12-29T23:59:00', query)).toBe(true);
-  expect(matchesHistory(['니켈'], '2026-12-30T00:00:00', query)).toBe(false);
-  expect(matchesHistory(['수기화학', 'M-1'], '2026-12-05', { ...query, q: 'm-1' })).toBe(true);
-  expect(matchesHistory(['수기화학'], '2026-12-05', { ...query, q: '톨루엔' })).toBe(false);
+  expect(found(['니켈'], '2026-12-29T23:59:00', query)).toBe(true);
+  expect(found(['니켈'], '2026-12-30T00:00:00', query)).toBe(false);
+  expect(found(['수기화학', 'M-1'], '2026-12-05', { ...query, q: 'm-1' })).toBe(true);
+  expect(found(['수기화학'], '2026-12-05', { ...query, q: '톨루엔' })).toBe(false);
 });

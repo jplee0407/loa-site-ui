@@ -54,7 +54,7 @@
       </div>
       <div v-if="m" class="regbar" id="reg-bar">
         <span class="regbar-k">등록 구분</span>
-        <b class="regbar-v" :class="{ chg: st.reg !== 'NEW' }">{{ regFullNm(st.reg) }}</b>
+        <b class="regbar-v" :class="{ chg: st.reg !== 'NEW' }">{{ regFullNm(st.reg, st.use_kind) }}</b>
         <span>{{ bandText(st) }}</span>
       </div>
       <div id="app" @change="dirty = true" @input="dirty = true">
@@ -343,6 +343,7 @@ async function loadData(pid) {
     await api.loadApplicationData({
       product_id: pid,
       reg: st.reg,
+      use_kind: st.use_kind,
       from: st.from,
       band: st.band,
       uses: Number(st.uses) || 1,
@@ -389,9 +390,19 @@ const remake = ref(null);
 function openRemake() {
   remake.value = { quote_no: qinfo.value.quote_no, order: nowOrder.value, krw: requote.base.value.krw };
 }
+/** 카트와 견적서의 조건(order)을 신청서 모양으로 */
+const conditionsOf = o => ({
+  reg: o.reg,
+  use_kind: o.use_kind ?? null,
+  from: o.from,
+  band: o.band,
+  uses: o.uses,
+  cu: o.cu ? 'O' : 'X',
+  con: o.con ?? null
+});
 /** 신청서를 새 견적서의 조건으로 바꾼다 */
 function followOrder(o) {
-  Object.assign(st, { reg: o.reg, from: o.from, band: o.band, uses: o.uses, cu: o.cu ? 'O' : 'X', con: o.con });
+  Object.assign(st, conditionsOf(o));
   st.opt = { ...o.opt, risk: true };
   if (o.reg === 'NEW') st.party = 'NONPARTY';
 }
@@ -424,6 +435,7 @@ const m = ref(null),
   D = ref(null),
   st = reactive({
     reg: 'NEW',
+    use_kind: null, // 톤수 상향의 용도. 고르기 전(12-30)의 자료는 비어 있음
     from: null,
     band: 0,
     uses: 1,
@@ -492,6 +504,7 @@ const docSt = () => {
       opt: {
         doc: st.opt.doc && a.doc,
         exp: st.opt.exp && a.exp,
+        cu: st.opt.cu == null ? undefined : st.opt.cu && a.cu,
         f26: st.opt.f26 && a.f26,
         risk: st.opt.risk,
         stamp: st.opt.stamp
@@ -538,16 +551,8 @@ onMounted(async () => {
     if (c) {
       cartId.value = c.cart_item_id;
       pid = c.product_id;
-      const o = c.order;
-      Object.assign(st, {
-        reg: o.reg,
-        from: o.from,
-        band: o.band,
-        uses: o.uses,
-        cu: o.cu ? 'O' : 'X',
-        con: o.con ?? null
-      });
-      opt = o.opt;
+      Object.assign(st, conditionsOf(c.order));
+      opt = c.order.opt;
       if (c.open_app_id) {
         appQ = c.open_app_id;
         router.replace({ query: { app: c.open_app_id } });
@@ -563,6 +568,7 @@ onMounted(async () => {
     pid = a.product_id;
     Object.assign(st, {
       reg: a.reg_cd || 'NEW',
+      use_kind: a.use_kind_cd ?? null,
       from: a.from_band_no ?? null,
       band: a.band_no,
       uses: a.use_cnt || 1,
@@ -584,6 +590,7 @@ onMounted(async () => {
   st.opt = {
     doc: !!opt.doc,
     exp: !!opt.exp,
+    cu: opt.cu,
     f26: !!opt.f26,
     risk: st.band < 1 || opt.risk !== false,
     stamp: opt.stamp
@@ -631,6 +638,7 @@ async function save() {
           cart_item_id: cartId.value,
           product_id: m.value.id,
           reg: st.reg,
+          use_kind: st.use_kind,
           from: st.from,
           band: st.band,
           uses: Number(st.uses),

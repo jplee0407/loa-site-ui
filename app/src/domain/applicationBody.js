@@ -1,7 +1,7 @@
 // 참조권 구매신청서 본문 (FR-83~87). env = { ctx 문서 자료, resolveApp 상품별 문구 고르기 }
 // 현업 원본(화산협·티오이십일, 후발·변경 4종)의 표·문구 구조를 따른다 — 임의로 바꾸지 않는다
 import { esc, num, fitW, nobr, fill } from './docText';
-import { ALPHA_PRICE_VERSION, alphaLines, hasExposurePrice } from './alphaBox';
+import { ALPHA_PRICE_VERSION, alphaLines, hasExposurePrice, ownAlphaLines } from './alphaBox';
 import { expItem, riskDue, testUpgradePart } from './order';
 import {
   TON_LONG,
@@ -16,11 +16,14 @@ import {
   hasGovernmentPrice,
   withKeco,
   withGovernmentNote,
+  governmentNote,
+  splitsUses,
   followsOriginal,
   usesAutoNotes
 } from './docShared';
 
-const pm = (v, cur) => (v == null ? '-' : (SYM[cur] || '') + num(v)); // 외화는 원본처럼 외화 그대로
+// 외화는 원본처럼 외화 그대로. 0원은 문서 버전 6부터 '-'로 적는다
+const pm = (v, cur, zeroAsDash) => (v == null || (zeroAsDash && !Number(v)) ? '-' : (SYM[cur] || '') + num(v));
 const td = (html, cls, attr) => '<td' + (cls ? ' class="' + cls + '"' : '') + (attr || '') + '>' + html + '</td>';
 /** 표의 줄을 만들 때 함께 쓰는 값. kc 화산협 양식, chg 변경등록 양식, up 톤수 상향, cost [별지 2] 비용 표, original 원본 Word와 맞춘 문서 */
 function formBase(ctx, m, st, fk, cost) {
@@ -33,19 +36,20 @@ function formBase(ctx, m, st, fk, cost) {
     st,
     cost,
     original: followsOriginal(ctx),
+    zeroAsDash: splitsUses(ctx),
     noExposure: lacksExposure(ctx, m, order),
     kc,
     up,
     chg: fk.length === 3,
     prices,
     order,
-    amt: cd => (prices[cd] ? pm(prices[cd].price_amt, prices[cd].currency_cd) : '-'),
+    amt: cd => (prices[cd] ? pm(prices[cd].price_amt, prices[cd].currency_cd, splitsUses(ctx)) : '-'),
     star: up && kc ? '<sup>*</sup>' : ''
   };
 }
 /** 화산협 표의 노출시나리오 줄을 '-'로 적는지: 팔지 않는 항목은 줄을 빼지 않고 '-'로 적는다 (12-28) */
 const lacksExposure = (ctx, m, order) =>
-  usesAutoNotes(ctx) && !!m.kcia && !hasExposurePrice(pricesOf(m), order, !!m.simple);
+  usesAutoNotes(ctx) && !!m.kcia && !hasExposurePrice(pricesOf(m), order, !!m.simple, !splitsUses(ctx));
 const agree = (yes, none = '-') => (yes ? 'O' : none);
 /** 후발등록: 톤수 구간마다 한 줄 */
 const tonRows = b =>
@@ -65,7 +69,7 @@ function upgradeCost(ctx, b) {
     from = b.prices['T' + b.order.from];
   if (!b.up || !to || !from || to.price_amt == null || from.price_amt == null) return '-';
   return to.currency_cd === from.currency_cd
-    ? pm(Number(to.price_amt) - Number(from.price_amt), to.currency_cd)
+    ? pm(Number(to.price_amt) - Number(from.price_amt), to.currency_cd, b.zeroAsDash)
     : num(testUpgradePart(b.prices, ctx.FX || {}, b.order).krw || 0); // 정부생산자료 차액은 [별지 2]에 적지 않는다
 }
 /** 변경등록: 바뀌는 톤수 구간 한 줄 */
@@ -234,18 +238,26 @@ function upgradeNote(m, o) {
       '))</p>';
   return out + '<div class="sp"></div>';
 }
-const footNote = (foot, hl) =>
-  foot.v
+/** 판매 범위 각주. own: 물질마다 적은 것만 표 바로 아래에 (문서 버전 6부터) */
+const footNote = (foot, hl, own) =>
+  foot.v && (!own || foot.src === 'p')
     ? '<p class="s' +
+      (own ? ' foot2' : '') +
       marked(hl, foot.src) +
       '">' +
       String(foot.v).replace(/\r\n?/g, '\n').split('\n').map(esc).join('<br>') +
       '</p>'
     : '';
+/** α 상자의 문구. 문서 버전 5까지는 양식이나 화산협 구분으로 골랐다 */
+function alphaTexts(ctx, m, order, kind) {
+  const texts = ctx.ALPHA || {};
+  if (splitsUses(ctx)) return ownAlphaLines(texts, m, pricesOf(m), order);
+  const original = texts[kind] || [];
+  return ctx.v >= ALPHA_PRICE_VERSION ? alphaLines(original, pricesOf(m), order, !!m.simple, true) : original;
+}
 function alphaBox(ctx, m, order, alpha, hl) {
-  const original = (ctx.ALPHA || {})[alpha.v] || [];
-  if (!original.length) return '';
-  const lines = ctx.v >= ALPHA_PRICE_VERSION ? alphaLines(original, pricesOf(m), order, !!m.simple) : original;
+  const lines = alphaTexts(ctx, m, order, alpha.v);
+  if (!lines.length) return '';
   return (
     '<table class="abox' +
     marked(hl, alpha.src) +
@@ -254,12 +266,13 @@ function alphaBox(ctx, m, order, alpha, hl) {
     '</td></tr></table>'
   );
 }
-/** 비고 목록. α 상자는 별도 비용(α)을 설명하는 비고 바로 아래, 없으면 맨 끝 */
-function noteList(list, box, cls, original) {
-  const at = list.findIndex(t => t.includes('(α)') || (original && t.includes('별도의 비용이 발생')));
+/** 비고 목록. α 상자는 (α)를 적은 비고 바로 아래, 없으면 넣지 않는다. 문서 버전 5까지는 없으면 맨 끝에 넣었다 */
+function noteList(ctx, list, box, cls) {
+  const own = splitsUses(ctx),
+    at = list.findIndex(t => t.includes('(α)') || (!own && followsOriginal(ctx) && t.includes('별도의 비용이 발생')));
   return (
     list.map((t, i) => '<p class="' + pCls(t) + cls + '">' + esc(t) + '</p>' + (i === at ? box : '')).join('') +
-    (at < 0 ? box : '')
+    (at < 0 && !own ? box : '')
   );
 }
 /** 상품 화면 미리보기에서만: 표시하지 않기로 한 항목 안내 */
@@ -267,12 +280,13 @@ function hiddenNote(r) {
   const names = [r.foot.src === 'h' && '판매 범위 각주', r.notes.src === 'h' && '비고 항목'].filter(Boolean);
   return names.length ? '<p class="hl-h">표시 안 함: ' + names.join(', ') + '</p>' : '';
 }
-/** 환경공단 안내를 넣는지: 원본에 안내가 있는 티오이십일 후발등록에서, 고른 톤수에 정부생산자료 가격이 있을 때 */
-const needsNotice = (ctx, m, o, fk) => usesAutoNotes(ctx) && fk === 'to' && hasGovernmentPrice(m, o.band);
+/** 환경공단 안내를 넣는지: 고른 톤수에 정부생산자료 가격이 있을 때. 용도 추가는 시험자료를 사지 않아 뺀다. 문서 버전 5는 티오이십일 후발등록에만 */
+const needsNotice = (ctx, m, o, fk) =>
+  usesAutoNotes(ctx) && (splitsUses(ctx) ? o.reg !== 'ADD' : fk === 'to') && hasGovernmentPrice(m, o.band);
 /** 비고 목록에 환경공단 안내 넣기 */
 function noticeList(ctx, m, o, fk, notes) {
   if (!usesAutoNotes(ctx)) return fk.length === 2 && m.keco && notes ? withKeco(notes) : notes || [];
-  return needsNotice(ctx, m, o, fk) ? withGovernmentNote(notes || []) : notes || [];
+  return needsNotice(ctx, m, o, fk) ? withGovernmentNote(notes || [], governmentNote(m)) : notes || [];
 }
 /** 어떤 α 상자를 넣는지. 예전 문서는 상품이나 양식에서 고른 것 */
 function alphaChoice(ctx, m, o, chosen) {
@@ -282,18 +296,20 @@ function alphaChoice(ctx, m, o, chosen) {
 function noteBlock(env, m, st, fk, hl) {
   const { ctx } = env,
     r = env.resolveApp(m, fk),
-    o = orderOfSt(st);
+    o = orderOfSt(st),
+    own = splitsUses(ctx);
   return (
     '<div class="anotes' +
     (needsNotice(ctx, m, o, fk) ? ' tight' : '') + // 비고가 길어져도 α 상자까지 한 쪽에
     '">' +
+    (own ? footNote(r.foot, hl, true) : '') +
     (fk === 'kcc' && o.reg === 'UP' ? upgradeNote(m, o) : '') +
-    footNote(r.foot, hl) +
+    (own ? '' : footNote(r.foot, hl)) +
     noteList(
+      ctx,
       noticeList(ctx, m, o, fk, r.notes.v),
       alphaBox(ctx, m, o, alphaChoice(ctx, m, o, r.alpha), hl),
-      marked(hl, r.notes.src),
-      followsOriginal(ctx)
+      marked(hl, r.notes.src)
     ) +
     (hl ? hiddenNote(r) : '') +
     '</div>'

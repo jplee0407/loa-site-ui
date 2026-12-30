@@ -38,8 +38,9 @@ export const CHECKS = {
   ]
 };
 const text = v => String(v ?? '').trim();
-// 비워도 되는 Y/N 칸. 비우면 갱신은 기존 값, 신규는 N
+// 비워도 되는 Y/N 칸. 비우면 갱신은 기존 값, 신규는 N(비발암물질은 발암물질이 Y가 아니면 Y)
 export const OPTIONAL_FLAGS = {
+  noncarc_yn: '비발암물질은',
   carc_yn: '발암물질은',
   simple_yn: '간소화 등록은',
   note_same_yn: '후발 비고를 변경에도 사용은'
@@ -59,6 +60,8 @@ export function importErrors(row, saved, adminIds, itemNames) {
   if (!text(row.name_ko)) add('NAME', 'name_ko', '물질명을 입력해 주세요.');
   if (!text(row.name_en)) add('NAME', 'name_en', '영문명을 입력해 주세요.');
   addCellErrors(add, row);
+  if (!hasCarcinogenicity(row, saved))
+    add('YN', 'noncarc_yn', '비발암물질과 발암물질 중 하나 이상은 Y로 입력해 주세요.');
   for (const [key, label] of [
     ['owner_login', '실무 담당자'],
     ['quote_login', '견적 담당자']
@@ -78,6 +81,13 @@ export function importErrors(row, saved, adminIds, itemNames) {
     add('NO_PRICE', first ? 'price:' + first : 'sale_yn', '판매 상품인데 금액이 없습니다.');
   }
   return errors;
+}
+
+/** 비운 칸은 갱신이면 기존 값, 신규이면 비발암 Y·발암 N으로 본다 */
+function hasCarcinogenicity(row, saved) {
+  const noncarc = text(row.noncarc_yn) || (saved ? saved.noncarc_yn : 'Y'),
+    carc = text(row.carc_yn) || (saved ? saved.carc_yn : 'N');
+  return noncarc !== 'N' || carc !== 'N';
 }
 
 /** 엑셀 줄을 등록하면 남는 비고. 비운 칸은 기존 값을 쓰고, 변경등록용을 다르게 적으면 따로 쓰는 것으로 본다 */
@@ -216,7 +226,7 @@ export function importChanges(row, saved, adminNames) {
   add('max_band', saved.max_band, text(row.max_band));
   add('sale_yn', saved.sale_yn, text(row.sale_yn));
   add('kcia_yn', saved.kcia_yn, text(row.kcia_yn));
-  for (const key of ['carc_yn', 'simple_yn']) addFilled(key, saved[key] || 'N', text(row[key]));
+  for (const key of ['noncarc_yn', 'carc_yn', 'simple_yn']) addFilled(key, saved[key] || 'N', text(row[key]));
   addFilled('owner_login', saved.owner_nm, adminNames[text(row.owner_login)] || '');
   addFilled('quote_login', saved.quote_nm, adminNames[text(row.quote_login)] || '');
   const notes = importNotes(row, saved);

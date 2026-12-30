@@ -2,8 +2,8 @@
 import { BANDS } from './format';
 import { esc, num, fitW } from './docText';
 import { quoteHead, quoteFoot } from './quoteFrame';
-import { bandText, regFullNm, regNm, cuText, consumerUses, ORDER_GROUPS } from './order';
-import { calcDoc, productOf, usesAutoNotes, hasGovernmentPrice, KECO_NOTE } from './docShared';
+import { bandText, regFullNm, regNm, cuText, consumerUses, useKindText, ORDER_GROUPS } from './order';
+import { calcDoc, productOf, usesAutoNotes, hasGovernmentPrice, governmentNote, splitsUses } from './docShared';
 
 const won = v => (v == null ? '-' : '<span class="nw">' + num(v) + '</span>');
 // [비고]: 관리자 문구 안의 {{ }} 는 등록한 금액으로 바꿈
@@ -14,7 +14,7 @@ function slot(t, mats) {
   };
   return t.replace(/\{\{\s*(.+?)\s*\}\}/g, (a, k) => {
     const c = k.replace(/\s/g, '');
-    return c === '별지26호단가' ? one('f26') : c === '소비자용도추가금액' ? one('cu') : a;
+    return c === '별지26호단가' ? one('f26') : /^(전문가\/)?소비자용도추가금액$/.test(c) ? one('cu') : a;
   });
 }
 const linesOf = (t, mats) =>
@@ -67,9 +67,20 @@ function governmentNotes(ctx, items) {
   if (!usesAutoNotes(ctx)) return '';
   const due = items.filter(i => i.reg !== 'ADD' && hasGovernmentPrice(productOf(ctx, i.mid), i.band));
   if (!due.length) return '';
-  const names = [...new Set(due.map(i => productOf(ctx, i.mid)))].map(m => m.en || m.name);
-  const heading = items.length > 1 ? '<p class="nt">[한국환경공단 자료] ' + esc(names.join(', ')) + '</p>' : '';
-  return heading + KECO_NOTE.map((t, k) => '<p class="nl">' + (k ? '' : '※ ') + esc(t) + '</p>').join('');
+  // 문구가 같은 물질은 한 번만 적는다
+  const groups = new Map();
+  for (const m of new Set(due.map(i => productOf(ctx, i.mid)))) {
+    const text = governmentNote(m).join('\n');
+    groups.set(text, [...(groups.get(text) || []), m]);
+  }
+  return [...groups]
+    .map(([text, products]) => {
+      const names = esc(products.map(m => m.en || m.name).join(', '));
+      const heading = items.length > 1 ? '<p class="nt">[한국환경공단 자료] ' + names + '</p>' : '';
+      const lines = text.split('\n').map((t, k) => '<p class="nl">' + (k ? '' : '※ ') + esc(t) + '</p>');
+      return heading + lines.join('');
+    })
+    .join('');
 }
 function notes(ctx, items, foreign) {
   const f = ctx.FX || {};
@@ -94,10 +105,20 @@ function notes(ctx, items, foreign) {
 function usesText(ctx, o) {
   if (!usesAutoNotes(ctx)) return '용도 ' + (o.uses || 1) + '개 · 소비자 용도 ' + cuText(o.cu);
   const consumers = consumerUses(o);
-  return '산업적(전문적) 용도 ' + ((o.uses || 1) - consumers) + '개 · 소비자 용도 ' + consumers + '개';
+  return (
+    '산업적(전문적) 용도 ' +
+    ((o.uses || 1) - consumers) +
+    '개 · ' +
+    (splitsUses(ctx) ? '전문가/' : '') +
+    '소비자 용도 ' +
+    consumers +
+    '개'
+  );
 }
 const cond = (ctx, o) =>
-  (o.reg === 'ADD' ? '추가할 ' : '') + usesText(ctx, o) + (ctx.ME.size ? ' · ' + esc(ctx.ME.size) : '');
+  (o.reg === 'ADD' ? '추가할 ' : useKindText(o) && useKindText(o) + ' · ') +
+  usesText(ctx, o) +
+  (ctx.ME.size ? ' · ' + esc(ctx.ME.size) : '');
 function quoteOne(ctx, it, no) {
   const m = productOf(ctx, it.mid);
   const rows = [1, 2, 3]
@@ -200,7 +221,9 @@ function quoteMulti(ctx, items, no) {
     num(tot) +
     '</th></tr></tfoot></table><p class="qsm">\'-\'는 선택하지 않았거나 해당하지 않는 항목입니다. ' +
     (auto
-      ? '노출평가와 별지 26호는 용도 수를 곱한 금액이고, 노출평가에는 소비자 용도 추가금액이 들어 있습니다.'
+      ? splitsUses(ctx)
+        ? '노출평가는 전문가/소비자 용도 추가금액을 더한 금액입니다.'
+        : '노출평가와 별지 26호는 용도 수를 곱한 금액이고, 노출평가에는 소비자 용도 추가금액이 들어 있습니다.'
       : '노출평가·별지 26호는 용도 수를 곱한 금액입니다.') +
     '</p>' +
     notes(

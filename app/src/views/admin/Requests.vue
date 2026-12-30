@@ -110,7 +110,7 @@ const cols = [
     label: '등록 구분·톤수·용도',
     srv: 'order',
     nm: true,
-    v: r => r.reg_full + ' ' + r.band + ' · 용도 ' + r.use_cnt + '(소비자 ' + r.cu_txt + ')'
+    v: r => r.reg_full + ' ' + r.band + ' · ' + r.uses_txt
   },
   { key: 'amount_krw', label: '금액', cls: 'right' },
   { key: 'status_cd', label: '상태', v: r => (REQ_ST[r.status_cd] || {}).t },

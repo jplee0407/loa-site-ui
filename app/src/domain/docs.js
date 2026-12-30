@@ -2,7 +2,7 @@
 import { createDocs } from './docs-render';
 import { FORM_CDS } from './docs-v2';
 import { SIZE_NM, localYmd } from './format';
-import { validPeriodInForce } from './quoteValid';
+import { otherValidSetting, validPeriodInForce } from './quoteValid';
 import { breakPages, boxPages, cutHeight, markLayout, restoreLayout, canvasScale } from './pdfLayout';
 const NEED_NM = { REQUIRED: '필수', AUTO_10T: '10톤 이상 자동', OPTIONAL: '선택', OPTIONAL_ALPHA: '선택, α' };
 const MODE = { INHERIT: 'inh', CUSTOM: 'cus', HIDE: 'hide' };
@@ -32,6 +32,8 @@ export function mockAdmin(a) {
     ? { name: a.admin_nm, title: a.position_nm, tel: a.tel_no, email: a.email }
     : { name: '', title: '', tel: '', email: '' };
 }
+/** 비발암물질로 골랐는지. 12-30 전에 저장한 상품에는 칸이 없어 발암이 아니면 비발암으로 본다 (FR-84) */
+export const isNonCarcinogenic = p => (p.noncarc_yn ? p.noncarc_yn === 'Y' : p.carc_yn !== 'Y');
 // 상품 1건을 목업 모양으로 (가격·견적 담당자·신청서 문구 포함)
 export function mockProduct(p, { prices, appTexts, admins }) {
   const price = {};
@@ -43,10 +45,13 @@ export function mockProduct(p, { prices, appTexts, admins }) {
   const at = appTexts.filter(r => r.product_id === p.product_id),
     f = cd => at.find(r => r.field_cd === cd);
   const foot = f('FOOT'),
-    notes = f('NOTES');
+    notes = f('NOTES'),
+    notesChg = f('NOTES_CHG');
+  const list = r => ({ m: r ? MODE[r.mode_cd] : 'inh', list: r && r.content_json ? J(r.content_json) : [] });
   const app = {
     foot: { m: foot ? MODE[foot.mode_cd] : 'inh', t: foot && foot.content_json ? J(foot.content_json) : '' },
-    notes: { m: notes ? MODE[notes.mode_cd] : 'inh', list: notes && notes.content_json ? J(notes.content_json) : [] }
+    notes: list(notes),
+    notes_chg: list(notesChg)
   };
   return {
     id: p.product_id,
@@ -62,6 +67,8 @@ export function mockProduct(p, { prices, appTexts, admins }) {
     memo_chg: p.quote_note_chg || '', // 변경등록용 비고 (FR-85)
     memo_same: p.note_same_yn === 'Y',
     carc: p.carc_yn === 'Y',
+    noncarc: isNonCarcinogenic(p),
+    keco_note: p.keco_note || '', // 비어 있으면 기본 문구 (FR-85)
     simple: p.simple_yn === 'Y',
     qm: mockAdmin(admins.find(a => a.admin_id === p.quote_admin_id)),
     price,
@@ -104,7 +111,8 @@ export function mockQset(seller, setting, fees) {
     url: seller.homepage_url,
     term: setting.service_term,
     pay: setting.payment_terms,
-    valid: validPeriodInForce(setting, localYmd(new Date())),
+    valid: validPeriodInForce(setting, localYmd(new Date())), // 화산협 물질
+    valid_other: validPeriodInForce(otherValidSetting(setting), localYmd(new Date())), // 비화산협 물질
     notes: setting.common_note || '',
     notes_chg: setting.common_note_chg || '',
     sts: fee('SMALL'),

@@ -8,6 +8,7 @@ export const COLUMNS = [
   { key: 'max_band', label: '최대 톤수', old: '최대 톤수(0~3)', required: true },
   { key: 'sale_yn', label: '판매 여부', old: '판매(Y/N)', required: true },
   { key: 'kcia_yn', label: '화산협 여부', old: '화산협(Y/N)', required: true },
+  { key: 'noncarc_yn', label: '비발암물질' },
   { key: 'carc_yn', label: '발암물질' },
   { key: 'simple_yn', label: '간소화 등록' },
   { key: 'owner_login', label: '실무 담당자', old: '실무 담당자 아이디' },
@@ -21,7 +22,8 @@ export const OPTIONS = {
   max_band: { 0: '0 (1~10톤 미만)', 1: '1 (10~100톤 미만)', 2: '2 (100~1000톤 미만)', 3: '3 (1000톤 이상)' },
   sale_yn: { Y: 'Y (판매)', N: 'N (비판매)' },
   kcia_yn: { Y: 'Y (화산협)', N: 'N (비화산협)' },
-  carc_yn: { Y: 'Y (발암)', N: 'N (비발암)' },
+  noncarc_yn: { Y: 'Y (비발암)', N: 'N (해당 없음)' },
+  carc_yn: { Y: 'Y (발암)', N: 'N (해당 없음)' },
   simple_yn: { Y: 'Y (간소화)', N: 'N (일반)' },
   note_same_yn: { Y: 'Y (같이 사용)', N: 'N (따로 입력)' }
 };
@@ -39,7 +41,7 @@ const SHORT_NAMES = {
   REEXP: ['재작성', '비발암'],
   REEXPC: ['재작성', '발암'],
   ETC: ['별도 시험'],
-  CU: ['소비자 용도'],
+  CU: ['전문가/소비자 용도'],
   REDOC: ['변경등록 서류'],
   F26: ['별지 26호'],
   ...Object.fromEntries(
@@ -76,6 +78,7 @@ export function readValue(key, value) {
   const options = OPTIONS[key];
   if (options) {
     const found = Object.keys(options).find(code => squeeze(options[code]) === squeeze(value));
+    if (key === 'carc_yn' && squeeze(value) === 'N(비발암)') return 'N'; // 비발암 칸이 따로 없던 예전 양식
     return found ?? value.toUpperCase();
   }
   if (key === 'owner_login' || key === 'quote_login') return value.replace(/^(\S+) *\(.+\)$/, '$1');

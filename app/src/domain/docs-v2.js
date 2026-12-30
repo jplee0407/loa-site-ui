@@ -13,6 +13,7 @@ export {
   alphaKind,
   withKeco,
   withGovernmentNote,
+  splitsUses,
   stampFeeOf,
   calcDoc,
   orderOfSt

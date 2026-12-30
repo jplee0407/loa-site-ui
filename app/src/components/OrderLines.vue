@@ -21,7 +21,7 @@
         >
           <td>{{ l.name }}</td>
           <td class="center">{{ l.off ? '-' : l.cnt }}</td>
-          <td class="right">{{ num(l.krw) }}<small v-if="l.off">선택 안 함</small></td>
+          <td class="right">{{ l.off ? '선택 안 함' : num(l.krw) }}</td>
         </tr></template
       >
       <tr v-if="!shown.length">

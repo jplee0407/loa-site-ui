@@ -3,7 +3,7 @@
 // CAS 번호: 숫자·하이픈(-)·띄어쓰기로만 된 검색어. 하이픈 없이 써도 표준 모양(7440-02-0)으로 바꿔 비교한다
 //   표준 모양 = 앞부분(2~7자리)-가운데(2자리)-확인 숫자(1자리)
 //   확인 숫자 = 확인 숫자를 뺀 숫자를 뒤에서부터 1,2,3…을 곱해 더한 합을 10으로 나눈 나머지 (CAS 공식 규칙)
-// 물질명: 국문·영문 이름에 들어 있으면 찾음 (대소문자 무시)
+// 물질명: 국문·영문 이름에 들어 있으면 찾음 (대소문자 무시). 똑같은 것 → 그 글자로 시작 → 들어 있는 것 순서 (FR-02)
 // 결과: 검색어 순서대로. 같은 물질은 한 번만. 맞는 물질이 없는 검색어는 { term, not_found: true } 줄,
 //   확인 숫자가 틀린 CAS 번호는 { term, not_found: true, cas_invalid: true } 줄
 export const MAX_TERMS = 5;
@@ -38,6 +38,24 @@ export function parseCas(t) {
 }
 export const isCas = looksCas; // 화면에서 '결과 없음' 줄을 CAS 칸에 둘지 정할 때
 export const CAS_ERR = 'CAS 번호를 확인해 주세요. (예: 7440-02-0)';
+const NOT_FOUND = 3;
+/** 찾은 순서: 0 똑같음, 1 그 글자로 시작, 2 들어 있음, 3 없음. 여러 칸이면 가장 앞선 것 @param {any[]} texts @param {string} word */
+function foundRank(texts, word) {
+  const rank = text => (text === word ? 0 : text.startsWith(word) ? 1 : text.includes(word) ? 2 : NOT_FOUND);
+  return Math.min(NOT_FOUND, ...texts.map(t => rank(String(t ?? '').toLowerCase())));
+}
+/** 글자가 들어 있는 줄만 찾은 순서대로. 순위가 같으면 원래 순서 그대로 @param {any[]} rows @param {string} q @param {(row: any) => any[]} textsOf */
+export function byFound(rows, q, textsOf) {
+  const word = String(q || '')
+    .trim()
+    .toLowerCase();
+  if (!word) return rows;
+  return rows
+    .map(row => ({ row, rank: foundRank(textsOf(row), word) }))
+    .filter(x => x.rank < NOT_FOUND)
+    .sort((a, b) => a.rank - b.rank)
+    .map(x => x.row);
+}
 export function matchSearch(products, q) {
   const out = [],
     seen = new Set();
@@ -55,8 +73,7 @@ export function matchSearch(products, q) {
         continue;
       }
     } else {
-      const k = term.toLowerCase();
-      hit = products.filter(p => p.name_ko.toLowerCase().includes(k) || (p.name_en || '').toLowerCase().includes(k));
+      hit = byFound(products, term, p => [p.name_ko, p.name_en]);
       if (!hit.length) {
         out.push({ term, not_found: true });
         continue;

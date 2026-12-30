@@ -14,11 +14,12 @@
     <tbody>
       <tr v-for="(x, i) in items" :key="i">
         <td>
-          <b>{{ x.name_ko }}</b> <small class="muted">{{ x.cas_no }}</small>
+          <b class="nm1" style="--nmw: 260px" :title="x.name_ko">{{ x.name_ko }}</b>
+          <small class="muted">{{ x.cas_no }}</small>
         </td>
-        <td>{{ regFullNm(x.order.reg) }} · {{ bandText(x.order) }}</td>
-        <td>산업적(전문적) {{ x.order.uses - consumerUses(x.order) }} · 소비자 {{ consumerUses(x.order) }}</td>
-        <td>{{ optText(x.order) }}</td>
+        <td>{{ regFullNm(x.order.reg, x.order.use_kind) }} · {{ bandText(x.order) }}</td>
+        <td>{{ usesText(x.order) }}</td>
+        <td class="opts">{{ optText(x.order) }}</td>
         <td class="right">
           <b>{{ num(x.krw) }}원</b>
         </td>
@@ -39,12 +40,16 @@
 </template>
 <script setup>
 import { num } from '@/domain/format';
-import { bandText, consumerUses, optText, regFullNm } from '@/domain/order';
+import { bandText, optText, regFullNm, usesText } from '@/domain/order';
 defineProps({ items: { type: Array, required: true } });
 </script>
 <style scoped>
 .right {
   text-align: right;
+}
+.opts {
+  white-space: normal;
+  min-width: 130px;
 }
 .act {
   text-align: right;

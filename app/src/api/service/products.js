@@ -89,17 +89,17 @@ export async function amountFor(product_id, input, sizeOf) {
     const l = all.lines.find(x => x.item_cd === cd);
     return { unit: l.unit, cnt: l.cnt, krw: l.krw, cu: null };
   };
-  // 노출평가 옆에는 소비자 용도 추가금액까지 더한 금액을 보여 준다
-  const exposurePrice = () => {
-    const exp = optPrice('EXP'),
-      cu = optPrice('CU');
-    return exp.krw == null || cu.krw == null ? exp : { ...exp, krw: exp.krw + cu.krw, cu };
-  };
   const amount = calcOrder({ ...base, order });
   return {
     ...amount,
     expect: orderSig(amount), // 발급할 때 함께 보내, 그 사이 가격이 바뀌었는지 비교한다
-    opt_price: { exp: exposurePrice(), doc: optPrice('DOC'), f26: optPrice('F26'), stamp: optPrice('STAMP') },
+    opt_price: {
+      exp: optPrice('EXP'),
+      cu: optPrice('CU'),
+      doc: optPrice('DOC'),
+      f26: optPrice('F26'),
+      stamp: optPrice('STAMP')
+    },
     all_lines: all.lines, // 선택 항목을 모두 골랐을 때의 줄: 고르지 않은 항목을 회색으로 보여 준다
     avail: optAvail(p, prices, order), // 고를 수 있는 선택 항목
     exp_kind: String(expItem(p, order) || '').startsWith('REEXP') ? 'RE' : 'NEW'

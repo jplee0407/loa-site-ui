@@ -1,6 +1,6 @@
 import { test, expect } from 'vitest';
 import fs from 'node:fs';
-import { alphaLines } from './alphaBox';
+import { alphaLines, ownAlphaLines } from './alphaBox';
 import { createV2 } from './docs-v2';
 
 const LINES = Object.fromEntries(
@@ -30,8 +30,26 @@ test('후발등록: 비발암·발암·소비자 용도·제조 금액이 등록
 test('원본에 적힌 금액이 모두 등록 가격으로 바뀐다', () => {
   for (const lines of Object.values(LINES)) expect(alphaLines(lines, {}, NEW, false).join()).not.toMatch(/\d만원/);
 });
-test('변경등록: 견적서가 쓰는 항목과 같다 (재작성, 용도 추가, 10톤 미만에서 올리면 신규 작성)', () => {
-  const amount = (order, simple = false) => alphaLines(LINES.TOC, PRICES, order, simple)[0].split(' : ')[1];
+test('변경등록: 견적서가 쓰는 항목과 같다 (용도 변경없음은 재작성, 용도 신규추가와 용도 추가는 용도 추가 금액)', () => {
+  const amount = order => alphaLines(LINES.TOC, PRICES, order, false)[0].split(' : ')[1];
+  expect(amount({ reg: 'UP', from: 1, use_kind: 'SAME' })).toBe('150만원 (부가세 별도)');
+  expect(amount({ reg: 'UP', from: 0, use_kind: 'SAME' })).toBe('150만원 (부가세 별도)');
+  expect(amount({ reg: 'UP', from: 1, use_kind: 'ADD' })).toBe('210만원 (부가세 별도)');
+  expect(amount({ reg: 'ADD' })).toBe('210만원 (부가세 별도)');
+});
+test('물질마다 정한 α 안내: 비발암만, 발암만, 둘 다', () => {
+  const texts = { nc: LINES.NC, ncc: LINES.NCC },
+    first = m => ownAlphaLines(texts, m, PRICES, NEW).map(t => t.split(',')[0]);
+  expect(first({ noncarc: true })[0]).toBe('비발암물질인 경우');
+  expect(first({ noncarc: true }).join()).not.toContain('발암물질인 경우,발암');
+  expect(ownAlphaLines(texts, { carc: true }, PRICES, NEW)[0]).toMatch(/^발암물질인 경우.*380만원/);
+  expect(ownAlphaLines(texts, { carc: true }, PRICES, NEW).join()).not.toContain('비발암');
+  expect(first({ carc: true, noncarc: true }).slice(0, 2)).toEqual(['비발암물질인 경우', '발암물질인 경우']);
+  expect(ownAlphaLines(texts, { noncarc: true, simple: true }, PRICES, NEW)).toEqual([]);
+  expect(ownAlphaLines(texts, { noncarc: true }, {}, NEW)).toEqual([]);
+});
+test('문서 버전 5까지의 변경등록: 10톤 미만에서 올리면 신규 작성', () => {
+  const amount = (order, simple = false) => alphaLines(LINES.TOC, PRICES, order, simple, true)[0].split(' : ')[1];
   expect(amount({ reg: 'UP', from: 1 })).toBe('150만원 (부가세 별도)');
   expect(amount({ reg: 'UP', from: 0 })).toBe('320만원 (부가세 별도)');
   expect(amount({ reg: 'UP', from: 1 }, true)).toBe('320만원 (부가세 별도)');

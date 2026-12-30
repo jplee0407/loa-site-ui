@@ -33,47 +33,10 @@
           <label>용역기간</label><input id="q-term" v-model="s.service_term" /><label>대금지불조건</label
           ><input id="q-pay" v-model="s.payment_terms" /><label>견적유효기간</label>
           <div>
-            <p v-if="passed" class="err" id="q-valid-passed" style="font-size: 13px; margin: 0 0 6px">
-              정한 날짜({{ passed }})가 지나 발급일로부터 {{ months }}개월로 돌아갔습니다. 확인하고 저장하면 알림이
-              사라집니다.
-            </p>
-            <label class="vrow"
-              ><input type="radio" name="q-vmode" value="M" v-model="mode" /> <span>발급일로부터</span
-              ><input
-                id="q-valid"
-                v-model.number="months"
-                type="number"
-                min="1"
-                :max="VALID_MONTHS_MAX"
-                required
-                class="field"
-                style="width: 72px; text-align: right"
-                :disabled="mode !== 'M'"
-              /><span>개월 (1~{{ VALID_MONTHS_MAX }})</span></label
-            >
-            <label class="vrow"
-              ><input type="radio" name="q-vmode" value="D" v-model="mode" /> <span>마지막 날짜</span
-              ><input
-                id="q-valid-date"
-                v-model="lastDay"
-                type="date"
-                :min="today()"
-                :max="quoteValidUntil(today(), validPeriodText(VALID_MONTHS_MAX))"
-                required
-                class="field"
-                style="width: 160px"
-                :disabled="mode !== 'D'"
-              /><span>까지</span></label
-            >
-            <p class="muted" id="q-valid-ex" style="font-size: 12px; margin: 4px 0 0">
-              <template v-if="mode === 'M'"
-                >예: 오늘 발급하면 <b>{{ validEx }}까지</b> (달 끝은 그달 마지막 날)</template
-              >
-              <template v-else
-                >오늘 발급하면 <b>{{ lastDay }}까지</b>. 이 날짜가 지나면 자동으로
-                <b>발급일로부터 {{ months }}개월</b>로 돌아가고 관리자에게 알립니다.</template
-              >
-              <br />바꾼 뒤 발급하는 견적서부터 적용됩니다.
+            <ValidPeriod id="q-valid-kcia" :key="'k' + loaded" v-model="valid.kcia" title="화산협 물질" />
+            <ValidPeriod id="q-valid-other" :key="'o' + loaded" v-model="valid.other" title="비화산협 물질" />
+            <p class="muted" style="font-size: 12px; margin: 4px 0 0">
+              한 견적서에 둘이 섞이면 빠른 날짜를 적습니다. 바꾼 뒤 발급하는 견적서부터 적용됩니다.
             </p>
           </div>
           <label>담당자 정보</label
@@ -144,7 +107,7 @@
           @input="s.common_note_chg = $event.target.value"
         ></textarea>
         <p class="muted" style="font-size: 12px; margin: 4px 0 0">
-          <code v-pre>{{별지26호 단가}}</code>, <code v-pre>{{소비자용도 추가금액}}</code>을 적으면 상품에 등록한
+          <code v-pre>{{별지26호 단가}}</code>, <code v-pre>{{전문가/소비자용도 추가금액}}</code>을 적으면 상품에 등록한
           금액으로 바뀌어 표시됩니다.
         </p>
       </div>
@@ -157,18 +120,12 @@
   </form>
 </template>
 <script setup>
-import { ref, computed, watch, onMounted } from 'vue';
+import { ref, reactive, onMounted } from 'vue';
 import { api } from '@/api';
+import ValidPeriod from '@/components/ValidPeriod.vue';
 import { run } from '@/composables/ui';
-import { SIZE_NM, num, localYmd } from '@/domain/format';
-import {
-  validMonths,
-  validPeriodText,
-  quoteValidUntil,
-  validDatePassed,
-  VALID_MONTHS_DEFAULT,
-  VALID_MONTHS_MAX
-} from '@/domain/quoteValid';
+import { SIZE_NM, num } from '@/domain/format';
+import { otherValidSetting, validMonths, validPeriodText, VALID_MONTHS_DEFAULT } from '@/domain/quoteValid';
 const sellerRows = [
   ['corp_nm', '법인명'],
   ['biz_no', '사업자등록번호'],
@@ -185,30 +142,22 @@ const s = ref(null),
   fees = ref([]),
   seller = ref(null),
   busy = ref(false),
-  mode = ref('M'), // 유효기간 방식: M 개월, D 마지막 날짜 (FR-64, 12-28)
-  lastDay = ref(''),
-  passed = ref(''), // 지나간 마지막 날짜
-  months = ref(VALID_MONTHS_DEFAULT);
-// 날짜로 바꾸면 개월 칸이 잠기므로, 잘못 적어 둔 개월은 저장된 값으로 되돌린다(날짜가 지나면 돌아갈 값)
-watch(mode, way => {
-  if (way === 'D' && !(months.value >= 1 && months.value <= VALID_MONTHS_MAX))
-    months.value = validMonths(s.value.valid_period) || VALID_MONTHS_DEFAULT;
+  loaded = ref(0), // 다시 읽을 때마다 유효기간 칸을 새로 그린다
+  valid = reactive({ kcia: null, other: null }); // 견적유효기간 두 벌 (FR-64)
+// 예전 자료의 '1 개월'도 저장하는 모양('1개월')으로 맞춘다. 칸을 건드리지 않고 저장해도 거절되지 않게
+const periodOf = ({ valid_period, valid_until_dt }) => ({
+  valid_period: validPeriodText(validMonths(valid_period) || VALID_MONTHS_DEFAULT),
+  valid_until_dt: valid_until_dt || null
 });
-const today = () => localYmd(new Date());
-const validEx = computed(() =>
-  quoteValidUntil(today(), validPeriodText(months.value >= 1 ? months.value : VALID_MONTHS_DEFAULT))
-);
-function readValid(setting) {
-  const isPassed = validDatePassed(setting, today());
-  months.value = validMonths(setting.valid_period) || VALID_MONTHS_DEFAULT;
-  mode.value = setting.valid_until_dt && !isPassed ? 'D' : 'M';
-  passed.value = isPassed ? setting.valid_until_dt : '';
-  lastDay.value = mode.value === 'D' ? setting.valid_until_dt : validEx.value;
+function readSetting(setting) {
+  valid.kcia = periodOf(setting);
+  valid.other = periodOf(otherValidSetting(setting));
+  s.value = { ...setting };
+  loaded.value++;
 }
 async function load() {
   seller.value = await api.getSeller();
-  s.value = { ...(await api.getQuoteSetting()) };
-  readValid(s.value);
+  readSetting(await api.getQuoteSetting());
   const o = ['SMALL', 'MEDIUM', 'LARGE'];
   fees.value = (await api.getStampFees())
     .map(x => ({ ...x }))
@@ -229,14 +178,15 @@ async function save() {
         api.saveQuoteSetting({
           setting: {
             ...s.value,
-            valid_period: validPeriodText(months.value),
-            valid_until_dt: mode.value === 'D' ? lastDay.value : null
+            ...valid.kcia,
+            other_valid_period: valid.other.valid_period,
+            other_valid_until_dt: valid.other.valid_until_dt
           },
           fees: fees.value
         }),
       '저장했습니다. 다음에 발급하는 견적서부터 적용됩니다.'
     );
-    passed.value = '';
+    readSetting(await api.getQuoteSetting());
     window.dispatchEvent(new Event('quote-setting-changed'));
   } finally {
     busy.value = false;
@@ -244,11 +194,3 @@ async function save() {
 }
 onMounted(load);
 </script>
-<style scoped>
-.vrow {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0 0 6px;
-}
-</style>

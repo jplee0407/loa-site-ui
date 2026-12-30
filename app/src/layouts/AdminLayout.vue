@@ -140,7 +140,7 @@
 <script setup>
 import { num, localYmd } from '@/domain/format';
 import { quoteRate } from '@/domain/fx';
-import { validDatePassed } from '@/domain/quoteValid';
+import { otherValidSetting, validDatePassed } from '@/domain/quoteValid';
 import { ref, reactive, computed, watch, nextTick, onMounted, onUnmounted, defineComponent } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { ADMIN_MENU } from '@/router';
@@ -208,7 +208,8 @@ const validBack = ref('');
 async function loadValid() {
   try {
     const setting = await api.getQuoteSetting();
-    validBack.value = validDatePassed(setting, localYmd(new Date())) ? setting.valid_period : '';
+    const passed = [setting, otherValidSetting(setting)].find(x => validDatePassed(x, localYmd(new Date())));
+    validBack.value = passed ? passed.valid_period : '';
   } catch (e) {
     validBack.value = '';
   }

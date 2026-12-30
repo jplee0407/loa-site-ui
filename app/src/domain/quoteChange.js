@@ -1,18 +1,20 @@
 // 견적서와 신청서의 조건 비교 (FR-24, 2026-12-24): 조건이 다르면 견적서를 다시 받아야 신청서를 저장할 수 있다.
 // 화면과 서비스가 같은 규칙을 쓴다.
-import { bandText, consumerUses, cuText, hasConsumer, optAvail, riskDue } from './order';
+import { bandText, consumerUses, hasConsumer, mustBuyExposure, optAvail, riskDue, useKindText } from './order';
 
-/** 고를 수 없는 선택 항목(금액 없음, 10톤 미만 노출평가 등)을 뺀 조건
+/** 고를 수 없는 선택 항목(금액 없음, 10톤 미만 노출평가 등)을 빼고, 꼭 사야 하는 항목(비화산협의 노출평가)을 넣은 조건
  * @param {import('./order').OrderProduct} product @param {import('./types').PriceMap} prices @param {import('./order').Order} order
  * @returns {import('./order').Order} */
 export function availableOrder(product, prices, order) {
   const can = optAvail(product, prices, order),
-    opt = order.opt || {};
+    opt = order.opt || {},
+    must = mustBuyExposure(product);
   return {
     ...order,
     opt: {
       ...opt,
-      exp: !!opt.exp && can.exp,
+      exp: (must || !!opt.exp) && can.exp,
+      cu: (must || opt.cu !== false) && can.cu,
       doc: !!opt.doc && can.doc,
       f26: !!opt.f26 && can.f26,
       risk: !riskDue(product, order) || opt.risk !== false // 해당 없는 조건이면 뺀 것으로 보지 않음
@@ -27,10 +29,12 @@ const conditions = (product, o) => {
   const opt = o.opt || {};
   return [
     ['등록 톤수', bandText(o)],
-    ['용도 수', (o.uses || 1) + '개'],
-    ['소비자 용도', cuText(hasConsumer(o), consumerUses(o))],
+    ['용도', useKindText(o)],
+    ['산업적(전문적) 용도 수', (o.uses || 1) - consumerUses(o) + '개'],
+    ['전문가/소비자 용도 수', consumerUses(o) + '개'],
     ['유해성 파트', choice(riskDue(product, o) && opt.risk !== false)],
     ['노출평가', choice(opt.exp)],
+    ['전문가/소비자 용도 추가금액', opt.cu == null || !hasConsumer(o) ? '' : choice(opt.cu)],
     ['서류 작성 대행', choice(opt.doc)],
     ['별지 26호', choice(opt.f26)],
     ['정부수입인지', opt.stamp == null ? '' : choice(opt.stamp)]

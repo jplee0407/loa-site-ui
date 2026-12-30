@@ -1,6 +1,6 @@
 # 후발등록·변경등록 (FR-83~87, 2026-12-23): 선택 조건별 금액, 견적서·신청서 문서, 가격 권한 (로컬 데이터 모드)
 # 실행: npx vite preview --port 4173 를 띄운 뒤  python tests/e2e_order.py
-import asyncio, collections, json, os, sys
+import asyncio, collections, json, os, re, sys
 from playwright.async_api import async_playwright
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from conf import target, expire_quotes, ROWS_JS, save_app, pdf_down, wait_js, idle, IDLE_JS
 U = target(); R = []
@@ -36,13 +36,14 @@ async def buyer(b):
     a = await amts(pg); ok('TC-ORD-01 후발등록 1~10톤: 위해성 항목 -, 노출평가 선택 불가', a['REF'] == '16,400,000' and a['RISK'] == '-' and await pg.is_disabled('input[name=o-exp]'), a)
     await pg.check('input[name=band][value="1"]'); await pg.check('input[name=o-exp]'); await pg.check('input[name=o-f26]'); await pg.fill('#uses-ind', '3'); await pg.check('input[name=o-doc]')
     a = await amts(pg); ok('TC-ORD-02 용도 수는 노출평가·별지 26호에만 곱함', a['EXP'] == '9,000,000' and a['F26'] == '600,000' and a['DOC'] == '2,000,000' and a['RISK'] == '1,300,000', a)
-    await pg.fill('#uses-ind', '2'); await pg.fill('#uses-con', '1'); a = await amts(pg); ok('TC-ORD-03 산업적 2개 + 소비자 1개: 노출평가·별지 26호는 전체 3개, 추가금액은 소비자 1개만', a['EXP'] == '9,000,000' and a['CU'] == '1,000,000' and a['F26'] == '600,000' and '3개' in await pg.inner_text('.use-sum'), a)
-    await pg.uncheck('input[name=o-exp]'); await W(pg, 500); g = await pg.eval_on_selector_all('#brk tr.skip', 'e => e.map(r => [r.dataset.item, r.innerText])'); ok('TC-ORD-110 고르지 않은 항목은 회색으로 금액을 보여 주고 합계에는 넣지 않음', {'EXP', 'CU'} <= {x[0] for x in g} and all('선택 안 함' in x[1] for x in g) and (await amts(pg))['EXP'] == '-', g); await pg.check('input[name=o-exp]')
+    await pg.fill('#uses-ind', '2'); await pg.fill('#uses-con', '1'); a = await amts(pg); ok('TC-ORD-03 산업적 2개 + 소비자 1개: 노출평가·별지 26호는 산업적 2개만, 추가금액은 소비자 1개만', a['EXP'] == '6,000,000' and a['CU'] == '1,000,000' and a['F26'] == '400,000', a)
+    await pg.uncheck('input[name=o-exp]'); await pg.uncheck('input[name=o-cu]'); await W(pg, 500); g = await pg.eval_on_selector_all('#brk tr.skip', 'e => e.map(r => [r.dataset.item, r.innerText])'); ok('TC-ORD-110 고르지 않은 항목은 금액 없이 선택 안 함으로 보여 주고 합계에는 넣지 않음', {'EXP', 'CU'} <= {x[0] for x in g} and all('선택 안 함' in x[1] and not re.search(r'\d,\d{3}', x[1]) for x in g) and (await amts(pg))['EXP'] == '-', g); await pg.check('input[name=o-exp]'); await pg.check('input[name=o-cu]')
     await pg.fill('#uses-ind', '0'); await pg.fill('#uses-con', '0'); await W(pg, 400); ok('TC-ORD-04 용도 수 0은 안내·담기 막힘', '용도 수' in await pg.inner_text('#order-err') and await pg.is_disabled('.modal [data-act=add]'))
-    await pg.fill('#uses-ind', '1'); await W(pg, 400); await pg.click('.modal [data-act=add]'); await W(pg, 900)
+    await pg.fill('#uses-ind', '1'); await W(pg, 400); ok('TC-ORD-112 추가금액은 전문가/소비자 용도가 없으면 고를 수 없음', await pg.is_disabled('input[name=o-cu]')); await pg.click('.modal [data-act=add]'); await W(pg, 900)
     await detail(pg, '108-88-3'); await pg.check('input[name=reg][value=CHG]'); await W(pg, 300)
     await pg.check('input[name=from][value="0"]'); await pg.check('input[name=band][value="1"]'); await pg.check('input[name=o-exp]')
-    a = await amts(pg); ok('TC-ORD-05 상향 1~10 → 10~100톤: 시험자료·정부생산자료 차액, 유해성 파트 받음, 노출평가 신규 금액, 행정비용 -, 수입인지 변경 금액', a['REF'] == '1,850,000' and a['RISK'] == '1,300,000' and a['EXP'] == '3,000,000' and a['ADM'] == '-' and a['STAMP'] == '25,000', a)
+    a = await amts(pg); ok('TC-ORD-05 상향 1~10 → 10~100톤: 시험자료·정부생산자료 차액, 유해성 파트 받음, 용도 변경없음은 재작성 금액, 행정비용 -, 수입인지 변경 금액', a['REF'] == '1,850,000' and a['RISK'] == '1,300,000' and a['EXP'] == '1,500,000' and a['ADM'] == '-' and a['STAMP'] == '25,000', a)
+    same = await pg.inner_text('.use-row'); await pg.check('input[name=usekind][value=ADD]'); a = await amts(pg); ok('TC-ORD-113 용도 신규추가는 용도 추가 금액, (기존 용도 수)는 용도 변경없음에만', a['EXP'] == '3,000,000' and '(기존 용도 수)' in same and '(기존' not in await pg.inner_text('.use-row'), [a, same]); await pg.check('input[name=usekind][value=SAME]')
     await pg.check('input[name=from][value="1"]'); await W(pg, 300)
     a = await amts(pg); ok('TC-ORD-06 상향 10~100 → 100~1,000톤: 유해성 -, 재작성 금액, 작은 구간은 못 고름', a['REF'] == '11,150,000' and a['RISK'] == '-' and a['EXP'] == '1,500,000' and await pg.is_disabled('input[name=band][value="1"]'), a)
     cmp = (await pg.inner_text('#up-cmp')).replace('\n', ' '); tp = await pg.eval_on_selector_all('#tons-from .price', 'e => e.map(x => x.innerText)')
@@ -93,28 +94,30 @@ async def staff(b):
     await pg.check('#p-carc'); await pg.check('#p-simple'); await pg.click('[data-sec=가격]'); await W(pg, 1300); await pg.check('#p-note-same'); ok('TC-ORD-24 후발 내용 사용을 고르면 변경등록 비고 칸 잠김', await pg.get_attribute('#p-memo-chg', 'readonly') is not None); await pg.click('[data-sec=견적]'); await W(pg, 1300)
     await pg.reload(); await W(pg, 1500); ok('TC-ORD-25 발암·간소화·비고 사용 저장', await pg.is_checked('#p-carc') and await pg.is_checked('#p-simple') and await pg.is_checked('#p-note-same'))
     # 신청서 미리보기: α 상자와 환경공단 안내는 상품의 화산협 구분과 가격으로 정해진다. 고르는 칸은 없다 (FR-63·67, 12-28)
-    gone = await pg.locator('#p-keco, #a-hide, input[name=a-alpha], select#a-alpha').count(); kind = await pg.inner_text('#a-alpha'); at = await pg.inner_text('#a-alpha-text'); secs = await pg.eval_on_selector_all('#prices .pg-sec', 'e => e.map(x => x.innerText.trim())')
-    ok('TC-ORD-30 상품 수정: 환경공단·표에서 뺄 항목 칸 없음, 노출평가 가격은 후발등록·변경등록으로 나눔', gone == 0 and secs == ['후발등록', '변경등록'], [gone, secs])
-    ok('TC-ORD-31 α 안내는 보기만: 화산협은 비발암과 발암 금액을 함께', '화산협' in kind and '비발암물질인 경우' in at and '\n발암물질인 경우' in at, [kind, at[:120]])
-    await pg.goto(U + 'admin/products/4'); await W(pg, 1500); ok('TC-ORD-31 티오이십일 상자', '티오이십일' in await pg.inner_text('#a-alpha') and 'α = 300만원' in await pg.inner_text('#a-alpha-text'), await pg.inner_text('#a-alpha-text'))
+    async def alpha_notes():  # 안내 상자는 비고에 (α)를 적은 물질에만 나온다
+        await pg.check('input[name=a-notes][value=cus]'); await pg.fill('#a-notes', '1. 첫째\n2. 둘째\n3. ‘위해성에 관한 자료’ 비용에는 별도의 비용(α)이 발생한다.\n4. 넷째')
+    gone = await pg.locator('#a-hide, input[name=a-alpha], select#a-alpha').count(); simple = await pg.locator('#a-alpha-text').count(); await pg.uncheck('#p-simple'); await alpha_notes(); kind = await pg.inner_text('#a-alpha'); at = await pg.inner_text('#a-alpha-text'); secs = await pg.eval_on_selector_all('#prices .pg-sec', 'e => e.map(x => x.innerText.trim())')
+    ok('TC-ORD-30 상품 수정: 표에서 뺄 항목 칸 없음, 노출평가 가격은 후발등록·변경등록으로 나눔', gone == 0 and secs == ['후발등록', '변경등록'], [gone, secs])
+    ok('TC-ORD-31 α 안내는 보기만: 둘 다 표시한 물질은 비발암과 발암 금액을 함께, 간소화 물질에는 없음', simple == 0 and kind == '비발암 + 발암' and '비발암물질인 경우' in at and '\n발암물질인 경우' in at, [kind, at[:120]])
+    await pg.goto(U + 'admin/products/4'); await W(pg, 1500); none = await pg.locator('#a-alpha-text').count(); await alpha_notes(); ok('TC-ORD-31 비발암만 표시한 물질, 비고에 (α)가 없으면 상자 없음', none == 0 and '\n발암물질인 경우' not in await pg.inner_text('#a-alpha-text') and await pg.inner_text('#a-alpha') == '비발암' and '300만원' in await pg.inner_text('#a-alpha-text'), await pg.inner_text('#a-alpha-text'))
     async def preview():
         await pg.click('#a-prev'); await W(pg, 1300); text = await pg.inner_text('.modal .a4doc'); await pg.locator('.modal footer .btn.ghost').click(); return text
-    await pg.fill('[data-item=EXPC]', '4200000'); av = await pg.inner_text('#a-alpha-text'); ok('TC-ORD-102 가격을 고치면 저장 전에도 α 안내 금액이 바뀜, 통화는 시험자료 참조권만 고름', 'α = 420만원' in av and await pg.locator('#prices select').count() == 4, av)
+    await pg.check('#p-carc'); await pg.fill('[data-item=EXPC]', '4200000'); av = await pg.inner_text('#a-alpha-text'); ok('TC-ORD-102 가격을 고치면 저장 전에도 α 안내 금액이 바뀜, 통화는 시험자료 참조권만 고름', '420만원' in av and await pg.locator('#prices select').count() == 4, av)
     for i in range(4): await pg.fill(f'[data-item=G{i}]', '')
     t = await preview()
     for i in range(4): await pg.fill(f'[data-item=G{i}]', '300000')
     t2 = await preview()
-    ok('TC-ORD-32 신청서 α 상자의 금액은 등록 가격', 'α = 300만원' in t and 'α = 420만원' in t and '위해성에 관한 자료' in t, [x for x in t.split('\n') if 'α =' in x])
-    ok('TC-ORD-33 환경공단 비고는 정부생산자료 가격이 있을 때만 3번에, 뒤 번호 밀림', '한국환경공단' not in t and '3. ‘위해성' in t and '3. ‘시험자료 참조권’ 비용은 구매자가 한국환경공단' in t2 and '4. ‘위해성' in t2 and t2.index('4. ‘위해성') < t2.index('α = 300만원'))
+    ok('TC-ORD-32 신청서 α 상자의 금액은 등록 가격', '300만원' in t and '420만원' in t and '위해성에 관한 자료' in t, [x for x in t.split('\n') if '만원' in x])
+    ok('TC-ORD-33 환경공단 비고는 정부생산자료 가격이 있을 때만 3번에, 뒤 번호 밀림', '한국환경공단' not in t and '3. ‘위해성' in t and '3. ‘시험자료 참조권’ 비용은 구매자가 한국환경공단' in t2 and '4. ‘위해성' in t2 and t2.index('4. ‘위해성') < t2.index('300만원') < t2.index('5. 넷째'))
     await pg.select_option('#a-reg', 'ADD'); T = []
     for f in (pg.uncheck, pg.check):
         await f('#p-simple'); await pg.click('#a-prev'); await W(pg, 1300); T.append((await pg.inner_text('.modal .a4doc')).replace('\n', '')); await pg.locator('.modal footer .btn.ghost').click()
-    ok('TC-ORD-34 티오이십일 변경등록: 간소화 물질만 소비자용도 조건 문구, 환경공단 안내 없음, <참조권 구매자>는 아래', '한국환경공단' not in T[0] and '공동제출의무자<참조권 구매자>' in T[0] and '(10톤이상 필수)' in T[0] and '소비자용도 있을 경우' not in T[0] and '(소비자용도 있을 경우,10톤이상 필수)' in T[1])
+    ok('TC-ORD-34 티오이십일 변경등록: 간소화 물질만 소비자용도 조건 문구, 용도 추가에는 환경공단 안내 없음, <참조권 구매자>는 아래', '한국환경공단' not in T[0] and '공동제출의무자<참조권 구매자>' in T[0] and '(10톤이상 필수)' in T[0] and '소비자용도 있을 경우' not in T[0] and '(소비자용도 있을 경우,10톤이상 필수)' in T[1])
     await member(pg); await detail(pg, '108-88-3'); await pg.check('input[name=band][value="1"]'); await W(pg, 400); a = await amts(pg); dis = await pg.is_disabled('input[name=o-exp]')
     await pg.fill('#uses-ind', '2'); await pg.fill('#uses-con', '1'); await W(pg, 400); await pg.check('input[name=o-exp]'); c = await amts(pg)
     ok('TC-ORD-26 간소화 물질: 소비자 용도 없으면 위해성 -, 있으면 유해성 파트 + 신규 1개(발암) 금액+추가금액', a['RISK'] == '-' and dis and c['RISK'] == '1,300,000' and int(c['EXP'].replace(',', '')) + int(c['CU'].replace(',', '')) == 4500000, [a, c]); await pg.check('input[name=o-doc]')
     await pg.click('.modal [data-act=add]'); await W(pg, 900); await pg.goto(U + 'cart'); await W(pg, 1200); await pg.click('[data-quote-one]'); await W(pg, 1800); await close(pg)
-    await admin(pg, 'lead'); await pg.goto(U + 'admin/quotes'); await pg.wait_for_selector('#g .ag-row'); await W(pg, 300); rs = await pg.eval_on_selector_all('#g .ag-row', ROWS_JS); ok('TC-ORD-27 견적발급 이력에 등록 구분·용도', any('후발등록' in x and '용도 3(소비자 있음(1개))' in x for x in rs), rs[:1])
+    await admin(pg, 'lead'); await pg.goto(U + 'admin/quotes'); await pg.wait_for_selector('#g .ag-row'); await W(pg, 300); rs = await pg.eval_on_selector_all('#g .ag-row', ROWS_JS); ok('TC-ORD-27 견적발급 이력에 등록 구분·용도', any('후발등록' in x and '산업적(전문적) 2개 · 전문가/소비자 1개' in x for x in rs), rs[:1])
     await pg.goto(U + 'admin/quote-setting'); await W(pg, 1200); await pg.fill('#q-stc-MEDIUM', '30000'); await pg.fill('#q-notes-chg', '※ 변경공통-자동 {{별지26호 단가}}원'); await pg.click('#qform .btn.primary'); await W(pg, 1200)
     await member(pg); await detail(pg, '108-88-3'); await pg.check('input[name=reg][value=CHG]'); await pg.check('input[name=chg][value=ADD]'); await W(pg, 300); a = await amts(pg); await pg.click('.modal [data-act=add]'); await W(pg, 900)
     if await pg.locator('[data-dup=add]').count(): await pg.click('[data-dup=add]'); await W(pg, 900)
@@ -182,7 +185,7 @@ async def fixes2(b):
     ok('TC-ORD-61 1,000톤 이상: 가격 있으면 담기, 없으면(최대 톤수가 작아도) 문의 접수', hi and ask and kind == '1,000톤 이상' and sent, (hi, low, ask))
     await detail(pg, '108-88-3'); ok('TC-ORD-62 별지 26호 문구', '(화학물질안전정보(위해성정보) 자료)' in await pg.inner_text('#opts'))
     await pg.check('input[name=band][value="1"]'); await pg.check('input[name=o-exp]'); await W(pg, 500); await pg.click('.modal [data-act=add]'); await W(pg, 900); a = await pg.inner_text('#cart-added'); await S('added')
-    ok('TC-ORD-63 담은 뒤 안내: 등록 구분·톤수·용도·선택 항목·금액', all(x in a for x in ('후발등록', '10~100톤', '산업적(전문적) 1개 · 소비자 0개', '노출평가', '견적금액', '원')), a.replace('\n', ' ')[:120])
+    ok('TC-ORD-63 담은 뒤 안내: 등록 구분·톤수·용도·선택 항목·금액', all(x in a for x in ('후발등록', '10~100톤', '산업적(전문적) 1개 · 전문가/소비자 0개', '노출평가', '견적금액', '원')), a.replace('\n', ' ')[:120])
     # 견적서 담당자 줄 (FR-17): 이메일은 전화번호와 한 줄, 안 들어가면 다음 줄에 전화번호 첫 숫자에 맞춤
     MAIL = """() => { const t = document.querySelector('.modal .qparty .co td.who'), a = t.querySelector('.nw').getBoundingClientRect(), m = t.querySelector('.qmail').getBoundingClientRect(); return { same: Math.abs(a.top - m.top) < 6, dx: Math.abs(a.left - m.left) }; }"""
     await pg.goto(U + 'cart'); await W(pg, 1200); await pg.click('[data-quote-one]'); await W(pg, 1800); s = await pg.evaluate(MAIL); ok('TC-ORD-79 짧은 이메일은 전화번호와 한 줄', s['same'], s); await close(pg)

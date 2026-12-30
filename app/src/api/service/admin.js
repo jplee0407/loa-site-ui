@@ -39,7 +39,8 @@ import {
 const noSecret = ({ pwd_hash, email_bidx, ...rest }) => rest; // 화면으로 비밀번호 해시·검색용 지문을 보내지 않는다
 import { loadDocData } from './context';
 import { FORM_CDS, calcDoc, orderOfSt } from '@/domain/docs-v2';
-import { bandText, regNm, regFullNm, cuText } from '@/domain/order';
+import { isNonCarcinogenic } from '@/domain/docs';
+import { bandText, regNm, regFullNm, usesText } from '@/domain/order';
 import { canEditPrice, DENY } from '@/domain/permission';
 import { BANDS, REQ_ST_NM as ST } from '@/domain/format';
 import { COMPANY_KEYS } from '@/domain/company';
@@ -57,13 +58,13 @@ import { teamOk } from '@/domain/teams';
 import { countSeries } from '@/domain/dashboard';
 const TEAM_GUIDE = '부서를 목록에서 골라 주세요.';
 const byId = (list, k, v) => list.find(x => x[k] === v);
-// 목록·상세에 보여 줄 신청 조건 (FR-83): 등록 구분, 톤수(상향이면 기등록 → 변경), 용도 수, 소비자 용도
+// 목록·상세에 보여 줄 신청 조건 (FR-83): 등록 구분, 톤수(상향이면 기등록 → 변경), 용도 수
 const orderInfo = (r, cu) => ({
   reg_nm: regNm(r.reg_cd),
-  reg_full: regFullNm(r.reg_cd),
+  reg_full: regFullNm(r.reg_cd, r.use_kind_cd),
   band: bandText({ reg: r.reg_cd, from: r.from_band_no, band: r.band_no }),
   use_cnt: r.use_cnt || 1,
-  cu_txt: cuText(cu, r.cu_cnt)
+  uses_txt: usesText({ reg: r.reg_cd, band: r.band_no, uses: r.use_cnt || 1, cu, con: r.cu_cnt ?? null })
 });
 const FORM_LIST = Object.values(FORM_CDS); // 양식 4종 (FR-87)
 // ---- 구매요청 (FR-31~37)
@@ -147,7 +148,7 @@ export async function settlementRows({ from, to, include_cancel }) {
       reg: r.reg_full,
       band: r.band,
       uses: r.use_cnt,
-      cu: r.cu_txt,
+      uses_txt: r.uses_txt,
       upload_dt: r.upload_dt.slice(0, 10),
       status: ST[r.status_cd],
       owner_nm: r.owner_nm,
@@ -211,9 +212,9 @@ async function manualQuoteRows(products) {
       cas: own.map(i => i.cas_no).join(' '),
       orders: own
         .map((i, n) => {
-          const { uses, con, cu } = lines[n],
-            o = orderInfo({ ...i, use_cnt: uses, cu_cnt: con }, !!cu);
-          return o.reg_full + ' ' + o.band + ' · 용도 ' + o.use_cnt + '(소비자 ' + o.cu_txt + ')';
+          const { uses, con, cu, use_kind } = lines[n],
+            o = orderInfo({ ...i, use_cnt: uses, cu_cnt: con, use_kind_cd: use_kind }, !!cu);
+          return o.reg_full + ' ' + o.band + ' · ' + o.uses_txt;
         })
         .join(', '),
       total_krw: q.total_krw,
@@ -239,11 +240,11 @@ export async function listQuotesAdmin() {
       buyer: m.member_nm,
       products: ps.map(p => p.name_ko).join(', '),
       cas: ps.map(p => p.cas_no).join(' '),
-      // 물질마다 '후발등록 10~100톤 · 용도 2(소비자 있음)'
+      // 물질마다 '후발등록 10~100톤 · 산업적(전문적) 2개 · 전문가/소비자 1개'
       orders: it
         .map(i => {
           const o = orderInfo(i, i.cu_yn === 'Y');
-          return o.reg_full + ' ' + o.band + ' · 용도 ' + o.use_cnt + '(소비자 ' + o.cu_txt + ')';
+          return o.reg_full + ' ' + o.band + ' · ' + o.uses_txt;
         })
         .join(', '),
       total_krw: q.total_krw,
@@ -850,6 +851,7 @@ export async function getProductAdmin({ product_id }) {
   if (!p) return null;
   return {
     ...p,
+    noncarc_yn: yn(isNonCarcinogenic(p)),
     prices: (await rows('tb_product_price')).filter(r => r.product_id === p.product_id),
     app_texts: (await rows('tb_product_app_text')).filter(r => r.product_id === p.product_id)
   };
@@ -941,7 +943,21 @@ function requireOwnerRight(s, section, old, product) {
   if ((+product.owner_admin_id || null) !== ((old && old.owner_admin_id) || null))
     throw new BizError(DENY.LEAD.msg, 'FORBIDDEN');
 }
-const FLAG_KEYS = ['carc_yn', 'simple_yn'];
+const FLAG_KEYS = ['noncarc_yn', 'carc_yn', 'simple_yn'];
+/** 지금 저장된 구분. 예전 상품에는 비발암 칸이 없다 */
+const flagsOf = p => ({
+  noncarc_yn: yn(isNonCarcinogenic(p)),
+  carc_yn: p.carc_yn || 'N',
+  simple_yn: p.simple_yn || 'N'
+});
+/** 비발암과 발암은 둘 다 고를 수 있지만 하나는 골라야 한다 (FR-84). 바뀐 구분이 있는지 돌려준다 */
+function checkFlags(product, old) {
+  const before = flagsOf(old),
+    after = { ...before, ...Object.fromEntries(FLAG_KEYS.filter(k => k in product).map(k => [k, product[k]])) };
+  if (after.noncarc_yn !== 'Y' && after.carc_yn !== 'Y')
+    throw new BizError('비발암물질과 발암물질 중 하나 이상을 선택해 주세요.');
+  return FLAG_KEYS.some(k => after[k] !== before[k]);
+}
 /** 저장하는 묶음인지. section 이 ALL 이면 모든 묶음을 저장한다 */
 const saves = (section, part) => section === 'ALL' || section === part;
 /** 물질명·CAS 번호 검사. CAS 번호를 표준 모양으로 바꾼 상품을 돌려준다 (FR-40) */
@@ -993,6 +1009,7 @@ const productCols = product => ({
 const quoteNoteCols = product => ({
   quote_admin_id: +product.quote_admin_id,
   quote_note: product.quote_note || '',
+  ...('keco_note' in product ? { keco_note: String(product.keco_note || '').trim() || null } : {}), // 비우면 기본 문구
   ...('quote_note_chg' in product ? { quote_note_chg: product.quote_note_chg || '' } : {}), // 변경등록용 (FR-85)
   ...('note_same_yn' in product ? { note_same_yn: yn(product.note_same_yn === 'Y') } : {}),
   ...(product.note_same_yn === 'Y' ? { quote_note_chg: product.quote_note || '' } : {}) // 후발등록 내용을 복사해 둔다
@@ -1012,7 +1029,14 @@ function writeProduct(s, section, id, product, flagsChanged) {
           quote_admin_id: 1,
           quote_note: ''
         };
-        Object.assign(x, { carc_yn: 'N', simple_yn: 'N', quote_note_chg: '', note_same_yn: 'N' });
+        Object.assign(x, {
+          noncarc_yn: 'Y',
+          carc_yn: 'N',
+          simple_yn: 'N',
+          keco_note: null,
+          quote_note_chg: '',
+          note_same_yn: 'N'
+        });
         r.push(x);
       }
       if (saves(section, 'PRODUCT')) Object.assign(x, productCols(product));
@@ -1081,7 +1105,7 @@ async function saveProductOnly({ section = 'ALL', product: input, prices, app_te
   if (!oldId && !saves(section, 'PRODUCT')) throw new BizError('먼저 상품 정보를 저장해 주세요.');
   if (prices) checkPrices(prices);
   const savePrice = saves(section, 'PRICE');
-  const flagsChanged = savePrice && FLAG_KEYS.some(k => k in product && product[k] !== (old[k] || 'N'));
+  const flagsChanged = savePrice && checkFlags(product, old);
   if (savePrice) await requirePriceRight(s, oldId, prices, flagsChanged);
   const id = await writeProduct(s, section, oldId, product, flagsChanged);
   if (savePrice && prices) await writePrices(s, id, prices);
@@ -1178,6 +1202,7 @@ function savedProduct(p, { admins, prices }) {
   const nameOf = id => (byId(admins, 'admin_id', id) || {}).admin_nm;
   return {
     ...p,
+    noncarc_yn: yn(isNonCarcinogenic(p)),
     owner_nm: nameOf(p.owner_admin_id),
     quote_nm: nameOf(p.quote_admin_id),
     prices: Object.fromEntries((prices.get(p.product_id) || []).map(x => [x.item_cd, [x.price_amt, x.currency_cd]]))
@@ -1275,7 +1300,7 @@ async function importedProduct(it, AD) {
       owner_admin_id: owner ? owner.admin_id : cur.owner_admin_id || null,
       quote_admin_id: quoter ? quoter.admin_id : cur.quote_admin_id || 1,
       ...importNotes(it, cur),
-      ...Object.fromEntries(['carc_yn', 'simple_yn'].filter(k => it[k]).map(k => [k, it[k]]))
+      ...Object.fromEntries(FLAG_KEYS.filter(k => it[k]).map(k => [k, it[k]]))
     },
     prices: Object.entries(it.prices || {}).map(([item_cd, [price_amt, currency]]) => ({
       item_cd,

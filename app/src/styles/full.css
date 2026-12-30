@@ -3430,3 +3430,11 @@ textarea.locked {
     white-space: nowrap;
   }
 }
+
+.a4doc.v2 .anotes:has(.foot2) {
+  margin-top: 0;
+  padding-top: 0;
+}
+.a4doc.v2 .anotes .foot2 {
+  margin: 0 0 14pt;
+}

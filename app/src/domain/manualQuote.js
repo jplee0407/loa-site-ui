@@ -1,5 +1,6 @@
 // 견적 수기 발급 규칙 (FR-91, SCR-A-18). 운영 서버의 manual 폴더도 같은 규칙
 import { bizNoCheck, BIZNO_MSG } from './bizno';
+import { byFound } from './search';
 import { localYmd } from './format';
 
 /** 기업 구분. 정부수입인지는 대기업과 중견기업이 같다 */
@@ -51,13 +52,15 @@ export function quoteParts(snapshot) {
   }));
 }
 
-/** 이력의 찾기 조건에 맞는지 (테스트 사이트. 서버는 SQL로 같은 일을 한다)
- * @param {string[]} words 찾을 수 있는 글자들 @param {string} dt @param {{q: string, from: string, to: string}} query */
-export function matchesHistory(words, dt, { q, from, to }) {
-  const day = dt.slice(0, 10),
-    word = q.trim().toLowerCase();
-  if ((from && day < from) || (to && day > to)) return false;
-  return !word || words.some(w => w.toLowerCase().includes(word));
+/** 이력에서 조건에 맞는 줄을 찾은 순서대로 (테스트 사이트. 서버는 SQL로 같은 일을 한다)
+ * @param {any[]} rows @param {{q: string, from: string, to: string}} query
+ * @param {(row: any) => string} dateOf @param {(row: any) => string[]} wordsOf 찾을 수 있는 글자들 */
+export function findHistory(rows, { q, from, to }, dateOf, wordsOf) {
+  const inPeriod = row => {
+    const day = dateOf(row).slice(0, 10);
+    return (!from || day >= from) && (!to || day <= to);
+  };
+  return byFound(rows.filter(inPeriod), q, wordsOf);
 }
 
 /** 처음 보여 줄 조회 기간: 오늘까지 N개월 @param {number} months @param {Date} [today] */

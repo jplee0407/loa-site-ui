@@ -99,6 +99,7 @@
 import { useWindowEvent } from '@/composables/adminTabs';
 import { useDateRange } from '@/composables/dateRange';
 import { useServerRows } from '@/composables/serverRows';
+import { byFound } from '@/domain/search';
 import { ref, computed, watch, shallowRef, useSlots, defineComponent, nextTick, h } from 'vue';
 import { AgGridVue } from 'ag-grid-vue3';
 import {
@@ -239,15 +240,7 @@ const colDefs = computed(() =>
 const list = computed(() => {
   if (paged.value) return server.rows.value;
   let l = (props.rows || []).filter(r => (!props.filter || props.filter(r)) && inDate(r));
-  const s = q.value.trim().toLowerCase();
-  if (s)
-    l = l.filter(r =>
-      props.cols.some(c =>
-        String(val(r, c) ?? '')
-          .toLowerCase()
-          .includes(s)
-      )
-    );
+  l = byFound(l, q.value, r => props.cols.map(c => val(r, c)));
   return l;
 });
 const api = shallowRef(null),

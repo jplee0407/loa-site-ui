@@ -31,7 +31,7 @@
           {{
             busy === 'quote'
               ? progress
-              : '견적서 다운로드 (' + (parts.length > 1 ? parts.length + '부, ZIP' : partName) + ')'
+              : '견적서 다운로드 (' + (parts.length > 1 ? parts.length + '부' : partName) + ')'
           }}
         </button>
       </div>
@@ -97,30 +97,15 @@
             <td>{{ x.cas_no }}</td>
             <td>{{ editing || !info.applications[i] ? '-' : info.applications[i].doc_no }}</td>
             <td class="right">
-              <button
-                class="btn sm primary"
-                type="button"
-                :disabled="!ready || !!busy"
-                @click="downloadApplications([i])"
-              >
+              <button class="btn sm primary" type="button" :disabled="!ready || !!busy" @click="downloadApplication(i)">
                 {{ busy === 'app' + i ? progress : '신청서 다운로드' }}
               </button>
             </td>
           </tr>
         </tbody>
       </table>
-      <div class="btns end mq-gap">
-        <span v-if="editing && !info.expired" class="muted mq-small mq-wait">[확인]을 누르면 받을 수 있습니다</span
-        ><button
-          v-if="items.length > 1"
-          class="btn"
-          type="button"
-          id="mq-zip"
-          :disabled="!ready || !!busy"
-          @click="downloadApplications(items.map((_, i) => i))"
-        >
-          {{ busy === 'all' ? progress : '신청서 모두 다운로드 (ZIP)' }}
-        </button>
+      <div v-if="editing && !info.expired" class="btns end mq-gap">
+        <span class="muted mq-small mq-wait">[확인]을 누르면 받을 수 있습니다</span>
       </div>
     </section>
     <div class="btns end"><button class="btn" type="button" id="mq-back" @click="$emit('back')">목록으로</button></div>
@@ -133,7 +118,7 @@ import ManualCompany from './ManualCompany.vue';
 import ManualItems from './ManualItems.vue';
 import QuoteModal from '@/components/QuoteModal.vue';
 import { api } from '@/api';
-import { saveManualApplications, saveManualQuote } from '@/composables/manualDocs';
+import { saveManualApplication, saveManualQuote } from '@/composables/manualDocs';
 import { errMsg, run, toast } from '@/composables/ui';
 import { localYmd, ymdhm } from '@/domain/format';
 import { manualSizeNm, quoteParts } from '@/domain/manualQuote';
@@ -215,14 +200,8 @@ async function download(name, work) {
   }
 }
 const downloadQuote = () => download('quote', onStep => saveManualQuote(props.quoteNo, onStep));
-const downloadApplications = indexes =>
-  download(indexes.length > 1 ? 'all' : 'app' + indexes[0], onStep =>
-    saveManualApplications(
-      indexes.map(i => info.value.applications[i].manual_app_id),
-      props.quoteNo,
-      onStep
-    )
-  );
+const downloadApplication = i =>
+  download('app' + i, () => saveManualApplication(info.value.applications[i].manual_app_id));
 </script>
 <style scoped>
 .right {

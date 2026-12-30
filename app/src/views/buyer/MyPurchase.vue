@@ -21,10 +21,11 @@
               </dd>
               <dt>등록 톤수</dt>
               <dd>
-                {{ regFullNm(a.reg_cd) }} · {{ bandText({ reg: a.reg_cd, from: a.from_band_no, band: a.band_no }) }}
+                {{ regFullNm(a.reg_cd, a.use_kind_cd) }} ·
+                {{ bandText({ reg: a.reg_cd, from: a.from_band_no, band: a.band_no }) }}
               </dd>
               <dt>용도</dt>
-              <dd>{{ a.use_cnt || 1 }}개 · 소비자 용도 {{ cuText(a.cu_cd === 'O', a.cu_cnt) }}</dd>
+              <dd>{{ usesText({ uses: a.use_cnt, cu: a.cu_cd === 'O', con: a.cu_cnt }) }}</dd>
               <dt>신청서 금액</dt>
               <dd>{{ num(a.amount_krw) }}원 <small class="muted">부가세·정부수입인지 별도</small></dd>
               <dt>합계 금액</dt>
@@ -112,7 +113,7 @@ import QuoteBasis from '@/components/QuoteBasis.vue';
 import { api } from '@/api';
 import { run, errMsg } from '@/composables/ui';
 import { readFile } from '@/composables/file';
-import { bandText, cuText, regFullNm } from '@/domain/order';
+import { bandText, regFullNm, usesText } from '@/domain/order';
 import { purchaseHistory } from '@/domain/purchaseHistory';
 import { num, withVat, ymdhm, BUY_ST_NM as ST, buyStCls as stCls } from '@/domain/format';
 const route = useRoute();

@@ -4,7 +4,7 @@ import { rows, mutate, now } from '../store/db';
 import { BizError, audit, requireAdmin } from './common';
 import { loadDocData } from './context';
 import { amountFor, saleConditions } from './products';
-import { applyQuote, orderOf, product, quoteLines, quoteSnapshot, requireSamePrice } from './quoteBase';
+import { applyQuote, product, quoteLines, quoteSnapshot, requireSamePrice, savedOrder } from './quoteBase';
 import { mockMe, quoteValidUntil } from '@/domain/docs';
 import { FORM_CDS, formKey } from '@/domain/docs-v2';
 import { companyError, feeSizeOf } from '@/domain/manualQuote';
@@ -106,6 +106,7 @@ export async function issueManualQuote(input) {
           name_ko: p.name,
           cas_no: p.cas,
           reg_cd: item.reg,
+          use_kind_cd: item.use_kind ?? null,
           from_band_no: item.from,
           band_no: item.band,
           amount_krw: item.krw
@@ -157,7 +158,7 @@ function applicationDoc(data, quoted, item, buyer, party) {
   const applied = applyQuote(data, quoted, item.mid),
     m = applied.products.find(p => p.id === item.mid);
   if (!m) throw new BizError('요청하신 상품을 찾을 수 없습니다.');
-  const { reg, from, band, uses, con, cu, opt } = orderOf(item),
+  const { reg, use_kind, from, band, uses, con, cu, opt } = savedOrder(item),
     key = formKey(m.kcia, reg);
   const { version_no } = data.forms.find(f => f.form_cd === FORM_CDS[key]);
   return {
@@ -174,6 +175,7 @@ function applicationDoc(data, quoted, item, buyer, party) {
     mid: m.id,
     st: {
       reg,
+      ...(use_kind ? { use_kind } : {}),
       from,
       band,
       uses,

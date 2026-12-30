@@ -44,6 +44,7 @@
       "kcia_yn": "N",
       "quote_nm": "최팀장",
       "quote_note": "",
+      "noncarc_yn": "Y",
       "carc_yn": "N",
       "simple_yn": "N",
       "note_same_yn": "N",
@@ -924,6 +925,53 @@
           "quote_note": "후발",
           "quote_note_chg": "후발",
           "note_same_yn": "Y"
+        },
+        "saved": null
+      },
+      "out": []
+    },
+    {
+      "fn": "importErrors",
+      "name": "비발암과 발암이 모두 N",
+      "in": {
+        "row": {
+          "noncarc_yn": "N",
+          "carc_yn": "N"
+        },
+        "saved": null
+      },
+      "out": [
+        {
+          "check": "YN",
+          "cell": "noncarc_yn",
+          "text": "비발암물질과 발암물질 중 하나 이상은 Y로 입력해 주세요."
+        }
+      ]
+    },
+    {
+      "fn": "importErrors",
+      "name": "비발암만 N으로 바꾸면 기존 발암 N과 합쳐 둘 다 N",
+      "in": {
+        "row": {
+          "noncarc_yn": "N"
+        },
+        "saved": "same"
+      },
+      "out": [
+        {
+          "check": "YN",
+          "cell": "noncarc_yn",
+          "text": "비발암물질과 발암물질 중 하나 이상은 Y로 입력해 주세요."
+        }
+      ]
+    },
+    {
+      "fn": "importErrors",
+      "name": "비발암과 발암이 모두 Y",
+      "in": {
+        "row": {
+          "noncarc_yn": "Y",
+          "carc_yn": "Y"
         },
         "saved": null
       },

@@ -96,7 +96,9 @@ CREATE TABLE tb_quote_setting (
   upd_admin_id  bigint,
   common_note_chg text,                          -- 공통 비고, 변경등록용 (FR-85, 2026-12-23)
   common_same_yn char(1)     NOT NULL DEFAULT 'N', -- Y = 후발등록 공통 비고를 변경등록에서도 사용(내용을 복사해 둠, 2026-12-23)
-  valid_until_dt date                            -- 마지막 날짜로 정한 견적유효기간(FR-64, 12-28). 비어 있거나 지났으면 valid_period를 씀
+  valid_until_dt date,                           -- 마지막 날짜로 정한 견적유효기간(FR-64, 12-28). 비어 있거나 지났으면 valid_period를 씀
+  other_valid_period varchar(50) NOT NULL DEFAULT '1개월', -- 비화산협 물질의 견적유효기간. valid_period와 valid_until_dt는 화산협 물질의 것 (FR-64, 12-30)
+  other_valid_until_dt date                      -- 비화산협 물질의 마지막 날짜
 );
 
 -- CFG-11 서비스 중지 안내 (1행, FR-80, 2026-12-21): 중지 기간에는 구매자·공개 화면 대신 안내 화면, 관리자 화면은 그대로
@@ -172,11 +174,13 @@ CREATE TABLE tb_product (
   reg_dt        timestamp    NOT NULL,
   upd_dt        timestamp,
   upd_admin_id  bigint,                          -- 최종 수정자
-  carc_yn       char(1)      NOT NULL DEFAULT 'N', -- 발암물질 Y / 비발암 N: 노출평가·재작성·용도 추가 금액을 고름 (FR-84, 2026-12-23)
+  carc_yn       char(1)      NOT NULL DEFAULT 'N', -- 발암물질 Y: 노출평가·재작성·용도 추가에 발암 금액을 쓴다 (FR-84)
   simple_yn     char(1)      NOT NULL DEFAULT 'N', -- 간소화 등록 물질 Y: 10톤 이상이어도 위해성 자료 없음 (FR-84)
   quote_note_chg text,                           -- 견적서 비고(변경등록용) (FR-85). quote_note 는 후발등록용
   note_same_yn  char(1)      NOT NULL DEFAULT 'N', -- Y = 후발등록 비고를 변경등록에서도 사용
-  keco_yn       char(1)      NOT NULL DEFAULT 'N'  -- 쓰지 않음(2026-12-29, 정부생산자료 가격으로 정함). 예전 자료 때문에 칸만 남김
+  keco_yn       char(1)      NOT NULL DEFAULT 'N', -- 쓰지 않음(2026-12-29, 정부생산자료 가격으로 정함). 예전 자료 때문에 칸만 남김
+  noncarc_yn    char(1)      NOT NULL DEFAULT 'Y', -- 비발암물질 Y. 발암과 함께 Y일 수 있고, 둘 다면 금액은 발암으로 정한다 (FR-84, 12-30)
+  keco_note     text                             -- 한국환경공단 안내 문구. 비어 있으면 기본 문구 (FR-85, 12-30)
 );
 
 -- CFG-05 상품 가격 ([별지 2] 항목별)
@@ -258,6 +262,7 @@ CREATE TABLE tb_manual_quote_item (
   from_band_no  integer,
   band_no       integer      NOT NULL,
   amount_krw    varchar(200) NOT NULL,           -- 금액(숫자) -- 암호문 enc:v1 (AES-256-GCM, db/crypto-columns.json)
+  use_kind_cd   varchar(10),                     -- 톤수 상향의 용도: SAME 용도 변경없음 / ADD 용도 신규추가. 그 밖과 12-30 전의 자료는 비어 있음 (FR-83)
   PRIMARY KEY (manual_quote_id, seq)
 );
 CREATE TABLE tb_manual_application (             -- 물질마다 한 부. 내용을 고쳐 다시 확인하면 새 버전을 더한다
@@ -404,7 +409,9 @@ CREATE TABLE tb_cart_item (
   cu_cnt        integer,                         -- 소비자 용도 수. 두 칸으로 나누기 전(12-29)의 자료는 비어 있음 (FR-83)
   opt_f26_yn    char(1)      NOT NULL DEFAULT 'N', -- 별지 26호 서식 작성
   opt_stamp_yn  char(1)      NOT NULL DEFAULT 'Y', -- 정부수입인지 구매대행
-  opt_risk_yn   char(1)      NOT NULL DEFAULT 'Y'  -- 유해성 파트 동의 (신청서에서 빼면 N, FR-24)
+  opt_risk_yn   char(1)      NOT NULL DEFAULT 'Y', -- 유해성 파트 동의 (신청서에서 빼면 N, FR-24)
+  use_kind_cd   varchar(10),                     -- 톤수 상향의 용도: SAME 용도 변경없음 / ADD 용도 신규추가. 그 밖과 12-30 전의 자료는 비어 있음 (FR-83)
+  opt_cu_yn     char(1)                          -- 전문가/소비자 용도 추가금액. 12-30 전의 자료는 비어 있음 (FR-84)
 );
 
 -- 견적서: 발급 당시 값(판매자·조건·담당자·환율·금액)을 snapshot_json 에 함께 저장 (NFR-09)
@@ -435,6 +442,8 @@ CREATE TABLE tb_quote_item (
   opt_f26_yn    char(1)      NOT NULL DEFAULT 'N', -- 별지 26호 서식 작성
   opt_stamp_yn  char(1)      NOT NULL DEFAULT 'Y', -- 정부수입인지 구매대행
   opt_risk_yn   char(1)      NOT NULL DEFAULT 'Y', -- 유해성 파트 동의 (신청서에서 빼면 N, FR-24)
+  use_kind_cd   varchar(10),                     -- 톤수 상향의 용도: SAME 용도 변경없음 / ADD 용도 신규추가. 그 밖과 12-30 전의 자료는 비어 있음 (FR-83)
+  opt_cu_yn     char(1),                         -- 전문가/소비자 용도 추가금액. 12-30 전의 자료는 비어 있음 (FR-84)
   PRIMARY KEY (quote_id, seq)
 );
 
@@ -448,7 +457,7 @@ CREATE TABLE tb_application (
   form_cd       varchar(10)  NOT NULL,
   form_version_no integer    NOT NULL,
   band_no       integer      NOT NULL,
-  opt_json      text         NOT NULL,           -- 구매 동의 항목 {doc, exp, f26, risk, stamp}. stamp(정부수입인지)는 v0.80부터
+  opt_json      text         NOT NULL,           -- 구매 동의 항목 {doc, exp, cu, f26, risk, stamp}. stamp(정부수입인지)는 v0.80부터, cu(추가금액)는 12-30부터
   cu_cd         char(1)      NOT NULL,           -- 소비자용도 O / X (FR-70)
   cu_cnt        integer,                         -- 소비자 용도 수. 두 칸으로 나누기 전(12-29)의 자료는 비어 있음 (FR-83)
   buyer_json    text         NOT NULL,           -- 신청 시점 구매자 정보 (FR-47)
@@ -461,7 +470,8 @@ CREATE TABLE tb_application (
   reg_cd        varchar(10)  NOT NULL DEFAULT 'NEW', -- 등록 구분 NEW / UP / ADD (FR-83, 2026-12-23)
   from_band_no  integer,                         -- 톤수 상향: 기등록 톤수 구간
   use_cnt       integer      NOT NULL DEFAULT 1, -- 용도 수
-  buyer_type_cd varchar(10)  NOT NULL DEFAULT 'NONPARTY' -- 구매자 구분(변경등록): NONPARTY 당사자가 아닌 공동제출의무자 / PARTY 규약·협약당사자 (FR-87)
+  buyer_type_cd varchar(10)  NOT NULL DEFAULT 'NONPARTY', -- 구매자 구분(변경등록): NONPARTY 당사자가 아닌 공동제출의무자 / PARTY 규약·협약당사자 (FR-87)
+  use_kind_cd   varchar(10)                      -- 톤수 상향의 용도: SAME 용도 변경없음 / ADD 용도 신규추가. 그 밖과 12-30 전의 자료는 비어 있음 (FR-83)
 );
 -- 다운로드할 때마다 새 문서번호 (FR-25). 발급 당시 신청서 내용 저장
 CREATE TABLE tb_application_doc (

@@ -115,28 +115,6 @@
           ↶ 되돌리기
         </button>
         <span class="sp"></span>
-        <label class="muted" style="font-size: 12.5px" title="이 양식을 쓰는 물질 중 미리보기에 쓸 예시를 고릅니다"
-          >미리보기 예시 물질
-          <select
-            class="field"
-            id="f-sample"
-            v-model="sampleId"
-            style="width: auto; display: inline-block; padding: 4px 8px"
-          >
-            <option v-for="m in samples" :key="m.id" :value="m.id">
-              {{ short(m.name) }} ({{ m.cas }}) ·
-              {{ diffOf(m).length ? diffOf(m).join('·') + ' 개별' : '[별지 2] 공통' }}
-            </option>
-          </select></label
-        >
-        <span
-          v-if="sampleDiff.length"
-          class="muted"
-          id="f-sdiff"
-          style="font-size: 12px; flex-basis: 100%; text-align: right"
-          >이 물질은 [별지 2] {{ sampleDiff.join('·') }}을(를) 개별 상품등록에서 따로 정해, 미리보기에는 공통 문구 대신
-          그 값이 보입니다.</span
-        >
         <span v-if="dirty" class="tag" id="f-dirty" style="background: #fef3c7; color: #92400e"
           >저장하지 않은 변경</span
         >
@@ -266,16 +244,16 @@
               <div class="fe-auto-t">
                 🔒 자동 생성 — {{ AUTO[sec[0]].t }} <small>(여기서 고치지 않음 · 누르면 미리보기로 이동)</small>
               </div>
-              <ul>
-                <li v-for="x in AUTO[sec[0]].src" :key="x[0]">
-                  <b>{{ x[0] }}</b> = {{ x[1] }}
-                </li>
-              </ul>
+              <p class="muted" style="margin: 6px 0 0; font-size: 12.5px">
+                오른쪽 미리보기의 이 부분은 예시로 만든 내용입니다. 실제 신청서에는 물질과 회원의 정보가 들어갑니다.
+              </p>
             </div>
           </section>
         </div>
         <div class="fe-prev">
-          <div class="fe-prev-h">미리보기 <small class="muted">A4 · 실시간 · 문단을 누르면 왼쪽으로 이동</small></div>
+          <div class="fe-prev-h">
+            미리보기 <small class="muted">예시로 만든 내용 · A4 · 문단을 누르면 왼쪽으로 이동</small>
+          </div>
           <div class="fe-scroll" ref="scrollBox">
             <div class="fe-paper" id="f-live" :style="{ zoom }" @click="prevClick" v-html="live"></div>
           </div>
@@ -291,16 +269,6 @@
         >
       </h2>
       <div class="form" style="grid-template-columns: 150px 1fr">
-        <label>판매 범위 각주</label>
-        <div>
-          <textarea
-            class="field"
-            id="c-foot"
-            v-model="common.foot"
-            rows="2"
-            placeholder="예) * 협의체의 최대 등록 톤수구간은 … 참조권만 판매 (없으면 비워 둠)"
-          ></textarea>
-        </div>
         <label>비고 항목</label>
         <div>
           <textarea
@@ -315,8 +283,8 @@
         <label>α 안내 박스</label>
         <div>
           <span id="c-alpha" class="muted"
-            >화산협 / 티오이십일 구분에 따라 자동으로 들어갑니다(비발암+발암). 금액은 상품 가격의 노출평가
-            금액입니다.</span
+            >비고에 (α)를 적은 번호 바로 아래에 들어갑니다. 문구는 물질의 비발암·발암 선택을 따르고 금액은 상품
+            가격입니다.</span
           >
         </div>
       </div>
@@ -378,7 +346,6 @@ import { useDirty, useWindowEvent } from '@/composables/adminTabs';
 import AgList from '@/components/AgList.vue';
 import Modal from '@/components/Modal.vue';
 import { api, fileUrl } from '@/api';
-import { short } from '@/domain/format';
 import { run, toast } from '@/composables/ui';
 import { readFile } from '@/composables/file';
 import { docsFor } from '@/composables/docs';
@@ -418,22 +385,11 @@ const fcols = [
 const AUTO = {
   head: {
     n: 0,
-    t: '< 구매 동의사항 > 표 · 구매자 정보 표 (티오이십일 변경등록은 소비자용도 O/X 포함)',
-    src: [
-      ['구매항목·톤수구간', "개별 상품등록 ① 최대 톤수 · ② 가격 (해당 없는 줄은 '-')"],
-      ['구매동의 O/- · 소비자용도 O/X', '구매자가 신청서 작성 화면에서 선택'],
-      ['업체명·선임번호·주소·대표이사', '회원 정보 (구매자가 신청서 작성 화면에서 확인·수정)']
-    ]
+    t: '< 구매 동의사항 > 표 · 구매자 정보 표 (티오이십일 변경등록은 소비자용도 O/X 포함)'
   },
   b1: {
     n: 1,
-    t: '[별지 2] 참조권 구매항목별 비용 표 + 판매 범위 각주·비고·α 안내',
-    src: [
-      ['비용', '개별 상품등록 ② 가격'],
-      ['물질별 각주·비고', '개별 상품등록 ④ 참조권 구매신청서'],
-      ['α 안내', '화산협 구분(양식 선택) · 금액은 개별 상품등록 ② 가격의 노출평가'],
-      ['공통 각주·비고', "이 화면 아래 '[별지 2] 공통 문구' (④에서 '공통 따름'인 물질)"]
-    ]
+    t: '[별지 2] 참조권 구매항목별 비용 표 + 물질별 각주·비고·α 안내'
   }
 };
 const TABLE_MSG =
@@ -504,10 +460,6 @@ function pick(i) {
   setForm(i);
 }
 const diffOf = m => (D ? D.appDiff(m) : []);
-const sampleDiff = computed(() => {
-  const m = samples.value.find(x => x.id === sampleId.value);
-  return m ? diffOf(m) : [];
-}); // 이 물질이 개별로 정한 [별지 2] 부분
 // 양식 4종 (FR-87): 화산협·티오이십일 × 후발등록·변경등록
 const fkOf = cd => Object.keys(FORM_CDS).find(k => FORM_CDS[k] === cd);
 const isKc = computed(() => !!F.value && F.value.form_cd.startsWith('KCIA')),

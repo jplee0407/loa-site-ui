@@ -20,8 +20,9 @@
       :value="amt"
       inputmode="numeric"
       :disabled="disabled"
-      placeholder="금액 없음"
+      placeholder="-"
       @input="onInput"
+      @blur="+String(amt).replace(/,/g, '') === 0 && $emit('update:amt', '')"
   /></span>
 </template>
 <script setup>
@@ -37,7 +38,9 @@ const props = defineProps({
 const emit = defineEmits(['update:cur', 'update:amt']);
 function onInput(e) {
   const v = props.format ? props.format(e.target.value) : e.target.value;
-  e.target.value = v; // 숫자가 아닌 글자는 칸에서도 바로 지움
+  const right = e.target.value.length - e.target.selectionStart; // 커서 오른쪽에 남은 글자 수
+  e.target.value = v;
+  e.target.setSelectionRange(Math.max(0, v.length - right), Math.max(0, v.length - right));
   emit('update:amt', v);
 }
 </script>

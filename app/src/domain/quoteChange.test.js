@@ -18,10 +18,25 @@ describe('견적서와 신청서 조건 비교 (FR-24)', () => {
   it('용도 수·소비자 용도·선택 항목이 바뀌면 다른 조건', () => {
     const now = order({ uses: 3, cu: true }, { doc: true });
     expect(changedConditions(product, order(), now).map(c => c.name)).toEqual([
-      '용도 수',
-      '소비자 용도',
+      '산업적(전문적) 용도 수',
+      '전문가/소비자 용도 수',
       '서류 작성 대행'
     ]);
+  });
+  it('톤수 상향의 용도와 추가금액 선택도 비교하고, 예전 자료에 없던 값은 비교하지 않음', () => {
+    const up = (use_kind, opt) => order({ reg: 'UP', from: 0, uses: 2, con: 1, use_kind }, opt);
+    expect(changedConditions(product, up('SAME'), up('ADD'))).toEqual([
+      { name: '용도', before: '용도 변경없음', after: '용도 신규추가' }
+    ]);
+    expect(sameOrder(product, up(null), up('ADD'))).toBe(true);
+    expect(sameOrder(product, up('ADD', { cu: true }), up('ADD', { cu: false }))).toBe(false);
+    expect(sameOrder(product, up('ADD'), up('ADD', { cu: false }))).toBe(true);
+  });
+  it('비화산협은 노출평가와 추가금액을 빼고 보내도 넣는다', () => {
+    const prices = { EXP: { price_amt: 5, currency_cd: 'KRW' }, CU: { price_amt: 3, currency_cd: 'KRW' } },
+      ask = order({ uses: 2, con: 1 }, { cu: false });
+    expect(availableOrder({ ...product, kcia_yn: 'N' }, prices, ask).opt).toMatchObject({ exp: true, cu: true });
+    expect(availableOrder({ ...product, kcia_yn: 'Y' }, prices, ask).opt).toMatchObject({ exp: false, cu: false });
   });
   it('유해성 파트는 10톤 이상일 때만 비교', () => {
     expect(sameOrder(product, order(), order({}, { risk: false }))).toBe(false);

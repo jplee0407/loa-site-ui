@@ -85,6 +85,13 @@ export async function getQuoteSetting() {
 export async function getStampFees() {
   return rows('tb_stamp_fee');
 }
+/** 견적유효기간 'N개월' (1~12) (FR-64) */
+function checkValidPeriod(value) {
+  const months = validMonths(value);
+  if (!(months >= 1 && months <= VALID_MONTHS_MAX) || String(value).trim() !== validPeriodText(months))
+    throw new BizError('견적유효기간은 1~' + VALID_MONTHS_MAX + '개월 사이로 입력해 주세요.');
+  return validPeriodText(months);
+}
 /** 마지막 날짜로 정한 견적유효기간(선택): 오늘부터 12개월 안 (FR-64, 12-28) */
 function checkValidDate(value) {
   if (!value) return null;
@@ -97,13 +104,16 @@ function checkValidDate(value) {
 }
 export async function saveQuoteSetting({ setting, fees }) {
   const s = requireAdmin(false);
-  ['service_term', 'payment_terms', 'valid_period'].forEach(k => {
+  ['service_term', 'payment_terms', 'valid_period', 'other_valid_period'].forEach(k => {
     if (!String(setting[k] || '').trim()) throw new BizError('견적 조건을 모두 입력해 주세요.');
   });
-  const vm = validMonths(setting.valid_period); // 견적유효기간 = 발급일로부터 N개월 (12-21)
-  if (!(vm >= 1 && vm <= VALID_MONTHS_MAX) || String(setting.valid_period).trim() !== validPeriodText(vm))
-    throw new BizError('견적유효기간은 1~' + VALID_MONTHS_MAX + '개월 사이로 입력해 주세요.');
-  const until = checkValidDate(setting.valid_until_dt);
+  // 견적유효기간: 화산협 물질과 비화산협 물질을 따로 정한다 (12-30)
+  const valid = {
+    valid_period: checkValidPeriod(setting.valid_period),
+    valid_until_dt: checkValidDate(setting.valid_until_dt),
+    other_valid_period: checkValidPeriod(setting.other_valid_period),
+    other_valid_until_dt: checkValidDate(setting.other_valid_until_dt)
+  };
   const same = setting.common_same_yn === 'Y';
   const FEE = ['fee_amt', 'chg_fee_amt']; // 후발등록·변경등록 (FR-66)
   if (fees.some(f => FEE.some(k => f[k] === '' || f[k] == null)))
@@ -116,8 +126,7 @@ export async function saveQuoteSetting({ setting, fees }) {
       Object.assign(r[0], {
         service_term: setting.service_term,
         payment_terms: setting.payment_terms,
-        valid_period: setting.valid_period,
-        valid_until_dt: until,
+        ...valid,
         common_note: setting.common_note,
         common_same_yn: same ? 'Y' : 'N', // 후발등록 내용을 변경등록에서도 사용: 내용을 복사해 둔다 (FR-85)
         common_note_chg: same ? setting.common_note : setting.common_note_chg,

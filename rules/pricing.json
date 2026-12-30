@@ -312,6 +312,29 @@
               "price_amt": 600000
             }
           }
+        },
+        "zero": {
+          "max_band": 2,
+          "carc_yn": "N",
+          "simple_yn": "N",
+          "prices": {
+            "OP": {
+              "currency_cd": "KRW",
+              "price_amt": 1000
+            },
+            "T0": {
+              "currency_cd": "KRW",
+              "price_amt": 1000
+            },
+            "T1": {
+              "currency_cd": "KRW",
+              "price_amt": 0
+            },
+            "T2": {
+              "currency_cd": "KRW",
+              "price_amt": 3000
+            }
+          }
         }
       }
     }
@@ -535,7 +558,8 @@
             "exp": true,
             "doc": true,
             "stamp": true
-          }
+          },
+          "use_kind": "SAME"
         },
         "stampFee": 25000
       },
@@ -583,7 +607,7 @@
     },
     {
       "fn": "calcOrder",
-      "name": "톤수 상향 1~10 → 10~100톤: 유해성 파트 전액, 노출평가 신규 금액",
+      "name": "톤수 상향 1~10 → 10~100톤, 용도 변경없음: 유해성 파트 전액, 노출평가는 재작성 금액",
       "in": {
         "p": "fo",
         "order": {
@@ -597,7 +621,8 @@
             "doc": true,
             "f26": true,
             "stamp": true
-          }
+          },
+          "use_kind": "SAME"
         },
         "stampFee": 25000
       },
@@ -625,7 +650,7 @@
           ],
           [
             "EXP",
-            3000000
+            1500000
           ],
           [
             "CU",
@@ -640,7 +665,7 @@
             200000
           ]
         ],
-        "krw": 9245000
+        "krw": 7745000
       }
     },
     {
@@ -704,7 +729,7 @@
     },
     {
       "fn": "calcOrder",
-      "name": "용도 추가 3개 + 소비자 용도",
+      "name": "용도 추가: 산업적 2개 + 전문가/소비자 1개",
       "in": {
         "p": "tol",
         "order": {
@@ -714,7 +739,8 @@
           "cu": true,
           "opt": {
             "exp": true
-          }
+          },
+          "con": 1
         },
         "stampFee": 100000
       },
@@ -742,11 +768,11 @@
           ],
           [
             "EXP",
-            9000000
+            6000000
           ],
           [
             "CU",
-            3000000
+            1000000
           ],
           [
             "DOC",
@@ -757,12 +783,12 @@
             null
           ]
         ],
-        "krw": 12000000
+        "krw": 7000000
       }
     },
     {
       "fn": "calcOrder",
-      "name": "용도 추가 1~10톤: 노출평가 없음",
+      "name": "용도 추가 1~10톤: 노출평가 없음, 별지 26호는 산업적 용도 1개",
       "in": {
         "p": "tol",
         "order": {
@@ -773,7 +799,8 @@
           "opt": {
             "exp": true,
             "f26": true
-          }
+          },
+          "con": 1
         },
         "stampFee": 100000
       },
@@ -813,10 +840,10 @@
           ],
           [
             "F26",
-            400000
+            200000
           ]
         ],
-        "krw": 400000
+        "krw": 200000
       }
     },
     {
@@ -1183,7 +1210,7 @@
     },
     {
       "fn": "calcOrder",
-      "name": "산업적 용도 2 + 소비자 용도 1: 노출평가는 전체 3개, 추가금액은 소비자 1개, 별지 26호는 전체 3개",
+      "name": "산업적 2개 + 전문가/소비자 1개: 노출평가와 별지 26호는 2개, 추가금액은 1개",
       "in": {
         "p": "tol",
         "order": {
@@ -1222,7 +1249,7 @@
           ],
           [
             "EXP",
-            9000000
+            6000000
           ],
           [
             "CU",
@@ -1234,10 +1261,10 @@
           ],
           [
             "F26",
-            600000
+            400000
           ]
         ],
-        "krw": 42875000
+        "krw": 39675000
       }
     },
     {
@@ -1301,13 +1328,13 @@
     },
     {
       "fn": "calcOrder",
-      "name": "소비자 용도만 2개",
+      "name": "용도 추가: 산업적 1개 + 전문가/소비자 2개",
       "in": {
         "p": "tol",
         "order": {
           "reg": "ADD",
           "band": 2,
-          "uses": 2,
+          "uses": 3,
           "con": 2,
           "opt": {
             "exp": true
@@ -1339,7 +1366,7 @@
           ],
           [
             "EXP",
-            6000000
+            3000000
           ],
           [
             "CU",
@@ -1354,7 +1381,427 @@
             null
           ]
         ],
-        "krw": 8000000
+        "krw": 5000000
+      }
+    },
+    {
+      "fn": "calcOrder",
+      "name": "톤수 상향, 용도 변경없음: 재작성 금액 × 2 + 추가금액 × 1",
+      "in": {
+        "p": "tol",
+        "order": {
+          "reg": "UP",
+          "from": 1,
+          "band": 2,
+          "uses": 3,
+          "con": 1,
+          "use_kind": "SAME",
+          "opt": {
+            "exp": true
+          }
+        },
+        "stampFee": 100000
+      },
+      "out": {
+        "lines": [
+          [
+            "REF",
+            5525000
+          ],
+          [
+            "ADM",
+            null
+          ],
+          [
+            "RISK",
+            null
+          ],
+          [
+            "ETC",
+            null
+          ],
+          [
+            "STAMP",
+            null
+          ],
+          [
+            "EXP",
+            3000000
+          ],
+          [
+            "CU",
+            1000000
+          ],
+          [
+            "DOC",
+            null
+          ],
+          [
+            "F26",
+            null
+          ]
+        ],
+        "krw": 9525000
+      }
+    },
+    {
+      "fn": "calcOrder",
+      "name": "톤수 상향, 용도 신규추가: 용도 추가 금액 × 2 + 추가금액 × 1",
+      "in": {
+        "p": "tol",
+        "order": {
+          "reg": "UP",
+          "from": 1,
+          "band": 2,
+          "uses": 3,
+          "con": 1,
+          "use_kind": "ADD",
+          "opt": {
+            "exp": true
+          }
+        },
+        "stampFee": 100000
+      },
+      "out": {
+        "lines": [
+          [
+            "REF",
+            5525000
+          ],
+          [
+            "ADM",
+            null
+          ],
+          [
+            "RISK",
+            null
+          ],
+          [
+            "ETC",
+            null
+          ],
+          [
+            "STAMP",
+            null
+          ],
+          [
+            "EXP",
+            6000000
+          ],
+          [
+            "CU",
+            1000000
+          ],
+          [
+            "DOC",
+            null
+          ],
+          [
+            "F26",
+            null
+          ]
+        ],
+        "krw": 12525000
+      }
+    },
+    {
+      "fn": "calcOrder",
+      "name": "발암과 비발암을 모두 고른 물질: 발암 금액만",
+      "in": {
+        "p": "ni",
+        "order": {
+          "reg": "NEW",
+          "band": 1,
+          "uses": 2,
+          "con": 1,
+          "opt": {
+            "exp": true
+          }
+        },
+        "stampFee": 100000,
+        "product": {
+          "carc_yn": "Y",
+          "noncarc_yn": "Y"
+        }
+      },
+      "out": {
+        "lines": [
+          [
+            "REF",
+            7600000
+          ],
+          [
+            "ADM",
+            2000000
+          ],
+          [
+            "RISK",
+            3000000
+          ],
+          [
+            "ETC",
+            null
+          ],
+          [
+            "STAMP",
+            null
+          ],
+          [
+            "EXP",
+            3500000
+          ],
+          [
+            "CU",
+            1000000
+          ],
+          [
+            "DOC",
+            null
+          ],
+          [
+            "F26",
+            null
+          ]
+        ],
+        "krw": 17100000
+      }
+    },
+    {
+      "fn": "calcOrder",
+      "name": "노출평가를 고르지 않아도 전문가/소비자 추가금액은 따로 받음",
+      "in": {
+        "p": "ni",
+        "order": {
+          "reg": "NEW",
+          "band": 1,
+          "uses": 2,
+          "con": 1,
+          "opt": {
+            "cu": true
+          }
+        },
+        "stampFee": 100000
+      },
+      "out": {
+        "lines": [
+          [
+            "REF",
+            7600000
+          ],
+          [
+            "ADM",
+            2000000
+          ],
+          [
+            "RISK",
+            3000000
+          ],
+          [
+            "ETC",
+            null
+          ],
+          [
+            "STAMP",
+            null
+          ],
+          [
+            "EXP",
+            null
+          ],
+          [
+            "CU",
+            1000000
+          ],
+          [
+            "DOC",
+            null
+          ],
+          [
+            "F26",
+            null
+          ]
+        ],
+        "krw": 13600000
+      }
+    },
+    {
+      "fn": "calcOrder",
+      "name": "전문가/소비자 추가금액만 뺌",
+      "in": {
+        "p": "ni",
+        "order": {
+          "reg": "NEW",
+          "band": 1,
+          "uses": 2,
+          "con": 1,
+          "opt": {
+            "exp": true,
+            "cu": false
+          }
+        },
+        "stampFee": 100000
+      },
+      "out": {
+        "lines": [
+          [
+            "REF",
+            7600000
+          ],
+          [
+            "ADM",
+            2000000
+          ],
+          [
+            "RISK",
+            3000000
+          ],
+          [
+            "ETC",
+            null
+          ],
+          [
+            "STAMP",
+            null
+          ],
+          [
+            "EXP",
+            3000000
+          ],
+          [
+            "CU",
+            null
+          ],
+          [
+            "DOC",
+            null
+          ],
+          [
+            "F26",
+            null
+          ]
+        ],
+        "krw": 15600000
+      }
+    },
+    {
+      "fn": "calcOrder",
+      "name": "비화산협: 빼고 보내도 노출평가와 추가금액을 받음",
+      "in": {
+        "p": "ni",
+        "order": {
+          "reg": "NEW",
+          "band": 1,
+          "uses": 2,
+          "con": 1,
+          "opt": {
+            "exp": false,
+            "cu": false
+          }
+        },
+        "stampFee": 100000,
+        "product": {
+          "kcia_yn": "N"
+        }
+      },
+      "out": {
+        "lines": [
+          [
+            "REF",
+            7600000
+          ],
+          [
+            "ADM",
+            2000000
+          ],
+          [
+            "RISK",
+            3000000
+          ],
+          [
+            "ETC",
+            null
+          ],
+          [
+            "STAMP",
+            null
+          ],
+          [
+            "EXP",
+            3000000
+          ],
+          [
+            "CU",
+            1000000
+          ],
+          [
+            "DOC",
+            null
+          ],
+          [
+            "F26",
+            null
+          ]
+        ],
+        "krw": 16600000
+      }
+    },
+    {
+      "fn": "calcOrder",
+      "name": "비화산협 1~10톤: 노출평가 없음",
+      "in": {
+        "p": "ni",
+        "order": {
+          "reg": "NEW",
+          "band": 0,
+          "uses": 2,
+          "con": 1,
+          "opt": {}
+        },
+        "stampFee": 100000,
+        "product": {
+          "kcia_yn": "N"
+        }
+      },
+      "out": {
+        "lines": [
+          [
+            "REF",
+            6200000
+          ],
+          [
+            "ADM",
+            2000000
+          ],
+          [
+            "RISK",
+            null
+          ],
+          [
+            "ETC",
+            null
+          ],
+          [
+            "STAMP",
+            null
+          ],
+          [
+            "EXP",
+            null
+          ],
+          [
+            "CU",
+            null
+          ],
+          [
+            "DOC",
+            null
+          ],
+          [
+            "F26",
+            null
+          ]
+        ],
+        "krw": 8200000
       }
     },
     {
@@ -1483,6 +1930,45 @@
         }
       },
       "out": "BAD"
+    },
+    {
+      "fn": "orderError",
+      "name": "산업적 용도 수 0",
+      "in": {
+        "p": "tol",
+        "order": {
+          "reg": "NEW",
+          "band": 1,
+          "uses": 2,
+          "con": 2
+        }
+      },
+      "out": "BAD"
+    },
+    {
+      "fn": "orderError",
+      "name": "시험자료 금액 0원 → 문의",
+      "in": {
+        "p": "zero",
+        "order": {
+          "reg": "NEW",
+          "band": 1
+        }
+      },
+      "out": "INQUIRY"
+    },
+    {
+      "fn": "orderError",
+      "name": "톤수 상향의 기등록 구간 금액 0원 → 문의",
+      "in": {
+        "p": "zero",
+        "order": {
+          "reg": "UP",
+          "from": 1,
+          "band": 2
+        }
+      },
+      "out": "INQUIRY"
     },
     {
       "fn": "bandState",

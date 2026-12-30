@@ -105,6 +105,22 @@ async def settings(p):
         ok('화면 열림: ' + path, word in body + vals and '일시적인 오류' not in body, body[:200])
 
 
+async def december_fields(p):
+    """12-30에 더한 칸이 서버에 저장되고 다시 열어도 그대로인지 보고, 끝나면 되돌린다 (FR-41·64·85)"""
+    other = '#q-valid-other '
+    async def save_months(n):
+        await p.goto(U + 'admin/quote-setting'); await p.wait_for_selector(other + '.n'); old = await p.input_value(other + '.n'); await p.check(other + 'input[value=M]'); await p.fill(other + '.n', n)
+        await p.click('#qform .btn.primary'); await wait(p, '.toast', '저장했습니다'); await p.reload(); await p.wait_for_selector(other + '.n'); return old, await p.input_value(other + '.n')
+    old, now = await save_months('3'); ok('비화산협 견적유효기간 저장', now == '3', now); await save_months(old)
+    toluene = next(x for x in (await call(p, 'adminDocData'))['products'] if x['cas'] == '108-88-3'); path = U + f"admin/products/{toluene['id']}"
+    async def marks():
+        await p.goto(path); await p.wait_for_selector('#p-carc'); await p.wait_for_timeout(500); return await p.is_checked('#p-noncarc'), await p.is_checked('#p-carc')
+    before = await marks(); await p.click('#p-carc'); await p.click('[data-sec=가격]'); await wait(p, '.toast', '저장'); after_save = await marks(); ok('비발암과 발암을 함께 표시', after_save == (True, not before[1]), (before, after_save))
+    await p.click('#p-carc'); await p.click('[data-sec=가격]'); await wait(p, '.toast', '저장')
+    await p.goto(path); await p.wait_for_selector('#p-keco'); await p.fill('#p-keco', '환경공단 안내 시험'); await p.click('[data-sec=견적]'); await wait(p, '.toast', '저장'); await p.goto(path); await p.wait_for_selector('#p-keco'); await p.wait_for_timeout(500); ok('환경공단 안내 문구 저장', await p.input_value('#p-keco') == '환경공단 안내 시험')
+    await p.fill('#p-keco', ''); await p.click('[data-sec=견적]'); await wait(p, '.toast', '저장')
+
+
 async def fx_fetch(p):
     """[지금 환율 가져오기]: 은행 대신 정해 둔 답으로 안내 문구를 본다(실제 은행 연결은 서버 시험과 손으로 확인)"""
     await p.goto(U + 'admin/fx'); await p.wait_for_selector('#fx-fetch'); t = await text(p, '#fx-cur')
@@ -142,7 +158,7 @@ async def dashboard(p):
 
 
 async def main():
-    errors = []; steps = [dashboard, requests, request_detail, other_lists, audit, members, products, settings, fx_fetch, notices]
+    errors = []; steps = [dashboard, requests, request_detail, other_lists, audit, members, products, settings, december_fields, fx_fetch, notices]
     async with async_playwright() as pw:
         b = await pw.chromium.launch(); p = await new_page(b, errors); await login(p, True, 'lead')
         for step in steps:

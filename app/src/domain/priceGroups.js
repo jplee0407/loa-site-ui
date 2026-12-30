@@ -47,16 +47,16 @@ export const PRICE_GROUPS = [
     cols: ['비발암', '발암'],
     rows: [
       { sec: '후발등록', n: '신규 작성', cds: ['EXP', 'EXPC'] },
-      { sec: '변경등록', n: '용도 추가', cds: ['ADD', 'ADDC'] },
-      { n: '재작성(톤수 상향)', note: '기존 10톤 미만은 신규 작성 금액', cds: ['REEXP', 'REEXPC'] }
+      { sec: '변경등록', n: '용도 추가', note: "톤수 상향의 '용도 신규추가'도 이 금액", cds: ['ADD', 'ADDC'] },
+      { n: '재작성(톤수 상향)', note: "톤수 상향의 '용도 변경없음'", cds: ['REEXP', 'REEXPC'] }
     ]
   },
   {
     key: 'cu',
     top: topNm(3),
-    t: '노출평가 · 소비자 용도',
+    t: '노출평가 · 전문가/소비자 용도',
     note: '10톤 이상 · 용도 1개당',
-    rows: [{ n: '소비자 용도가 있을 때 더하는 금액', cds: ['CU'] }]
+    rows: [{ n: '전문가/소비자 용도가 있을 때 더하는 금액', cds: ['CU'] }]
   },
   {
     key: 'doc',

@@ -23,7 +23,9 @@
    "simple_yn": "N",
    "quote_note_chg": "",
    "note_same_yn": "N",
-   "keco_yn": "N"
+   "keco_yn": "N",
+   "noncarc_yn": "Y",
+   "keco_note": null
   },
   {
    "product_id": 2,
@@ -46,7 +48,9 @@
    "simple_yn": "N",
    "quote_note_chg": "",
    "note_same_yn": "N",
-   "keco_yn": "N"
+   "keco_yn": "N",
+   "noncarc_yn": "Y",
+   "keco_note": null
   },
   {
    "product_id": 3,
@@ -69,7 +73,9 @@
    "simple_yn": "N",
    "quote_note_chg": "",
    "note_same_yn": "N",
-   "keco_yn": "N"
+   "keco_yn": "N",
+   "noncarc_yn": "Y",
+   "keco_note": null
   },
   {
    "product_id": 4,
@@ -92,7 +98,9 @@
    "simple_yn": "N",
    "quote_note_chg": "",
    "note_same_yn": "N",
-   "keco_yn": "N"
+   "keco_yn": "N",
+   "noncarc_yn": "Y",
+   "keco_note": null
   },
   {
    "product_id": 5,
@@ -115,7 +123,9 @@
    "simple_yn": "N",
    "quote_note_chg": "",
    "note_same_yn": "N",
-   "keco_yn": "N"
+   "keco_yn": "N",
+   "noncarc_yn": "Y",
+   "keco_note": null
   },
   {
    "product_id": 6,
@@ -138,7 +148,9 @@
    "simple_yn": "N",
    "quote_note_chg": "",
    "note_same_yn": "N",
-   "keco_yn": "N"
+   "keco_yn": "N",
+   "noncarc_yn": "Y",
+   "keco_note": null
   },
   {
    "product_id": 7,
@@ -161,7 +173,9 @@
    "simple_yn": "N",
    "quote_note_chg": "",
    "note_same_yn": "N",
-   "keco_yn": "N"
+   "keco_yn": "N",
+   "noncarc_yn": "Y",
+   "keco_note": null
   },
   {
    "product_id": 8,
@@ -184,7 +198,9 @@
    "simple_yn": "N",
    "quote_note_chg": "",
    "note_same_yn": "N",
-   "keco_yn": "N"
+   "keco_yn": "N",
+   "noncarc_yn": "Y",
+   "keco_note": null
   }
  ]
 }

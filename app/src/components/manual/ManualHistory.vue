@@ -34,9 +34,8 @@
       ref="grid"
       key="quote"
       :cols="QUOTE_COLS"
-      :rows="quotes"
+      :rows="foundQuotes"
       :query="search"
-      :filter="hasQuote"
       row-key="quote_no"
       pager
       no-find
@@ -77,9 +76,8 @@
       ref="grid"
       key="application"
       :cols="APP_COLS"
-      :rows="applications"
+      :rows="foundApplications"
       :query="search"
-      :filter="hasApplication"
       row-key="manual_app_id"
       pager
       no-find
@@ -98,7 +96,7 @@
           class="btn sm"
           type="button"
           :disabled="!!busy"
-          @click="save(row.doc_no, saveManualApplications, [row.manual_app_id], row.doc_no)"
+          @click="save(row.doc_no, saveManualApplication, row.manual_app_id)"
         >
           {{ busy === row.doc_no ? progress : '신청서 다운로드' }}</button
         ><button v-if="!row.expired" class="btn sm ghost" type="button" @click="$emit('open', row.quote_no, true)">
@@ -116,15 +114,15 @@
   />
 </template>
 <script setup>
-import { reactive, ref, watch } from 'vue';
+import { computed, reactive, ref, watch } from 'vue';
 import MockGrid from '@/components/MockGrid.vue';
 import QuoteModal from '@/components/QuoteModal.vue';
 import { api } from '@/api';
-import { saveManualApplications, saveManualQuote } from '@/composables/manualDocs';
+import { saveManualApplication, saveManualQuote } from '@/composables/manualDocs';
 import { run } from '@/composables/ui';
 import { downloadXlsx } from '@/composables/xlsx';
 import { num, ymdhm } from '@/domain/format';
-import { matchesHistory, quoteParts } from '@/domain/manualQuote';
+import { findHistory, quoteParts } from '@/domain/manualQuote';
 import { bandText, regFullNm } from '@/domain/order';
 
 const TABS = [
@@ -146,7 +144,7 @@ const QUOTE_COLS = [
   { label: '발급일시', v: r => ymdhm(r.issue_dt) },
   { label: '업체명', key: 'company_nm', nm: true },
   { label: '물질명', v: r => r.items[0].name_ko },
-  { label: '등록 구분', v: r => firstOf(r, i => regFullNm(i.reg_cd)) },
+  { label: '등록 구분', v: r => firstOf(r, i => regFullNm(i.reg_cd, i.use_kind_cd)) },
   { label: '톤수', v: r => firstOf(r, band) },
   { label: '견적금액', key: 'total_krw', v: r => won(r.total_krw), cls: 'right' },
   { label: '견적번호', key: 'quote_no' },
@@ -158,7 +156,7 @@ const APP_COLS = [
   { label: '작성일시', v: r => ymdhm(r.reg_dt) },
   { label: '업체명', key: 'company_nm', nm: true },
   { label: '물질명', key: 'name_ko' },
-  { label: '등록 구분', v: r => regFullNm(r.reg_cd) },
+  { label: '등록 구분', v: r => regFullNm(r.reg_cd, r.use_kind_cd) },
   { label: '톤수', v: band },
   { label: '견적금액', v: r => won(r.amount_krw), cls: 'right' },
   { label: '기준 견적서', key: 'quote_no' },
@@ -172,9 +170,15 @@ const quotes = ref([]),
   grid = ref(null),
   shown = ref(null);
 const typed = reactive({ ...search.value });
-const hasQuote = r =>
-  matchesHistory([r.quote_no, r.company_nm, ...r.items.flatMap(i => [i.name_ko, i.cas_no])], r.issue_dt, search.value);
-const hasApplication = r => matchesHistory([r.doc_no, r.company_nm, r.name_ko, r.cas_no], r.reg_dt, search.value);
+/** 서버 목록은 서버가 조건대로 찾아 보낸다 */
+const found = (rows, dateKey, wordsOf) =>
+  Array.isArray(rows) ? findHistory(rows, search.value, r => r[dateKey], wordsOf) : rows;
+const foundQuotes = computed(() =>
+  found(quotes.value, 'issue_dt', r => [r.quote_no, r.company_nm, ...r.items.flatMap(i => [i.name_ko, i.cas_no])])
+);
+const foundApplications = computed(() =>
+  found(applications.value, 'reg_dt', r => [r.doc_no, r.company_nm, r.name_ko, r.cas_no])
+);
 
 async function load() {
   if (tab.value === 'quote') quotes.value = await run(() => api.listManualQuotes());
@@ -221,7 +225,7 @@ async function excel() {
           r.company_nm,
           i.name_ko,
           i.cas_no,
-          regFullNm(i.reg_cd),
+          regFullNm(i.reg_cd, i.use_kind_cd),
           band(i),
           i.amount_krw,
           r.valid_until,
@@ -239,7 +243,7 @@ async function excel() {
         r.company_nm,
         r.name_ko,
         r.cas_no,
-        regFullNm(r.reg_cd),
+        regFullNm(r.reg_cd, r.use_kind_cd),
         band(r),
         r.amount_krw,
         r.contract_dt,

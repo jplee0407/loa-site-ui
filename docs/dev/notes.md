@@ -178,5 +178,8 @@ python tests/tools/check_pc.py after before  # 고친 뒤 다시 찍어 전과 �
 - **견적서 항목 이름은 `domain/order.js`의 `LINE_NM` 한 곳(12-24)**: 견적서·금액 표·가격 설정·가격 이력이 같이 쓴다. 이름을 바꾸려면 여기만 고친다.
 - **목록 칸이 많아 표를 넘칠 때(12-29)**: `AgList`에 `:shrink-min="110"`(글자 칸을 줄이는 최소 너비)을 주고, 줄이면 안 되는 칸에는 `keep: true`를 준다. 너비 1,400에서 모든 칸이 보여야 한다(TC-AG-15).
 - **서버에서 두 자료를 합쳐 찾을 때(12-29)**: 합친 표를 여러 칸으로 견주면 물질을 줄마다 다시 모아 느려진다(3,000건에 13초). 자료별로 나누어 번호 하나로 견준다(`IssuedQuoteMapper.xml`). 목록 SQL을 고치면 `gradlew speedTest`를 돌린다(`test`에는 들어 있지 않음).
+- **찾은 순서(12-30, FR-02)**: 똑같은 것 → 시작 → 들어 있는 것. 화면은 `domain/search.js`의 `byFound`, 서버는 `mapper/Paging.xml`의 `rankKeyword`·`rankColumns`를 쓴다. 목록을 새로 만들면 찾기 조건을 `…Keyword`·`…Column` 조각으로 두고 ORDER BY 맨 앞에 순위를 넣는다.
+- **금액 규칙을 고치면(12-30)** 화면 `domain/order.js`와 서버 `price/*`를 함께 고치고 `node scripts/make-golden.mjs ../../loa-site-api`로 비교 자료를 다시 만든 뒤 서버 `OrderGoldenTest`를 돌린다.
+- **작업 사본(git worktree)에서 화면을 켤 때(12-30)**: `node_modules`를 본 폴더와 함께 쓰면 Vite가 본 폴더의 임시 파일(`.vite`)을 새로 쓴다. 켜 둔 화면이 있으면 `cacheDir`를 다른 곳으로 정한다.
 - **긴 화면의 바로가기는 `components/SectionNav.vue`(12-24)**: `items=[{id, t}]`만 넘긴다. 구분에는 `class="panel cat"`과 id를 준다.
 - `npx prettier --write src`는 약관 HTML(`src/views/static`)까지 바꾼다. 꼭 `npm run format`을 쓴다.

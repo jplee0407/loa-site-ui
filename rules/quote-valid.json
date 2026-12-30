@@ -1,7 +1,7 @@
 {
   "title": "견적 유효기간 마지막 날",
   "ref": "FR-24, FR-64 · app/src/domain/quoteValid.js quoteValidUntil",
-  "note": "관리자 설정 '발급일로부터 N개월'(1~12, 기본 1, 저장 글자 'N개월') → 견적서에는 발급일 + N개월 = 'YYYY-MM-DD까지'. 달 끝은 그달 마지막 날(1월 31일 + 1개월 = 2월 28일, 윤년 29일) — 2026-12-21 결정(Java LocalDate.plusMonths 와 같음). 예전 자료의 'N주'·'N일'도 읽고, 못 읽으면 1개월. 마지막 날짜로 정하면(12-28) 그 날짜 그대로이고, 날짜가 지나면 'N개월'로 돌아감.",
+  "note": "관리자 설정 '발급일로부터 N개월'(1~12, 기본 1, 저장 글자 'N개월') → 견적서에는 발급일 + N개월 = 'YYYY-MM-DD까지'. 달 끝은 그달 마지막 날(1월 31일 + 1개월 = 2월 28일, 윤년 29일) — 2026-12-21 결정(Java LocalDate.plusMonths 와 같음). 예전 자료의 'N주'·'N일'도 읽고, 못 읽으면 1개월. 마지막 날짜로 정하면(12-28) 그 날짜 그대로이고, 날짜가 지나면 'N개월'로 돌아감. 유효기간은 화산협과 비화산협 물질을 따로 정하고, 한 견적서에 섞이면 먼저 끝나는 쪽을 쓴다(quoteValidText, 12-30).",
   "cases": [
     {
       "fn": "quoteValidUntil",
@@ -150,6 +150,89 @@
         "today": "2027-04-01"
       },
       "out": "2개월"
+    },
+    {
+      "fn": "quoteValidText",
+      "name": "화산협만",
+      "in": {
+        "valid": "1개월",
+        "other": "2개월",
+        "kcias": [
+          true
+        ],
+        "today": "2026-12-30"
+      },
+      "out": "1개월"
+    },
+    {
+      "fn": "quoteValidText",
+      "name": "비화산협만",
+      "in": {
+        "valid": "1개월",
+        "other": "2개월",
+        "kcias": [
+          false,
+          false
+        ],
+        "today": "2026-12-30"
+      },
+      "out": "2개월"
+    },
+    {
+      "fn": "quoteValidText",
+      "name": "섞이면 먼저 끝나는 쪽(비화산협)",
+      "in": {
+        "valid": "3개월",
+        "other": "1개월",
+        "kcias": [
+          true,
+          false
+        ],
+        "today": "2026-12-30"
+      },
+      "out": "1개월"
+    },
+    {
+      "fn": "quoteValidText",
+      "name": "섞이면 먼저 끝나는 쪽(화산협)",
+      "in": {
+        "valid": "1개월",
+        "other": "3개월",
+        "kcias": [
+          false,
+          true
+        ],
+        "today": "2026-12-30"
+      },
+      "out": "1개월"
+    },
+    {
+      "fn": "quoteValidText",
+      "name": "날짜와 개월이 섞임: 날짜가 먼저",
+      "in": {
+        "valid": "2개월",
+        "other": "2027-01-15",
+        "kcias": [
+          true,
+          false
+        ],
+        "today": "2026-12-30"
+      },
+      "out": "2027-01-15"
+    },
+    {
+      "fn": "quoteValidText",
+      "name": "날짜와 개월이 섞임: 개월이 먼저",
+      "in": {
+        "valid": "2027-03-31",
+        "other": "1개월",
+        "kcias": [
+          true,
+          false
+        ],
+        "today": "2026-12-30"
+      },
+      "out": "1개월"
     }
   ]
 }

@@ -1,4 +1,4 @@
-// 수기 발급 문서 내려받기 (FR-91): 한 부면 PDF, 여러 부면 ZIP 하나. 서버에서는 서버가 만든 PDF를 한 부씩 받아 묶는다
+// 수기 발급 문서 내려받기 (FR-91): 한 부씩 PDF로 저장한다. 서버에서는 서버가 만든 PDF를 받는다
 import { api } from '@/api';
 import { downloadPdf } from '@/api/rest';
 import { usesServer } from '@/config';
@@ -37,35 +37,23 @@ async function drawApplication(id) {
   }
 }
 
-/** 한 부씩 만들어 저장한다 @param {(() => Promise<{name: string, blob: Blob}>)[]} makers @param {(done: number, all: number) => void} [onStep] */
-async function saveAll(makers, zipName, onStep) {
-  const files = [];
-  for (const make of makers) {
-    if (onStep) onStep(files.length + 1, makers.length);
-    files.push(await make());
-  }
-  if (files.length === 1) {
-    saveBlob(files[0].blob, files[0].name);
-    return;
-  }
-  const { zipSync } = await import('fflate');
-  const entries = await Promise.all(files.map(async f => [f.name, new Uint8Array(await f.blob.arrayBuffer())]));
-  saveBlob(new Blob([zipSync(Object.fromEntries(entries), { level: 0 })], { type: 'application/zip' }), zipName);
-}
-
-/** 견적서: 통합이면 1부, 물질별이면 물질마다 1부 */
+/** 견적서: 통합이면 1부. 예전에 물질별로 발급한 견적서는 물질마다 한 부씩 저장한다 @param {string} quoteNo @param {(done: number, all: number) => void} [onStep] */
 export async function saveManualQuote(quoteNo, onStep) {
-  const { snapshot } = await api.getManualQuote({ quote_no: quoteNo });
-  const makers = quoteParts(snapshot).map((part, i) =>
-    usesServer() ? () => downloadPdf('/admin/manual/quotes/' + quoteNo + '/pdf/' + (i + 1)) : () => drawQuote(part)
-  );
-  await saveAll(makers, '견적서_' + quoteNo + '.zip', onStep);
+  const { snapshot } = await api.getManualQuote({ quote_no: quoteNo }),
+    parts = quoteParts(snapshot);
+  for (const [i, part] of parts.entries()) {
+    if (onStep) onStep(i + 1, parts.length);
+    const { name, blob } = usesServer()
+      ? await downloadPdf('/admin/manual/quotes/' + quoteNo + '/pdf/' + (i + 1))
+      : await drawQuote(part);
+    saveBlob(blob, name);
+  }
 }
 
-/** 신청서 @param {number[]} ids @param {string} quoteNo ZIP 이름에 쓴다 */
-export async function saveManualApplications(ids, quoteNo, onStep) {
-  const makers = ids.map(id =>
-    usesServer() ? () => downloadPdf('/admin/manual/applications/' + id + '/pdf') : () => drawApplication(id)
-  );
-  await saveAll(makers, '참조권 구매신청서_' + quoteNo + '.zip', onStep);
+/** 신청서 한 부 @param {number} id */
+export async function saveManualApplication(id) {
+  const { name, blob } = usesServer()
+    ? await downloadPdf('/admin/manual/applications/' + id + '/pdf')
+    : await drawApplication(id);
+  saveBlob(blob, name);
 }

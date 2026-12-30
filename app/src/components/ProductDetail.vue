@@ -137,16 +137,27 @@
         </section>
         <section class="card">
           <h3><span class="no">3</span>{{ reg === 'ADD' ? '추가할 용도 수' : '용도 수' }}</h3>
+          <div v-if="reg === 'UP'" class="picks sub use-kind" id="pick-use">
+            <label
+              ><input type="radio" name="usekind" value="SAME" v-model="useKind" />
+              <span>{{ USE_KIND_NM.SAME }}</span></label
+            ><label
+              ><input type="radio" name="usekind" value="ADD" v-model="useKind" />
+              <span>{{ USE_KIND_NM.ADD }}</span></label
+            >
+          </div>
           <div v-for="r in useRows" :key="r.id" class="use-row uses">
-            <label :for="r.id">{{ r.nm }}</label>
-            <input :id="r.id" class="field" type="number" min="0" :max="USES_MAX" step="1" v-model="r.v.value" />
+            <label :for="r.id"
+              >{{ r.nm }} <small v-if="reg === 'UP' && useKind === 'SAME'" class="muted">(기존 용도 수)</small></label
+            >
+            <input :id="r.id" class="field" type="number" :min="r.min" :max="USES_MAX" step="1" v-model="r.v.value" />
             <span class="step-btns"
               ><button type="button" :aria-label="r.nm + ' 늘리기'" :disabled="total >= USES_MAX" @click="addUse(r, 1)">
                 ▲</button
               ><button
                 type="button"
                 :aria-label="r.nm + ' 줄이기'"
-                :disabled="r.v.value <= 0 || total <= 1"
+                :disabled="r.v.value <= r.min"
                 @click="addUse(r, -1)"
               >
                 ▼
@@ -154,9 +165,6 @@
             >
             개
           </div>
-          <p class="use-sum">
-            전체 용도 <b>{{ total }}개</b>
-          </p>
         </section>
         <section class="card" id="opts">
           <h3><span class="no">4</span>선택 항목 <small class="muted">필요한 것만 고르세요</small></h3>
@@ -166,18 +174,22 @@
               v-for="o in g.list"
               :key="o.k"
               class="opt"
-              :class="{ off: !o.can, on: o.can && opt[o.k] }"
+              :class="{ off: !o.can, on: o.can && o.on }"
               :data-opt="o.k"
-              ><input type="checkbox" :name="'o-' + o.k" v-model="opt[o.k]" :disabled="!o.can" />
+              ><input
+                type="checkbox"
+                :name="'o-' + o.k"
+                :checked="o.on"
+                :disabled="!o.can || o.must"
+                @change="opt[o.k] = $event.target.checked"
+              />
               <span class="opt-nm"
-                >{{ o.nm }} <small v-if="o.note" class="muted">{{ o.note }}</small></span
+                ><b v-if="o.must" class="must">필수</b>{{ o.nm }}
+                <small v-if="o.note" class="muted">{{ o.note }}</small></span
               >
               <span v-if="o.price" class="opt-krw"
-                >{{ num(o.price.krw) }}원<small v-if="o.price.cnt > 1 || o.price.cu" class="muted"
-                  >{{ num(o.price.unit) }}원 × {{ o.price.cnt
-                  }}<template v-if="o.price.cu"
-                    ><br />+ 소비자 {{ num(o.price.cu.unit) }}원 × {{ o.price.cu.cnt }}</template
-                  ></small
+                >{{ num(o.price.krw) }}원<small v-if="o.price.cnt > 1" class="muted"
+                  >{{ num(o.price.unit) }}원 × {{ o.price.cnt }}</small
                 ></span
               ></label
             >
@@ -212,9 +224,8 @@
             {{ deltaTxt }}
           </p>
           <p class="muted pd-note">
-            노출평가와 별지 26호는 전체 용도 수를, 소비자 용도 추가금액은 소비자 용도 수를 곱한 금액입니다.<template
-              v-if="reg === 'ADD'"
-            >
+            노출평가와 별지 26호는 산업적(전문적) 용도 수를, 추가금액은 전문가/소비자 용도 수를 곱한
+            금액입니다.<template v-if="reg === 'ADD'">
               용도 추가는 새 용도를 평가하는 금액으로 계산하며, 서류만 필요한 경우에는 담당자가 연락드려
               조정합니다.</template
             >
@@ -271,11 +282,11 @@
       </p>
       <dl>
         <dt>등록 구분</dt>
-        <dd>{{ regFullNm(reg) }}</dd>
+        <dd>{{ regFullNm(reg, order.use_kind) }}</dd>
         <dt>등록 톤수</dt>
         <dd>{{ bandText(order) }}</dd>
         <dt>용도</dt>
-        <dd>산업적(전문적) {{ ind }}개 · 소비자 {{ con }}개</dd>
+        <dd>{{ usesText(order) }}</dd>
         <dt>선택 항목</dt>
         <dd>{{ optText(order) === '-' ? '없음' : optText(order) }}</dd>
         <template v-if="amt && amt.krw != null"
@@ -304,7 +315,7 @@ import { run } from '@/composables/ui';
 import { useCartAdd } from '@/composables/cartAdd';
 import CartDup from './CartDup.vue';
 import { BANDS, num } from '@/domain/format';
-import { bandText, consumerUses, optText, regFullNm, USES_MAX } from '@/domain/order';
+import { bandText, consumerUses, optText, regFullNm, USE_KIND_NM, usesText, USES_MAX } from '@/domain/order';
 const props = defineProps({
   productId: Number,
   remake: { type: Object, default: null },
@@ -322,7 +333,8 @@ const d = ref(null),
   band = ref(null),
   ind = ref(1), // 산업적(전문적) 용도 수
   con = ref(0), // 소비자 용도 수
-  opt = reactive({ exp: false, doc: false, f26: false, stamp: true }),
+  opt = reactive({ exp: false, doc: false, f26: false, stamp: true, cu: true }),
+  useKind = ref('SAME'), // 톤수 상향의 용도: SAME 용도 변경없음, ADD 용도 신규추가
   amt = ref(null),
   delta = ref(0); // 방금 바꾼 조건으로 늘거나 준 금액
 const sale = computed(() => !!d.value && d.value.sale_yn === 'Y');
@@ -379,9 +391,10 @@ const up = computed(() => {
   const ref = amt.value.lines.find(l => l.item_cd === 'REF');
   return { from: krw(from.value), to: krw(band.value), diff: (ref && ref.krw) || 0 };
 });
+const must = computed(() => !!d.value && d.value.kcia_yn !== 'Y' && can.value.exp); // 비화산협: 노출평가 필수
 const can = computed(() => {
   const a = (amt.value && amt.value.avail) || {};
-  return { exp: !!a.exp, doc: !!a.doc, f26: !!a.f26, stamp: true };
+  return { exp: !!a.exp, cu: !!a.cu, doc: !!a.doc, f26: !!a.f26, stamp: true };
 });
 const visibleAll = computed(() =>
   ((amt.value && amt.value.all_lines) || []).filter(l => !(l.item_cd === 'EXP' || l.item_cd === 'CU') || can.value.exp)
@@ -393,6 +406,8 @@ const optGroups = computed(() => {
     k,
     nm,
     note,
+    must: (k === 'exp' || (k === 'cu' && can.value.cu)) && must.value,
+    on: order.value.opt[k],
     can: can.value[k],
     price: can.value[k] && price[k] && price[k].krw != null ? price[k] : null
   });
@@ -402,7 +417,19 @@ const optGroups = computed(() => {
     {
       t: '컨설팅 비용',
       list: [
-        item('exp', '위해성에 관한 자료 ' + (re ? '재작성' : '작성') + '(노출평가)', expNote),
+        item(
+          'exp',
+          '위해성에 관한 자료 ' +
+            (re ? '재작성' : '작성') +
+            '(노출평가)' +
+            (order.value.use_kind === 'ADD' ? ' · 용도 추가' : ''),
+          expNote
+        ),
+        item(
+          'cu',
+          '전문가/소비자 용도 추가금액',
+          !can.value.exp ? expNote : can.value.cu ? '' : '전문가/소비자 용도 수가 1 이상일 때'
+        ),
         item('doc', reg.value === 'NEW' ? '개별등록서류 작성 대행' : '변경등록 서류 작성 대행'),
         item('f26', '별지 26호 서식 작성', '(화학물질안전정보(위해성정보) 자료)')
       ]
@@ -423,8 +450,10 @@ const order = computed(() => ({
   uses: ind.value === '' || con.value === '' ? NaN : Number(ind.value) + Number(con.value),
   cu: Number(con.value) > 0,
   con: Number(con.value),
+  use_kind: reg.value === 'UP' ? useKind.value : null, // 톤수 상향의 용도 (FR-83)
   opt: {
-    exp: opt.exp && can.value.exp,
+    exp: (opt.exp || must.value) && can.value.exp,
+    cu: (opt.cu || must.value) && can.value.cu,
     doc: opt.doc && can.value.doc,
     f26: opt.f26 && can.value.f26,
     stamp: opt.stamp
@@ -481,7 +510,14 @@ onMounted(async () => {
     band.value = o.band;
     con.value = consumerUses(o);
     ind.value = o.uses - con.value;
-    Object.assign(opt, { exp: !!o.opt.exp, doc: !!o.opt.doc, f26: !!o.opt.f26, stamp: !!o.opt.stamp });
+    Object.assign(opt, {
+      exp: !!o.opt.exp,
+      doc: !!o.opt.doc,
+      f26: !!o.opt.f26,
+      stamp: !!o.opt.stamp,
+      cu: o.opt.cu !== false
+    });
+    useKind.value = o.use_kind || 'SAME';
   }
   pickBands();
   calc();
@@ -494,26 +530,44 @@ const same = computed(() => {
   return (
     amt.value.krw === props.remake.krw &&
     ['reg', 'from', 'band', 'uses'].every(k => was[k] === now[k]) &&
+    (was.use_kind ?? null) === now.use_kind &&
     consumerUses(was) === now.con &&
-    ['exp', 'doc', 'f26', 'stamp'].every(k => !!was.opt[k] === !!now.opt[k])
+    ['exp', 'cu', 'doc', 'f26', 'stamp'].every(k => !!was.opt[k] === !!now.opt[k])
   );
 });
 const gap = computed(() => (amt.value && props.remake ? amt.value.krw - props.remake.krw : 0));
 watch([reg, from], pickBands);
 watch(reg, () => (amt.value = null)); // 등록 구분을 바꾸면 다른 견적이므로 앞 금액과 비교하지 않음
-watch([reg, from, band, ind, con, () => ({ ...opt })], calc);
+watch([reg, from, band, ind, con, useKind, () => ({ ...opt })], calc);
 const total = computed(() => (Number(ind.value) || 0) + (Number(con.value) || 0));
 const useRows = computed(() => [
-  { id: 'uses-ind', nm: '산업적(전문적) 용도 수', v: ind },
-  { id: 'uses-con', nm: '소비자 용도 수', v: con }
+  { id: 'uses-ind', nm: '산업적(전문적) 용도 수', v: ind, min: 1 },
+  { id: 'uses-con', nm: '전문가/소비자 용도 수', v: con, min: 0 }
 ]);
-const addUse = (r, n) => (r.v.value = Math.max(0, (Number(r.v.value) || 0) + n));
+const addUse = (r, n) => (r.v.value = Math.max(r.min, (Number(r.v.value) || 0) + n));
 // 같은 물질이 이미 카트에 있으면 확인 창(dup)을 띄우고, [그래도 담기]일 때만 confirm으로 담음 (FR-14)
 async function add(confirm) {
   added.value = await addToCart({ product_id: d.value.product_id, ...order.value }, confirm);
 }
 </script>
 <style scoped>
+.must {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 0 6px;
+  border-radius: 4px;
+  background: #fee2e2;
+  color: #b91c1c;
+  font-size: 12px;
+}
+@media (max-width: 480px) {
+  .use-row label small {
+    display: block;
+  }
+}
+.use-kind {
+  margin-bottom: 10px;
+}
 .added-nm {
   display: flex;
   gap: 12px;
@@ -808,13 +862,6 @@ async function add(confirm) {
 .use-row label {
   flex: 1;
   white-space: nowrap;
-}
-.use-sum {
-  margin: 8px 0 0;
-  padding-top: 8px;
-  border-top: 1px solid var(--line);
-  font-size: 13px;
-  text-align: right;
 }
 .uses {
   display: flex;

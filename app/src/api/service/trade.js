@@ -5,10 +5,19 @@ import { inquiryMail, requestMail, receiptMail } from './mailText';
 import { loadDocData } from './context';
 import { storeFile } from './files';
 import { memberWithCompany } from './company';
-import { applyQuote, orderOf, product, quoteLines, quoteSnapshot, requireOrder, requireSamePrice } from './quoteBase';
+import {
+  applyQuote,
+  orderOf,
+  product,
+  quoteLines,
+  quoteSnapshot,
+  requireOrder,
+  requireSamePrice,
+  savedOrder
+} from './quoteBase';
 import { quoteValidUntil } from '@/domain/docs';
 import { calcDoc, orderOfSt, orderProduct, pricesOf, formKey, FORM_CDS } from '@/domain/docs-v2';
-import { bandState, orderError, orderSig, bandText, regFullNm, regNm, cuText } from '@/domain/order';
+import { bandState, orderError, orderSig, bandText, regFullNm, regNm, usesText } from '@/domain/order';
 import { BANDS, short } from '@/domain/format'; // 메일 제목의 물질명은 30자까지(…), 본문은 전체 (12-20)
 import { priceMap } from '@/domain/pricing';
 import { availableOrder, closestOrder, sameOrder } from '@/domain/quoteChange';
@@ -17,10 +26,12 @@ import { nextQuoteNo, nextAppDocNo } from '@/domain/numbering'; // 번호 규칙
 /** 카트·견적 줄의 DB 칸 */
 const orderCols = o => ({
   reg_cd: o.reg,
+  use_kind_cd: o.use_kind ?? null,
   from_band_no: o.from,
   use_cnt: o.uses,
   cu_yn: yn(o.cu),
   cu_cnt: o.con ?? null,
+  opt_cu_yn: o.opt.cu == null ? null : yn(o.opt.cu),
   opt_f26_yn: yn(o.opt.f26),
   opt_stamp_yn: yn(o.opt.stamp),
   opt_risk_yn: yn(o.opt.risk !== false)
@@ -28,6 +39,7 @@ const orderCols = o => ({
 /** DB 줄 → 신청 조건 */
 const orderFromRow = r => ({
   reg: r.reg_cd || 'NEW',
+  use_kind: r.use_kind_cd ?? null,
   from: r.from_band_no ?? null,
   band: r.band_no,
   uses: r.use_cnt || 1,
@@ -35,6 +47,7 @@ const orderFromRow = r => ({
   con: r.cu_cnt ?? null,
   opt: {
     exp: r.opt_exp_yn === 'Y',
+    cu: r.opt_cu_yn ? r.opt_cu_yn === 'Y' : undefined,
     doc: r.opt_doc_yn === 'Y',
     f26: r.opt_f26_yn === 'Y',
     stamp: r.opt_stamp_yn !== 'N',
@@ -71,8 +84,9 @@ export async function loadCart() {
       ? orderError(orderProduct(m), pricesOf(m), i.order)
       : { code: 'NONE', msg: '현재 판매하지 않는 물질입니다.' };
     if (error) return { ...i, error };
-    const amount = calcDoc(data, m, i.order);
-    return { ...i, amount, expect: orderSig(amount), quote_no: quoteNos[at] };
+    const order = availableOrder(orderProduct(m), pricesOf(m), i.order), // 비화산협의 필수 항목까지 넣은 조건
+      amount = calcDoc(data, m, order);
+    return { ...i, order, amount, expect: orderSig(amount), quote_no: quoteNos[at] };
   });
 }
 /** 이 줄을 담은 뒤에 받았고 조건이 같으며 유효기간이 남은 견적서 번호. 없으면 '' (FR-16) */
@@ -102,7 +116,7 @@ async function requireNotDuplicated(member_id, product_id) {
     received = (await rows('tb_application')).filter(a => same(a) && a.status_cd === 'RECEIVED');
   if (!inCart.length && !received.length) return;
   const toItem = done_yn => r => ({
-    reg_nm: regFullNm(r.reg_cd),
+    reg_nm: regFullNm(r.reg_cd, r.use_kind_cd),
     band: bandText({ reg: r.reg_cd, from: r.from_band_no, band: r.band_no }),
     done_yn,
     reg_dt: r.reg_dt
@@ -284,11 +298,10 @@ function firstItem(its, P) {
     name: f ? nm(f).name_ko : '',
     band: f ? rowBand(f) : '',
     reg: f ? regNm(f.reg_cd) : '',
-    reg_full: f ? regFullNm(f.reg_cd) : '',
+    reg_full: f ? regFullNm(f.reg_cd, f.use_kind_cd) : '',
     uses: f ? f.use_cnt || 1 : 1,
-    cu: cuText(!!f && f.cu_yn === 'Y', f && f.cu_cnt),
     count: its.length,
-    items: its.map(i => nm(i).name_ko + '(' + regFullNm(i.reg_cd) + ' ' + rowBand(i) + ')').join(', ')
+    items: its.map(i => nm(i).name_ko + '(' + regFullNm(i.reg_cd, i.use_kind_cd) + ' ' + rowBand(i) + ')').join(', ')
   };
 }
 // ---- 참조권 구매신청서
@@ -324,12 +337,13 @@ async function latestQuote(member_id, product_id, o = { reg: 'NEW' }) {
 function quoteLine(snap, product_id, o) {
   const m = snap.products.find(p => p.id === +product_id);
   if (!m) return undefined;
-  const want = availableOrder(orderProduct(m), pricesOf(m), o);
-  return snap.items.find(i => i.mid === +product_id && sameOrder(orderProduct(m), i, want));
+  const quoted = orderProduct(m, snap),
+    want = availableOrder(quoted, pricesOf(m), o);
+  return snap.items.find(i => i.mid === +product_id && sameOrder(quoted, i, want));
 }
 /** 신청서의 값 → 신청 조건. 정부수입인지를 저장하지 않던 신청서(v0.80 전)는 값을 비워 두어 견적서와 비교하지 않는다 */
 function applicationOrder(input) {
-  const order = orderOf(input),
+  const order = savedOrder(input),
     stamp = (input.opt || {}).stamp;
   return { ...order, opt: { ...order.opt, stamp: stamp == null ? undefined : !!stamp } };
 }
@@ -337,6 +351,7 @@ function applicationOrder(input) {
 const orderFromApp = a =>
   applicationOrder({
     reg: a.reg_cd,
+    use_kind: a.use_kind_cd,
     from: a.from_band_no,
     band: a.band_no,
     uses: a.use_cnt,
@@ -357,7 +372,7 @@ function quoteOfApp(a, quotes) {
     same ||
     (m &&
       closestOrder(
-        orderProduct(m),
+        orderProduct(m, snap),
         snap.items.filter(i => i.mid === a.product_id),
         order
       ));
@@ -373,7 +388,7 @@ function quoteMeta(lq, pid, o) {
   // 견적서에서 고른 조건: 신청서에서 바꾼 내용을 알려 줄 때 비교 (FR-24)
   const conds = lq.snap.items
     .filter(i => i.mid === +pid && (i.reg || 'NEW') === o.reg)
-    .map(i => ({ ...orderOf(i), lines: i.lines, krw: i.krw }));
+    .map(i => ({ ...savedOrder(i), lines: i.lines, krw: i.krw }));
   return {
     quote_no: lq.quote_no,
     issue_dt: lq.issue_dt,
@@ -403,11 +418,12 @@ export async function loadApplicationData({ product_id, ...input }) {
     quote: quoteMeta(lq, product_id, o)
   };
 }
+const amountWithoutStamp = quoted => quoted.lines.reduce((sum, l) => sum + (l.item_cd === 'STAMP' ? 0 : l.krw || 0), 0);
 export async function saveApplication(input) {
   const s = requireMember();
   const p = await product(input.product_id);
   if (input.con == null && !['O', 'X'].includes(input.cu))
-    throw new BizError('소비자 용도(있음/없음)를 선택해 주세요.');
+    throw new BizError('전문가/소비자 용도(있음/없음)를 선택해 주세요.');
   const want = orderOf({ ...input, cu: input.cu === 'O' });
   const party = want.reg !== 'NEW' && input.party === 'PARTY' ? 'PARTY' : 'NONPARTY'; // 구매자 구분은 변경등록에만 (FR-87)
   const b = input.buyer || {};
@@ -418,20 +434,19 @@ export async function saveApplication(input) {
   await requireQuoteAfterAdded(s.id, input, lq.issue_dt);
   const data = applyQuote(await loadDocData(), lq.snap, p.product_id);
   const m = data.products.find(x => x.id === p.product_id);
-  const o = requireOrder(orderProduct(m), pricesOf(m), want);
+  const o = requireOrder(orderProduct(m, lq.snap), pricesOf(m), want);
+  const quoted = quoteLine(lq.snap, p.product_id, o);
+  if (!quoted) throw new BizError('견적서와 신청 조건이 다릅니다. 견적서를 다시 받은 뒤 저장해 주세요.', 'QUOTE_DIFF');
   const opt = {
     doc: o.opt.doc,
     exp: o.opt.exp,
+    ...(quoted.opt.cu == null ? {} : { cu: o.opt.cu }), // 12-30 전의 견적서에는 따로 고르지 않았다
     f26: o.opt.f26,
     risk: o.band >= 1 && (input.opt || {}).risk !== false,
     stamp: o.opt.stamp
   };
-  const quoted = quoteLine(lq.snap, p.product_id, o);
-  if (!quoted) throw new BizError('견적서와 신청 조건이 다릅니다. 견적서를 다시 받은 뒤 저장해 주세요.', 'QUOTE_DIFF');
   // 금액 규칙이 바뀐 뒤에도 발급한 견적서의 금액을 그대로 쓴다. 수입인지는 신청서 금액에 넣지 않음
-  const amt = quoted.lines
-    ? quoted.lines.reduce((sum, l) => sum + (l.item_cd === 'STAMP' ? 0 : l.krw || 0), 0)
-    : calcDoc(data, m, orderOfSt({ ...o, cu: o.cu ? 'O' : 'X', opt })).krw;
+  const amt = amountWithoutStamp(quoted);
   const fc = FORM_CDS[formKey(p.kcia_yn === 'Y', o.reg)];
   const ver = data.forms.find(f => f.form_cd === fc).version_no;
   let id = input.app_id,
@@ -471,6 +486,7 @@ export async function saveApplication(input) {
         upd_dt: now(),
         cancel_dt: null,
         reg_cd: o.reg,
+        use_kind_cd: quoted.use_kind ?? null,
         from_band_no: o.from,
         use_cnt: o.uses,
         buyer_type_cd: party
@@ -484,6 +500,7 @@ export async function saveApplication(input) {
 /** 신청서에 적히는 값. 발급한 문서의 st로 남는다 */
 const printedValues = a => ({
   reg: a.reg_cd || 'NEW',
+  ...(a.use_kind_cd ? { use_kind: a.use_kind_cd } : {}),
   from: a.from_band_no ?? null,
   band: a.band_no,
   uses: a.use_cnt || 1,
@@ -496,7 +513,8 @@ const printedValues = a => ({
 /** 마지막으로 받은 PDF가 지금 저장된 신청서와 다른지 (FR-27) */
 function isOldPdf(a, doc) {
   const printed = JSON.parse(doc.snapshot_json);
-  const amount = calcDoc(printed, printed.products[0], orderOfSt(printed.st)).krw;
+  // 금액을 함께 담지 않던 문서(12-30 전)는 그때의 규칙으로 다시 계산한다
+  const amount = printed.krw ?? calcDoc(printed, printed.products[0], orderOfSt(printed.st)).krw;
   return JSON.stringify(printed.st) !== JSON.stringify(printedValues(a)) || amount !== a.amount_krw;
 }
 export async function issueApplicationDoc({ app_id }) {
@@ -509,7 +527,8 @@ export async function issueApplicationDoc({ app_id }) {
   const order = orderFromApp(a);
   const lq = await latestQuote(a.member_id, a.product_id, order);
   requireValidQuote(lq); // PDF를 받을 때도 유효기간 확인
-  if (!quoteLine(lq.snap, a.product_id, order))
+  const quoted = quoteLine(lq.snap, a.product_id, order);
+  if (!quoted)
     throw new BizError('견적서와 신청 조건이 다릅니다. 견적서를 다시 받고 저장한 뒤 내려받아 주세요.', 'QUOTE_DIFF');
   const data = applyQuote(await loadDocData({ member_id: a.member_id }), lq.snap, a.product_id);
   const m = data.products.find(x => x.id === a.product_id);
@@ -536,12 +555,13 @@ export async function issueApplicationDoc({ app_id }) {
     imageFiles: data.imageFiles,
     mid: m.id,
     st,
+    krw: amountWithoutStamp(quoted),
     no,
     quote_no: lq.quote_no,
     form: { form_cd: a.form_cd, version_no: a.form_version_no }
   };
   if (a.quote_no !== lq.quote_no) {
-    const amt = calcDoc(data, m, orderOfSt(st)).krw;
+    const amt = amountWithoutStamp(quoted);
     await mutate(
       'tb_application',
       r => {
@@ -626,9 +646,8 @@ export async function listMyApplications() {
         product: P.find(p => p.product_id === a.product_id),
         band_no: a.band_no,
         band: rowBand(a),
-        reg_full: regFullNm(a.reg_cd),
+        reg_full: regFullNm(a.reg_cd, a.use_kind_cd),
         uses: a.use_cnt || 1,
-        cu: cuText(a.cu_cd === 'O', a.cu_cnt),
         amount_krw: a.amount_krw,
         bill_krw: quoteOfApp(a, Q).bill_krw,
         reg_dt: a.reg_dt,
@@ -742,7 +761,7 @@ async function notify(a, kind) {
     tail = `${short(p.name_ko)} (${p.cas_no})`,
     time = [up ? '접수 일시' : '취소 일시', when()],
     order = [
-      ['등록 구분', regFullNm(a.reg_cd)],
+      ['등록 구분', regFullNm(a.reg_cd, a.use_kind_cd)],
       ['톤수', rowBand(a)]
     ];
   await mail(
@@ -760,7 +779,7 @@ async function notify(a, kind) {
         ['물질', casName(p)],
         ['실무 담당자', await ownerName(a.owner_admin_id)],
         ...order,
-        ['용도', `${a.use_cnt || 1}개 (소비자 용도 ${cuText(a.cu_cd === 'O', a.cu_cnt)})`],
+        ['용도', usesText(orderFromApp(a))],
         ['문서번호', docNo],
         time
       ],

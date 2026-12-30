@@ -17,8 +17,11 @@ export const followsOriginal = ctx => ctx.v >= ORIGINAL_FORM_VERSION;
 /** 이 문서 버전부터 환경공단 안내와 α 상자를 상품 가격·화산협 구분으로 정하고, 견적서에 용도 수를 둘로 나눠 적는다 (12-29) */
 export const AUTO_NOTE_VERSION = 5;
 export const usesAutoNotes = ctx => ctx.v >= AUTO_NOTE_VERSION;
+/** 이 문서 버전부터 산업적 용도 수와 소비자 용도 수를 따로 곱하고, 각주·환경공단 안내·α 상자를 물질마다 정한 대로 넣는다 (12-30) */
+export const SPLIT_USES_VERSION = 6;
+export const splitsUses = ctx => ctx.v >= SPLIT_USES_VERSION;
 /** 새로 발급하는 문서의 버전. 모양이나 금액 규칙을 바꾸면 올려서, 그 전에 발급한 문서를 그때 모양대로 그린다 */
-export const DOC_VERSION = AUTO_NOTE_VERSION;
+export const DOC_VERSION = SPLIT_USES_VERSION;
 
 /** 문서용 상품(mockProduct)의 가격 → 금액 계산용 */
 export function pricesOf(m) {
@@ -28,7 +31,13 @@ export function pricesOf(m) {
   });
   return o;
 }
-export const orderProduct = m => ({ max_band: m.max, carc_yn: m.carc ? 'Y' : 'N', simple_yn: m.simple ? 'Y' : 'N' });
+/** 문서용 상품 → 금액 규칙에 쓰는 물질 정보. 비화산협의 노출평가를 꼭 사게 한 것은 문서 버전 6부터라, 그 전의 견적서는 고른 그대로 쓴다 */
+export const orderProduct = (m, ctx = { v: DOC_VERSION }) => ({
+  max_band: m.max,
+  carc_yn: m.carc ? 'Y' : 'N',
+  simple_yn: m.simple ? 'Y' : 'N',
+  kcia_yn: m.kcia || !splitsUses(ctx) ? 'Y' : 'N'
+});
 /** α 안내 상자의 문구(tb_app_alpha): 화산협과 티오이십일 2가지. 둘 다 비발암과 발암 금액을 함께 적는다 (FR-63) */
 export const alphaKind = kcia => (kcia ? 'ncc' : 'to');
 /** 고른 톤수에 정부생산자료 가격이 있는지 (FR-85) */
@@ -38,14 +47,22 @@ export const KECO_NOTE = [
   '‘시험자료 참조권’ 비용은 구매자가 한국환경공단에 업체 단위로 직접 구매해야 하는 금액이며, 구매자는 한국환경공단으로부터 시험자료를 구매한 후 그 결과를 판매자에게 통보해야 한다.',
   '* 단, 한국환경공단에 업체 단위로 직접 구매해야 하는 시험자료 중 ‘100톤 이상-1,000톤 미만’ 및 ‘1,000톤 이상’ 구매비용은 예상비용(부가세 및 수수료 별도)으로 구매 시 변동될 수 있음'
 ];
+/** 이 물질의 환경공단 안내: 상품에 적은 문구, 비어 있으면 기본 문구 (FR-85) */
+export const governmentNote = m => {
+  const own = String(m.keco_note || '')
+    .split('\n')
+    .map(t => t.trim())
+    .filter(Boolean);
+  return own.length ? own : KECO_NOTE;
+};
 /** 환경공단 안내를 원본처럼 '위해성에 관한 자료' 비고 바로 앞에 넣고 뒤 번호를 하나씩 민다. 그 비고가 없으면 맨 끝. 이미 적혀 있으면 그대로 */
-export function withGovernmentNote(notes) {
+export function withGovernmentNote(notes, text = KECO_NOTE) {
   if (notes.some(t => t.includes('한국환경공단'))) return notes;
   const numberOf = t => +(/^(\d+)\./.exec(t) || [])[1] || 0;
   const at = notes.findIndex(t => /^\d+\.\s*[‘']위해성에 관한 자료/.test(t));
-  if (at < 0) return [...notes, Math.max(0, ...notes.map(numberOf)) + 1 + '. ' + KECO_NOTE[0], KECO_NOTE[1]];
+  if (at < 0) return [...notes, Math.max(0, ...notes.map(numberOf)) + 1 + '. ' + text[0], ...text.slice(1)];
   const pushed = notes.slice(at).map(t => t.replace(/^(\d+)\./, (_, n) => +n + 1 + '.'));
-  return [...notes.slice(0, at), numberOf(notes[at]) + '. ' + KECO_NOTE[0], KECO_NOTE[1], ...pushed];
+  return [...notes.slice(0, at), numberOf(notes[at]) + '. ' + text[0], ...text.slice(1), ...pushed];
 }
 /** 문서 버전 4까지의 신청서에만: 상품에서 체크한 물질의 비고 3번 자리에 환경공단 안내를 넣는다 */
 export function withKeco(notes) {
@@ -69,7 +86,8 @@ export function stampFeeOf(q, size, reg) {
 /** 문서 자료(QSET·ME·FX·상품)로 신청 1건의 금액 계산. 신청서 금액은 수입인지 없이 */
 export function calcDoc(ctx, m, order) {
   return calcOrder({
-    product: orderProduct(m),
+    product: orderProduct(m, ctx),
+    oldRules: !splitsUses(ctx),
     prices: pricesOf(m),
     order,
     fx: ctx.FX || {},
@@ -84,6 +102,7 @@ export const orderOfSt = st => ({
   band: st.band,
   uses: st.uses || 1,
   cu: st.cu === 'O',
+  use_kind: st.use_kind,
   con: st.con ?? null,
   opt: { ...st.opt, stamp: false }
 });
