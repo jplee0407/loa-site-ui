@@ -327,6 +327,13 @@ export async function withdraw({ current } = {}) {
     },
     'withdraw'
   );
+  await mutate(
+    'tb_member_favorite',
+    r => {
+      for (let i = r.length - 1; i >= 0; i--) if (r[i].member_id === s.id) r.splice(i, 1);
+    },
+    'withdraw favorites'
+  );
   if (email) {
     // 그 이메일로 보낸 인증코드·메일 기록의 받는 주소도 지운다
     const eb = await bidx('tb_auth_code', 'target_email', email);

@@ -180,7 +180,8 @@ CREATE TABLE tb_product (
   note_same_yn  char(1)      NOT NULL DEFAULT 'N', -- Y = 후발등록 비고를 변경등록에서도 사용
   keco_yn       char(1)      NOT NULL DEFAULT 'N', -- 쓰지 않음(2026-12-29, 정부생산자료 가격으로 정함). 예전 자료 때문에 칸만 남김
   noncarc_yn    char(1)      NOT NULL DEFAULT 'Y', -- 비발암물질 Y. 발암과 함께 Y일 수 있고, 둘 다면 금액은 발암으로 정한다 (FR-84, 12-30)
-  keco_note     text                             -- 한국환경공단 안내 문구. 비어 있으면 기본 문구 (FR-85, 12-30)
+  keco_note     text,                            -- 한국환경공단 안내 문구. NULL이면 기본 문구, 빈 글자면 넣지 않음 (FR-85, 12-30)
+  alpha_yn      char(1)      NOT NULL DEFAULT 'Y'  -- 신청서에 α 안내 박스를 넣을지 (FR-63, 12-30)
 );
 
 -- CFG-05 상품 가격 ([별지 2] 항목별)
@@ -289,7 +290,7 @@ CREATE TABLE tb_app_common_text (
   PRIMARY KEY (form_cd, field_cd)
 );
 CREATE TABLE tb_app_alpha (
-  alpha_cd      varchar(10)  PRIMARY KEY,        -- NC(비발암만) / NCC(비발암+발암) / TO·TOC(티오이십일 후발·변경)
+  alpha_cd      varchar(10)  PRIMARY KEY,        -- CN(비발암) / CC(발암) / CB(둘 다): 양식 4종 공통. NC·NCC·TO·TOC는 예전 문서용
   alpha_nm      varchar(50)  NOT NULL,
   lines_json    text         NOT NULL
 );
@@ -391,6 +392,15 @@ CREATE TABLE tb_auth_code (
   expire_dt     timestamp    NOT NULL,           -- 발송 + 5분
   used_yn       char(1)      NOT NULL DEFAULT 'N',
   reg_dt        timestamp    NOT NULL
+);
+
+-- 관심물질 (FR-92): 회원마다 CAS 번호 7개까지
+CREATE TABLE tb_member_favorite (
+  favorite_id   bigint       PRIMARY KEY,        -- 등록한 차례
+  member_id     bigint       NOT NULL REFERENCES tb_member(member_id),
+  cas_no        varchar(30)  NOT NULL,
+  reg_dt        timestamp    NOT NULL,
+  UNIQUE (member_id, cas_no)
 );
 
 CREATE TABLE tb_cart_item (

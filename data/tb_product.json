@@ -25,7 +25,8 @@
    "note_same_yn": "N",
    "keco_yn": "N",
    "noncarc_yn": "Y",
-   "keco_note": null
+   "keco_note": null,
+   "alpha_yn": "Y"
   },
   {
    "product_id": 2,
@@ -50,7 +51,8 @@
    "note_same_yn": "N",
    "keco_yn": "N",
    "noncarc_yn": "Y",
-   "keco_note": null
+   "keco_note": null,
+   "alpha_yn": "Y"
   },
   {
    "product_id": 3,
@@ -75,7 +77,8 @@
    "note_same_yn": "N",
    "keco_yn": "N",
    "noncarc_yn": "Y",
-   "keco_note": null
+   "keco_note": null,
+   "alpha_yn": "Y"
   },
   {
    "product_id": 4,
@@ -100,7 +103,8 @@
    "note_same_yn": "N",
    "keco_yn": "N",
    "noncarc_yn": "Y",
-   "keco_note": null
+   "keco_note": null,
+   "alpha_yn": "Y"
   },
   {
    "product_id": 5,
@@ -125,7 +129,8 @@
    "note_same_yn": "N",
    "keco_yn": "N",
    "noncarc_yn": "Y",
-   "keco_note": null
+   "keco_note": null,
+   "alpha_yn": "Y"
   },
   {
    "product_id": 6,
@@ -150,7 +155,8 @@
    "note_same_yn": "N",
    "keco_yn": "N",
    "noncarc_yn": "Y",
-   "keco_note": null
+   "keco_note": null,
+   "alpha_yn": "Y"
   },
   {
    "product_id": 7,
@@ -175,7 +181,8 @@
    "note_same_yn": "N",
    "keco_yn": "N",
    "noncarc_yn": "Y",
-   "keco_note": null
+   "keco_note": null,
+   "alpha_yn": "Y"
   },
   {
    "product_id": 8,
@@ -200,7 +207,8 @@
    "note_same_yn": "N",
    "keco_yn": "N",
    "noncarc_yn": "Y",
-   "keco_note": null
+   "keco_note": null,
+   "alpha_yn": "Y"
   }
  ]
 }

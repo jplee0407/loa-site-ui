@@ -33,8 +33,8 @@
         로그인 후 [내 정보]에서 비밀번호를 변경해 주세요.</template
       >
     </p>
-    <TestNote v-if="done.test"
-      >메일은 실제로 보내지 않습니다. 메일 내용: <b class="tcode">{{ done.test }}</b> (수신메일 조회에도 기록)</TestNote
+    <TestNote v-if="done.test" plain
+      >메일 내용: <b class="tcode">{{ done.test }}</b></TestNote
     >
     <template #foot><router-link class="btn primary" to="/login">로그인으로</router-link></template></Modal
   >

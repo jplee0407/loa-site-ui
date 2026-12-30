@@ -68,7 +68,8 @@ export function mockProduct(p, { prices, appTexts, admins }) {
     memo_same: p.note_same_yn === 'Y',
     carc: p.carc_yn === 'Y',
     noncarc: isNonCarcinogenic(p),
-    keco_note: p.keco_note || '', // 비어 있으면 기본 문구 (FR-85)
+    keco_note: p.keco_note ?? null, // null 기본 문구, 빈 글자는 넣지 않음 (FR-85)
+    alpha_off: p.alpha_yn === 'N', // α 안내 박스를 넣지 않는 물질 (FR-63)
     simple: p.simple_yn === 'Y',
     qm: mockAdmin(admins.find(a => a.admin_id === p.quote_admin_id)),
     price,

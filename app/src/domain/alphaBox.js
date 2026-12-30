@@ -50,3 +50,57 @@ export function ownAlphaLines(texts, m, prices, order) {
   const lines = (texts.nc || []).map(t => t.replace('비발암물질', '발암물질'));
   return alphaLines(lines, carcPrices, order, false);
 }
+
+/** α 안내의 공통 문구(양식 4종이 함께 씀, FR-63): [코드, 이름, 쓰는 금액] */
+export const ALPHA_KINDS = /** @type {const} */ ([
+  ['cn', '비발암', ['비발암 금액', '추가금액']],
+  ['cc', '발암', ['발암 금액', '추가금액']],
+  ['cb', '비발암 + 발암', ['비발암 금액', '발암 금액', '추가금액']]
+]);
+/** 처음 문구. 비발암과 비발암+발암은 원본 신청서 그대로이고, 발암만 있는 원본은 없어 원본의 발암 문장으로 만들었다 */
+export const DEFAULT_ALPHA_TEXTS = {
+  cn: [
+    '비발암물질인 경우, 등록하려는 용도 당(α) : {비발암 금액} (부가세 별도)',
+    '* 전문가/소비자 용도가 있는 경우, 용도 당(α) : {추가금액} 추가 (부가세 별도)',
+    '* 제조는 등록하려는 용도로 간주하여 {비발암 금액} 추가'
+  ],
+  cc: [
+    '발암물질인 경우, 등록하려는 용도 당(α) : {발암 금액} (부가세 별도)',
+    '* 전문가/소비자 용도가 있는 경우, 용도 당(α) : {추가금액} 추가 (부가세 별도)',
+    '* 제조는 등록하려는 용도로 간주하여 {발암 금액} 추가'
+  ],
+  cb: [
+    '비발암물질인 경우, 등록하려는 용도 당(α) : {비발암 금액} (부가세 별도)',
+    '발암물질인 경우, 등록하려는 용도 당(α) : {발암 금액} (부가세 별도)',
+    '* 전문가/소비자 용도가 있는 경우, 용도 당(α) : {추가금액} 추가 (부가세 별도)',
+    '* 제조는 등록하려는 용도로 간주 : {비발암 금액}(비발암) 혹은 {발암 금액}(발암) 추가'
+  ]
+};
+const SLOT = /\{\s*([^{}]*?)\s*\}/g; // {비발암 금액} 같은 금액 자리
+const slotName = text => text.replace(/\s/g, '');
+/** 0원과 빈칸은 '-' */
+const slotAmount = price => (price && Number(price.price_amt) ? amountText(price) : '-');
+/** 이 물질이 쓰는 공통 문구의 코드 @param {{carc?: boolean, noncarc?: boolean}} m @returns {'cn' | 'cc' | 'cb'} */
+export const alphaKindOf = m => (m.carc ? (m.noncarc ? 'cb' : 'cc') : 'cn');
+/** 문구에 적힌 금액 자리 가운데 쓸 수 없는 것 @param {string} text @param {string} kind @returns {string[]} */
+export function unknownSlots(text, kind) {
+  const known = (ALPHA_KINDS.find(k => k[0] === kind) || ['', '', []])[2].map(slotName);
+  return [...text.matchAll(SLOT)].filter(found => !known.includes(slotName(found[1]))).map(found => found[0]);
+}
+/** 공통 문구의 금액 자리에 물질의 가격을 넣는다
+ * @param {string[]} lines @param {import('./types').PriceMap} prices @param {Parameters<typeof alphaLines>[2]} order @returns {string[]} */
+export function fillAlpha(lines, prices, order) {
+  const base = expBase(order, false),
+    items = { 비발암금액: base, 발암금액: base + 'C', 추가금액: 'CU' };
+  return lines.map(line =>
+    line.replace(SLOT, (slot, name) => (items[slotName(name)] ? slotAmount(prices[items[slotName(name)]]) : slot))
+  );
+}
+/** 물질의 α 안내: 표시 안 함·간소화 등록 물질·노출평가 가격이 없는 물질은 없음 (FR-63, 12-30 저녁)
+ * @param {Record<string, string[]>} texts @param {{carc?: boolean, noncarc?: boolean, simple?: boolean, alpha_off?: boolean}} m
+ * @param {import('./types').PriceMap} prices @param {Parameters<typeof alphaLines>[2]} order @returns {string[]} */
+export function commonAlphaLines(texts, m, prices, order) {
+  if (m.alpha_off || m.simple || !hasExposurePrice(prices, order, false)) return [];
+  const kind = alphaKindOf(m);
+  return fillAlpha(texts[kind] || DEFAULT_ALPHA_TEXTS[kind], prices, order);
+}

@@ -13,6 +13,8 @@ import * as context from './service/context';
 import * as admin from './service/admin';
 import * as substances from './service/substances';
 import * as manual from './service/manual';
+import * as favorites from './service/favorites';
+import * as alphaText from './service/alphaText';
 import * as traffic from './service/traffic';
 import * as ownerHistory from './service/ownerHistory';
 import * as productOwnerChange from './service/productOwnerChange';
@@ -32,6 +34,8 @@ export const TEST_SERVICE = {
   ...substances,
   ...manual,
   ...traffic,
+  ...favorites,
+  ...alphaText,
   ...productOwnerChange,
   ...ownerHistory
 };

@@ -81,6 +81,7 @@
 | 기능 | 메서드·경로 | 테이블 | 요구사항 | 상태 |
 |---|---|---|---|---|
 | listCart / addCart / removeCart | /cart | tb_cart_item | FR-14~16, FR-59, FR-71 | ● |
+| listFavorites / addFavorite / removeFavorite (cas_no) | /me/favorites | tb_member_favorite (7개까지, 바뀐 목록을 돌려줌) | FR-92 | ● |
 | issueQuote | POST /quotes (items, kind) | tb_quote, tb_quote_item (발급 당시 값 저장) | FR-16, FR-17, FR-66 | ● |
 | reissueQuote | POST /quotes/reissue (product_id, 신청 조건, prev_quote_no, cart_item_id) | tb_quote, tb_quote_item, tb_cart_item (신청서에서 바꾼 조건으로 새 견적, 카트 줄도 맞춤) | FR-24 | ● |
 | listMyQuotes / getQuote | GET /me/quotes, GET /quotes/{no} | tb_quote | FR-29 | ● |
@@ -143,6 +144,7 @@
 | saveFile | POST /files | 파일 올리기(storeFile 검사) | ● |
 | setProductStatus | PUT /admin/products/{product_id}/status | 판매중지·재개 · FR-44 | ● |
 | updateMyAdmin | PUT /admin/me | 관리자 내 정보 저장(이메일 변경은 현재 비밀번호 필요) · SCR-A-16 | ● |
+| saveAlphaTexts (texts: cn, cc, cb) | PUT /admin/forms/alphas | 양식 4종 공통 α 안내 문구 저장 · FR-63 | ● |
 | listAlphas | GET /admin/forms/alphas | 양식 미리보기에 넣는 α 안내 문구 · FR-67 | ● |
 | listProductDetails | GET /admin/products/details | 신청서 미리보기에 쓰는 전체 상품의 자세한 내용 · FR-68 | ● |
 

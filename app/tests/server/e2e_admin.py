@@ -117,8 +117,14 @@ async def december_fields(p):
         await p.goto(path); await p.wait_for_selector('#p-carc'); await p.wait_for_timeout(500); return await p.is_checked('#p-noncarc'), await p.is_checked('#p-carc')
     before = await marks(); await p.click('#p-carc'); await p.click('[data-sec=가격]'); await wait(p, '.toast', '저장'); after_save = await marks(); ok('비발암과 발암을 함께 표시', after_save == (True, not before[1]), (before, after_save))
     await p.click('#p-carc'); await p.click('[data-sec=가격]'); await wait(p, '.toast', '저장')
-    await p.goto(path); await p.wait_for_selector('#p-keco'); await p.fill('#p-keco', '환경공단 안내 시험'); await p.click('[data-sec=견적]'); await wait(p, '.toast', '저장'); await p.goto(path); await p.wait_for_selector('#p-keco'); await p.wait_for_timeout(500); ok('환경공단 안내 문구 저장', await p.input_value('#p-keco') == '환경공단 안내 시험')
-    await p.fill('#p-keco', ''); await p.click('[data-sec=견적]'); await wait(p, '.toast', '저장')
+    await p.goto(path); await p.wait_for_selector('#p-keco'); first = await p.input_value('#p-keco'); await p.fill('#p-keco', '환경공단 안내 시험'); await p.click('[data-sec=견적]'); await wait(p, '.toast', '저장'); await p.goto(path); await p.wait_for_selector('#p-keco'); await p.wait_for_timeout(500); ok('환경공단 안내 문구 저장', await p.input_value('#p-keco') == '환경공단 안내 시험')
+    await p.fill('#p-keco', ''); await p.click('[data-sec=견적]'); await wait(p, '.toast', '저장'); await p.goto(path); await p.wait_for_selector('#p-keco'); await p.wait_for_timeout(500); ok('환경공단 안내를 비우고 저장하면 빈칸 그대로', await p.input_value('#p-keco') == '')
+    await p.fill('#p-keco', first); await p.check('[data-f=alpha] input[value=N]'); await p.click('[data-sec=견적]'); await wait(p, '.toast', '저장'); await p.goto(path); await p.wait_for_selector('#p-keco'); await p.wait_for_timeout(500); ok("α 안내 박스 '표시 안 함' 저장, 환경공단 안내는 처음대로", await p.is_checked('[data-f=alpha] input[value=N]') and await p.input_value('#p-keco') == first)
+    await p.check('[data-f=alpha] input[value=Y]'); await p.click('[data-sec=견적]'); await wait(p, '.toast', '저장')
+    old = await call(p, 'listAlphas'); common = {k: old[k] for k in ('cn', 'cc', 'cb')}; await p.goto(U + 'admin/forms'); await p.wait_for_selector('#alpha-text'); await p.check('input[name=alpha-kind][value=cn]'); await p.fill('#alpha-text', '서버 시험 {비발암 금액}'); await p.click('#alpha-save'); await wait(p, '.toast', '저장')
+    ok('α 공통 문구 저장', (await call(p, 'listAlphas'))['cn'] == ['서버 시험 {비발암 금액}']); await call(p, 'saveAlphaTexts', {'texts': common}); ok('α 공통 문구 되돌림', (await call(p, 'listAlphas'))['cn'] == common['cn'])
+    await p.goto(U + 'admin/quote-setting'); await p.wait_for_selector('#q-prev-all')
+    for k in ('one', 'all'): await p.click('#q-prev-' + k); await p.wait_for_selector('.modal .qdoc'); ok('견적서 양식 미리보기: ' + k, '견적번호 : 미리보기' in await text(p, '.modal')); await p.locator('.modal footer .btn.ghost').click()
 
 
 async def fx_fetch(p):

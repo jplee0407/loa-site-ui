@@ -91,7 +91,6 @@
             <span class="catno">2</span>가격
             <small class="muted">견적서와 참조권 구매신청서에 쓰는 항목별 금액 · 판매물질만</small>
           </h2>
-          <TestNote>공개 저장소에 저장되므로 실제 가격 대신 테스트용 금액만 입력해 주세요.</TestNote>
           <div id="prices">
             <div class="flags">
               <label class="check"
@@ -340,7 +339,7 @@
               ></textarea>
               <span class="hint">{{
                 hasGov
-                  ? '정부생산자료 가격이 있어 견적서와 신청서의 비고에 들어갑니다. 물질마다 고칠 수 있습니다.'
+                  ? '정부생산자료 가격이 있어 견적서와 신청서의 비고에 들어갑니다. 비우고 저장하면 넣지 않습니다.'
                   : '② 가격에 정부생산자료 금액을 넣으면 쓸 수 있습니다.'
               }}</span>
             </div>
@@ -429,24 +428,21 @@
                 ><template v-else-if="A.notesChg.m === 'hide'">이 상품 신청서에는 비고 항목을 넣지 않습니다.</template>
               </div>
             </div>
-            <div class="tri" data-f="alpha">
+            <div class="tri" :class="{ 'is-hide': p.alpha_yn === 'N' }" data-f="alpha">
               <div class="tri-h">
                 <b>α(노출 시나리오) 안내 박스</b>
-                <small class="muted">비고에 (α)가 포함된 문장의 하단에 들어갑니다 · 여기서는 보기만 합니다.</small>
+                <small class="muted">비고에 (α)가 포함된 문장의 하단에 들어갑니다 · 여기서는 보기만 합니다.</small
+                ><span class="seg3"
+                  ><label v-for="[v, name] in ALPHA_MODES" :key="v"
+                    ><input type="radio" name="a-alpha" :value="v" v-model="p.alpha_yn" /> {{ name }}</label
+                  ></span
+                >
               </div>
-              <p style="margin: 0 0 6px">
-                <span id="a-alpha" class="tag ok">{{
-                  [p.noncarc_yn === 'Y' && '비발암', p.carc_yn === 'Y' && '발암'].filter(Boolean).join(' + ')
-                }}</span>
-              </p>
-              <AlphaPreview v-if="alphaText.length" id="a-alpha-text" :lines="alphaText" :inherited="true" />
-              <div class="inh" id="i-alpha">
-                {{
-                  alphaText.length
-                    ? '금액은 ② 가격의 노출평가 금액이 자동으로 들어갑니다(후발등록 기준).'
-                    : '비고에 (α)가 없거나 간소화 등록 물질이면 안내 박스를 넣지 않습니다.'
-                }}
-              </div>
+              <template v-if="p.alpha_yn !== 'N' && alphaText.length">
+                <span id="a-alpha" class="tag ok">{{ alphaKindName }}</span>
+                <AlphaPreview id="a-alpha-text" :lines="alphaText" :inherited="true" />
+              </template>
+              <div class="inh" id="i-alpha">{{ alphaHint }}</div>
             </div>
           </div>
           <div class="btns" style="margin-top: 12px">
@@ -512,7 +508,6 @@
 import { parseCas, normCas, CAS_ERR } from '@/domain/search';
 import { fillFrom, substanceBook, substanceErrors, substanceWarnings } from '@/domain/substance';
 import { ref, reactive, computed, onMounted } from 'vue';
-import TestNote from '@/components/TestNote.vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useTabTitle } from '@/composables/adminTabs';
 import Modal from '@/components/Modal.vue';
@@ -530,7 +525,7 @@ import { mockAdmin } from '@/domain/docs';
 import { savePdf } from '@/domain/docs';
 import { BANDS, SIZE_NM, localYmd } from '@/domain/format';
 import { LINE_NM } from '@/domain/order';
-import { ownAlphaLines } from '@/domain/alphaBox';
+import { ALPHA_KINDS, alphaKindOf, commonAlphaLines } from '@/domain/alphaBox';
 import { pricesOf, KECO_NOTE } from '@/domain/docShared';
 import AlphaPreview from '@/components/AlphaPreview.vue';
 import { canEditPrice } from '@/domain/permission';
@@ -588,6 +583,7 @@ const p = reactive({
   noncarc_yn: 'Y',
   keco_note: DEFAULT_KECO,
   simple_yn: 'N',
+  alpha_yn: 'Y',
   status_cd: 'ON_SALE'
 });
 const price = reactive({});
@@ -612,10 +608,24 @@ const notesNow = computed(() =>
 const hasGov = computed(() =>
   [0, 1, 2, 3].some(b => +String((price['G' + b] || {}).price_amt || 0).replace(/,/g, '') > 0)
 );
+const ALPHA_MODES = [
+  ['Y', '공통 사용'],
+  ['N', '표시 안 함']
+];
 const alphaText = computed(() => {
-  if (!data.value || !notesNow.value.includes('(α)')) return [];
+  if (!data.value) return [];
   const m = draftMock();
-  return ownAlphaLines(data.value.ALPHA, m, pricesOf(m), { reg: 'NEW' });
+  return commonAlphaLines(data.value.ALPHA, m, pricesOf(m), { reg: 'NEW' });
+});
+const alphaKindName = computed(() => ALPHA_KINDS.find(k => k[0] === alphaKindOf(draftMock()))[1]);
+const alphaHint = computed(() => {
+  if (p.alpha_yn === 'N') return '이 상품 신청서에는 α 안내 박스를 넣지 않습니다.';
+  if (p.simple_yn === 'Y') return '간소화 등록 물질이라 α 안내 박스를 넣지 않습니다.';
+  if (!alphaText.value.length) return '② 가격에 노출평가 금액이 없어 α 안내 박스를 넣지 않습니다.';
+  const amount = '금액은 ② 가격에서 자동으로 들어갑니다(후발등록 기준). 문구는 신청서 양식 관리에서 고칩니다.';
+  return notesNow.value.includes('(α)')
+    ? amount
+    : '후발등록 비고에 (α)가 없어 후발등록 신청서에는 나오지 않습니다. ' + amount;
 });
 // 금액: 숫자만, 3자리마다 쉼표 (저장할 때 쉼표를 뺀다)
 function comma(v) {
@@ -640,7 +650,8 @@ async function load() {
     Object.keys(p).forEach(k => {
       if (k in d) p[k] = d[k];
     });
-    p.keco_note = p.keco_note || DEFAULT_KECO;
+    p.keco_note = p.keco_note ?? DEFAULT_KECO; // 저장한 적이 없으면 기본 문구
+    p.alpha_yn = p.alpha_yn || 'Y';
     d.prices.forEach(r => {
       price[r.item_cd] = { currency_cd: r.currency_cd, price_amt: r.price_amt == null ? '' : comma(r.price_amt) };
     });
@@ -744,7 +755,7 @@ async function save(section) {
   const r = await run(() =>
     api.saveProduct({
       section,
-      product: { ...p, keco_note: p.keco_note.trim() === DEFAULT_KECO ? '' : p.keco_note }, // 기본 문구 그대로면 비워 둔다
+      product: { ...p, keco_note: p.keco_note.trim() === DEFAULT_KECO ? null : p.keco_note }, // 기본 문구 그대로면 null, 비우면 넣지 않음
       prices: Object.keys(price).map(k => ({
         item_cd: k,
         currency_cd: price[k].currency_cd,
@@ -786,6 +797,7 @@ function draftMock() {
     carc: p.carc_yn === 'Y',
     noncarc: p.noncarc_yn === 'Y',
     keco_note: p.keco_note,
+    alpha_off: p.alpha_yn === 'N',
     simple: p.simple_yn === 'Y',
     qm: mockAdmin(qa.value),
     app: {

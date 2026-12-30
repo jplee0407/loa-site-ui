@@ -124,6 +124,16 @@ async def file_failure(p):
     ok('파일 받기 실패: 번호 없는 안내만', shown and '502' not in t and 'Gateway' not in t and not saved and len(p.context.pages) == 1, (saved, len(p.context.pages))); await p.unroute('**/api/files/**')
 
 
+async def favorites(p):
+    """관심물질: 별표로 등록, 검색창 위에서 눌러 넣기, 삭제 (FR-92)"""
+    await p.goto(U + 'search?q=7440-02-0;108-88-3'); await p.wait_for_selector('.fav-star')
+    for i in range(2): await p.locator('.fav-star').nth(i).click(); await until_true(p, f"() => document.querySelectorAll('.fav').length === {i + 1}", None)
+    await p.goto(U); await p.wait_for_selector('.fav')
+    for i in range(2): await p.locator('.fav-cas').nth(i).click()
+    q = await p.input_value('#q'); ok('관심물질을 눌러 검색어로', q == '7440-02-0;108-88-3', q); await layout(p, '관심물질')
+    await p.locator('.fav-x').first.click(); await until_true(p, "() => document.querySelectorAll('.fav').length === 1", None); ok('관심물질 삭제', [f['cas_no'] for f in await call(p, 'listFavorites')] == ['108-88-3'])
+
+
 async def temp_password(p, uid):
     """임시 비밀번호로 로그인하면 새 비밀번호부터 정한다 (FR-12)"""
     mail = (await call(p, 'getMyInfo'))['email']; await call(p, 'logout'); r = await call(p, 'resetPassword', {'login_id': uid, 'email': mail})
@@ -137,7 +147,7 @@ async def main():
     async with async_playwright() as pw:
         b = await getattr(pw, ENGINE).launch(); p = await new_page(b, errors); uid = 'srv' + str(random.randint(100000, 999999))
         for step in (lambda: signup(p, uid), lambda: login(p, False, uid, 'testpass12!'), lambda: put_in_cart(p, '7440-02-0'), lambda: put_in_cart(p, '108-88-3'),
-                     lambda: quote(p), lambda: apply(p), lambda: mypage(p), lambda: no_quote(p), lambda: lists(p), lambda: upgrade(p), lambda: pdf_failure(p), lambda: file_failure(p), lambda: temp_password(p, uid)):
+                     lambda: quote(p), lambda: apply(p), lambda: mypage(p), lambda: no_quote(p), lambda: lists(p), lambda: upgrade(p), lambda: pdf_failure(p), lambda: file_failure(p), lambda: favorites(p), lambda: temp_password(p, uid)):
             try:
                 await step()
             except Exception as e:

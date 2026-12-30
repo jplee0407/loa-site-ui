@@ -280,13 +280,6 @@
           ></textarea
           ><span class="hint">한 줄에 한 항목, 번호도 직접 입력</span>
         </div>
-        <label>α 안내 박스</label>
-        <div>
-          <span id="c-alpha" class="muted"
-            >비고에 (α)가 포함된 문장의 하단에 들어갑니다 · 여기서는 보기만 합니다. 문구는 물질의 비발암·발암 선택을
-            따르고 금액은 상품 가격입니다.</span
-          >
-        </div>
       </div>
     </div>
     <div class="btns end fe-save">
@@ -295,6 +288,8 @@
         A4 미리보기·PDF 확인</button
       ><button class="btn primary" id="f-save" type="button" @click="save">저장 (새 버전)</button>
     </div>
+
+    <AlphaEditor v-if="data" :saved="data.ALPHA" @dirty="v => (alphaDirty = v)" @saved="onAlphaSaved" />
 
     <div class="panel">
       <h2>
@@ -340,6 +335,7 @@
 <script setup>
 import FileLink from '@/components/FileLink.vue';
 // 참조권 구매신청서 양식 관리 (SCR-A-08, FR-49). 본문은 문단 단위 편집 + 실시간 A4 미리보기. 원본 docx는 보관만(자동으로 읽지 않음)
+import AlphaEditor from '@/components/AlphaEditor.vue';
 import { FORM_CDS } from '@/domain/docs-v2';
 import { ref, reactive, computed, watch, nextTick, onMounted, onUnmounted, onActivated } from 'vue';
 import { useDirty, useWindowEvent } from '@/composables/adminTabs';
@@ -416,6 +412,7 @@ let D = null,
   pendingSnap = null,
   liveT = null,
   ro = null;
+const alphaDirty = ref(false);
 const clone = x => JSON.parse(JSON.stringify(x));
 const state = () => JSON.stringify({ b: { head: body.head, b1: body.b1, b3: body.b3 }, c: { ...common } });
 const dirty = computed(() => !!F.value && state() !== baseline); // 저장 안 한 변경
@@ -782,6 +779,12 @@ function onPaste(k, i, e) {
   focusBlock(k, at);
 }
 
+/** α 문구는 양식 4종이 함께 써서 양식 버전과 따로 저장한다 */
+function onAlphaSaved(lines) {
+  Object.assign(data.value.ALPHA, lines);
+  renderLive();
+}
+
 // ---- 저장·올리기 ----
 async function save() {
   const r = await run(() =>
@@ -817,9 +820,9 @@ async function up(kind, e) {
 }
 
 // ---- 저장 안 한 내용 보호 (FR-77): 탭을 옮겨도 화면은 남아 있으므로 묻지 않고, 탭 닫기·새로고침·자동 닫기 때만 확인 ----
-useDirty(() => dirty.value);
+useDirty(() => dirty.value || alphaDirty.value);
 const beforeUnload = e => {
-  if (dirty.value) {
+  if (dirty.value || alphaDirty.value) {
     e.preventDefault();
     e.returnValue = '';
   }

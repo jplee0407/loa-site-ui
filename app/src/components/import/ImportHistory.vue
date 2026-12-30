@@ -25,16 +25,11 @@
       ><span v-else class="nm1" :title="row.file_nm + ' (원본을 저장하지 않음)'">{{ row.file_nm }}</span></template
     >
   </AgList>
-  <TestNote v-if="!usesServer()" style="margin-top: 10px"
-    >누구나 볼 수 있는 테스트 저장소라 원본 엑셀은 저장하지 않고 이력만 남깁니다.</TestNote
-  >
 </template>
 <script setup>
 import { ref, computed, onMounted } from 'vue';
 import AgList from '@/components/AgList.vue';
-import TestNote from '@/components/TestNote.vue';
 import { api, fileUrl } from '@/api';
-import { usesServer } from '@/config';
 import { run } from '@/composables/ui';
 import { downloadFile } from '@/composables/file';
 import { ymdhm } from '@/domain/format';

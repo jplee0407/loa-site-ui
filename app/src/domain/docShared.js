@@ -20,8 +20,11 @@ export const usesAutoNotes = ctx => ctx.v >= AUTO_NOTE_VERSION;
 /** 이 문서 버전부터 산업적 용도 수와 소비자 용도 수를 따로 곱하고, 각주·환경공단 안내·α 상자를 물질마다 정한 대로 넣는다 (12-30) */
 export const SPLIT_USES_VERSION = 6;
 export const splitsUses = ctx => ctx.v >= SPLIT_USES_VERSION;
+/** 이 문서 버전부터 α 안내에 양식 4종 공통 문구를 쓰고, 환경공단 안내는 상품에 적은 그대로 넣는다(비우면 없음, ※ 없음) (12-30 저녁) */
+export const COMMON_ALPHA_VERSION = 7;
+export const usesCommonAlpha = ctx => ctx.v >= COMMON_ALPHA_VERSION;
 /** 새로 발급하는 문서의 버전. 모양이나 금액 규칙을 바꾸면 올려서, 그 전에 발급한 문서를 그때 모양대로 그린다 */
-export const DOC_VERSION = SPLIT_USES_VERSION;
+export const DOC_VERSION = COMMON_ALPHA_VERSION;
 
 /** 문서용 상품(mockProduct)의 가격 → 금액 계산용 */
 export function pricesOf(m) {
@@ -47,13 +50,14 @@ export const KECO_NOTE = [
   '‘시험자료 참조권’ 비용은 구매자가 한국환경공단에 업체 단위로 직접 구매해야 하는 금액이며, 구매자는 한국환경공단으로부터 시험자료를 구매한 후 그 결과를 판매자에게 통보해야 한다.',
   '* 단, 한국환경공단에 업체 단위로 직접 구매해야 하는 시험자료 중 ‘100톤 이상-1,000톤 미만’ 및 ‘1,000톤 이상’ 구매비용은 예상비용(부가세 및 수수료 별도)으로 구매 시 변동될 수 있음'
 ];
-/** 이 물질의 환경공단 안내: 상품에 적은 문구, 비어 있으면 기본 문구 (FR-85) */
-export const governmentNote = m => {
+/** 이 물질의 환경공단 안내. 상품에 저장한 적이 없으면 기본 문구, 비우고 저장했으면 없음. 문서 버전 6까지는 비워도 기본 문구 (FR-85) */
+export const governmentNote = (ctx, m) => {
   const own = String(m.keco_note || '')
     .split('\n')
     .map(t => t.trim())
     .filter(Boolean);
-  return own.length ? own : KECO_NOTE;
+  const isBlank = usesCommonAlpha(ctx) && m.keco_note != null;
+  return own.length || isBlank ? own : KECO_NOTE;
 };
 /** 환경공단 안내를 원본처럼 '위해성에 관한 자료' 비고 바로 앞에 넣고 뒤 번호를 하나씩 민다. 그 비고가 없으면 맨 끝. 이미 적혀 있으면 그대로 */
 export function withGovernmentNote(notes, text = KECO_NOTE) {

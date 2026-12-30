@@ -113,17 +113,29 @@
       </div>
     </div>
     <div class="btns end">
-      <button class="btn" type="button" disabled title="단계 ③에서 연결">물질별 견적서 미리보기</button
-      ><button class="btn" type="button" disabled title="단계 ③에서 연결">통합 견적서 미리보기</button
+      <button class="btn" type="button" id="q-prev-one" :disabled="busy" @click="preview(false)">
+        물질별 견적서 미리보기</button
+      ><button class="btn" type="button" id="q-prev-all" :disabled="busy" @click="preview(true)">
+        통합 견적서 미리보기</button
       ><button class="btn primary" :disabled="busy">저장</button>
     </div>
   </form>
+  <QuoteModal
+    v-if="shown"
+    :snapshot="shown"
+    :title="(shown.kind === '통합' ? '통합' : '물질별') + ' 견적서 미리보기 · 예시'"
+    view-only
+    @close="shown = null"
+  />
 </template>
 <script setup>
 import { ref, reactive, onMounted } from 'vue';
 import { api } from '@/api';
 import ValidPeriod from '@/components/ValidPeriod.vue';
-import { run } from '@/composables/ui';
+import QuoteModal from '@/components/QuoteModal.vue';
+import { run, toast } from '@/composables/ui';
+import { mockQset } from '@/domain/docs';
+import { sampleQuote } from '@/domain/sampleQuote';
 import { SIZE_NM, num } from '@/domain/format';
 import { otherValidSetting, validMonths, validPeriodText, VALID_MONTHS_DEFAULT } from '@/domain/quoteValid';
 const sellerRows = [
@@ -170,18 +182,34 @@ function onFee(fe, k, e) {
   fe[k] = d === '' ? '' : Number(d);
   e.target.value = fmt(fe[k]);
 }
+/** 화면에 입력 중인 설정 */
+const draftSetting = () => ({
+  ...s.value,
+  ...valid.kcia,
+  other_valid_period: valid.other.valid_period,
+  other_valid_until_dt: valid.other.valid_until_dt,
+  ...(s.value.common_same_yn === 'Y' ? { common_note_chg: s.value.common_note } : {})
+});
+const shown = ref(null);
+/** 저장하지 않은 내용까지 넣은 예시 견적서. 발급하지 않는다 */
+async function preview(combined) {
+  busy.value = true;
+  try {
+    const data = await run(() => api.adminDocData());
+    const quote = sampleQuote(data, mockQset(seller.value, draftSetting(), fees.value), combined);
+    if (quote) shown.value = quote;
+    else toast('판매 중이고 가격이 있는 상품이 없어 미리보기를 만들 수 없습니다.');
+  } finally {
+    busy.value = false;
+  }
+}
 async function save() {
   busy.value = true;
   try {
     await run(
       () =>
         api.saveQuoteSetting({
-          setting: {
-            ...s.value,
-            ...valid.kcia,
-            other_valid_period: valid.other.valid_period,
-            other_valid_until_dt: valid.other.valid_until_dt
-          },
+          setting: draftSetting(),
           fees: fees.value
         }),
       '저장했습니다. 다음에 발급하는 견적서부터 적용됩니다.'

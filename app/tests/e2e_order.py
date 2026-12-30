@@ -96,10 +96,10 @@ async def staff(b):
     # 신청서 미리보기: α 상자와 환경공단 안내는 상품의 화산협 구분과 가격으로 정해진다. 고르는 칸은 없다 (FR-63·67, 12-28)
     async def alpha_notes():  # 안내 상자는 비고에 (α)를 적은 물질에만 나온다
         await pg.check('input[name=a-notes][value=cus]'); await pg.fill('#a-notes', '1. 첫째\n2. 둘째\n3. ‘위해성에 관한 자료’ 비용에는 별도의 비용(α)이 발생한다.\n4. 넷째')
-    gone = await pg.locator('#a-hide, input[name=a-alpha], select#a-alpha').count(); simple = await pg.locator('#a-alpha-text').count(); await pg.uncheck('#p-simple'); await alpha_notes(); kind = await pg.inner_text('#a-alpha'); at = await pg.inner_text('#a-alpha-text'); secs = await pg.eval_on_selector_all('#prices .pg-sec', 'e => e.map(x => x.innerText.trim())')
+    gone = await pg.locator('#a-hide, select#a-alpha').count(); simple = await pg.locator('#a-alpha-text').count(); await pg.uncheck('#p-simple'); await alpha_notes(); kind = await pg.inner_text('#a-alpha'); at = await pg.inner_text('#a-alpha-text'); secs = await pg.eval_on_selector_all('#prices .pg-sec', 'e => e.map(x => x.innerText.trim())')
     ok('TC-ORD-30 상품 수정: 표에서 뺄 항목 칸 없음, 노출평가 가격은 후발등록·변경등록으로 나눔', gone == 0 and secs == ['후발등록', '변경등록'], [gone, secs])
     ok('TC-ORD-31 α 안내는 보기만: 둘 다 표시한 물질은 비발암과 발암 금액을 함께, 간소화 물질에는 없음', simple == 0 and kind == '비발암 + 발암' and '비발암물질인 경우' in at and '\n발암물질인 경우' in at, [kind, at[:120]])
-    await pg.goto(U + 'admin/products/4'); await W(pg, 1500); none = await pg.locator('#a-alpha-text').count(); await alpha_notes(); ok('TC-ORD-31 비발암만 표시한 물질, 비고에 (α)가 없으면 상자 없음', none == 0 and '\n발암물질인 경우' not in await pg.inner_text('#a-alpha-text') and await pg.inner_text('#a-alpha') == '비발암' and '300만원' in await pg.inner_text('#a-alpha-text'), await pg.inner_text('#a-alpha-text'))
+    await pg.goto(U + 'admin/products/4'); await W(pg, 1500); none = await pg.inner_text('#i-alpha'); await alpha_notes(); ok('TC-ORD-31 비발암만 표시한 물질, 비고에 (α)가 없으면 나오지 않는다고 안내', '나오지 않습니다' in none and '나오지 않습니다' not in await pg.inner_text('#i-alpha') and '\n발암물질인 경우' not in await pg.inner_text('#a-alpha-text') and await pg.inner_text('#a-alpha') == '비발암' and '300만원' in await pg.inner_text('#a-alpha-text'), await pg.inner_text('#a-alpha-text'))
     async def preview():
         await pg.click('#a-prev'); await W(pg, 1300); text = await pg.inner_text('.modal .a4doc'); await pg.locator('.modal footer .btn.ghost').click(); return text
     await pg.check('#p-carc'); await pg.fill('[data-item=EXPC]', '4200000'); av = await pg.inner_text('#a-alpha-text'); ok('TC-ORD-102 가격을 고치면 저장 전에도 α 안내 금액이 바뀜, 통화는 시험자료 참조권만 고름', '420만원' in av and await pg.locator('#prices select').count() == 4, av)
@@ -277,6 +277,34 @@ async def fixes2(b):
     ok('수정 요청 20건 화면 오류 없음', not errs, errs[:3])
 async def close2(pg): await pg.locator('.modal footer .btn.ghost').first.click(); await W(pg, 300)
 # 공지 팝업: 본 것은 로그인해도 다시 안 뜸, 회원 전용은 뜸, 새 방문(새 창)에서는 다시 뜸 (FR-08)
+async def favorites(b):  # 관심물질 (FR-92, 12-30)
+    errs = []; pg = await page(b, errs); FIVE = '7440-02-0;108-88-3;50-00-0;67-56-1'
+    await pg.goto(U + 'search?q=' + FIVE); await W(pg); await pg.wait_for_selector('#results .btn'); ok('TC-ORD-120 로그인하지 않으면 별표와 관심물질이 보이지 않음', await pg.locator('.fav-star, .fav').count() == 0)
+    await member(pg); await pg.goto(U + 'search?q=' + FIVE); await pg.wait_for_selector('.fav-star')
+    for i in range(4): await pg.locator('.fav-star').nth(i).click(); await wait_js(pg, f"document.querySelectorAll('.fav').length === {i + 1}")
+    title = await pg.locator('.fav-cas').first.get_attribute('title') or await pg.locator('.fav').first.get_attribute('title'); ok('TC-ORD-121 별표로 등록하면 검색창 위에 CAS 번호, 마우스를 올리면 물질명', '니켈' in (title or ''), title)
+    await pg.locator('.fav-star').nth(3).click(); await wait_js(pg, "document.querySelectorAll('.fav').length === 3"); await pg.goto(U); await pg.wait_for_selector('.fav')
+    for i in (0, 2, 0): await pg.locator('.fav-cas').nth(i).click()
+    q = await pg.input_value('#q'); ok('TC-ORD-122 첫 화면에서 누르면 세미콜론으로 이어 붙고 같은 번호는 한 번만', q == '7440-02-0;50-00-0', q)
+    await pg.fill('#q', 'a;b;c;d;e'); await pg.locator('.fav-cas').first.click(); await W(pg, 400); q = await pg.input_value('#q'); ok('TC-ORD-123 6개째는 넣지 않고 안내', q == 'a;b;c;d;e' and '5개' in await pg.inner_text('body'), q)
+    await pg.reload(); await pg.wait_for_selector('.fav'); await pg.locator('.fav-x').first.click(); await wait_js(pg, "document.querySelectorAll('.fav').length === 2"); await pg.reload(); await pg.wait_for_selector('.fav'); ok('TC-ORD-124 ×로 삭제하고 다시 열어도 그대로', await pg.locator('.fav').count() == 2)
+    await pg.goto(U + 'signup'); await pg.wait_for_selector('#agree-all'); await out(pg); await pg.goto(U + 'signup'); await pg.wait_for_selector('#agree-all'); await pg.check('#agree-all'); await pg.click('.step >> nth=0 >> .btn.primary'); await pg.click('#biz-sample'); no = await pg.input_value('#bizno'); await pg.click('#biz-check'); await W(pg, 700); t = await pg.inner_text('body')
+    ok("TC-ORD-125 가입: [시험용 번호 넣기]는 쓸 수 있고 '테스트 버전' 글자는 없음", len(no) == 12 and '처음 가입' in await pg.inner_text('#biz-msg') and '테스트 버전' not in t, no); ok('관심물질 페이지 오류 없음', not errs, errs[:3])
+async def documents(b):  # α 공통 문구, 환경공단 안내 비우기, 견적서 양식 미리보기 (FR-49·63·64·85, 12-30)
+    errs = []; pg = await page(b, errs); await admin(pg, 'lead')
+    await pg.goto(U + 'admin/forms'); await pg.wait_for_selector('#alpha-text'); await pg.check('input[name=alpha-kind][value=cn]'); await pg.fill('#alpha-text', '{발암 금액}'); off = await pg.is_disabled('#alpha-save'); why = await pg.inner_text('#alpha-err')
+    await pg.fill('#alpha-text', '새 문구 {비발암 금액}\n추가 {추가금액}'); await pg.click('#alpha-save'); await wait_js(pg, "document.querySelector('.toast')"); ok('TC-ORD-126 α 문구: 쓸 수 없는 금액 자리는 저장하지 못하고 까닭을 알림', off and '발암 금액' in why, [off, why])
+    async def app_text(): await pg.click('#a-prev'); await pg.wait_for_selector('.modal .a4doc'); await W(pg, 900); t = await pg.inner_text('.modal .a4doc'); await pg.locator('.modal footer .btn.ghost').click(); return t
+    await pg.goto(U + 'admin/products/4'); await pg.wait_for_selector('#a-alpha-text'); await pg.check('input[name=a-notes][value=cus]'); await pg.fill('#a-notes', '1. 첫째\n2. 비용(α)이 있다.'); await pg.fill('[data-item=CU]', '0'); on = await app_text()
+    ok("TC-ORD-127 상품의 신청서에 새 공통 문구와 가격, 0원은 '-'", '새 문구 300만원' in on and '추가 -' in on, on[-400:])
+    await pg.check('input[name=a-alpha][value=N]'); off = await app_text(); ok("TC-ORD-128 '표시 안 함'이면 (α)가 있어도 넣지 않음", '비용(α)' in off and '새 문구' not in off)
+    KECO = '한국환경공단에 업체 단위로'; await pg.check('[data-f=alpha] input[value=Y]'); await pg.fill('[data-item=G0]', '100'); [await pg.fill(f'[data-item=G{i}]', '100') for i in range(1, 4) if await pg.is_enabled(f'[data-item=G{i}]')]
+    has = KECO in await app_text(); await pg.fill('#p-keco', ''); gone = KECO not in await app_text(); await pg.click('[data-sec=견적]'); await W(pg, 1300); await pg.reload(); await pg.wait_for_selector('#p-carc'); await W(pg, 900); row = [r for r in json.loads(await pg.evaluate("localStorage.getItem('loadb:tb_product')"))['rows'] if r['product_id'] == 4][0]
+    ok('TC-ORD-129 환경공단 안내를 비우면 신청서에 없고 빈칸 그대로 저장', has and gone and row['keco_note'] == '', [has, gone, row['keco_note']])
+    await pg.goto(U + 'admin/quote-setting'); await pg.wait_for_selector('#q-prev-one'); await W(pg, 500); await pg.fill('#q-term', '저장 전 기간'); seen = []
+    for k in ('one', 'all'): await pg.click('#q-prev-' + k); await pg.wait_for_selector('.modal .qdoc'); await W(pg, 700); seen.append(await pg.inner_text('.modal')); await close(pg)
+    quotes = await pg.evaluate("() => { const t = localStorage.getItem('loadb:tb_quote'); return t ? t.length : 0 }"); await pg.reload(); await pg.wait_for_selector('#q-term'); await W(pg, 500)
+    ok('TC-ORD-130 견적서 미리보기: 저장 전 내용으로 물질별과 통합, 설정은 저장되지 않음', all('저장 전 기간' in t and '견적번호 : 미리보기' in t for t in seen) and seen[1].count('(CAS No.') >= 2 and await pg.input_value('#q-term') != '저장 전 기간', quotes); ok('문서 설정 페이지 오류 없음', not errs, errs[:3])
 async def popups(b):
     c = await b.new_context(viewport={'width': 1300, 'height': 900}); await c.add_init_script("try{localStorage.setItem('loa.datamode','local')}catch(e){}"); await c.clock.set_fixed_time('2026-12-20T10:00:00')
     pg = await c.new_page(); pg.set_default_timeout(12000); T = "e => e.map(x => x.innerText.trim())"
@@ -286,7 +314,7 @@ async def popups(b):
     p2 = await c.new_page(); await p2.goto(U); await W(p2, 1200); f = await p2.eval_on_selector_all('#notice-layer .notice h2', T); ok('TC-ORD-78 본 팝업은 로그인 뒤 다시 안 뜸(새로고침은 그대로), 새 방문에는 다시 뜸', len(a) >= 1 and r == a and not set(a) & set(d) and set(a) <= set(f), (a, d, f)); await c.close()
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(); r = await asyncio.gather(buyer(b), staff(b), fixes(b), fixes2(b), popups(b), return_exceptions=True); r += await asyncio.gather(midnight(b), return_exceptions=True); await b.close()
+        b = await p.chromium.launch(); r = await asyncio.gather(buyer(b), staff(b), fixes(b), fixes2(b), popups(b), favorites(b), documents(b), return_exceptions=True); r += await asyncio.gather(midnight(b), return_exceptions=True); await b.close()
         for x in r:
             if isinstance(x, Exception): ok('중간에 멈춤', False, repr(x)[:300])
     n = sum(1 for _, x in R if x); print(f'결과: {n} / {len(R)} 통과'); sys.exit(0 if n == len(R) else 1)

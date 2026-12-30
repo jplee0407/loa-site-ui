@@ -12,7 +12,6 @@
         autofocus
       /><button class="btn primary" :disabled="busy">검색</button>
     </form>
-    <TestNote v-if="!usesServer()" style="margin: 6px 0 10px">도로명주소 검색 대신 예시 주소를 보여 줍니다.</TestNote>
     <div id="ares" aria-live="polite">
       <p v-if="message" class="a-msg">{{ message }}</p>
       <template v-else-if="found">
@@ -68,12 +67,10 @@
 </template>
 <script setup>
 import { ref, reactive, computed } from 'vue';
-import TestNote from './TestNote.vue';
 import Modal from './Modal.vue';
 import { api } from '@/api';
 import { errMsg } from '@/composables/ui';
 import { num } from '@/domain/format';
-import { usesServer } from '@/config';
 const emit = defineEmits(['close', 'pick']);
 const keyword = ref(''),
   found = ref(null), // { total, page, size, list: [{ zip, road, ref, jibun }] }

@@ -22,8 +22,18 @@ change('tb_cart_item', order);
 change('tb_quote_item', order);
 change('tb_application', () => ({ use_kind_cd: null }));
 change('tb_manual_quote_item', () => ({ use_kind_cd: null }));
-change('tb_product', p => ({ noncarc_yn: p.carc_yn === 'Y' ? 'N' : 'Y', keco_note: null }));
+change('tb_product', p => ({ noncarc_yn: p.carc_yn === 'Y' ? 'N' : 'Y', keco_note: null, alpha_yn: 'Y' }));
 change('tb_quote_setting', s => ({ other_valid_period: s.valid_period, other_valid_until_dt: s.valid_until_dt }));
+
+/** 저녁 수정 요청(FR-63, FR-92): α 안내의 공통 문구와 관심물질 표를 앱의 처음 자료에서 가져온다. 이미 있으면 그대로 */
+const seed = name => JSON.parse(fs.readFileSync(new URL(`../../data/${name}.json`, import.meta.url), 'utf8'));
+const alphaFile = path.join(dir, 'tb_app_alpha.json'),
+  alpha = JSON.parse(fs.readFileSync(alphaFile, 'utf8'));
+alpha.rows.push(...seed('tb_app_alpha').rows.filter(row => !alpha.rows.some(old => old.alpha_cd === row.alpha_cd)));
+fs.writeFileSync(alphaFile, JSON.stringify(alpha, null, 1) + '\n');
+const favoriteFile = path.join(dir, 'tb_member_favorite.json');
+if (!fs.existsSync(favoriteFile))
+  fs.writeFileSync(favoriteFile, JSON.stringify(seed('tb_member_favorite'), null, 1) + '\n');
 
 const forms = path.join(dir, 'tb_app_form_version.json');
 const fixed = Object.entries(TYPOS).reduce(

@@ -26,7 +26,6 @@
       ></textarea>
       <small class="muted">{{ content.length }} / {{ num(INQ_CONTENT_MAX) }}자</small>
       <p v-if="msg" class="err" id="inq-msg" role="alert">{{ msg }}</p>
-      <TestNote>실제 고객 이름·연락처 같은 정보는 입력하지 마세요.</TestNote>
     </form>
     <template #foot
       ><button class="btn ghost" type="button" @click="$emit('close')">취소</button
@@ -56,7 +55,6 @@
 <script setup>
 import { ref } from 'vue';
 import Modal from './Modal.vue';
-import TestNote from './TestNote.vue';
 import { api } from '@/api';
 import { errMsg } from '@/composables/ui';
 import { num } from '@/domain/format';

@@ -1,7 +1,7 @@
 // 참조권 구매신청서 본문 (FR-83~87). env = { ctx 문서 자료, resolveApp 상품별 문구 고르기 }
 // 현업 원본(화산협·티오이십일, 후발·변경 4종)의 표·문구 구조를 따른다 — 임의로 바꾸지 않는다
 import { esc, num, fitW, nobr, fill } from './docText';
-import { ALPHA_PRICE_VERSION, alphaLines, hasExposurePrice, ownAlphaLines } from './alphaBox';
+import { ALPHA_PRICE_VERSION, alphaLines, commonAlphaLines, hasExposurePrice, ownAlphaLines } from './alphaBox';
 import { expItem, riskDue, testUpgradePart } from './order';
 import {
   TON_LONG,
@@ -19,7 +19,8 @@ import {
   governmentNote,
   splitsUses,
   followsOriginal,
-  usesAutoNotes
+  usesAutoNotes,
+  usesCommonAlpha
 } from './docShared';
 
 // 외화는 원본처럼 외화 그대로. 0원은 문서 버전 6부터 '-'로 적는다
@@ -251,6 +252,7 @@ const footNote = (foot, hl, own) =>
 /** α 상자의 문구. 문서 버전 5까지는 양식이나 화산협 구분으로 골랐다 */
 function alphaTexts(ctx, m, order, kind) {
   const texts = ctx.ALPHA || {};
+  if (usesCommonAlpha(ctx)) return commonAlphaLines(texts, m, pricesOf(m), order);
   if (splitsUses(ctx)) return ownAlphaLines(texts, m, pricesOf(m), order);
   const original = texts[kind] || [];
   return ctx.v >= ALPHA_PRICE_VERSION ? alphaLines(original, pricesOf(m), order, !!m.simple, true) : original;
@@ -282,11 +284,14 @@ function hiddenNote(r) {
 }
 /** 환경공단 안내를 넣는지: 고른 톤수에 정부생산자료 가격이 있을 때. 용도 추가는 시험자료를 사지 않아 뺀다. 문서 버전 5는 티오이십일 후발등록에만 */
 const needsNotice = (ctx, m, o, fk) =>
-  usesAutoNotes(ctx) && (splitsUses(ctx) ? o.reg !== 'ADD' : fk === 'to') && hasGovernmentPrice(m, o.band);
+  usesAutoNotes(ctx) &&
+  (splitsUses(ctx) ? o.reg !== 'ADD' : fk === 'to') &&
+  hasGovernmentPrice(m, o.band) &&
+  governmentNote(ctx, m).length > 0;
 /** 비고 목록에 환경공단 안내 넣기 */
 function noticeList(ctx, m, o, fk, notes) {
   if (!usesAutoNotes(ctx)) return fk.length === 2 && m.keco && notes ? withKeco(notes) : notes || [];
-  return needsNotice(ctx, m, o, fk) ? withGovernmentNote(notes || [], governmentNote(m)) : notes || [];
+  return needsNotice(ctx, m, o, fk) ? withGovernmentNote(notes || [], governmentNote(ctx, m)) : notes || [];
 }
 /** 어떤 α 상자를 넣는지. 예전 문서는 상품이나 양식에서 고른 것 */
 function alphaChoice(ctx, m, o, chosen) {

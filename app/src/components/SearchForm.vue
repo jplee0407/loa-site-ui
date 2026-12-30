@@ -1,5 +1,6 @@
 <template>
   <div class="search-box" :class="{ 'in-page': inPage }">
+    <FavoriteChips :left="inPage" @pick="addTerm" />
     <form id="search-form" class="search" role="search" @submit.prevent="go">
       <label for="q" class="sr" style="position: absolute; left: -9999px">검색어</label>
       <input
@@ -23,6 +24,8 @@
 <script setup>
 import { ref, watch } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
+import FavoriteChips from './FavoriteChips.vue';
+import { appendTerm } from '@/domain/favorites';
 defineProps({ inPage: Boolean });
 const router = useRouter(),
   route = useRoute();
@@ -51,6 +54,12 @@ function onInput(e) {
     msg.value = LIMIT_MSG;
   } else if (msg.value === LIMIT_MSG && segs.length < MAX) msg.value = '';
   q.value = v;
+}
+/** 관심물질을 누르면 검색창에 이어 붙인다 (FR-92) */
+function addTerm(cas) {
+  const { text, full } = appendTerm(q.value, cas, MAX);
+  q.value = text;
+  msg.value = full ? LIMIT_MSG : '';
 }
 function go() {
   // FR-01: 비었거나 5개 넘으면 안내 (주소로 직접 들어온 경우 대비)

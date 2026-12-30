@@ -110,7 +110,6 @@
           </button>
         </div>
       </template>
-      <TestNote>이 사이트에는 3,000종까지만 올릴 수 있습니다. 전체 목록(약 37,000종)은 서버에서 올립니다.</TestNote>
     </section>
   </div>
   <section class="panel" id="sub-history">
@@ -176,7 +175,6 @@
 </template>
 <script setup>
 import { computed, onMounted, ref } from 'vue';
-import TestNote from '@/components/TestNote.vue';
 import { api } from '@/api';
 import { ymdhm } from '@/domain/format';
 import { errMsg, run, toast } from '@/composables/ui';

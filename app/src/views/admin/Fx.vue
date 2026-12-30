@@ -4,7 +4,6 @@
   <p class="muted" style="margin: -8px 0 14px; font-size: 14px">
     견적서에는 <b>적용 환율</b>을 씁니다. 이미 발급한 견적서는 바뀌지 않습니다.
   </p>
-  <TestNote v-if="!usesServer()">테스트 버전에는 API 자동 갱신이 없어 관리자가 입력한 환율만 씁니다.</TestNote>
   <div class="two" id="fx-top">
     <div class="panel" id="fx-cur">
       <h2>현재 환율</h2>
@@ -254,7 +253,6 @@
 import { ref, reactive, computed, onMounted } from 'vue';
 import AgList from '@/components/AgList.vue';
 import Modal from '@/components/Modal.vue';
-import TestNote from '@/components/TestNote.vue';
 import { api } from '@/api';
 import { usesServer } from '@/config';
 import { run, errMsg } from '@/composables/ui';

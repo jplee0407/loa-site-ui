@@ -22,8 +22,8 @@
         </form>
       </div>
       <p v-if="msg" class="note" style="font-size: 13px">{{ msg }}</p>
-      <TestNote v-if="test"
-        >메일은 실제로 보내지 않습니다. 메일 내용: <b class="tcode">{{ test }}</b></TestNote
+      <TestNote v-if="test" plain
+        >메일 내용: <b class="tcode">{{ test }}</b></TestNote
       >
       <p class="muted" style="font-size: 12px; margin-top: 12px">
         메일이 보이지 않으면 스팸함도 확인해 주세요. 이메일 주소가 바뀌었다면 본부장·팀장에게 요청해 주세요.

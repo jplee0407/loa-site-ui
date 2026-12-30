@@ -213,9 +213,8 @@
         <p class="temp-ok" id="me-temp-ok" role="status">
           {{ tempDone.email }} 로 보냈습니다.{{ tempDone.unlocked ? ' 계정 잠금도 풀렸습니다.' : '' }}
         </p>
-        <TestNote v-if="tempDone.test_temp"
-          >메일을 실제로 보내지 않으므로 여기에 보여 드립니다. 임시 비밀번호:
-          <b id="me-temp-pw">{{ tempDone.test_temp }}</b></TestNote
+        <TestNote v-if="tempDone.test_temp" plain
+          >임시 비밀번호: <b id="me-temp-pw">{{ tempDone.test_temp }}</b></TestNote
         >
       </template>
     </div>

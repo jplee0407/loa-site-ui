@@ -1,6 +1,6 @@
 import { test, expect } from 'vitest';
 import fs from 'node:fs';
-import { alphaLines, ownAlphaLines } from './alphaBox';
+import { alphaLines, commonAlphaLines, DEFAULT_ALPHA_TEXTS, ownAlphaLines } from './alphaBox';
 import { createV2 } from './docs-v2';
 
 const LINES = Object.fromEntries(
@@ -75,4 +75,21 @@ test('이미 발급한 신청서(문서 버전 2)는 발급한 때의 문구 그
     );
   expect(draw(2)).toContain('용도 당(α) : 300만원');
   expect(draw(3)).toContain('용도 당(α) : 320만원');
+});
+test('공통 문구: 물질의 표시에 맞는 문구 하나에 등록 가격을 넣고, 0원과 빈칸은 -', () => {
+  const lines = (m, prices = PRICES) => commonAlphaLines({}, m, prices, NEW);
+  expect(lines({ noncarc: true })[0]).toBe('비발암물질인 경우, 등록하려는 용도 당(α) : 320만원 (부가세 별도)');
+  expect(lines({ carc: true }).join()).not.toContain('비발암');
+  expect(lines({ carc: true, noncarc: true })[3]).toContain('320만원(비발암) 혹은 380만원(발암)');
+  const blank = lines({ carc: true, noncarc: true }, { EXP: won(3200000), EXPC: won(null), CU: won(0) });
+  expect(blank[1]).toContain(': - (부가세 별도)');
+  expect(blank[2]).toContain(': - 추가');
+});
+test('공통 문구: 표시 안 함, 간소화, 노출평가 가격 없음은 넣지 않는다', () => {
+  expect(commonAlphaLines({}, { noncarc: true, alpha_off: true }, PRICES, NEW)).toEqual([]);
+  expect(commonAlphaLines({}, { noncarc: true, simple: true }, PRICES, NEW)).toEqual([]);
+  expect(commonAlphaLines({}, { noncarc: true }, {}, NEW)).toEqual([]);
+});
+test('테스트 자료의 공통 문구는 화면의 처음 문구와 같다', () => {
+  expect({ cn: LINES.CN, cc: LINES.CC, cb: LINES.CB }).toEqual(DEFAULT_ALPHA_TEXTS);
 });

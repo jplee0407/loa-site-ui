@@ -14,7 +14,7 @@ defineProps({
   lines: { type: Array, required: true },
   inherited: Boolean // 공통 양식을 따르는 문구라 희미하게
 });
-const AMOUNT = /([€$] [\d,]+|[\d,]+만?원|별도 문의)/;
+const AMOUNT = /([€$] [\d,]+|[\d,]+만?원|별도 문의|(?<= )-(?= )|-(?=\())/;
 </script>
 <style scoped>
 .alpha-preview {

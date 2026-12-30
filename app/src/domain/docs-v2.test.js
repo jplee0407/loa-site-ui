@@ -73,6 +73,17 @@ describe('구매신청서: 물질마다 정한 대로 (문서 버전 6, 12-30)',
     expect(html).toContain('* 둘째 줄');
     expect(html).not.toContain(GUIDE);
   });
+  it('비우고 저장한 환경공단 안내는 버전 7부터 넣지 않는다. 저장한 적이 없으면 기본 문구', () => {
+    expect(application(7, product(true, { keco_note: '' }))).not.toContain(GUIDE);
+    expect(application(7, product(true, { keco_note: null }))).toContain(GUIDE);
+    expect(application(6, product(true, { keco_note: '' }))).toContain(GUIDE);
+  });
+  it('버전 7부터 α 상자는 공통 문구, 표시 안 함이면 없음', () => {
+    const html = application(7, product(true, { noncarc: true, app: OWN }));
+    expect(html).toContain('비발암물질인 경우');
+    expect(html).not.toContain('상자nc');
+    expect(application(7, product(true, { noncarc: true, alpha_off: true, app: OWN }))).not.toContain('abox');
+  });
   it('α 상자는 비고에 (α)가 있는 물질에만, 그 비고 바로 아래', () => {
     expect(application(6, product(true, { noncarc: true }))).not.toContain('abox');
     const html = application(6, product(true, { noncarc: true, app: OWN }));

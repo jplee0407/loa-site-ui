@@ -3,7 +3,15 @@ import { BANDS } from './format';
 import { esc, num, fitW } from './docText';
 import { quoteHead, quoteFoot } from './quoteFrame';
 import { bandText, regFullNm, regNm, cuText, consumerUses, useKindText, ORDER_GROUPS } from './order';
-import { calcDoc, productOf, usesAutoNotes, hasGovernmentPrice, governmentNote, splitsUses } from './docShared';
+import {
+  calcDoc,
+  productOf,
+  usesAutoNotes,
+  hasGovernmentPrice,
+  governmentNote,
+  splitsUses,
+  usesCommonAlpha
+} from './docShared';
 
 const won = v => (v == null ? '-' : '<span class="nw">' + num(v) + '</span>');
 // [비고]: 관리자 문구 안의 {{ }} 는 등록한 금액으로 바꿈
@@ -65,19 +73,21 @@ function productNotes(ctx, items) {
 /** 고른 톤수에 정부생산자료 가격이 있으면 환경공단 안내. 통합 견적서는 어느 물질인지 이름도 적는다. 용도 추가는 시험자료를 사지 않으므로 뺀다 */
 function governmentNotes(ctx, items) {
   if (!usesAutoNotes(ctx)) return '';
-  const due = items.filter(i => i.reg !== 'ADD' && hasGovernmentPrice(productOf(ctx, i.mid), i.band));
+  const isDue = i => i.reg !== 'ADD' && hasGovernmentPrice(productOf(ctx, i.mid), i.band),
+    due = items.filter(i => isDue(i) && governmentNote(ctx, productOf(ctx, i.mid)).length),
+    mark = usesCommonAlpha(ctx) ? '' : '※ ';
   if (!due.length) return '';
   // 문구가 같은 물질은 한 번만 적는다
   const groups = new Map();
   for (const m of new Set(due.map(i => productOf(ctx, i.mid)))) {
-    const text = governmentNote(m).join('\n');
+    const text = governmentNote(ctx, m).join('\n');
     groups.set(text, [...(groups.get(text) || []), m]);
   }
   return [...groups]
     .map(([text, products]) => {
       const names = esc(products.map(m => m.en || m.name).join(', '));
       const heading = items.length > 1 ? '<p class="nt">[한국환경공단 자료] ' + names + '</p>' : '';
-      const lines = text.split('\n').map((t, k) => '<p class="nl">' + (k ? '' : '※ ') + esc(t) + '</p>');
+      const lines = text.split('\n').map((t, k) => '<p class="nl">' + (k ? '' : mark) + esc(t) + '</p>');
       return heading + lines.join('');
     })
     .join('');

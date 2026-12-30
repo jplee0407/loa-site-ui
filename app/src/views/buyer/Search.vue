@@ -37,7 +37,21 @@
             ><span v-if="row.not_found" class="nf-txt" :class="{ bad: row.cas_invalid }">{{
               row.cas_invalid ? 'CAS 번호를 확인해 주세요' : '검색 결과 없음'
             }}</span
-            ><button v-else class="btn sm primary" @click="open(row)">상세 보기</button></template
+            ><template v-else
+              ><button class="btn sm primary" @click="open(row)">상세 보기</button
+              ><button
+                v-if="isMember && row.cas_no"
+                type="button"
+                class="fav-star"
+                :class="{ on: has(row.cas_no) }"
+                :aria-pressed="has(row.cas_no)"
+                :aria-label="row.cas_no + ' 관심물질'"
+                :title="has(row.cas_no) ? '관심물질에서 삭제' : '관심물질로 등록'"
+                @click="toggle(row.cas_no)"
+              >
+                {{ has(row.cas_no) ? '★' : '☆' }}
+              </button></template
+            ></template
           >
         </MockGrid>
       </div>
@@ -52,10 +66,12 @@ import SearchForm from '@/components/SearchForm.vue';
 import MockGrid from '@/components/MockGrid.vue';
 import ProductDetail from '@/components/ProductDetail.vue';
 import { api } from '@/api';
+import { useFavorites } from '@/composables/favorites';
 import { pagedRows } from '@/api/server/pagedRows';
 import { BANDS } from '@/domain/format';
 import { isCas } from '@/domain/search';
 const route = useRoute();
+const { isMember, has, toggle } = useFavorites();
 const PAGE_SIZE = 100; // 이보다 많을 때만 페이지를 나눈다 (FR-02)
 const SORT_COLUMNS = { sort: ['cas_no', 'name_ko', 'ke_no', 'max_band'], find: [] };
 const q = ref(''),
@@ -120,6 +136,21 @@ function open(p) {
 watch(() => route.query.q, load, { immediate: true });
 </script>
 <style scoped>
+.fav-star {
+  margin-left: 6px;
+  padding: 0 6px;
+  border: 0;
+  background: none;
+  color: #94a3b8;
+  font-size: 22px;
+  line-height: 1.2;
+  vertical-align: middle;
+  cursor: pointer;
+}
+.fav-star.on,
+.fav-star:hover {
+  color: #f59e0b;
+}
 #results {
   scroll-margin-top: 90px; /* 위에 고정된 머리글에 가리지 않게 */
 }

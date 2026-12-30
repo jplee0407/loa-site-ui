@@ -54,10 +54,10 @@
               @input="resetBiz"
             /><button class="btn sm" id="biz-check" type="button" @click="checkBiz">가입 확인</button>
           </div>
-          <TestNote id="biz-test" style="grid-column: 1/-1"
-            >사업자등록번호는 마지막 자리(확인 숫자)까지 맞아야 가입됩니다. 시험할 때는
+          <TestNote id="biz-test" plain style="grid-column: 1/-1"
+            >시험할 때는
             <button class="btn sm" type="button" id="biz-sample" @click="sampleBiz">시험용 번호 넣기</button>를
-            누르세요(누를 때마다 새 번호). 예: 119-81-34254(티오이십일)</TestNote
+            누르세요(누를 때마다 새 번호).</TestNote
           >
           <span class="hint" id="biz-msg"
             ><span v-if="bizErr" class="err">{{ bizErr }}</span
@@ -290,8 +290,8 @@
             ><span class="timer muted" id="ecode-timer">{{ timerTxt }}</span>
           </div>
           <span class="hint" id="ecode-msg" v-html="codeMsg"></span
-          ><TestNote v-if="testCode" id="ecode-test" style="grid-column: 1/-1"
-            >메일은 실제로 보내지 않습니다. 인증코드: <b class="tcode">{{ testCode }}</b></TestNote
+          ><TestNote v-if="testCode" id="ecode-test" plain style="grid-column: 1/-1"
+            >인증코드: <b class="tcode">{{ testCode }}</b></TestNote
           >
           <div
             class="optsep"
@@ -405,7 +405,7 @@ function resetBiz() {
   bizErr.value = '';
   addrRef.value = '';
 }
-// 테스트 버전: 확인 숫자가 맞는 새 번호(보안 난수 9자리 + 확인 숫자) — 운영에서는 TestNote 와 함께 숨김
+// 시험할 때만: 확인 숫자가 맞는 새 번호(보안 난수 9자리 + 확인 숫자). 운영에서는 TestNote 와 함께 숨김
 function sampleBiz() {
   f.biz_no = bizNoWithCheck(String(100000000 + randomInt(900000000)));
   resetBiz();

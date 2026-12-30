@@ -1009,7 +1009,8 @@ const productCols = product => ({
 const quoteNoteCols = product => ({
   quote_admin_id: +product.quote_admin_id,
   quote_note: product.quote_note || '',
-  ...('keco_note' in product ? { keco_note: String(product.keco_note || '').trim() || null } : {}), // 비우면 기본 문구
+  ...('keco_note' in product ? { keco_note: product.keco_note == null ? null : String(product.keco_note).trim() } : {}), // null 기본 문구, 빈 글자는 넣지 않음
+  ...('alpha_yn' in product ? { alpha_yn: yn(product.alpha_yn !== 'N') } : {}),
   ...('quote_note_chg' in product ? { quote_note_chg: product.quote_note_chg || '' } : {}), // 변경등록용 (FR-85)
   ...('note_same_yn' in product ? { note_same_yn: yn(product.note_same_yn === 'Y') } : {}),
   ...(product.note_same_yn === 'Y' ? { quote_note_chg: product.quote_note || '' } : {}) // 후발등록 내용을 복사해 둔다
@@ -1034,6 +1035,7 @@ function writeProduct(s, section, id, product, flagsChanged) {
           carc_yn: 'N',
           simple_yn: 'N',
           keco_note: null,
+          alpha_yn: 'Y',
           quote_note_chg: '',
           note_same_yn: 'N'
         });

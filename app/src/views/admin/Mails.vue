@@ -7,9 +7,6 @@
         : '구매자 문의·날인본 업로드·접수 안내·취소·담당자 지정 때 보낸 업무 메일입니다. 인증코드 같은 시스템 메일은 보안 > 시스템 메일에서 봅니다.'
     }}
   </p>
-  <TestNote v-if="!usesServer()" style="margin: -4px 0 12px"
-    >메일은 실제로 보내지 않고 여기에만 기록합니다(인증코드·임시 비밀번호는 가려서 기록).</TestNote
-  >
   <div id="g">
     <AgList
       :cols="cols"
@@ -94,8 +91,6 @@ const linkify = t =>
 // 2026-12-20: 요청자 칸, 공통 기간 조회, 긴 제목 한 줄
 import { ref, computed, onMounted } from 'vue';
 import { useRoute } from 'vue-router';
-import TestNote from '@/components/TestNote.vue';
-import { usesServer } from '@/config';
 import AgList from '@/components/AgList.vue';
 import Modal from '@/components/Modal.vue';
 import { api } from '@/api';

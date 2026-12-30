@@ -44,6 +44,9 @@ export const ROUTES = {
   listCart: ['GET', '/cart'],
   addCart: ['POST', '/cart'],
   removeCart: ['DELETE', '/cart'],
+  listFavorites: ['GET', '/me/favorites'], // 관심물질 (FR-92)
+  addFavorite: ['POST', '/me/favorites'],
+  removeFavorite: ['DELETE', '/me/favorites'],
   issueQuote: ['POST', '/quotes'],
   reissueQuote: ['POST', '/quotes/reissue'],
   getQuote: ['GET', '/quotes/{quote_no}'],
@@ -101,6 +104,7 @@ export const ROUTES = {
   deleteNotice: ['DELETE', '/admin/notices/{notice_id}'],
   getFormsAdmin: ['GET', '/admin/forms'],
   listAlphas: ['GET', '/admin/forms/alphas'], // [별지 2] α 안내 문구
+  saveAlphaTexts: ['PUT', '/admin/forms/alphas'],
   saveFormVersion: ['POST', '/admin/forms/{form_cd}/versions'],
   uploadFormFile: ['POST', '/admin/forms/{form_cd}/files'],
   listProductsAdmin: ['GET', '/admin/products'],
