@@ -6,6 +6,11 @@
 /** @type {{ver: string, date: string, items: string[]}[]} */
 export const RELEASES = [
   {
+    ver: '0.95.3',
+    date: '2026-12-31',
+    items: ['서버의 자동 백업이 실패하거나 멈추면 대표 이메일로 알립니다. 기록은 시스템 메일에 남습니다.']
+  },
+  {
     ver: '0.95.2',
     date: '2026-12-31',
     items: [

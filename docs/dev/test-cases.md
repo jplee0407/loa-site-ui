@@ -588,6 +588,7 @@ python tests/server/e2e_buyer.py --prod   # e2e_admin.py, e2e_states.py 도 같�
 
 | 날짜 | 범위 | 결과 |
 |---|---|---|
+| 2026-12-31 | 서버 자동 백업(NFR-15, 전체 아님) | 서버 자동 529, 단위 462, 백업 스크립트 31(`loa-site-api/ops/backup/test-backup.sh`: 임시 DB에 되살리기, 다른 곳 복사 실패, 보관 기간, 도중에 멈춤). 테스트 사이트: admin 67, aggrid 18, ops의 guide 8. 모두 통과. 예약 실행과 다른 곳 연결은 리눅스 서버가 없어 시험하지 않음 |
 | 2026-12-31 | 12-31 요청(전체 아님) | 서버 자동 526, 단위 462. 테스트 사이트 13묶음 모두 통과(phase1, buyer 104, admin 67, quote, inquiry, order, tabs, lists, preprod, aggrid, security, seo, ops 124). 서버 연결(임시 서버, 빈 DB): 구매자 52, 관리자 85, 수기 19, 안내 화면 26. 관리자 시험은 접수완료와 취소 구매건이 하나씩 있어야 통과한다. 휴대폰·PDF 점검은 하지 않음(문서와 휴대폰 화면이 바뀌지 않음) |
 | 2026-12-30 | 12-30 저녁 수정 요청(전체 아님) | 서버 자동 522, 목록 속도 9, 단위 455. 테스트 사이트: phase1 15, buyer 104, admin 67, quote 18, inquiry 27, order 111, tabs 26, lists 80, preprod 32, aggrid 18, security 22, seo 16, ops 97. 서버 연결(임시 서버, 빈 DB): 구매자 PC 52·휴대폰 64, 관리자 85, 수기 19, 안내 화면 22. 신청서·견적서 PDF를 눈으로 확인. 모두 통과(관리자는 빈 DB라 자료를 채운 뒤 다시 돌림) |
 | 2026-12-30 | 12-30 수정 요청(전체 아님) | 서버 자동 516, 목록 속도 9, 단위 444, 화면과 서버의 금액 비교 9,280가지. 테스트 사이트: phase1 15, buyer 104, admin 67, quote 18, inquiry 27, order 98, tabs 26, lists 80, preprod 32, aggrid 18, ops의 substances 8·manual 22·import 26·excel 2. 서버 연결(임시 서버, 빈 DB): 구매자 50, 수기 19, 안내 화면 22, 관리자 79 중 77. PDF 표본 2개. 관리자의 2건은 빈 DB에 접수완료 건과 hong01 로그인 기록이 없어서이고 정산 합계는 따로 확인함. 나머지는 모두 통과. admin-gh3·security·seo는 돌리지 않음 |

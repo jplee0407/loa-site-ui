@@ -3,7 +3,7 @@
   <p class="muted" style="margin: -8px 0 12px; font-size: 14px" id="mail-help">
     {{
       SYS
-        ? 'LOAHUB 시스템이 보낸 인증코드·계정 잠금·아이디 찾기·비밀번호 재설정·임시비번발행·환율 수신 실패 메일입니다. 업무 메일은 구매·견적 > 업무메일 이력에서 봅니다.'
+        ? 'LOAHUB 시스템이 보낸 인증코드·계정 잠금·아이디 찾기·비밀번호 재설정·임시비번발행·환율 수신 실패·백업 실패 메일입니다. 업무 메일은 구매·견적 > 업무메일 이력에서 봅니다.'
         : '구매자 문의·날인본 업로드·접수 안내·취소·담당자 지정 때 보낸 업무 메일입니다. 인증코드 같은 시스템 메일은 보안 > 시스템 메일에서 봅니다.'
     }}
   </p>
@@ -69,6 +69,9 @@
       <p v-if="failed && v.mail_kind_cd === 'FX_FAIL'" class="muted mv-guide">
         이 메일은 다시 보내지 않습니다. 회원·운영 > 환율 관리에서 지금 환율을 확인해 주세요.
       </p>
+      <p v-else-if="failed && v.mail_kind_cd === 'BACKUP_FAIL'" class="muted mv-guide">
+        이 메일은 다시 보내지 않습니다. IT부문에 서버의 백업 상태를 확인해 달라고 알려 주세요.
+      </p>
       <p v-else-if="failed && SYS" class="muted mv-guide">
         인증코드와 임시 비밀번호는 보안을 위해 저장하지 않으므로 다시 보낼 수 없습니다. 받는 분이 화면에서 다시 요청해야
         합니다.
@@ -103,6 +106,7 @@ const KIND = {
   CANCEL: '취소',
   OWNER_CHANGE: '담당자 지정',
   FX_FAIL: '환율 수신 실패',
+  BACKUP_FAIL: '백업 실패',
   AUTH_CODE: '인증코드',
   ACCOUNT_LOCK: '계정 잠금',
   FIND_ID: '아이디 찾기',
@@ -119,7 +123,7 @@ const RESULT = {
 const resultOf = r => RESULT[r.send_status_cd] || RESULT.RECORDED;
 const SYS = useRoute().path.endsWith('/sys-mails'); // 탭마다 화면을 따로 보관하므로 처음 열린 주소로 정함
 const BIZ_K = ['INQUIRY', 'UPLOAD', 'RECEIPT', 'CANCEL', 'OWNER_CHANGE'],
-  SYS_K = ['AUTH_CODE', 'ACCOUNT_LOCK', 'FIND_ID', 'RESET_PWD', 'TEMP_PWD', 'FX_FAIL'];
+  SYS_K = ['AUTH_CODE', 'ACCOUNT_LOCK', 'FIND_ID', 'RESET_PWD', 'TEMP_PWD', 'FX_FAIL', 'BACKUP_FAIL'];
 // 칸 순서 (12-25): 보낸 일시, 결과, 구분, 요청자, 받는 사람, 제목
 const cols = [
   { key: 'reg_dt', label: '보낸 일시' },

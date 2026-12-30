@@ -394,7 +394,8 @@ async def admin_notice(c, pg):
 async def guide(c, pg):
     await admin_login(pg, 'kim'); await pg.wait_for_selector('.a-nav .a-new'); ver = await pg.inner_text('#a-ver'); ok('TC-A20-01 메뉴에 NEW, 맨 아래에 버전', re.search(r'\d+\.\d+\.\d+', ver), ver)
     await pg.click('.a-nav a:has-text("관리자 매뉴얼")'); await pg.wait_for_selector('#gd-body'); await W(pg, 900)
-    ok('TC-A20-02 바뀐 장을 읽으면 NEW가 사라지고 최근 바뀐 내용은 남음', await pg.locator('.a-new, #gd-toc .new-tag').count() == 0 and await pg.locator('#gd-recent button').count() >= 1)
+    while await pg.locator('#gd-toc .new-tag').count(): await pg.locator('#gd-toc .new-tag').first.click(); await W(pg, 900)
+    ok('TC-A20-02 바뀐 장을 모두 읽으면 NEW가 사라지고 최근 바뀐 내용은 남음', await pg.locator('.a-new, #gd-toc .new-tag').count() == 0 and await pg.locator('#gd-recent button').count() >= 1)
     n = await pg.locator('#gd-toc button[data-c]').count(); bad = []
     for i in range(n - 1):
         await pg.locator('#gd-toc button[data-c]').nth(i).click(); await W(pg, 120)
