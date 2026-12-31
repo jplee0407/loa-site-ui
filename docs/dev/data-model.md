@@ -57,9 +57,10 @@
 | tb_company | 회사 정보. 사업자등록번호마다 한 줄(biz_no), 사업자등록증 파일과 올린 회원(biz_file_login_id, 이 회원과 관리자만 열람. 12-25), 마지막으로 고친 사람(upd_type_cd·upd_login_id·upd_company_nm, 이름은 조회 때 붙임)·일시 (12-24) | | FR-10, FR-46, FR-88 |
 | tb_member | 회원 (이름·이메일·휴대폰 암호화, email_bidx, fail_cnt·LOCKED 잠금). 회사는 biz_no로 tb_company를 봄 | | FR-09~13, FR-74 |
 | tb_auth_code | 인증코드 (가입·관리자 로그인·찾기) | | FR-60, FR-61 |
-| tb_member_favorite | 회원의 관심물질(CAS 번호, 7개까지). 탈퇴하면 지움 | | FR-92 |
+| tb_member_favorite | 회원의 관심물질(CAS 번호, 5개까지). 탈퇴하면 지움 | | FR-92 |
 | tb_cart_item | 견적 카트 | | FR-14~16, FR-59, FR-71 |
 | tb_quote, tb_quote_item | 견적서 (발급 당시 값 snapshot_json) | | FR-16, FR-17, FR-38, FR-39 |
+| tb_manual_customer, tb_manual_cart_item | 수기 발급의 고객사와 고객사별 견적 카트. 모든 관리자가 함께 쓴다. 회사정보(info_json)는 암호화. 카트에는 금액을 두지 않고 볼 때마다 계산하며, manual_quote_id가 그 줄로 마지막에 발급한 견적서 | | FR-91 |
 | tb_manual_quote, tb_manual_quote_item, tb_manual_application | 견적 수기 발급: 견적서, 물질, 신청서(고칠 때마다 새 버전). 회원·견적 이력·구매요청·정산과 이어지지 않는다. 금액과 발급 당시 값(고객 회사의 담당자·연락처·이메일 포함)은 암호화 | | FR-91 |
 | tb_application | 참조권 구매신청서 (물질 1건, 구매자 정보는 회원 정보와 별개). quote_no = 금액 기준 견적번호(유효기간 안의 최근 견적) | | FR-21~28, FR-70 |
 | tb_application_doc | 신청서 발급본(문서번호 A-처음 발급일-그날 순번-v버전)과 당시 내용. 내용이 바뀐 뒤 받을 때만 새 행(v+1) | | FR-25 |

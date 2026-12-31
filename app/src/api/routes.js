@@ -127,9 +127,13 @@ export const ROUTES = {
   listSubstanceChanges: ['GET', '/admin/substances/changes'],
   previewSubstances: ['POST', '/admin/substances/preview'],
   replaceSubstances: ['POST', '/admin/substances'],
-  getManualProduct: ['GET', '/admin/manual/products/{product_id}'], // 견적 수기 발급 (FR-91)
+  getManualProduct: ['GET', '/admin/manual/products/{product_id}'], // 견적 및 신청서 수기 발급 (FR-91)
   previewManualAmount: ['POST', '/admin/manual/products/{product_id}/amount/{size}'],
-  previewManualQuote: ['POST', '/admin/manual/quotes/preview'],
+  listManualCustomers: ['GET', '/admin/manual/customers'],
+  saveManualCustomer: ['POST', '/admin/manual/customers'],
+  listManualCart: ['GET', '/admin/manual/customers/{customer_id}/cart'],
+  addManualCart: ['POST', '/admin/manual/customers/{customer_id}/cart'],
+  removeManualCart: ['DELETE', '/admin/manual/customers/{customer_id}/cart'],
   issueManualQuote: ['POST', '/admin/manual/quotes'],
   getManualQuote: ['GET', '/admin/manual/quotes/{quote_no}'],
   confirmManualApplication: ['POST', '/admin/manual/quotes/{quote_no}/applications'],

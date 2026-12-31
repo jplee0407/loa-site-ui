@@ -7,6 +7,8 @@ import { storeFile } from './files';
 import { memberWithCompany } from './company';
 import {
   applyQuote,
+  orderCols,
+  orderFromRow,
   orderOf,
   product,
   quoteLines,
@@ -23,37 +25,6 @@ import { priceMap } from '@/domain/pricing';
 import { availableOrder, closestOrder, sameOrder } from '@/domain/quoteChange';
 import { checkInquiry } from '@/domain/inquiry';
 import { nextQuoteNo, nextAppDocNo } from '@/domain/numbering'; // 번호 규칙 (rules/numbering.json)
-/** 카트·견적 줄의 DB 칸 */
-const orderCols = o => ({
-  reg_cd: o.reg,
-  use_kind_cd: o.use_kind ?? null,
-  from_band_no: o.from,
-  use_cnt: o.uses,
-  cu_yn: yn(o.cu),
-  cu_cnt: o.con ?? null,
-  opt_cu_yn: o.opt.cu == null ? null : yn(o.opt.cu),
-  opt_f26_yn: yn(o.opt.f26),
-  opt_stamp_yn: yn(o.opt.stamp),
-  opt_risk_yn: yn(o.opt.risk !== false)
-});
-/** DB 줄 → 신청 조건 */
-const orderFromRow = r => ({
-  reg: r.reg_cd || 'NEW',
-  use_kind: r.use_kind_cd ?? null,
-  from: r.from_band_no ?? null,
-  band: r.band_no,
-  uses: r.use_cnt || 1,
-  cu: r.cu_yn === 'Y',
-  con: r.cu_cnt ?? null,
-  opt: {
-    exp: r.opt_exp_yn === 'Y',
-    cu: r.opt_cu_yn ? r.opt_cu_yn === 'Y' : undefined,
-    doc: r.opt_doc_yn === 'Y',
-    f26: r.opt_f26_yn === 'Y',
-    stamp: r.opt_stamp_yn !== 'N',
-    risk: r.opt_risk_yn !== 'N'
-  }
-});
 // ---- 견적 카트
 // open_app_id: 이 카트 줄로 작성 중인(날인본을 올리기 전) 신청서. 있으면 [신청서 작성]이 새로 만들지 않고 그 신청서를 연다 (FR-26, 12-20)
 export async function listCart() {

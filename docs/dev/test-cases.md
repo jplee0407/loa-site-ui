@@ -390,7 +390,7 @@ $env:LOA_API = 'http://127.0.0.1:8081'; npm run dev:server -- --port 5183   # �
 python tests/server/e2e_buyer.py http://localhost:5183/loa-site-ui/app/          # 가입 → 견적서 → 신청서 → PDF → 날인본 → 취소
 python tests/server/e2e_buyer.py http://localhost:5183/loa-site-ui/app/ --phone  # 같은 흐름을 휴대폰 크기로 + 화면 겹침·넘침 (뒤에 webkit을 붙이면 아이폰과 같은 엔진)
 python tests/server/e2e_admin.py http://localhost:5183/loa-site-ui/app/          # 목록·엑셀·상세·회원·상품·양식·공지
-python tests/server/e2e_manual.py http://localhost:5183/loa-site-ui/app/         # 견적 수기 발급 → 견적서·신청서 PDF → 이력
+python tests/server/e2e_manual.py http://localhost:5183/loa-site-ui/app/         # 수기 발급: 고객사·카트 → 견적서·신청서 PDF → 이력
 python tests/server/e2e_states.py http://localhost:5183/loa-site-ui/app/         # 관리자 로그인 화면, 다른 기기 로그인, 자동 로그아웃, 서비스 중지 안내(끝나면 중지를 끔)
 ```
 **새 서버를 처음 여는 순서 시험하기**(12-27, FR-49·51): 빈 DB 구역으로 임시 서버(8081)를 켜고 `e2e_fresh.py`를 돌린다. 1분 안에 다시 돌리면 비밀번호 찾기가 제한에 걸린다. **개발서버 조건**은 `--spring.flyway.locations`를 빼면 된다(시험 자료와 `lead` 등이 함께 들어감).
@@ -530,8 +530,8 @@ python tests/server/e2e_buyer.py --prod   # e2e_admin.py, e2e_states.py 도 같�
 | TC-ORD-96~97 | 가격 설정의 협의체 참조권 상자 (v0.80) | 입력하는 대로 톤수별 합계(① + ② + ③)가 바뀌고 통화는 시험자료만 고름, 노트북 폭에서 칸이 겹치지 않음(v0.81) | 자동 |
 | TC-A4-2-T23 | 엑셀 일괄 등록의 원화 고정 검증 | 시험자료 참조권이 아닌 금액에 유로·달러를 고르면 오류, 그 통화 칸을 빨강으로 색칠 | 자동 |
 | TC-A19-01~08 | 기존화학물질 목록(FR-90) | 찾기, 양식, 바꾸기 전 확인과 다른 상품, 잘못된 파일, 바꾸기와 이력, 개별 등록의 자동 채움과 오류·주의, 엑셀 등록의 오류·주의, 목록이 없을 때 | 자동(e2e_ops, 서버 SubstanceTest·SubstanceBookTest) |
-| TC-A3-HOW, TC-A15-HOW | 견적발급 이력과 대시보드의 시스템·수기 구분(FR-38·76) | 표시, 골라 보기, 수기 견적서 열기, 합계 = 시스템 + 수기, 구매이력에는 없음 | 자동(e2e_ops `manual`, e2e_tabs, 서버 연결 e2e_manual, 서버 IssuedQuoteTest) |
-| TC-A18-01~19 | 견적 수기 발급(FR-91) | 기업 구분과 금액, 조건 변경, 회사 정보 검사, 미리보기, 발급 번호, 통합 1부와 줄마다 [발급], 견적서·신청서 PDF, 새 버전, 이력 찾기와 엑셀, 유효기간 만료, 기존 자료에 남지 않음 | 자동(e2e_ops `manual`, 서버 연결 e2e_manual, 서버 ManualQuoteTest, 단위 manualQuote.test) |
+| TC-A3-HOW, TC-A15-HOW | 견적발급 이력에 수기가 없음, 대시보드의 시스템·수기 구분(FR-38·76) | 합계 = 시스템 + 수기, 구매이력에는 없음 | 자동(e2e_ops `manual`, e2e_tabs, 서버 연결 e2e_manual, 서버 IssuedQuoteTest) |
+| TC-A18-01~27 | 견적 및 신청서 수기 발급(FR-91) | 탭 4개, 고객사 저장과 고르기, 저장 전 상세 막기, 고객사별 카트와 중복 안내, 기업 구분과 금액, 줄 발급과 통합 1부, 발급하면 열리는 견적서와 PDF, 신청서 PDF와 새 버전, 이력·엑셀, 만료, 회원 자료와 분리 | 자동(e2e_ops manual, server/e2e_manual) |
 | TC-ORD-102 | 상품 수정의 α 안내 미리 보기와 원화 고정 | 가격을 고치면 저장 전에도 안내 금액이 바뀌고, 통화 선택은 시험자료 참조권 4칸에만 있음 | 자동 |
 | TC-ORD-70~72·89 | 내 정보 회사 정보 (12-24) | 전체 수정, 새 번호면 회사가 따로 생기고 예전 회사는 그대로(새 사업자등록증 필요), 틀린 번호 거절, 이미 등록된 번호면 그 회사에 합류 | 자동 |
 | TC-ORD-73~78 | 안내·관리자·팝업 (v0.69) | PDF 받은 뒤 안내, 접수한 물질은 카트에서 빠지고 구매 이력에 남음(12-26), 공통 비고·상품 비고 복사, 가격 이력 접기·노출평가 묶음, 본 팝업 다시 안 뜸 | 자동 |
@@ -588,6 +588,7 @@ python tests/server/e2e_buyer.py --prod   # e2e_admin.py, e2e_states.py 도 같�
 
 | 날짜 | 범위 | 결과 |
 |---|---|---|
+| 2026-12-31 | 0.95.6 (12-31 추가 요청 25개, 전체 아님) | 단위 470. 테스트 사이트: buyer 104, admin 67, order 111, quote 18, tabs 26, lists 80, aggrid 18, inquiry 27, phase1 15, preprod 32, ops 132(1건은 시험 기준을 고쳐 그 부분만 다시 통과). 서버 자동 532와 속도 9(1건은 평문 점검 목록에 새 칸을 더해 다시 통과). 서버 연결(새 DB 구역, V29): 수기 발급 18, 구매자 52, 관리자 84/85(새 DB에 접수완료 건이 없어 조건을 못 채운 1건, 합계 금액은 같음). `V29` 비고 이전: 노트북 자료 4,008개 중 1,000개, 틀린 것 0 |
 | 2026-12-31 | 서버 자동 백업(NFR-15, 전체 아님) | 서버 자동 529, 단위 462, 백업 스크립트 31(`loa-site-api/ops/backup/test-backup.sh`: 임시 DB에 되살리기, 다른 곳 복사 실패, 보관 기간, 도중에 멈춤). 테스트 사이트: admin 67, aggrid 18, ops의 guide 8. 모두 통과. 예약 실행과 다른 곳 연결은 리눅스 서버가 없어 시험하지 않음 |
 | 2026-12-31 | 12-31 요청(전체 아님) | 서버 자동 526, 단위 462. 테스트 사이트 13묶음 모두 통과(phase1, buyer 104, admin 67, quote, inquiry, order, tabs, lists, preprod, aggrid, security, seo, ops 124). 서버 연결(임시 서버, 빈 DB): 구매자 52, 관리자 85, 수기 19, 안내 화면 26. 관리자 시험은 접수완료와 취소 구매건이 하나씩 있어야 통과한다. 휴대폰·PDF 점검은 하지 않음(문서와 휴대폰 화면이 바뀌지 않음) |
 | 2026-12-30 | 12-30 저녁 수정 요청(전체 아님) | 서버 자동 522, 목록 속도 9, 단위 455. 테스트 사이트: phase1 15, buyer 104, admin 67, quote 18, inquiry 27, order 111, tabs 26, lists 80, preprod 32, aggrid 18, security 22, seo 16, ops 97. 서버 연결(임시 서버, 빈 DB): 구매자 PC 52·휴대폰 64, 관리자 85, 수기 19, 안내 화면 22. 신청서·견적서 PDF를 눈으로 확인. 모두 통과(관리자는 빈 DB라 자료를 채운 뒤 다시 돌림) |

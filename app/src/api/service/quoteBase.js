@@ -1,6 +1,6 @@
 // 견적서와 신청서를 만드는 공통 부분: 신청 조건 확인, 줄마다 금액 계산, 발급 당시 값(스냅숏). 회원(trade.js)과 관리자의 수기 발급(manual.js)이 함께 쓴다
 import { rows, now } from '../store/db';
-import { BizError } from './common';
+import { BizError, yn } from './common';
 import { calcDoc } from '@/domain/docs-v2';
 import { orderError, orderSig } from '@/domain/order';
 import { quoteValidText } from '@/domain/quoteValid';
@@ -106,3 +106,34 @@ export function applyQuote(data, snap, pid) {
     FX: snap.FX
   };
 }
+/** 카트·견적 줄의 DB 칸 */
+export const orderCols = o => ({
+  reg_cd: o.reg,
+  use_kind_cd: o.use_kind ?? null,
+  from_band_no: o.from,
+  use_cnt: o.uses,
+  cu_yn: yn(o.cu),
+  cu_cnt: o.con ?? null,
+  opt_cu_yn: o.opt.cu == null ? null : yn(o.opt.cu),
+  opt_f26_yn: yn(o.opt.f26),
+  opt_stamp_yn: yn(o.opt.stamp),
+  opt_risk_yn: yn(o.opt.risk !== false)
+});
+/** DB 줄 → 신청 조건 */
+export const orderFromRow = r => ({
+  reg: r.reg_cd || 'NEW',
+  use_kind: r.use_kind_cd ?? null,
+  from: r.from_band_no ?? null,
+  band: r.band_no,
+  uses: r.use_cnt || 1,
+  cu: r.cu_yn === 'Y',
+  con: r.cu_cnt ?? null,
+  opt: {
+    exp: r.opt_exp_yn === 'Y',
+    cu: r.opt_cu_yn ? r.opt_cu_yn === 'Y' : undefined,
+    doc: r.opt_doc_yn === 'Y',
+    f26: r.opt_f26_yn === 'Y',
+    stamp: r.opt_stamp_yn !== 'N',
+    risk: r.opt_risk_yn !== 'N'
+  }
+});

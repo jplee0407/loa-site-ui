@@ -21,11 +21,12 @@
       inputmode="numeric"
       :disabled="disabled"
       placeholder="-"
-      @input="onInput"
-      @blur="+String(amt).replace(/,/g, '') === 0 && $emit('update:amt', '')"
+      @input="$emit('update:amt', typeAmount($event))"
+      @blur="tidy"
   /></span>
 </template>
 <script setup>
+import { typeAmount } from '@/composables/inputMask';
 const props = defineProps({
   item: String,
   label: String,
@@ -36,12 +37,10 @@ const props = defineProps({
   format: Function
 });
 const emit = defineEmits(['update:cur', 'update:amt']);
-function onInput(e) {
-  const v = props.format ? props.format(e.target.value) : e.target.value;
-  const right = e.target.value.length - e.target.selectionStart; // 커서 오른쪽에 남은 글자 수
-  e.target.value = v;
-  e.target.setSelectionRange(Math.max(0, v.length - right), Math.max(0, v.length - right));
-  emit('update:amt', v);
+/** 칸을 떠날 때 맨 앞의 0을 정리한다. 0원은 빈칸으로 */
+function tidy() {
+  const text = props.format ? props.format(props.amt) : String(props.amt);
+  emit('update:amt', Number(text.replace(/,/g, '')) ? text : '');
 }
 </script>
 <style scoped>

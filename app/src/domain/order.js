@@ -308,3 +308,13 @@ export function optText(o) {
       .join(', ') || '-'
   );
 }
+
+/** 발암 여부 글자: 비발암 / 발암 / 비발암+발암. 비발암 칸이 없던 예전 자료는 발암이 아니면 비발암
+ * @param {{carc_yn?: string, noncarc_yn?: string}} product @returns {string} */
+export const hazardText = product => {
+  const isCarc = product.carc_yn === 'Y',
+    isNonCarc = product.noncarc_yn ? product.noncarc_yn === 'Y' : !isCarc;
+  return [isNonCarc && '비발암', isCarc && '발암'].filter(Boolean).join('+') || '-';
+};
+/** 간소화 등록 대상인지 @param {{simple_yn?: string}} product @returns {string} */
+export const simpleText = product => (product.simple_yn === 'Y' ? '대상' : '비대상');

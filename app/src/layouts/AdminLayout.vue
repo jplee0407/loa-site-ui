@@ -101,8 +101,13 @@
           </div></template
         >
       </div>
-      <router-link class="a-ver" id="a-ver" to="/admin/guide?c=release" title="버전마다 바뀐 내용 보기"
-        ><span class="a-lbl">버전 </span>{{ VERSION }}<span class="a-lbl"> · {{ VERSION_DATE }}</span></router-link
+      <router-link
+        class="a-ver"
+        id="a-ver"
+        to="/admin/guide?c=release"
+        :title="'버전 ' + VERSION + ' · ' + VERSION_DATE + ' · 버전마다 바뀐 내용 보기'"
+        ><BrandIcon /><span class="a-lbl a-ver-nm"><b>LOA</b>HUB</span><span class="a-lbl">버전 </span
+        >{{ VERSION }}</router-link
       >
     </nav>
     <main class="a-main">
@@ -163,6 +168,7 @@ import { ref, reactive, computed, watch, nextTick, onMounted, onUnmounted, defin
 import { useRouter, useRoute } from 'vue-router';
 import { ADMIN_MENU } from '@/router';
 import { api } from '@/api';
+import BrandIcon from '@/components/BrandIcon.vue';
 import MockBar from '@/components/MockBar.vue';
 import NoticePopups from '@/components/NoticePopups.vue';
 import { setBodyClass } from '@/composables/body';

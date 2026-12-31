@@ -53,6 +53,11 @@
         <span class="regbar-k">등록 구분</span>
         <b class="regbar-v" :class="{ chg: st.reg !== 'NEW' }">{{ regFullNm(st.reg, st.use_kind) }}</b>
         <span>{{ bandText(st) }}</span>
+        <span class="regbar-more"
+          >간소화 대상 <b>{{ m.simple ? '대상' : '비대상' }}</b></span
+        ><span class="regbar-more"
+          >발암 여부 <b>{{ hazardText({ carc_yn: yn(m.carc), noncarc_yn: yn(m.noncarc) }) }}</b></span
+        >
       </div>
       <div id="app" @change="dirty = true" @input="dirty = true">
         <div v-if="m" class="panel">
@@ -321,11 +326,12 @@ import { saveServerPdf } from '@/composables/file';
 import { usesServer } from '@/config';
 import { orderOfSt, orderProduct, pricesOf } from '@/domain/docs-v2';
 import { AGREE_GROUPS, agreeRows } from '@/domain/applicationTable';
-import { bandText, optAvail, orderError, regFullNm } from '@/domain/order';
+import { bandText, hazardText, optAvail, orderError, regFullNm } from '@/domain/order';
 import { closestOrder } from '@/domain/quoteChange';
 import { docsFor } from '@/composables/docs';
 import { ymdhm, docFileName, docCompany, localYmd, localDt } from '@/domain/format';
 const route = useRoute();
+const yn = value => (value ? 'Y' : 'N');
 const qinfo = ref(null),
   newQuote = ref(null);
 const qok = computed(() => !!(qinfo.value && !qinfo.value.none && !qinfo.value.expired));
@@ -871,6 +877,80 @@ async function download() {
   margin-top: 4px;
   color: var(--muted, #64748b);
   font-size: 13px;
+}
+.regbar-more {
+  color: var(--muted);
+  font-size: 13.5px;
+}
+.regbar-more b {
+  margin-left: 4px;
+  color: var(--ink);
+}
+/* PC: 물질 상세처럼 위아래 간격을 줄여 스크롤을 짧게 (12-31) */
+@media screen and (min-width: 801px) {
+  .page :deep(h1) {
+    margin-bottom: 8px;
+  }
+  .app-guide {
+    padding: 6px 14px;
+    margin-bottom: 6px;
+  }
+  .app-guide ul {
+    grid-template-columns: auto auto;
+    justify-content: start;
+    gap: 2px 28px;
+  }
+  .regbar {
+    margin-bottom: 6px;
+    padding: 5px 14px;
+  }
+  .panel {
+    padding: 10px 14px;
+  }
+  #quote-basis {
+    padding: 7px 14px;
+    margin-bottom: 6px !important;
+  }
+  #quote-basis .qb-sub {
+    margin-top: 0;
+  }
+  .app-nm {
+    margin: 0 0 4px;
+  }
+  .step-h {
+    margin: 10px 0 4px;
+  }
+  .agree-help {
+    margin-bottom: 4px;
+  }
+  .sheet th,
+  .sheet td {
+    padding: 3px 12px;
+  }
+  .sheet .group td {
+    padding: 2px 12px;
+  }
+  .sheet tbody tr:not(.group) td small {
+    display: inline;
+  }
+  .party {
+    margin-top: 4px;
+  }
+  .grid.buyer {
+    margin-top: 6px !important;
+  }
+  .grid.buyer th,
+  .grid.buyer td {
+    padding: 4px 12px;
+  }
+  .buyer .bline {
+    margin: 2px 0;
+  }
+  .buyer .bline .field {
+    height: 32px;
+    min-height: 0;
+    padding: 3px 10px;
+  }
 }
 @media (max-width: 600px) {
   /* 휴대폰: 구매자 정보는 이름표 아랫줄에 입력칸 — 옆으로 넘치거나 겹치지 않게 */

@@ -1,13 +1,14 @@
-// 견적 수기 발급 (FR-91, SCR-A-18). 테스트 사이트용이며 서버는 manual 폴더가 같은 일을 한다
+// 견적 및 신청서 수기 발급 (FR-91, SCR-A-18). 테스트 사이트용이며 서버는 manual 폴더가 같은 일을 한다
 // 상품 가격만 읽고, 회원·견적 이력·구매요청·정산에는 아무것도 남기지 않는다
 import { rows, mutate, now } from '../store/db';
 import { BizError, audit, requireAdmin } from './common';
 import { loadDocData } from './context';
 import { amountFor, saleConditions } from './products';
+import { buyerOf, customerCompany, linkQuote } from './manualCustomers';
 import { applyQuote, product, quoteLines, quoteSnapshot, requireSamePrice, savedOrder } from './quoteBase';
-import { mockMe, quoteValidUntil } from '@/domain/docs';
+import { quoteValidUntil } from '@/domain/docs';
 import { FORM_CDS, formKey } from '@/domain/docs-v2';
-import { companyError, feeSizeOf } from '@/domain/manualQuote';
+import { feeSizeOf } from '@/domain/manualQuote';
 import { nextManualNo } from '@/domain/numbering';
 
 const MAX_ITEMS = 20;
@@ -35,34 +36,15 @@ export async function previewManualAmount({ product_id, size, ...input }) {
   return amountFor(product_id, input, () => feeSizeOf(size));
 }
 
-const buyerOf = c =>
-  mockMe({
-    company_size_cd: feeSizeOf(c.size),
-    member_nm: c.name,
-    company_nm: c.company,
-    ceo_nm: c.ceo,
-    biz_no: c.bizno,
-    addr1: c.addr,
-    phone_no: c.phone,
-    email: c.email
-  });
-
-async function draftQuote({ company, kind, items }) {
-  const bad = companyError(company || {});
-  if (bad) throw new BizError(bad);
+async function draftQuote({ customer_id, kind, items }) {
+  const buyer = await customerCompany(customer_id);
   if (!items || !items.length) throw new BizError('견적서를 발급할 물질을 선택해 주세요.');
   if (items.length > MAX_ITEMS) throw new BizError(`견적서 한 장에는 물질을 ${MAX_ITEMS}개까지 담을 수 있습니다.`);
-  const buyer = Object.fromEntries(Object.entries(company).map(([k, v]) => [k, String(v ?? '').trim()]));
   const data = { ...(await loadDocData()), ME: buyerOf(buyer) };
   const lines = await quoteLines(data, items);
   requireSamePrice(items, lines, data.products);
   const kindCd = kind === 'COMBINED' && items.length > 1 ? 'COMBINED' : 'SINGLE';
   return { buyer, kindCd, snapshot: { ...quoteSnapshot(data, lines, kindCd), no: '' } };
-}
-
-export async function previewManualQuote(input) {
-  requireAdmin();
-  return { snapshot: (await draftQuote(input)).snapshot };
 }
 
 export async function issueManualQuote(input) {
@@ -115,6 +97,7 @@ export async function issueManualQuote(input) {
     },
     'manual quote items'
   );
+  if (input.cart_item_ids?.length) await linkQuote(input.customer_id, input.cart_item_ids, issued.manual_quote_id);
   await audit('CREATE', '수기 견적서 ' + issued.quote_no);
   return { quote_no: issued.quote_no };
 }

@@ -88,7 +88,7 @@ async def local_part(b):
     # 신청서 비고 '직접 입력'·각주 '표시 안 함' (상품 6 크실렌, 비화산협) — 저장 전 미리보기·PDF (FR-67, FR-68)
     await pg.goto(U + 'admin/products/6'); await W(pg, 1500)
     await pg.fill('#a-foot', '* 지울 각주'); await pg.fill('#a-foot', '')
-    await pg.check('input[name=a-notes][value=cus]'); await pg.fill('#a-notes', '1. 개별비고-자동 첫째\n2. 개별비고-자동 둘째'); await W(pg, 300)
+    await pg.check('input[name=mode-a-notes][value=cus]'); await pg.fill('#a-notes', '1. 개별비고-자동 첫째\n2. 개별비고-자동 둘째'); await W(pg, 300)
     await pg.click('#a-prev'); await W(pg, 1500)
     pv = await pg.inner_text('.modal'); pvt = await pg.inner_text('.modal header, .modal .modal-head, .modal h2, .modal h3 >> nth=0') if await pg.locator('.modal h2, .modal header').count() else pv[:80]
     bg = await pg.eval_on_selector('.modal .a4doc', 'e => getComputedStyle(e).backgroundImage')

@@ -177,7 +177,9 @@ CREATE TABLE tb_product (
   carc_yn       char(1)      NOT NULL DEFAULT 'N', -- 발암물질 Y: 노출평가·재작성·용도 추가에 발암 금액을 쓴다 (FR-84)
   simple_yn     char(1)      NOT NULL DEFAULT 'N', -- 간소화 등록 물질 Y: 10톤 이상이어도 위해성 자료 없음 (FR-84)
   quote_note_chg text,                           -- 견적서 비고(변경등록용) (FR-85). quote_note 는 후발등록용
-  note_same_yn  char(1)      NOT NULL DEFAULT 'N', -- Y = 후발등록 비고를 변경등록에서도 사용
+  note_same_yn  char(1)      NOT NULL DEFAULT 'N', -- Y = 후발등록 비고를 변경등록에서도 사용 (엑셀 일괄 등록에서만 고른다)
+  quote_note_mode_cd varchar(10) NOT NULL DEFAULT 'INHERIT', -- 견적서 비고(후발등록): INHERIT 공통 비고 / CUSTOM 직접 입력한 문구만 / HIDE 넣지 않음 (FR-85)
+  quote_note_chg_mode_cd varchar(10) NOT NULL DEFAULT 'INHERIT', -- 견적서 비고(변경등록)
   keco_yn       char(1)      NOT NULL DEFAULT 'N', -- 쓰지 않음(2026-12-29, 정부생산자료 가격으로 정함). 예전 자료 때문에 칸만 남김
   noncarc_yn    char(1)      NOT NULL DEFAULT 'Y', -- 비발암물질 Y. 발암과 함께 Y일 수 있고, 둘 다면 금액은 발암으로 정한다 (FR-84, 12-30)
   keco_note     text,                            -- 한국환경공단 안내 문구. NULL이면 기본 문구, 빈 글자면 넣지 않음 (FR-85, 12-30)
@@ -280,6 +282,38 @@ CREATE TABLE tb_manual_application (             -- 물질마다 한 부. 내용
   admin_nm      varchar(50)  NOT NULL,
   UNIQUE (manual_quote_id, seq, version_no),
   FOREIGN KEY (manual_quote_id, seq) REFERENCES tb_manual_quote_item(manual_quote_id, seq)
+);
+CREATE TABLE tb_manual_customer (                -- 수기 발급의 고객사. 모든 관리자가 함께 쓴다. 회원의 회사와 이어지지 않는다
+  customer_id   bigint       PRIMARY KEY,
+  company_nm    varchar(200) NOT NULL,
+  company_size_cd varchar(20) NOT NULL,          -- LARGE 대기업 / MIDSIZE 중견기업 / MEDIUM 중기업 / SMALL 소기업
+  info_json     text         NOT NULL,           -- 대표이사, 사업자등록번호, 주소, 담당자, 연락처, 이메일 -- 암호문 enc:v1 (AES-256-GCM, db/crypto-columns.json)
+  reg_dt        timestamp    NOT NULL,
+  upd_dt        timestamp    NOT NULL,
+  admin_id      bigint       NOT NULL,           -- 마지막으로 저장한 관리자
+  admin_nm      varchar(50)  NOT NULL
+);
+CREATE TABLE tb_manual_cart_item (               -- 고객사마다 하나씩 있는 견적 카트. 금액은 두지 않고 볼 때마다 계산한다
+  cart_item_id  bigint       PRIMARY KEY,
+  customer_id   bigint       NOT NULL REFERENCES tb_manual_customer(customer_id),
+  product_id    bigint       NOT NULL,           -- tb_product
+  reg_cd        varchar(10)  NOT NULL,           -- NEW 후발등록 / UP 톤수 상향 / ADD 용도 추가
+  use_kind_cd   varchar(10),                     -- 톤수 상향의 용도: SAME 용도 변경없음 / ADD 용도 신규추가
+  from_band_no  integer,
+  band_no       integer      NOT NULL,
+  use_cnt       integer      NOT NULL,
+  cu_yn         char(1)      NOT NULL,
+  cu_cnt        integer,
+  opt_doc_yn    char(1)      NOT NULL,
+  opt_exp_yn    char(1)      NOT NULL,
+  opt_cu_yn     char(1),
+  opt_f26_yn    char(1)      NOT NULL,
+  opt_stamp_yn  char(1)      NOT NULL,
+  opt_risk_yn   char(1)      NOT NULL,
+  manual_quote_id bigint     REFERENCES tb_manual_quote(manual_quote_id), -- 이 줄로 마지막에 발급한 견적서
+  reg_dt        timestamp    NOT NULL,           -- 담은 일시
+  admin_id      bigint       NOT NULL,           -- 담은 관리자
+  admin_nm      varchar(50)  NOT NULL
 );
 
 -- CFG-08 신청서 문구: 양식 공통 + 상품별

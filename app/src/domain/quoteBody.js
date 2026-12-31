@@ -33,42 +33,46 @@ const linesOf = (t, mats) =>
     .map(l => '<p class="nl">' + esc(slot(l, mats)) + '</p>')
     .join('');
 const memoOf = (m, chg) => (chg && !m.memo_same ? m.memo_chg : m.memo);
+/** 물질의 비고 방식: INHERIT 공통 비고, CUSTOM 직접 입력한 문구만, HIDE 넣지 않음. 방식을 고르기 전(12-31)의 견적서는 빈 값이고 공통 비고와 물질별 문구를 함께 적는다 */
+const modeOf = (m, chg) => (chg ? m.memo_chg_mode : m.memo_mode) || '';
+const followsCommon = (ctx, i) => ['', 'INHERIT'].includes(modeOf(productOf(ctx, i.mid), isChange(i)));
+const hasOwnNote = (ctx, i) => ['', 'CUSTOM'].includes(modeOf(productOf(ctx, i.mid), isChange(i)));
 const isChange = i => i.reg !== 'NEW';
-/** 공통 비고: 후발등록과 변경등록이 섞이면 구분 제목을 붙인다 */
-function commonNotes(ctx, items) {
+/** 공통 비고: 견적서에 후발등록과 변경등록이 섞이면 구분 제목을 붙인다. 공통 비고를 쓰는 쪽이 하나뿐이어도 어느 쪽의 문구인지 알 수 있게 */
+function commonNotes(ctx, all) {
+  const items = all.filter(i => followsCommon(ctx, i)),
+    isMixed = all.some(isChange) && !all.every(isChange);
   const kinds = [false, true].filter(c => items.some(i => isChange(i) === c));
   return kinds
     .map(c => {
       const mats = [...new Set(items.filter(i => isChange(i) === c).map(i => productOf(ctx, i.mid)))];
-      const heading = kinds.length > 1 ? '<p class="nt">[' + (c ? '변경등록' : '후발등록') + ']</p>' : '';
+      const heading = isMixed ? '<p class="nt">[' + (c ? '변경등록' : '후발등록') + ']</p>' : '';
       return heading + linesOf(c ? ctx.QSET.notes_chg : ctx.QSET.notes, mats);
     })
     .join('');
 }
-/** 물질별 비고: 같은 물질의 같은 구분은 한 번만. 물질이 여럿이면 물질 이름을 붙인다 */
+/** 물질별 비고: 같은 물질의 같은 구분은 한 번만. 물질이 여럿이면 물질 이름을 붙이고, 직접 입력한 문구가 같은 물질은 이름을 모아 한 번만 적는다 */
 function productNotes(ctx, items) {
-  const seen = new Set();
-  let out = '';
-  items.forEach(i => {
-    const m = productOf(ctx, i.mid),
-      key = m.id + (isChange(i) ? 'c' : 'n');
-    if (seen.has(key)) return;
-    seen.add(key);
-    const body = linesOf(memoOf(m, isChange(i)), [m]);
-    if (!body) return;
-    const both = items.some(x => x.mid === i.mid && isChange(x) !== isChange(i)); // 같은 물질의 후발·변경이 함께 있으면 구분을 붙임
-    if (items.length > 1)
-      out +=
-        '<p class="nt">' +
-        esc(fitW(m.en || m.name, 440, 12, true)) +
-        ' (CAS No. ' +
-        esc(m.cas) +
-        ')' +
-        (both ? ' · ' + regNm(i.reg) : '') +
-        '</p>';
-    out += body;
-  });
-  return out;
+  const seen = new Set(),
+    groups = new Map(); // 문구 → { names, body }
+  items
+    .filter(i => hasOwnNote(ctx, i))
+    .forEach(i => {
+      const m = productOf(ctx, i.mid),
+        key = m.id + (isChange(i) ? 'c' : 'n');
+      if (seen.has(key)) return;
+      seen.add(key);
+      const body = linesOf(memoOf(m, isChange(i)), [m]);
+      if (!body) return;
+      const both = items.some(x => x.mid === i.mid && isChange(x) !== isChange(i)); // 같은 물질의 후발·변경이 함께 있으면 구분을 붙임
+      const name =
+        esc(fitW(m.en || m.name, 440, 12, true)) + ' (CAS No. ' + esc(m.cas) + ')' + (both ? ' · ' + regNm(i.reg) : '');
+      const group = modeOf(m, isChange(i)) ? body : key + body;
+      groups.set(group, { body, names: [...(groups.get(group)?.names || []), name] });
+    });
+  return [...groups.values()]
+    .map(({ names, body }) => (items.length > 1 ? '<p class="nt">' + names.join(', ') + '</p>' : '') + body)
+    .join('');
 }
 /** 고른 톤수에 정부생산자료 가격이 있으면 환경공단 안내. 통합 견적서는 어느 물질인지 이름도 적는다. 용도 추가는 시험자료를 사지 않으므로 뺀다 */
 function governmentNotes(ctx, items) {

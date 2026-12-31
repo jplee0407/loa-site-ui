@@ -46,8 +46,8 @@ async def request_detail(p):
 
 
 async def other_lists(p):
-    got = await open_list(p, 'quotes'); ok('견적발급 이력', got and got[0][1] in ('시스템', '수기') and got[0][7].endswith('원'), got[:1])
-    got, d = await after(p, p.fill('#f-cas', '108-88')); ok('견적: CAS', got and all('108-88' in r[4] for r in got), got[:1])
+    got = await open_list(p, 'quotes'); ok('견적발급 이력', got and got[0][6].endswith('원'), got[:1])
+    got, d = await after(p, p.fill('#f-cas', '108-88')); ok('견적: CAS', got and all('108-88' in r[3] for r in got), got[:1])
     await p.click('#g a.qno >> nth=0'); ok('견적서 보기', await wait(p, '.modal .qdoc', '견적')); await p.click('.modal footer .btn.ghost')
     got = await open_list(p, 'inquiries'); ok('문의 이력', got and '서버시험' in ''.join(got[0]), got[:1])
     await p.click('#g [data-user] >> nth=0'); ok('문의자 상세', await wait(p, '.modal', '서버시험'))

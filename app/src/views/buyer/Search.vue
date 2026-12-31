@@ -26,14 +26,16 @@
             ><span
               v-else
               class="nm1"
-              style="--nmw: 420px"
+              style="--nmw: 340px"
               :title="row.name_ko + (row.name_en ? ' · ' + row.name_en : '')"
               ><b>{{ row.name_ko }}</b> <small class="muted">{{ row.name_en }}</small></span
             ></template
           >
           <template #c2="{ row }">{{ row.not_found ? '' : row.ke_no }}</template>
           <template #c3="{ row }">{{ row.not_found ? '' : BANDS[row.max_band] }}</template>
-          <template #c4="{ row }"
+          <template #c4="{ row }">{{ row.not_found ? '' : row.sale_yn === 'Y' ? simpleText(row) : '-' }}</template>
+          <template #c5="{ row }">{{ row.not_found ? '' : row.sale_yn === 'Y' ? hazardText(row) : '-' }}</template>
+          <template #c6="{ row }"
             ><span v-if="row.not_found" class="nf-txt" :class="{ bad: row.cas_invalid }">{{
               row.cas_invalid ? 'CAS 번호를 확인해 주세요' : '검색 결과 없음'
             }}</span
@@ -69,6 +71,7 @@ import { api } from '@/api';
 import { useFavorites } from '@/composables/favorites';
 import { pagedRows } from '@/api/server/pagedRows';
 import { BANDS } from '@/domain/format';
+import { hazardText, simpleText } from '@/domain/order';
 import { isCas } from '@/domain/search';
 const route = useRoute();
 const { isMember, has, toggle } = useFavorites();
@@ -96,6 +99,8 @@ const cols = [
   { key: 'name_ko', label: '화학물질명' },
   { key: 'ke_no', label: 'KE 번호' },
   { key: 'max_band', label: '최대 등록톤수' },
+  { label: '간소화 대상', nosort: true },
+  { label: '발암 여부', nosort: true },
   { label: '', nosort: true, cls: 'right' }
 ];
 const toRow = r => ({ ...r, _k: r.not_found ? 'nf:' + r.term : r.product_id });

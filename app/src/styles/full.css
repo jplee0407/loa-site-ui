@@ -3533,3 +3533,30 @@ textarea.locked {
 .a-nav:is(.mini, .narrow) .a-ver .a-lbl {
   display: none;
 }
+/* 담기 안내처럼 내용이 짧은 창: 위아래 여백을 줄인다 */
+.modal.tight header {
+  padding-top: 10px;
+  padding-bottom: 8px;
+}
+.modal.tight .mbody {
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+.modal.tight footer {
+  padding-top: 8px;
+  padding-bottom: 10px;
+}
+.a-ver .brand-icon {
+  width: 16px;
+  height: 17px;
+  margin-right: 5px;
+  vertical-align: -4px;
+}
+.a-ver-nm {
+  margin-right: 8px;
+  color: var(--ink);
+  font-size: 13px;
+}
+.a-ver-nm b {
+  color: var(--navy);
+}

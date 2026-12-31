@@ -16,7 +16,8 @@
     "tb_application_doc": { "snapshot_json": "j" },
     "tb_manual_quote": { "total_krw": "n", "snapshot_json": "j" },
     "tb_manual_quote_item": { "amount_krw": "n" },
-    "tb_manual_application": { "snapshot_json": "j" }
+    "tb_manual_application": { "snapshot_json": "j" },
+    "tb_manual_customer": { "info_json": "j" }
   },
   "blind_index": {
     "tb_member": { "email": { "to": "email_bidx", "kind": "email" } },

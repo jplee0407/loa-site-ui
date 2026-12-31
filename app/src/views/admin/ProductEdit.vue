@@ -272,62 +272,21 @@
                 style="max-width: 200px"
               />
             </div>
-            <span class="hint"
-              >관리자 계정에서 고르면 직책·회사 전화번호·이메일이 자동으로 들어가고, 구매자가 보는 견적서 오른쪽 위에
-              표시됩니다(주로 팀장).</span
-            >
-            <label>견적서 비고<br /><small class="muted">후발등록</small></label>
-            <div>
-              <div
-                id="p-common-note"
-                class="common-note"
-                title="견적서 양식 관리에서 고칩니다"
-                style="
-                  background: #f8fafc;
-                  border: 1px dashed var(--line);
-                  border-radius: 6px;
-                  padding: 8px 10px;
-                  margin-bottom: 6px;
-                  color: #94a3b8;
-                  font-size: 13px;
-                  white-space: pre-wrap;
-                  cursor: not-allowed;
-                "
-              >
-                <small style="display: block; font-weight: 600; margin-bottom: 2px"
-                  >공통 비고 · 견적서 양식 관리에서 고칩니다 (여기서는 수정할 수 없음)</small
-                >{{ (data && data.QSET.notes) || '(공통 비고 없음)' }}
-              </div>
-              <textarea
-                id="p-memo"
-                v-model="p.quote_note"
-                placeholder="견적서 [비고]에 위 공통 비고 다음으로 들어갈 물질별 안내 문구"
-                style="min-height: 90px; width: 100%"
-              ></textarea>
-            </div>
-            <label>견적서 비고<br /><small class="muted">변경등록</small></label>
-            <div>
-              <label class="check" style="margin-bottom: 6px"
-                ><input
-                  type="checkbox"
-                  id="p-note-same"
-                  true-value="Y"
-                  false-value="N"
-                  v-model="p.note_same_yn"
-                  @change="p.quote_note_chg = p.quote_note"
-                />
-                후발등록 내용을 변경등록에서도 사용
-                <small class="muted">체크하면 후발등록 내용이 복사되고 여기서는 고칠 수 없습니다</small></label
-              >
-              <textarea
-                id="p-memo-chg"
-                :value="p.note_same_yn === 'Y' ? p.quote_note : p.quote_note_chg"
-                :readonly="p.note_same_yn === 'Y'"
-                :class="{ locked: p.note_same_yn === 'Y' }"
-                @input="p.quote_note_chg = $event.target.value"
-                placeholder="변경등록 견적서에 들어갈 물질별 안내 문구"
-                style="min-height: 90px; width: 100%"
-              ></textarea>
+            <label>견적서 비고</label>
+            <div class="tri-grid">
+              <NoteModeBox
+                v-for="n in QUOTE_NOTES"
+                :key="n.field"
+                v-model:mode="p[n.modeKey]"
+                v-model:text="p[n.textKey]"
+                :field="n.field"
+                :title="n.title"
+                :common="commonNote(n.isChange)"
+                common-from="공통 비고 · 견적서 양식 관리에서 고칩니다 (여기서는 수정할 수 없음)"
+                hidden-text="이 상품의 견적서에는 비고 문구를 넣지 않습니다."
+                help="공통 비고 대신 여기에 적은 문구만 들어갑니다"
+                placeholder="이 물질의 견적서 [비고]에 들어갈 문구"
+              />
             </div>
             <label>한국환경공단<br /><small class="muted">안내 문구</small></label>
             <div>
@@ -343,10 +302,6 @@
                   : '② 가격에 정부생산자료 금액을 넣으면 쓸 수 있습니다.'
               }}</span>
             </div>
-            <span class="hint"
-              >정부수입인지(행정수수료)는 회원의 기업 구분에 따라 견적서에 자동으로 들어갑니다(금액은 견적서 양식
-              관리).</span
-            >
           </div>
           <div class="sec-foot">
             <span class="muted">③ 견적 구분만 저장합니다 · 다른 구분은 그대로</span
@@ -376,62 +331,30 @@
                 placeholder="예) * 협의체의 최대 등록 톤수구간은 100톤 이상 1,000톤 미만으로 등록함에 따라 본 협의체는 1,000톤 미만 참조권만 판매"
               ></textarea>
             </div>
-            <div class="tri" :class="{ 'is-cus': A.notes.m === 'cus', 'is-hide': A.notes.m === 'hide' }" data-f="notes">
-              <div class="tri-h">
-                <b>[별지 2] 비고 항목 · 후발등록</b>
-                <small class="muted">한 줄에 한 항목, 번호도 직접 입력 (예: 1. …)</small
-                ><span class="seg3"
-                  ><label v-for="o in MODES" :key="o[0]"
-                    ><input type="radio" name="a-notes" :value="o[0]" v-model="A.notes.m" /> {{ o[1] }}</label
-                  ></span
-                >
-              </div>
-              <textarea
-                class="field"
-                id="a-notes"
-                v-model="notesTxt"
-                :disabled="A.notes.m !== 'cus'"
-                style="min-height: 120px"
-              ></textarea>
-              <div class="inh" id="i-notes">
-                <template v-if="A.notes.m === 'inh'"
-                  >공통 양식:<br /><span v-for="(n, i) in base.notes" :key="i"
-                    >{{ n.slice(0, 64) }}{{ n.length > 64 ? '…' : '' }}<br /></span></template
-                ><template v-else-if="A.notes.m === 'hide'">이 상품 신청서에는 비고 항목을 넣지 않습니다.</template>
-              </div>
-            </div>
-            <div
-              class="tri"
-              :class="{ 'is-cus': A.notesChg.m === 'cus', 'is-hide': A.notesChg.m === 'hide' }"
-              data-f="notes-chg"
-            >
-              <div class="tri-h">
-                <b>[별지 2] 비고 항목 · 변경등록</b>
-                <small class="muted">한 줄에 한 항목, 번호도 직접 입력 (예: 1. …)</small
-                ><span class="seg3"
-                  ><label v-for="o in MODES" :key="o[0]"
-                    ><input type="radio" name="a-notes-chg" :value="o[0]" v-model="A.notesChg.m" /> {{ o[1] }}</label
-                  ></span
-                >
-              </div>
-              <textarea
-                class="field"
-                id="a-notes-chg"
-                v-model="notesChgTxt"
-                :disabled="A.notesChg.m !== 'cus'"
-                style="min-height: 120px"
-              ></textarea>
-              <div class="inh" id="i-notes-chg">
-                <template v-if="A.notesChg.m === 'inh'"
-                  >공통 양식:<br /><span v-for="(n, i) in baseChg.notes" :key="i"
-                    >{{ n.slice(0, 64) }}{{ n.length > 64 ? '…' : '' }}<br /></span></template
-                ><template v-else-if="A.notesChg.m === 'hide'">이 상품 신청서에는 비고 항목을 넣지 않습니다.</template>
-              </div>
-            </div>
+            <NoteModeBox
+              v-model:mode="A.notes.m"
+              v-model:text="notesTxt"
+              field="a-notes"
+              title="[별지 2] 비고 항목 · 후발등록"
+              :common="(base.notes || []).join('\n')"
+              common-from="공통 문구 · 신청서 양식 관리에서 고칩니다 (여기서는 수정할 수 없음)"
+              hidden-text="이 상품 신청서에는 비고 항목을 넣지 않습니다."
+              help="한 줄에 한 항목, 번호도 직접 입력 (예: 1. …)"
+            />
+            <NoteModeBox
+              v-model:mode="A.notesChg.m"
+              v-model:text="notesChgTxt"
+              field="a-notes-chg"
+              title="[별지 2] 비고 항목 · 변경등록"
+              :common="(baseChg.notes || []).join('\n')"
+              common-from="공통 문구 · 신청서 양식 관리에서 고칩니다 (여기서는 수정할 수 없음)"
+              hidden-text="이 상품 신청서에는 비고 항목을 넣지 않습니다."
+              help="한 줄에 한 항목, 번호도 직접 입력 (예: 1. …)"
+            />
             <div class="tri" :class="{ 'is-hide': p.alpha_yn === 'N' }" data-f="alpha">
               <div class="tri-h">
                 <b>α(노출 시나리오) 안내 박스</b>
-                <small class="muted">비고에 (α)가 포함된 문장의 하단에 들어갑니다 · 여기서는 보기만 합니다.</small
+                <small class="alpha-where">비고에 (α)가 포함된 문장의 하단에 들어갑니다 · 여기서는 보기만 합니다.</small
                 ><span class="seg3"
                   ><label v-for="[v, name] in ALPHA_MODES" :key="v"
                     ><input type="radio" name="a-alpha" :value="v" v-model="p.alpha_yn" /> {{ name }}</label
@@ -439,7 +362,9 @@
                 >
               </div>
               <template v-if="p.alpha_yn !== 'N' && alphaText.length">
-                <span id="a-alpha" class="tag ok">{{ alphaKindName }}</span>
+                <p id="a-alpha" class="alpha-kind">
+                  <small>② 가격에서 고른 구분</small><b>{{ alphaKindName }}</b>
+                </p>
                 <AlphaPreview id="a-alpha-text" :lines="alphaText" :inherited="true" />
               </template>
               <div class="inh" id="i-alpha">{{ alphaHint }}</div>
@@ -447,10 +372,23 @@
           </div>
           <div class="btns" style="margin-top: 12px">
             <button class="btn" type="button" id="a-prev" @click="preview">📄 신청서 미리보기</button
-            ><select class="field" id="a-reg" v-model="prevReg" aria-label="미리볼 등록 구분" style="max-width: 200px">
-              <option value="NEW">후발등록</option>
-              <option value="UP" :disabled="p.max_band < 1">변경등록(톤수 상향)</option>
-              <option value="ADD">변경등록(용도 추가)</option></select
+            ><select
+              class="field"
+              id="a-reg"
+              v-model="prevCase"
+              aria-label="미리볼 양식과 등록 구분"
+              style="max-width: 330px"
+            >
+              <optgroup v-for="org in PREVIEW_CASES" :key="org.title" :label="org.title">
+                <option
+                  v-for="c in org.cases"
+                  :key="c.value"
+                  :value="c.value"
+                  :disabled="c.reg === 'UP' && p.max_band < 1"
+                >
+                  {{ c.label }}
+                </option>
+              </optgroup></select
             ><span class="muted" style="font-size: 12px"
               >저장 전 입력 내용으로 공통 양식과 합쳐 보여 줍니다. 노란색은 이 상품에서 넣은 부분입니다.</span
             >
@@ -525,6 +463,9 @@ import { mockAdmin } from '@/domain/docs';
 import { savePdf } from '@/domain/docs';
 import { BANDS, SIZE_NM, localYmd } from '@/domain/format';
 import { LINE_NM } from '@/domain/order';
+import { NOTE_MODE_CD, NOTE_MODE_OF, quoteNotesOf } from '@/domain/noteMode';
+import { PREVIEW_CASES, caseValue, previewCase } from '@/domain/previewCase';
+import NoteModeBox from '@/components/NoteModeBox.vue';
 import { ALPHA_KINDS, alphaKindOf, commonAlphaLines } from '@/domain/alphaBox';
 import { pricesOf, KECO_NOTE } from '@/domain/docShared';
 import AlphaPreview from '@/components/AlphaPreview.vue';
@@ -535,13 +476,12 @@ const { me, lead } = useAdmin();
 const role = computed(() => (me.value ? me.value.role : ''));
 // 가격 묶음(FR-43): 순서·이름은 domain/priceGroups.js, 고칠 수 있는 사람은 항목의 edit_cd (FR-86)
 const editCd = computed(() => Object.fromEntries(items.value.map(x => [x.item_cd, x.edit_cd])));
-const MODES = [
-  ['inh', '공통 따름'],
-  ['cus', '직접 입력'],
-  ['hide', '표시 안 함']
+// 견적서 비고 (FR-85)
+const QUOTE_NOTES = [
+  { field: 'p-memo', title: '후발등록', modeKey: 'quote_note_mode', textKey: 'quote_note', isChange: false },
+  { field: 'p-memo-chg', title: '변경등록', modeKey: 'quote_note_chg_mode', textKey: 'quote_note_chg', isChange: true }
 ];
-const MD = { INHERIT: 'inh', CUSTOM: 'cus', HIDE: 'hide' },
-  MDR = { inh: 'INHERIT', cus: 'CUSTOM', hide: 'HIDE' };
+const commonNote = isChange => (data.value && data.value.QSET[isChange ? 'notes_chg' : 'notes']) || '';
 const route = useRoute(),
   router = useRouter();
 const setTab = useTabTitle(); // 탭 이름 뒤에 물질명 (FR-77)
@@ -578,7 +518,8 @@ const p = reactive({
   quote_admin_id: 1,
   quote_note: '',
   quote_note_chg: '',
-  note_same_yn: 'N',
+  quote_note_mode: 'inh',
+  quote_note_chg_mode: 'inh',
   carc_yn: 'N',
   noncarc_yn: 'Y',
   keco_note: DEFAULT_KECO,
@@ -650,6 +591,7 @@ async function load() {
     Object.keys(p).forEach(k => {
       if (k in d) p[k] = d[k];
     });
+    Object.assign(p, quoteNotesOf(d, data.value.QSET));
     p.keco_note = p.keco_note ?? DEFAULT_KECO; // 저장한 적이 없으면 기본 문구
     p.alpha_yn = p.alpha_yn || 'Y';
     d.prices.forEach(r => {
@@ -662,11 +604,11 @@ async function load() {
         A.foot.m = A.foot.t ? 'cus' : 'inh';
       }
       if (t.field_cd === 'NOTES') {
-        A.notes.m = MD[t.mode_cd];
+        A.notes.m = NOTE_MODE_OF[t.mode_cd];
         A.notes.list = v || [];
       }
       if (t.field_cd === 'NOTES_CHG') {
-        A.notesChg.m = MD[t.mode_cd];
+        A.notesChg.m = NOTE_MODE_OF[t.mode_cd];
         A.notesChg.list = v || [];
       }
     });
@@ -737,13 +679,13 @@ const linesOf = text =>
 function appRows() {
   const listRow = (field_cd, mode, text) => ({
     field_cd,
-    mode_cd: MDR[mode],
+    mode_cd: NOTE_MODE_CD[mode],
     content_json: mode === 'cus' ? JSON.stringify(linesOf(text)) : null
   });
   return [
     {
       field_cd: 'FOOT',
-      mode_cd: MDR[A.foot.m],
+      mode_cd: NOTE_MODE_CD[A.foot.m],
       content_json: A.foot.m === 'cus' ? JSON.stringify(A.foot.t.trim()) : null
     },
     listRow('NOTES', A.notes.m, notesTxt.value),
@@ -755,7 +697,12 @@ async function save(section) {
   const r = await run(() =>
     api.saveProduct({
       section,
-      product: { ...p, keco_note: p.keco_note.trim() === DEFAULT_KECO ? null : p.keco_note }, // 기본 문구 그대로면 null, 비우면 넣지 않음
+      product: {
+        ...p,
+        quote_note_mode_cd: NOTE_MODE_CD[p.quote_note_mode],
+        quote_note_chg_mode_cd: NOTE_MODE_CD[p.quote_note_chg_mode],
+        keco_note: p.keco_note.trim() === DEFAULT_KECO ? null : p.keco_note // 기본 문구 그대로면 null, 비우면 넣지 않음
+      },
       prices: Object.keys(price).map(k => ({
         item_cd: k,
         currency_cd: price[k].currency_cd,
@@ -793,7 +740,8 @@ function draftMock() {
     price: pr,
     memo: p.quote_note,
     memo_chg: p.quote_note_chg,
-    memo_same: p.note_same_yn === 'Y',
+    memo_mode: NOTE_MODE_CD[p.quote_note_mode],
+    memo_chg_mode: NOTE_MODE_CD[p.quote_note_chg_mode],
     carc: p.carc_yn === 'Y',
     noncarc: p.noncarc_yn === 'Y',
     keco_note: p.keco_note,
@@ -814,12 +762,17 @@ function draftMock() {
   };
 }
 const histAll = ref(false); // 가격 이력: 처음에는 현재 가격만 (FR-43)
-const prevReg = ref('NEW');
+const pickedCase = ref(''); // 고르지 않았으면 이 상품의 화산협 구분을 따른다
+const prevCase = computed({
+  get: () => pickedCase.value || caseValue(p.kcia_yn === 'Y', 'NEW'),
+  set: v => (pickedCase.value = v)
+});
 let PD = null,
   pm = null,
   pst = null;
 async function preview() {
-  pm = draftMock();
+  const { kcia, reg } = previewCase(prevCase.value);
+  pm = { ...draftMock(), kcia };
   PD = await docsFor({ ...data.value, products: [pm] });
   let band = 0;
   for (let b = 0; b <= pm.max; b++)
@@ -828,10 +781,10 @@ async function preview() {
       break;
     }
   // 톤수 상향은 금액이 있는 다음 구간으로 (없으면 바로 위 구간)
-  const from = prevReg.value === 'UP' ? band : null;
+  const from = reg === 'UP' ? band : null;
   if (from != null) band = [1, 2, 3].find(b => b > from && b <= pm.max && PD.bandOk(pm, b)) || Math.min(from + 1, 3);
   pst = {
-    reg: prevReg.value,
+    reg,
     from,
     band,
     uses: 1,
@@ -924,6 +877,27 @@ onMounted(load);
   .pg-list {
     grid-template-columns: 1fr;
   }
+}
+.alpha-where {
+  color: #b45309;
+  font-size: 13.5px;
+  font-weight: 700;
+}
+.alpha-kind {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 4px 0 0;
+}
+.alpha-kind small {
+  color: #64748b;
+}
+.alpha-kind b {
+  padding: 4px 14px;
+  border-radius: 6px;
+  background: #1e3a8a;
+  color: #fff;
+  font-size: 15px;
 }
 /* 견적 담당자 직책·전화·메일: 관리자 계정에서 자동으로 들어오는 값이라 보기만 (클릭·선택 안 됨) */
 .field.ro {

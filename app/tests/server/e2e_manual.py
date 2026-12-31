@@ -1,4 +1,4 @@
-# 견적 수기 발급 (FR-91, SCR-A-18)을 서버에 연결해 끝까지: 발급 → 견적서 PDF → 신청서 확인·PDF → 이력·엑셀 (2026-12-29)
+# 견적 및 신청서 수기 발급 (FR-91, SCR-A-18)을 서버에 연결해 끝까지: 발급 → 견적서 PDF → 신청서 확인·PDF → 이력·엑셀 (2026-12-29)
 from common import *
 import io, openpyxl
 from playwright.async_api import async_playwright
@@ -11,24 +11,32 @@ async def saved(p, selector):
     f = await d.value; return f.suggested_filename, open(await f.path(), 'rb').read()
 
 
-async def add(p, word):
-    await p.fill('#mq-q', word); await p.click('.mq-search .btn'); await p.locator(f'#mq-found tr:has-text("{word}") .btn.primary').first.click()
-    await p.wait_for_selector('#mq-pick:enabled')
+async def find(p, word):
+    await p.fill('#mq-q', word); await p.click('.mq-search .btn'); await p.locator(f'#mq-found tr:has-text("{word}") .btn.primary').first.click(); await p.wait_for_selector('.modal [data-act=add]:enabled')
+
+
+async def put(p): await p.click('.modal [data-act=add]:enabled'); await p.wait_for_selector('#cart-added')
+
+
+async def tab(p, name, wait): await p.click('#mq-tab-' + name); await p.wait_for_selector(wait); await p.wait_for_timeout(700)
+
+
+async def view_number(p):  # 발급하면 바로 열리는 견적서의 번호
+    await p.wait_for_selector('.modal .qdoc'); return re.search(r'M-\d{8}-\d{3}', await text(p, '.modal')).group()
 
 
 async def issue(p, company):
-    await p.goto(U + 'admin/manual-quotes'); await p.click('#mq-new'); await p.check('#mq-size input[value=MEDIUM]')
-    await add(p, '7440-02-0'); await p.click('#mq-pick'); await p.wait_for_selector('#mq-items .act .btn')
-    await add(p, '108-88-3'); await p.check('#pick-reg input[value=CHG]'); await p.check('#pick-chg input[value=ADD]'); await p.wait_for_timeout(900)
-    await p.wait_for_selector('#mq-pick:enabled'); await p.click('#mq-pick'); await p.wait_for_selector('#mq-kind')
+    await p.goto(U + 'admin/manual-quotes'); await p.wait_for_selector('#mq-form'); await p.check('#mq-size input[value=MEDIUM]')
     for k, v in [('company', company), ('ceo', '홍길동'), ('bizno', '1198134254'), ('addr', '서울시 시험구 1'), ('name', '김수기'), ('email', 'manual@example.com')]: await p.fill('#mq-' + k, v)
-    before = await text(p, '#mq-total'); await p.click('#mq-preview'); await p.wait_for_selector('.modal .qdoc')
-    ok('미리보기 통합 1부', await p.locator('.modal .qdoc').count() == 1 and company in await text(p, '.modal')); await p.locator('.modal footer .btn').last.click()
-    await p.check('#mq-size input[value=LARGE]'); await p.wait_for_selector('#mq-issue:enabled'); await p.wait_for_timeout(900); large = await text(p, '#mq-total')
-    ok('기업 구분을 바꾸면 금액 다시 계산', large != before, [before, large])
-    await p.locator('#mq-items tbody tr >> nth=0').locator('.btn:text-is("발급")').click(); await p.wait_for_selector('#mq-items .mq-no'); one = re.search(r'M-\d{8}-\d{3}', await text(p, '#mq-items')); ok('줄의 [발급]은 그 물질만 따로', one is not None)
-    await p.click('#mq-issue'); await p.wait_for_selector('#mq-done'); body = await text(p, '#mq-done'); no = re.search(r'M-\d{8}-\d{3}', body).group()
-    ok('발급한 금액이 화면에서 본 금액과 같음', await text(p, '#mq-total') == large, body[:200]); return no
+    await p.click('#mq-save'); await p.wait_for_selector(f'#mq-customer option:checked:has-text("{company}")', state='attached'); ok('고객사 저장', '저장' in await text(p, '#mq-saved'))
+    await find(p, '7440-02-0'); await put(p); await p.locator('.modal footer .btn.ghost').first.click()
+    await find(p, '108-88-3'); await p.check('#pick-reg input[value=CHG]'); await p.check('#pick-chg input[value=ADD]'); await p.wait_for_timeout(900); await put(p); await p.click('#mq-to-cart'); await p.wait_for_selector('#mq-items tbody tr >> nth=1'); before = await text(p, '#mq-items tbody')
+    await tab(p, 'issue', '#mq-size'); await p.check('#mq-size input[value=LARGE]'); await p.click('#mq-save'); await p.wait_for_timeout(900); await tab(p, 'cart', '#mq-items tbody tr'); large = await text(p, '#mq-items tbody')
+    ok('기업 구분을 바꿔 저장하면 금액 다시 계산', large != before, [before, large])
+    await p.locator('#mq-items tr:has-text("7440-02-0") [data-issue]').click(); one = await view_number(p); await p.locator('.modal footer .btn.ghost').first.click(); await p.wait_for_selector('#mq-items [data-view]'); ok('줄의 [견적서 발급]은 그 물질만', await p.locator('#mq-items [data-view]').count() == 1)
+    await p.check('#mq-all'); await p.click('#mq-issue-all'); no = await view_number(p); ok('통합 견적서가 1부로 열림', no != one and await p.locator('.modal .qdoc').count() == 1 and company in await text(p, '.modal'))
+    name, data = await saved(p, '.modal footer .btn.primary'); ok('견적서 창에서 PDF 받기', data[:4] == b'%PDF' and no in name, name); await p.locator('.modal footer .btn.ghost').first.click()
+    await p.wait_for_timeout(700); await p.locator('#mq-items [data-apply]').first.click(); await p.wait_for_selector('#mq-done'); return no
 
 
 async def documents(p, no):
@@ -41,7 +49,7 @@ async def documents(p, no):
 
 
 async def history(p, no, company):
-    await p.click('#mq-back'); await p.wait_for_selector('#mq-quo ' + LINE); await p.fill('#mq-find', company); await p.click('#mq-go'); await p.wait_for_timeout(900)
+    await p.click('#mq-back'); await tab(p, 'quote', '#mq-quo ' + LINE); await p.fill('#mq-find', company); await p.click('#mq-go'); await p.wait_for_timeout(900)
     none = await p.locator('#mq-quo ' + LINE).count(); await p.fill('#mq-find', '없는회사이름'); await p.click('#mq-go'); await p.wait_for_timeout(900); ok('없는 이름으로 찾으면 비어 있음', none and not await p.locator('#mq-quo ' + LINE).count())
     await p.fill('#mq-find', company); await p.click('#mq-go'); await p.wait_for_timeout(900); row = await text(p, '#mq-quo ' + LINE + ' >> nth=0'); ok('견적서 이력에서 업체명으로 찾기(줄 발급과 통합 2건)', await p.locator('#mq-quo ' + LINE).count() == 2 and no in row and '외 1건' in row and '신청서 보기' in row, row)
     await p.click(f'#mq-quo .qno:has-text("{no}")'); await p.wait_for_selector('.modal .qdoc'); ok('이력에서 견적서 보기', await p.locator('.modal .qdoc').count() == 1); await p.locator('.modal footer .btn.ghost').click()
@@ -53,11 +61,7 @@ async def history(p, no, company):
 
 
 async def issued_list(p, no, company):
-    await p.goto(U + 'admin/quotes'); await p.wait_for_selector('#g .ag-row'); await p.select_option('#f-how', 'MANUAL'); await p.wait_for_timeout(900)
-    row = await text(p, f'#g .ag-row:has-text("{no}")'); kinds = set(await p.eval_on_selector_all('#g .ag-row .tag', 'e => e.map(x => x.innerText)'))
-    ok('견적발급 이력에서 [수기]만 보기: 업체명, 담당자, 두 물질', company in row and '김수기' in row and '니켈, 톨루엔' in row and kinds == {'수기'}, [row, kinds])
-    await p.click(f'#g [data-qno="{no}"]'); await p.wait_for_selector('.modal .qdoc'); ok('견적발급 이력에서 수기 견적서 열기', company in await text(p, '.modal')); await p.locator('.modal footer .btn.ghost').click()
-    await p.select_option('#f-how', 'SYSTEM'); await p.wait_for_timeout(900); ok('[시스템]만 보면 수기는 없음', no not in await text(p, '#g'))
+    await p.goto(U + 'admin/quotes'); await p.wait_for_selector('#g'); await p.wait_for_timeout(1200); ok('견적발급 이력에 수기 견적서는 없음', no not in await text(p, '#g') and await p.locator('#f-how').count() == 0)
     await p.goto(U + 'admin'); await p.wait_for_selector('#dp-quote'); part = [int(x) for x in re.findall(r'\d+', await text(p, '#dp-quote'))]; total = int((await text(p, '#dc-quote .dc-month')).replace(',', ''))
     ok('대시보드 견적이력: 합계 = 시스템 + 수기', len(part) == 2 and sum(part) == total and part[1] > 0 and await p.locator('#dp-buy').count() == 0, [part, total])
 

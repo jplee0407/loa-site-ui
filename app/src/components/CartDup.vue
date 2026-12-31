@@ -2,6 +2,7 @@
 <template>
   <Modal
     :title="items.some(c => c.done_yn !== 'Y') ? '이미 담은 물질입니다' : '이미 신청한 물질입니다'"
+    tight
     @close="$emit('close')"
     ><div id="cart-dup">
       <p class="dup-nm">
@@ -21,7 +22,7 @@
     </div>
     <template #foot
       ><button class="btn ghost" data-dup="cancel" @click="$emit('close')">취소</button
-      ><router-link class="btn" data-dup="cart" to="/cart">카트 보기</router-link
+      ><slot><router-link class="btn" data-dup="cart" to="/cart">카트 보기</router-link></slot
       ><button class="btn primary" data-dup="add" :disabled="busy" @click="$emit('add')">추가로 담기</button></template
     ></Modal
   >
@@ -38,11 +39,19 @@ defineEmits(['close', 'add']);
 </script>
 <style scoped>
 .dup-nm {
-  margin: 0 0 12px;
+  margin: 0 0 6px;
+}
+.dup-nm {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
 }
 .dup-nm b {
-  display: block;
+  min-width: 0;
   font-size: 17px;
+}
+.dup-nm small {
+  flex: none;
 }
 .dup-list {
   margin: 0;
@@ -53,8 +62,8 @@ defineEmits(['close', 'add']);
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-top: 6px;
-  padding: 10px 14px;
+  margin-top: 4px;
+  padding: 6px 12px;
   border-radius: 10px;
   background: var(--tint);
 }
@@ -62,7 +71,7 @@ defineEmits(['close', 'add']);
   margin-left: auto;
 }
 .dup-ask {
-  margin: 16px 0 0;
+  margin: 10px 0 0;
   font-weight: 600;
 }
 </style>

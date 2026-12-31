@@ -70,8 +70,10 @@
 | saveProduct (섹션별·전체) | PUT /admin/products/{id} | 관리자 | tb_product, tb_product_price(+hist), tb_product_app_text | FR-41~44, FR-62, FR-67 | ● |
 | adminDocData | GET /admin/products/details, /admin/forms, /admin/forms/alphas 등을 모아 만듦(`api/server/documents.js`). 미리보기는 화면에서 그림 | 관리자 | | FR-68 | ● |
 | previewImport / startImport / commitImport / listImports | POST /admin/products/import/preview, POST /admin/products/imports, POST /admin/products/import, GET /admin/products/imports | 본부장·팀장 | tb_product, tb_product_price(+hist), tb_product_import, tb_file — 12-21: 견적 담당자(quote_login)·견적서 비고(quote_note) 추가, 칸마다 검사해 kind '오류'+err. 12-26: commitImport는 한 번에 200건까지, 결과 {created, updated, same, failures:[{index, err}]}(updated = 이미 있던 상품, same = 그 가운데 내용이 같던 상품). previewImport {items, earlier_cas}는 나눠 보낼 수 있고 앞 묶음의 CAS를 earlier_cas로 줌. 줄에는 quote_note_chg·note_same_yn·keco_yn·carc_yn·simple_yn도 받음. previewImport는 줄마다 errors:[{check, cell, text}], warns:[{check, cell, reason, change}], changes:[{cell, before, after}]를 줌(규칙 `rules/product-import.json`). startImport {file, total}이 원본 엑셀(암호화)과 이력을 남기고 import_id를 주며, commitImport는 {import_id, items}로 보냄. 줄의 confirmed에 없는 주의가 있으면 그 줄은 실패. 담당자 메일은 보내지 않음 | FR-40, FR-42 | ● |
-| getManualProduct / previewManualAmount | GET /admin/manual/products/{product_id}, POST /admin/manual/products/{product_id}/amount/{size} | 관리자 | tb_product, tb_product_price — 견적 수기 발급의 조건 선택. 답은 물질 상세·금액 계산과 같고, 정부수입인지만 size(LARGE·MIDSIZE·MEDIUM·SMALL)로 계산 | FR-91 | ● |
-| previewManualQuote / issueManualQuote / listManualQuotes / getManualQuote | POST /admin/manual/quotes/preview, POST /admin/manual/quotes, GET /admin/manual/quotes?q=&from=&to=, GET /admin/manual/quotes/{quote_no} | 관리자 | tb_manual_quote(+item) — {company, kind, items:[{product_id, 조건, expect, shown_krw}]}(최대 20개). 가격이 바뀌었으면 PRICE_CHANGED. preview는 저장하지 않고 {snapshot}. 상세는 {quote, items, expired, snapshot, applications, conditions}. 서버의 견적서 PDF는 GET …/quotes/{quote_no}/pdf/{seq}(물질별이면 물질 순번) | FR-91 | ● |
+| getManualProduct / previewManualAmount | GET /admin/manual/products/{product_id}, POST /admin/manual/products/{product_id}/amount/{size} | 관리자 | tb_product, tb_product_price — 수기 발급의 조건 선택. 답은 물질 상세·금액 계산과 같고, 정부수입인지만 size(LARGE·MIDSIZE·MEDIUM·SMALL)로 계산 | FR-91 | ● |
+| listManualCustomers / saveManualCustomer | GET·POST /admin/manual/customers | 관리자 | tb_manual_customer — 저장 {customer_id?, company} → 고객사 한 줄. 모든 관리자가 함께 씀. 기업 구분이 바뀌면 카트에 이어 둔 견적서를 떼어 냄 | FR-91 | ● |
+| listManualCart / addManualCart / removeManualCart | GET·POST·DELETE /admin/manual/customers/{customer_id}/cart | 관리자 | tb_manual_cart_item — 줄마다 금액(amount)·expect, 유효기간이 남은 견적서 번호(quote_no), 신청서를 만들었는지(has_application), 발급할 수 없는 이유(error). 200개까지 | FR-91 | ● |
+| issueManualQuote / listManualQuotes / getManualQuote | POST /admin/manual/quotes, GET /admin/manual/quotes?q=&from=&to=, GET /admin/manual/quotes/{quote_no} | 관리자 | tb_manual_quote(+item) — {customer_id, kind, cart_item_ids, items:[{product_id, 조건, expect, shown_krw}]}(최대 20개). 가격이 바뀌었으면 PRICE_CHANGED. 상세는 {quote, items, expired, snapshot, applications, conditions}. 서버의 견적서 PDF는 GET …/quotes/{quote_no}/pdf/{seq}(물질별이면 물질 순번) | FR-91 | ● |
 | confirmManualApplication / listManualApplications | POST /admin/manual/quotes/{quote_no}/applications, GET /admin/manual/applications?q=&from=&to= | 관리자 | tb_manual_application — {buyer:{co, no, addr, ceo, date}, party}. 물질마다 한 부를 만들고, 내용이 바뀐 것만 새 버전. 유효기간이 지나면 QUOTE_EXPIRED. 목록은 물질마다 마지막 버전. 서버의 신청서 PDF는 GET …/applications/{app_id}/pdf | FR-91 | ● |
 | searchSubstances / matchSubstance / listSubstanceChanges | GET /admin/substances?q=&size=, GET /admin/substances/match?cas_no=&ke_no=, GET /admin/substances/changes | 관리자 | tb_substance, tb_substance_change — 찾기와 이력은 {rows, total}. match는 {in_use, rows}이며 in_use가 false면 목록이 없어 비교하지 않음(규칙 `rules/substance.json`) | FR-90 | ● |
 | previewSubstances / replaceSubstances | POST /admin/substances/preview, POST /admin/substances | 관리자 | {file_nm, rows:[{row_no, seq_no, ke_no, name_en, cas_no}]}. preview는 저장하지 않고 {total, no_cas, odd_cas, added, removed, changed, problem_cnt, problems, products}. replace는 목록 전체를 바꾸고 이력을 남김 | FR-90 | ● |
@@ -81,7 +83,7 @@
 | 기능 | 메서드·경로 | 테이블 | 요구사항 | 상태 |
 |---|---|---|---|---|
 | listCart / addCart / removeCart | /cart | tb_cart_item | FR-14~16, FR-59, FR-71 | ● |
-| listFavorites / addFavorite / removeFavorite (cas_no) | /me/favorites | tb_member_favorite (7개까지, 바뀐 목록을 돌려줌) | FR-92 | ● |
+| listFavorites / addFavorite / removeFavorite (cas_no) | /me/favorites | tb_member_favorite (5개까지, 바뀐 목록을 돌려줌) | FR-92 | ● |
 | issueQuote | POST /quotes (items, kind) | tb_quote, tb_quote_item (발급 당시 값 저장) | FR-16, FR-17, FR-66 | ● |
 | reissueQuote | POST /quotes/reissue (product_id, 신청 조건, prev_quote_no, cart_item_id) | tb_quote, tb_quote_item, tb_cart_item (신청서에서 바꾼 조건으로 새 견적, 카트 줄도 맞춤) | FR-24 | ● |
 | listMyQuotes / getQuote | GET /me/quotes, GET /quotes/{no} | tb_quote | FR-29 | ● |
@@ -95,7 +97,7 @@
 | 기능 | 메서드·경로 | 테이블 | 요구사항 | 상태 |
 |---|---|---|---|---|
 | listRequests / getApplication / settlementRows | /admin/requests (settlementRows = GET /admin/requests/settlement?from&to&include_cancel, 정산 보고서 자료: 날인본으로 접수한 신청서의 값 그대로(서버는 신청서 금액과 기준 견적서의 항목·환율), 보고서 형식 엑셀은 화면에서 만듦) | tb_application, tb_application_doc(날인본 대기 = PDF 발행 후), tb_application_upload, tb_mail_log | FR-31~37 | ● |
-| listQuotesAdmin | GET /admin/quotes | tb_quote, tb_manual_quote — how_cd는 SYSTEM(회원이 받음)·MANUAL(수기 발급), is[how_cd]로 거름. 서버에서는 수기 견적서의 담당자 이름을 찾거나 정렬할 수 없음(암호화) | FR-38, FR-39 | ● |
+| listQuotesAdmin | GET /admin/quotes | tb_quote — 회원이 받은 견적서만(12-31). 수기 견적서는 listManualQuotes | FR-38, FR-39 | ● |
 | listInquiries | GET /admin/inquiries | tb_inquiry, tb_member | FR-45 | ● |
 | listMyInquiries / getMyInquiryMail | GET /me/inquiries, GET /me/inquiries/{inquiry_id}/mail | tb_inquiry, tb_mail_log (회원 본인 문의만) | FR-81 | ● |
 | listMembers / saveMember | /admin/members | tb_member, tb_company | FR-46, FR-47 | ● |

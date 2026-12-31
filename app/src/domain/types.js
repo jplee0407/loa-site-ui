@@ -21,6 +21,8 @@
  * @property {string} [quote_note] 견적서 비고(후발등록)
  * @property {string} [quote_note_chg] 견적서 비고(변경등록)
  * @property {'Y'|'N'} [note_same_yn] 후발등록 비고를 변경등록에서도 사용
+ * @property {'INHERIT'|'CUSTOM'|'HIDE'} [quote_note_mode_cd] 견적서 비고 방식(후발등록)
+ * @property {'INHERIT'|'CUSTOM'|'HIDE'} [quote_note_chg_mode_cd] 견적서 비고 방식(변경등록)
  * @property {'Y'|'N'} [noncarc_yn] 비발암물질 (발암물질과 함께 고를 수 있음)
  * @property {string | null} [keco_note] 한국환경공단 안내 문구. null이면 기본 문구, 빈 글자면 넣지 않음
  * @property {'Y'|'N'} [carc_yn] 발암물질 (노출평가 발암 금액)

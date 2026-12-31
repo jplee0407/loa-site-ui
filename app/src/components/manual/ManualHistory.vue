@@ -1,20 +1,6 @@
-<!-- 수기 발급 이력 (FR-91): [견적서 이력]·[신청서 이력] -->
+<!-- 수기 발급 이력 (FR-91): tab이 quote면 견적서 이력, app이면 신청서 이력 -->
 <template>
   <div id="mq-list" class="panel subpanel">
-    <div class="seg tabs" role="tablist" aria-label="수기 발급 이력 보기">
-      <button
-        v-for="t in TABS"
-        :id="'mq-tab-' + t[0]"
-        :key="t[0]"
-        :class="{ on: tab === t[0] }"
-        type="button"
-        role="tab"
-        :aria-selected="tab === t[0]"
-        @click="tab = t[0]"
-      >
-        {{ t[1] }}
-      </button>
-    </div>
     <form class="grid-tools" role="search" @submit.prevent="find">
       <input
         id="mq-find"
@@ -125,10 +111,6 @@ import { num, ymdhm } from '@/domain/format';
 import { findHistory, quoteParts } from '@/domain/manualQuote';
 import { bandText, regFullNm } from '@/domain/order';
 
-const TABS = [
-  ['quote', '견적서 이력'],
-  ['app', '신청서 이력']
-];
 const tab = defineModel('tab', { type: String, required: true }),
   search = defineModel('search', { type: Object, required: true }); // 조회한 조건 { q, from, to }
 defineEmits(['open']);

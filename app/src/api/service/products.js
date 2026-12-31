@@ -17,7 +17,8 @@ export async function searchProducts({ q, ...query }) {
     cas_no: p.cas_no,
     ke_no: p.ke_no,
     max_band: p.max_band,
-    sale_yn: p.sale_yn
+    sale_yn: p.sale_yn,
+    ...(p.sale_yn === 'Y' ? { simple_yn: p.simple_yn, noncarc_yn: p.noncarc_yn, carc_yn: p.carc_yn } : {}) // 판매물질만 (FR-02)
   }));
   return searchPage(matchSearch(pub, q), query); // 한 페이지만. 검색어 순서대로, 결과 없는 검색어는 { term, not_found: true } (domain/search.js)
 }
@@ -55,7 +56,7 @@ export async function saleConditions(p) {
       return { band: b, state, test_krw: state === 'OK' ? wonOf('T' + b) + wonOf('G' + b) : null };
     })
     .filter(b => b.state !== 'OFF');
-  return { carc_yn: p.carc_yn, simple_yn: p.simple_yn, bands };
+  return { noncarc_yn: p.noncarc_yn, carc_yn: p.carc_yn, simple_yn: p.simple_yn, bands };
 }
 // 고른 조건의 금액 (FR-84). 항목별 가격표는 보내지 않고 계산 결과만 보낸다
 export async function previewAmount({ product_id, ...input }) {

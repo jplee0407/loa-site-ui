@@ -66,6 +66,8 @@ export function mockProduct(p, { prices, appTexts, admins }) {
     memo: p.quote_note || '',
     memo_chg: p.quote_note_chg || '', // 변경등록용 비고 (FR-85)
     memo_same: p.note_same_yn === 'Y',
+    // 비고 방식 (FR-85). 방식 칸이 없는 예전 자료는 공통 비고와 물질별 문구를 함께 적는다
+    ...(p.quote_note_mode_cd ? { memo_mode: p.quote_note_mode_cd, memo_chg_mode: p.quote_note_chg_mode_cd } : {}),
     carc: p.carc_yn === 'Y',
     noncarc: isNonCarcinogenic(p),
     keco_note: p.keco_note ?? null, // null 기본 문구, 빈 글자는 넣지 않음 (FR-85)

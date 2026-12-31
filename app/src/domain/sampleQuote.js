@@ -28,7 +28,15 @@ export function sampleProducts(products, combined) {
 }
 /** @param {any} data 문서 자료 @param {any} qset 입력 중인 설정 @param {boolean} combined @returns {any} 견적서 자료. 예시로 쓸 물질이 없으면 null */
 export function sampleQuote(data, qset, combined) {
-  const products = sampleProducts(data.products, combined);
+  // 비고에는 이 화면에서 정하는 공통 비고만 보여 준다: 물질별 문구, 환경공단 안내, 환율 줄은 뺀다 (12-31)
+  const products = sampleProducts(data.products, combined).map(m => ({
+    ...m,
+    memo: '',
+    memo_chg: '',
+    memo_mode: 'INHERIT',
+    memo_chg_mode: 'INHERIT',
+    keco_note: ''
+  }));
   if (!products.length) return null;
   const today = localYmd(new Date()),
     ctx = { ...data, QSET: { ...data.QSET, ...qset }, ME: SAMPLE_BUYER };
@@ -37,7 +45,7 @@ export function sampleQuote(data, qset, combined) {
     const wanted = { reg: 'NEW', from: null, band: sampleBand(m), uses: 1, con: 0, cu: false, use_kind: null };
     const opt = { exp: true, doc: true, f26: true, stamp: true, risk: true, cu: true };
     const order = availableOrder(orderProduct(m), pricesOf(m), { ...wanted, opt });
-    return { mid: m.id, ...order, ...calcDoc(ctx, m, order) };
+    return { mid: m.id, ...order, ...calcDoc(ctx, m, order), foreign: false };
   });
   const kcias = products.map(m => m.kcia);
   return {

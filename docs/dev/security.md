@@ -100,6 +100,7 @@ pbkdf2_sha256$<반복 횟수>$<base64 솔트 16바이트>$<base64 해시 32바�
 | tb_manual_quote | total_krw (숫자), snapshot_json(고객 회사의 담당자·연락처·이메일 포함) | |
 | tb_manual_quote_item | amount_krw (숫자) | |
 | tb_manual_application | snapshot_json | |
+| tb_manual_customer | info_json(대표이사, 사업자등록번호, 주소, 담당자, 연락처, 이메일) | |
 
 - 회사 정보(회사명·주소·사업자번호·대표자)는 공개 사업자 정보라 평문이다(사용자 결정). 관리자 회원 검색이 회사명으로 된다.
 - 가입 확인(`checkBizNo`)은 로그인 전에도 부르므로 마지막으로 고친 사람 이름을 서버에서 가려서 보낸다. 운영 서버는 이 조회의 횟수를 제한한다(번호를 바꿔 가며 회사 정보를 모으지 못하게).

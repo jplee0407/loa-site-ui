@@ -198,39 +198,12 @@ export async function getDashboard() {
 const countBy = (list, key) =>
   list.reduce((counts, row) => ({ ...counts, [key(row)]: (counts[key(row)] || 0) + 1 }), {});
 // ---- 견적발급 이력 (FR-38, FR-39)
-/** 수기 발급 견적서를 견적발급 이력의 줄 모양으로 (FR-38, FR-91) */
-async function manualQuoteRows(products) {
-  const [quotes, items] = await Promise.all(['tb_manual_quote', 'tb_manual_quote_item'].map(rows));
-  return quotes.map(q => {
-    const own = items.filter(i => i.manual_quote_id === q.manual_quote_id).sort((a, b) => a.seq - b.seq),
-      { ME, items: lines } = JSON.parse(q.snapshot_json);
-    return {
-      quote_no: q.quote_no,
-      company: q.company_nm,
-      buyer: ME.name,
-      products: own.map(i => i.name_ko).join(', '),
-      cas: own.map(i => i.cas_no).join(' '),
-      orders: own
-        .map((i, n) => {
-          const { uses, con, cu, use_kind } = lines[n],
-            o = orderInfo({ ...i, use_cnt: uses, cu_cnt: con, use_kind_cd: use_kind }, !!cu);
-          return o.reg_full + ' ' + o.band + ' · ' + o.uses_txt;
-        })
-        .join(', '),
-      total_krw: q.total_krw,
-      alpha_yn: 'N',
-      issue_dt: q.issue_dt,
-      owner_ids: own.map(i => (byId(products, 'product_id', i.product_id) || {}).owner_admin_id),
-      kind_cd: q.kind_cd,
-      how_cd: 'MANUAL'
-    };
-  });
-}
 export async function listQuotesAdmin() {
   requireAdmin();
   const [Q, QI, P] = await Promise.all(['tb_quote', 'tb_quote_item', 'tb_product'].map(rows)),
     M = await membersWithCompany();
-  const bySystem = Q.map(q => {
+  // 수기 발급은 여기에 넣지 않는다: 수기 발급 메뉴의 이력에서만 본다 (12-31)
+  const list = Q.map(q => {
     const m = byId(M, 'member_id', q.member_id) || {};
     const it = QI.filter(i => i.quote_id === q.quote_id);
     const ps = it.map(i => byId(P, 'product_id', i.product_id));
@@ -251,11 +224,10 @@ export async function listQuotesAdmin() {
       alpha_yn: q.alpha_yn,
       issue_dt: q.issue_dt,
       owner_ids: ps.map(p => p.owner_admin_id),
-      kind_cd: q.kind_cd,
-      how_cd: 'SYSTEM'
+      kind_cd: q.kind_cd
     };
   });
-  return [...bySystem, ...(await manualQuoteRows(P))].sort((a, b) => (a.issue_dt < b.issue_dt ? 1 : -1));
+  return list.sort((a, b) => (a.issue_dt < b.issue_dt ? 1 : -1));
 }
 // ---- 문의 이력 (FR-45)
 export async function listInquiries() {
@@ -1008,14 +980,42 @@ const productCols = product => ({
   kcia_yn: product.kcia_yn,
   owner_admin_id: +product.owner_admin_id || null
 });
-const quoteNoteCols = product => ({
+const NOTE_KINDS = [
+  ['quote_note', 'quote_note_mode_cd', '후발등록'],
+  ['quote_note_chg', 'quote_note_chg_mode_cd', '변경등록']
+];
+/** 견적서 비고 (FR-85): 직접 입력일 때만 문구를 남긴다. 방식을 보내지 않는 엑셀 일괄 등록은 문구가 있으면 직접 입력으로 본다 */
+function quoteNoteCols(product, saved) {
+  if ('quote_note_mode_cd' in product) {
+    const cols = { note_same_yn: 'N' };
+    for (const [key, modeKey, name] of NOTE_KINDS) {
+      const mode = product[modeKey],
+        note = mode === 'CUSTOM' ? String(product[key] || '').trim() : '';
+      if (!['INHERIT', 'CUSTOM', 'HIDE'].includes(mode))
+        throw new BizError('견적서 비고를 공통 따름, 직접 입력, 표시 안 함 중에서 골라 주세요.');
+      if (mode === 'CUSTOM' && !note)
+        throw new BizError(
+          `견적서 비고(${name})의 직접 입력 문구를 적어 주세요. 비고를 넣지 않으려면 '표시 안 함'을 골라 주세요.`
+        );
+      Object.assign(cols, { [key]: note, [modeKey]: mode });
+    }
+    return cols;
+  }
+  const cols = {
+    quote_note: product.quote_note || '',
+    quote_note_chg: ('quote_note_chg' in product ? product.quote_note_chg : saved.quote_note_chg) || '',
+    note_same_yn: ('note_same_yn' in product ? product.note_same_yn : saved.note_same_yn) === 'Y' ? 'Y' : 'N'
+  };
+  if (cols.note_same_yn === 'Y') cols.quote_note_chg = cols.quote_note; // 후발등록 내용을 복사해 둔다
+  for (const [key, modeKey] of NOTE_KINDS)
+    cols[modeKey] = cols[key] ? 'CUSTOM' : saved[modeKey] === 'HIDE' ? 'HIDE' : 'INHERIT';
+  return cols;
+}
+const quoteCols = (product, saved) => ({
   quote_admin_id: +product.quote_admin_id,
-  quote_note: product.quote_note || '',
+  ...quoteNoteCols(product, saved),
   ...('keco_note' in product ? { keco_note: product.keco_note == null ? null : String(product.keco_note).trim() } : {}), // null 기본 문구, 빈 글자는 넣지 않음
-  ...('alpha_yn' in product ? { alpha_yn: yn(product.alpha_yn !== 'N') } : {}),
-  ...('quote_note_chg' in product ? { quote_note_chg: product.quote_note_chg || '' } : {}), // 변경등록용 (FR-85)
-  ...('note_same_yn' in product ? { note_same_yn: yn(product.note_same_yn === 'Y') } : {}),
-  ...(product.note_same_yn === 'Y' ? { quote_note_chg: product.quote_note || '' } : {}) // 후발등록 내용을 복사해 둔다
+  ...('alpha_yn' in product ? { alpha_yn: yn(product.alpha_yn !== 'N') } : {})
 });
 /** 상품 줄을 고치거나 새로 만들고 상품 번호를 돌려준다 */
 function writeProduct(s, section, id, product, flagsChanged) {
@@ -1039,12 +1039,14 @@ function writeProduct(s, section, id, product, flagsChanged) {
           keco_note: null,
           alpha_yn: 'Y',
           quote_note_chg: '',
-          note_same_yn: 'N'
+          note_same_yn: 'N',
+          quote_note_mode_cd: 'INHERIT',
+          quote_note_chg_mode_cd: 'INHERIT'
         });
         r.push(x);
       }
       if (saves(section, 'PRODUCT')) Object.assign(x, productCols(product));
-      if (saves(section, 'QUOTE')) Object.assign(x, quoteNoteCols(product));
+      if (saves(section, 'QUOTE')) Object.assign(x, quoteCols(product, x));
       if (flagsChanged) FLAG_KEYS.forEach(k => k in product && (x[k] = yn(product[k] === 'Y')));
       x.upd_dt = now();
       x.upd_admin_id = s.id;

@@ -25,15 +25,15 @@ beforeEach(() => {
   store.tb_app_alpha = [{ alpha_cd: 'NC', lines_json: '["옛 문구"]' }];
 });
 
-test('회원마다 7개까지, 두 번 눌러도 하나, 다른 회원 것은 지우지 못한다', async () => {
-  for (let i = 0; i < 7; i++) await addFavorite({ cas_no: CAS(i) });
-  expect(await addFavorite({ cas_no: CAS(0) })).toHaveLength(7);
-  await expect(addFavorite({ cas_no: CAS(7) })).rejects.toThrow('7개까지');
+test('회원마다 5개까지, 두 번 눌러도 하나, 다른 회원 것은 지우지 못한다', async () => {
+  for (let i = 0; i < 5; i++) await addFavorite({ cas_no: CAS(i) });
+  expect(await addFavorite({ cas_no: CAS(0) })).toHaveLength(5);
+  await expect(addFavorite({ cas_no: CAS(7) })).rejects.toThrow('5개까지');
   await expect(addFavorite({ cas_no: '없음' })).rejects.toThrow('찾을 수 없습니다');
   member.id = 2;
   expect(await removeFavorite({ cas_no: CAS(0) })).toEqual([]);
   member.id = 1;
-  expect(await listFavorites()).toHaveLength(7);
+  expect(await listFavorites()).toHaveLength(5);
 });
 test('α 공통 문구: 쓸 수 없는 금액 자리와 빈 문구는 막고, 예전 문구는 그대로 둔다', async () => {
   const save = cn => saveAlphaTexts({ texts: { ...DEFAULT_ALPHA_TEXTS, cn } });

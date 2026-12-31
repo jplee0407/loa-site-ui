@@ -1,4 +1,4 @@
-// 관심물질 (FR-92): 회원마다 CAS 번호로 7개까지. 서버는 favorite 폴더가 같은 일을 한다
+// 관심물질 (FR-92): 회원마다 CAS 번호로 5개까지. 서버는 favorite 폴더가 같은 일을 한다
 import { rows, mutate, now } from '../store/db';
 import { BizError, requireMember } from './common';
 import { FAVORITE_MAX, FAVORITE_FULL } from '@/domain/favorites';

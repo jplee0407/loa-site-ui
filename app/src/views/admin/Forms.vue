@@ -284,6 +284,16 @@
     </div>
     <div class="btns end fe-save">
       <span v-if="dirty" class="muted" style="font-size: 13px">저장하지 않은 변경이 있습니다</span
+      ><select
+        v-model="bigCase"
+        class="field"
+        id="f-case"
+        aria-label="미리볼 양식과 등록 구분"
+        style="max-width: 330px"
+      >
+        <optgroup v-for="org in PREVIEW_CASES" :key="org.title" :label="org.title">
+          <option v-for="c in org.cases" :key="c.value" :value="c.value">{{ c.label }}</option>
+        </optgroup></select
       ><button class="btn" type="button" id="f-prev" :disabled="!samples.length" @click="openBig">
         A4 미리보기·PDF 확인</button
       ><button class="btn primary" id="f-save" type="button" @click="save">저장 (새 버전)</button>
@@ -347,6 +357,7 @@ import { readFile } from '@/composables/file';
 import { docsFor } from '@/composables/docs';
 import { savePdf } from '@/domain/docs';
 import { ymd, localYmd } from '@/domain/format';
+import { PREVIEW_CASES, caseValue, previewCase } from '@/domain/previewCase';
 const SECS = [
   ['head', '머리말·약관'],
   ['b1', '[별지 1]'],
@@ -461,16 +472,23 @@ const diffOf = m => (D ? D.appDiff(m) : []);
 const fkOf = cd => Object.keys(FORM_CDS).find(k => FORM_CDS[k] === cd);
 const isKc = computed(() => !!F.value && F.value.form_cd.startsWith('KCIA')),
   isChg = computed(() => !!F.value && F.value.form_cd.endsWith('_CHG'));
-const samples = computed(() => {
+const samplesOf = kcia => {
   if (!data.value || !F.value) return [];
-  const l = data.value.products.filter(p => p.kcia === isKc.value);
+  const l = data.value.products.filter(p => p.kcia === kcia);
   return l.length ? l : data.value.products.slice(0, 1);
-});
+};
+const samples = computed(() => samplesOf(isKc.value));
+// 큰 미리보기에서 고르는 6가지. 양식 탭을 바꾸면 그 양식으로 돌아간다 (12-31)
+const bigCase = ref('');
+watch(
+  () => F.value && F.value.form_cd,
+  () => F.value && (bigCase.value = caseValue(isKc.value, isChg.value ? 'UP' : 'NEW'))
+);
 
 // ---- 미리보기 (실시간) ----
-function sampleDoc() {
-  const fk = fkOf(F.value.form_cd),
-    kc = isKc.value;
+/** 예시 신청서. 고치는 중인 양식은 입력한 내용으로, 다른 양식은 저장된 내용으로 그린다 */
+function sampleDoc({ kcia: kc, reg } = { kcia: isKc.value, reg: isChg.value ? 'UP' : 'NEW' }) {
+  const fk = fkOf(F.value.form_cd);
   data.value.APPFORMS[fk] = clone({ head: body.head, b1: body.b1, b3: body.b3 });
   data.value.COMMONAPP[fk] = {
     foot: common.foot.trim(),
@@ -480,7 +498,8 @@ function sampleDoc() {
       .filter(Boolean),
     alpha: common.alpha
   };
-  const m0 = samples.value.find(m => m.id === sampleId.value) || samples.value[0];
+  const list = samplesOf(kc),
+    m0 = list.find(m => m.id === sampleId.value) || list[0];
   const pm = { ...m0, kcia: kc };
   let band = 0;
   for (let b = 0; b <= pm.max; b++)
@@ -489,12 +508,12 @@ function sampleDoc() {
       break;
     }
   // 변경등록 양식은 톤수 상향 예시로 보여 줌
-  const from = isChg.value ? band : null;
-  if (isChg.value) band = [1, 2, 3].find(b => b > from && b <= pm.max && D.bandOk(pm, b)) || Math.min(from + 1, 3);
+  const from = reg === 'UP' ? band : null;
+  if (reg === 'UP') band = [1, 2, 3].find(b => b > from && b <= pm.max && D.bandOk(pm, b)) || Math.min(from + 1, 3);
   return {
     pm,
     st: {
-      reg: isChg.value ? 'UP' : 'NEW',
+      reg,
       from,
       uses: 1,
       band,
@@ -549,11 +568,11 @@ function fitZoom() {
   if (box) zoom.value = Math.max(0.35, Math.min(1, (box.clientWidth - 24) / 800));
 }
 function openBig() {
-  const { pm, st } = sampleDoc();
+  const { pm, st } = sampleDoc(previewCase(bigCase.value));
   big.value = D.fullApp(pm, st, '', false);
 }
 async function bigPdf() {
-  const { pm, st } = sampleDoc();
+  const { pm, st } = sampleDoc(previewCase(bigCase.value));
   const box = document.createElement('div');
   box.className = 'pdf-stage';
   box.innerHTML = D.fullApp(pm, st, '미리보기', false);

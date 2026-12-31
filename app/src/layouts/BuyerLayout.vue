@@ -9,24 +9,7 @@
     </div>
     <div class="wrap">
       <router-link class="logo" to="/" aria-label="LOAHUB LOA 참조권 구매 홈">
-        <svg class="brand-icon" viewBox="-22 -24 44 48" aria-hidden="true">
-          <polygon
-            class="bi-line"
-            points="0,-20 17.3,-10 17.3,10 0,20 -17.3,10 -17.3,-10"
-            fill="none"
-            stroke-width="3.2"
-            stroke-linejoin="round"
-          />
-          <g class="bi-line" stroke-width="2.4">
-            <line x1="0" y1="0" x2="0" y2="-20" />
-            <line x1="0" y1="0" x2="17.3" y2="10" />
-            <line x1="0" y1="0" x2="-17.3" y2="10" />
-          </g>
-          <circle class="bi-core" r="6" />
-          <circle class="bi-node" cx="0" cy="-20" r="4" />
-          <circle class="bi-node" cx="17.3" cy="10" r="4" />
-          <circle class="bi-node" cx="-17.3" cy="10" r="4" /></svg
-        ><span class="brand"><b>LOA</b>HUB</span><span class="svc">LOA 참조권 구매</span>
+        <BrandIcon /><span class="brand"><b>LOA</b>HUB</span><span class="svc">LOA 참조권 구매</span>
       </router-link>
       <nav class="head-menu" aria-label="안내 메뉴">
         <router-link
@@ -131,6 +114,7 @@
   <MockBar />
 </template>
 <script setup>
+import BrandIcon from '@/components/BrandIcon.vue';
 import { ref, computed, onMounted, watch } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import MockBar from '@/components/MockBar.vue';

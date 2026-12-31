@@ -14,7 +14,7 @@
   </Modal>
   <Modal
     v-else-if="d && !added && !ask && !dup"
-    :title="remake ? '견적서 재작성' : manual ? '구매 조건 선택' : '물질 상세'"
+    :title="remake ? '견적서 재작성' : '물질 상세'"
     :wide="sale"
     :stick="sale"
     @close="$emit('close')"
@@ -39,6 +39,16 @@
           <dt>최대 등록톤수</dt>
           <dd>{{ BANDS[d.max_band] }}</dd>
         </div>
+        <template v-if="sale">
+          <div>
+            <dt>간소화 대상</dt>
+            <dd>{{ simpleText(d) }}</dd>
+          </div>
+          <div>
+            <dt>발암 여부</dt>
+            <dd>{{ hazardText(d) }}</dd>
+          </div>
+        </template>
       </dl>
     </div>
     <!-- 문의로만 진행하는 물질: 톤수마다 [문의하기] (FR-19) -->
@@ -188,9 +198,8 @@
                 <small v-if="o.note" class="muted">{{ o.note }}</small></span
               >
               <span v-if="o.price" class="opt-krw"
-                >{{ num(o.price.krw) }}원<small v-if="o.price.cnt > 1" class="muted"
-                  >{{ num(o.price.unit) }}원 × {{ o.price.cnt }}</small
-                ></span
+                ><small v-if="o.price.cnt > 1" class="muted">{{ num(o.price.unit) }}원 × {{ o.price.cnt }}</small
+                >{{ num(o.price.krw) }}원</span
               ></label
             >
           </template>
@@ -251,16 +260,7 @@
       >
         새 견적서 발급</button
       ><button
-        v-if="manual && sale"
-        class="btn primary"
-        id="mq-pick"
-        type="button"
-        :disabled="calculating || !amt || !!amt.error"
-        @click="$emit('pick', { product: d, order, krw: amt.krw, expect: amt.expect })"
-      >
-        {{ manual.order ? '조건 바꾸기' : '발급할 물질에 담기' }}</button
-      ><button
-        v-if="sale && !remake && !manual"
+        v-if="sale && !remake"
         class="btn primary"
         data-act="add"
         :disabled="busy || !amt || !!amt.error"
@@ -270,8 +270,10 @@
       </button></template
     >
   </Modal>
-  <CartDup v-if="dup" :product="d" :items="dup" :busy="busy" @close="dup = null" @add="add(true)" />
-  <Modal v-if="added" title="견적 카트에 담았습니다" @close="$emit('close')"
+  <CartDup v-if="dup" :product="d" :items="dup" :busy="busy" @close="dup = null" @add="add(true)"
+    ><button v-if="manual" class="btn" type="button" data-dup="cart" @click="$emit('cart')">카트 보기</button></CartDup
+  >
+  <Modal v-if="added" title="견적 카트에 담았습니다" tight @close="$emit('close')"
     ><div class="added" id="cart-added">
       <p class="added-nm">
         <span class="added-ok" aria-hidden="true">✓</span>
@@ -300,13 +302,15 @@
     </div>
     <template #foot
       ><button class="btn ghost" @click="$emit('close')">계속 검색</button
-      ><router-link class="btn primary" to="/cart">견적 카트 보기</router-link></template
+      ><button v-if="manual" class="btn primary" type="button" id="mq-to-cart" @click="$emit('cart')">
+        견적 카트 보기</button
+      ><router-link v-else class="btn primary" to="/cart">견적 카트 보기</router-link></template
     ></Modal
   >
   <InquiryForm v-if="ask" :product="d" :band="ask.band" :reg="reg" :from="ask.from ?? null" @close="$emit('close')" />
 </template>
 <script setup>
-import { ref, reactive, computed, watch, onMounted } from 'vue';
+import { ref, reactive, computed, watch, nextTick, onMounted } from 'vue';
 import Modal from './Modal.vue';
 import InquiryForm from './InquiryForm.vue';
 import OrderLines from './OrderLines.vue';
@@ -315,17 +319,27 @@ import { run } from '@/composables/ui';
 import { useCartAdd } from '@/composables/cartAdd';
 import CartDup from './CartDup.vue';
 import { BANDS, num } from '@/domain/format';
-import { bandText, consumerUses, optText, regFullNm, USE_KIND_NM, usesText, USES_MAX } from '@/domain/order';
+import {
+  bandText,
+  consumerUses,
+  hazardText,
+  optText,
+  regFullNm,
+  simpleText,
+  USE_KIND_NM,
+  usesText,
+  USES_MAX
+} from '@/domain/order';
 const props = defineProps({
   productId: Number,
   remake: { type: Object, default: null },
   manual: { type: Object, default: null },
   issuing: Boolean
-}); // remake: 재작성할 견적서 { quote_no, order, krw }, manual: 견적 수기 발급에서 고르는 중 { size: 고객의 기업 구분, order }
-defineEmits(['close', 'pick', 'issue']);
+}); // remake: 재작성할 견적서 { quote_no, order, krw }, manual: 수기 발급에서 고르는 중 { size: 고객의 기업 구분, put: 고객사 카트에 담기 }
+defineEmits(['close', 'cart', 'issue']);
 const added = ref(false),
   ask = ref(null); // 문의 창: { band, from }
-const { busy, dup, addToCart } = useCartAdd();
+const { busy, dup, addToCart } = useCartAdd(props.manual ? props.manual.put : undefined);
 const d = ref(null),
   kind = ref('NEW'), // 후발등록 NEW / 변경등록 CHG
   chg = ref('UP'),
@@ -335,6 +349,7 @@ const d = ref(null),
   con = ref(0), // 소비자 용도 수
   opt = reactive({ exp: false, doc: false, f26: false, stamp: true, cu: true }),
   useKind = ref('SAME'), // 톤수 상향의 용도: SAME 용도 변경없음, ADD 용도 신규추가
+  isReady = ref(false),
   amt = ref(null),
   delta = ref(0); // 방금 바꾼 조건으로 늘거나 준 금액
 const sale = computed(() => !!d.value && d.value.sale_yn === 'Y');
@@ -501,9 +516,9 @@ onMounted(async () => {
   const id = { product_id: props.productId };
   d.value = await run(() => (props.manual ? api.getManualProduct(id) : api.getProductDetail(id)));
   if (!sale.value || d.value.locked) return;
-  const start = props.remake || (props.manual && props.manual.order ? props.manual : null);
-  if (start) {
-    const o = start.order;
+  opt.exp = d.value.kcia_yn === 'Y'; // 산업적 용도가 늘 1개 이상이라 처음부터 고른다. 화산협은 풀 수 있다 (FR-14)
+  if (props.remake) {
+    const o = props.remake.order;
     kind.value = o.reg === 'NEW' ? 'NEW' : 'CHG';
     if (o.reg !== 'NEW') chg.value = o.reg;
     from.value = o.from;
@@ -521,6 +536,12 @@ onMounted(async () => {
   }
   pickBands();
   calc();
+  await nextTick();
+  isReady.value = true;
+});
+// 전문가/소비자 용도 수를 처음 넣으면 추가금액도 고른다. 견적서의 조건을 불러오는 동안은 그 값 그대로 (FR-14)
+watch(con, (now, before) => {
+  if (isReady.value && Number(now) > 0 && !(Number(before) > 0)) opt.cu = true;
 });
 // 조건도 금액도 기존 견적서와 같으면 다시 발급할 것이 없다
 const same = computed(() => {
@@ -570,22 +591,28 @@ async function add(confirm) {
 }
 .added-nm {
   display: flex;
-  gap: 12px;
+  gap: 10px;
   align-items: center;
-  margin: 0 0 14px;
+  margin: 0 0 8px;
 }
 .added-nm > span:last-child {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
   min-width: 0;
   flex: 1;
 }
 .added-nm b {
-  display: block;
+  min-width: 0;
   font-size: 17px;
+}
+.added-nm small {
+  flex: none;
 }
 .added-ok {
   flex: none;
-  width: 36px;
-  height: 36px;
+  width: 26px;
+  height: 26px;
   border-radius: 50%;
   background: #dcfce7;
   color: #15803d;
@@ -598,9 +625,9 @@ async function add(confirm) {
 .added dl {
   display: grid;
   grid-template-columns: 92px 1fr;
-  gap: 8px 12px;
+  gap: 3px 12px;
   margin: 0;
-  padding: 14px 16px;
+  padding: 8px 14px;
   background: var(--tint);
   border-radius: 10px;
 }
@@ -616,7 +643,7 @@ async function add(confirm) {
 }
 .added-next {
   font-size: 13px;
-  margin: 12px 0 0;
+  margin: 8px 0 0;
 }
 .sec {
   font-weight: 700;
@@ -768,6 +795,8 @@ async function add(confirm) {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
+  text-align: right;
   gap: 6px 10px;
   margin: 12px 0 0;
   padding: 10px 12px;
@@ -938,9 +967,15 @@ async function add(confirm) {
   font-weight: 700;
 }
 .opt-krw small {
-  display: block;
+  margin-right: 10px;
   font-weight: 400;
-  font-size: 12px;
+  font-size: 12.5px;
+}
+@media (max-width: 560px) {
+  .opt-krw small {
+    display: block;
+    margin: 0;
+  }
 }
 .delta,
 .foot-sum small {

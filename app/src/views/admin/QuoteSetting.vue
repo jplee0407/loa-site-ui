@@ -39,7 +39,7 @@
               한 견적서에 둘이 섞이면 빠른 날짜를 적습니다. 바꾼 뒤 발급하는 견적서부터 적용됩니다.
             </p>
           </div>
-          <label>담당자 정보</label
+          <label>견적 담당자</label
           ><span class="muted" style="font-size: 13px"
             >상품마다 지정한 담당자(이름·연락처·이메일)가 자동으로 들어갑니다.</span
           >
@@ -64,10 +64,11 @@
                 <input
                   :id="id + fe.company_size_cd"
                   class="field right"
-                  :value="fmt(fe[k])"
+                  :value="typeof fe[k] === 'string' ? fe[k] : fmt(fe[k])"
                   inputmode="numeric"
                   :aria-label="SIZE_NM[fe.company_size_cd] + ' ' + l"
-                  @input="onFee(fe, k, $event)"
+                  @input="fe[k] = typeAmount($event)"
+                  @blur="fe[k] = feeOf(fe[k])"
                 />
               </td>
             </tr>
@@ -133,6 +134,7 @@ import { ref, reactive, onMounted } from 'vue';
 import { api } from '@/api';
 import ValidPeriod from '@/components/ValidPeriod.vue';
 import QuoteModal from '@/components/QuoteModal.vue';
+import { typeAmount } from '@/composables/inputMask';
 import { run, toast } from '@/composables/ui';
 import { mockQset } from '@/domain/docs';
 import { sampleQuote } from '@/domain/sampleQuote';
@@ -177,11 +179,12 @@ async function load() {
 }
 // 정부수입인지 금액: 숫자만, 3자리 쉼표 (12-21). 저장 값은 숫자
 const fmt = v => (v === '' || v == null ? '' : num(v));
-function onFee(fe, k, e) {
-  const d = e.target.value.replace(/[^0-9]/g, '').replace(/^0+(?=\d)/, '');
-  fe[k] = d === '' ? '' : Number(d);
-  e.target.value = fmt(fe[k]);
-}
+/** 고치는 중에는 글자, 칸을 떠나거나 보낼 때는 숫자 */
+const feeOf = v => {
+  const digits = String(v ?? '').replace(/,/g, '');
+  return digits === '' ? '' : Number(digits);
+};
+const draftFees = () => fees.value.map(f => ({ ...f, fee_amt: feeOf(f.fee_amt), chg_fee_amt: feeOf(f.chg_fee_amt) }));
 /** 화면에 입력 중인 설정 */
 const draftSetting = () => ({
   ...s.value,
@@ -196,7 +199,7 @@ async function preview(combined) {
   busy.value = true;
   try {
     const data = await run(() => api.adminDocData());
-    const quote = sampleQuote(data, mockQset(seller.value, draftSetting(), fees.value), combined);
+    const quote = sampleQuote(data, mockQset(seller.value, draftSetting(), draftFees()), combined);
     if (quote) shown.value = quote;
     else toast('판매 중이고 가격이 있는 상품이 없어 미리보기를 만들 수 없습니다.');
   } finally {
@@ -210,7 +213,7 @@ async function save() {
       () =>
         api.saveQuoteSetting({
           setting: draftSetting(),
-          fees: fees.value
+          fees: draftFees()
         }),
       '저장했습니다. 다음에 발급하는 견적서부터 적용됩니다.'
     );
