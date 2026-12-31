@@ -25,6 +25,13 @@
       ><router-link class="btn primary" to="/admin/product-new">+ 상품 등록</router-link>
     </div>
   </div>
+  <p class="muted p-sale" id="p-sale">
+    <template v-if="stopped">판매중지한 상품만 표시합니다. [수정]에서 다시 판매할 수 있습니다.</template
+    ><template v-else>판매중인 상품만 표시합니다.</template>
+    <button class="linkish" type="button" id="p-stopped" @click="stopped = !stopped">
+      {{ stopped ? '판매중인 상품 보기' : '판매중지 상품 보기' }}
+    </button>
+  </p>
   <div id="g">
     <AgList
       ref="grid"
@@ -49,17 +56,9 @@
           <option value="">화산협 구분 전체</option>
           <option value="Y">화산협</option>
           <option value="N">비화산협</option></select
-        ><select class="field" id="f-s" v-model="s">
-          <option value="">상태 전체</option>
-          <option value="ON_SALE">판매중</option>
-          <option value="STOPPED">판매중지</option></select
         ><select class="field" id="f-t" v-model="team">
           <option value="">담당팀 전체</option>
-          <option v-for="t in TEAMS" :key="t">{{ t }}</option></select
-        ><select class="field" id="f-a" v-model="a">
-          <option value="">신청서 문구 전체</option>
-          <option value="c">공통</option>
-          <option value="p">개별</option>
+          <option v-for="t in TEAMS" :key="t">{{ t }}</option>
         </select></template
       >
       <template #c3="{ row }">{{ row.sale_yn === 'Y' ? '판매' : '비판매' }}</template>
@@ -85,20 +84,6 @@
         ><span v-else class="muted">-</span></template
       >
       <template #c9="{ row }"
-        ><span class="tag" :class="row.status_cd === 'ON_SALE' ? 'ok' : 'no'">{{
-          row.status_cd === 'ON_SALE' ? '판매중' : '판매중지'
-        }}</span></template
-      >
-      <template #c10="{ row }"
-        ><span v-if="row.sale_yn !== 'Y'" class="muted">-</span
-        ><template v-else-if="row.app_diff.length"
-          ><router-link class="tag warn" :to="'/admin/products/' + row.product_id" title="공통 양식과 다른 칸"
-            >개별</router-link
-          >
-          <small>{{ row.app_diff.join('·') }}</small></template
-        ><span v-else class="tag">공통</span></template
-      >
-      <template #c11="{ row }"
         ><router-link class="btn sm" :to="'/admin/products/' + row.product_id">수정</router-link></template
       ></AgList
     >
@@ -152,7 +137,7 @@ import { TEAMS } from '@/domain/teams';
 import { run, toast } from '@/composables/ui';
 import { useAdmin } from '@/composables/admin';
 import { downloadProductReport } from '@/composables/productReport';
-// 칸 순서 (12-25): CAS, 물질명, KE 번호, 판매 구분, 실무 담당자, 담당팀, 최대 톤수, 최종 수정일, 가격 이력, 상태, 신청서 문구, [수정]. 최초 등록일은 화면에 안 보임(기간 조회 기준·엑셀에만)
+// 칸 순서 (12-25): CAS, 물질명, KE 번호, 판매 구분, 실무 담당자, 담당팀, 최대 톤수, 최종 수정일, 가격 이력, [수정]. 상태 칸 대신 판매중인 상품만 보여 준다(12-31). 최초 등록일은 화면에 안 보임(기간 조회 기준·엑셀에만)
 const cols = [
   { key: 'cas_no', label: 'CAS No.' },
   { key: 'name_ko', label: '물질명', nm: true },
@@ -163,11 +148,6 @@ const cols = [
   { key: 'max_band', label: '최대 톤수', v: r => BANDS[r.max_band] },
   { key: 'upd_dt', label: '최종 수정일' },
   { label: '가격 이력', nosort: true },
-  { key: 'status_cd', label: '상태', v: r => (r.status_cd === 'ON_SALE' ? '판매중' : '판매중지') },
-  {
-    label: '신청서 문구',
-    v: r => (r.sale_yn !== 'Y' ? '-' : r.app_diff.length ? '개별 ' + r.app_diff.join('·') : '공통')
-  },
   { label: '', nosort: true }
 ];
 const grid = ref(null),
@@ -175,25 +155,23 @@ const grid = ref(null),
 const list = ref([]),
   k = ref(''),
   c = ref(''),
-  s = ref(''),
-  a = ref(''),
+  stopped = ref(false), // 판매중지한 상품을 볼 때만 true
   team = ref(''),
   hist = ref(null),
   admins = ref([]),
   ownerChange = ref(null);
+const saleStatus = computed(() => (stopped.value ? 'STOPPED' : 'ON_SALE'));
 const flt = r =>
   (!k.value || r.sale_yn === k.value) &&
   (!c.value || (r.sale_yn === 'Y' && r.kcia_yn === c.value)) &&
-  (!s.value || r.status_cd === s.value) &&
-  (!team.value || r.owner_dept === team.value) &&
-  (!a.value || (r.sale_yn === 'Y' && (a.value === 'p') === r.app_diff.length > 0));
+  r.status_cd === saleStatus.value &&
+  (!team.value || r.owner_dept === team.value);
 const query = computed(() => ({
   is: {
-    sale_yn: k.value || (c.value || a.value ? 'Y' : ''), // 화산협 구분·신청서 문구는 판매 상품에만 있음
+    sale_yn: k.value || (c.value ? 'Y' : ''), // 화산협 구분은 판매 상품에만 있음
     kcia_yn: c.value,
-    status_cd: s.value,
-    owner_dept: team.value,
-    own_text: { p: 'Y', c: 'N' }[a.value]
+    status_cd: saleStatus.value,
+    owner_dept: team.value
   }
 })); // 서버 목록일 때 같은 조건
 async function load() {
@@ -280,3 +258,18 @@ async function excel() {
   xl.value = false;
 }
 </script>
+<style scoped>
+.p-sale {
+  margin: -6px 0 8px;
+  font-size: 13.5px;
+}
+.linkish {
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: #1d4ed8;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+</style>

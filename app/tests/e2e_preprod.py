@@ -81,7 +81,7 @@ async def local_part(b):
     await pg.goto(U + 'admin/products/2'); await W(pg, 1200); await pg.click('#p-toggle'); await W(pg, 1200); s1 = await pg.inner_text('#p-st')
     await pg.click('#p-toggle'); await W(pg, 1200); s2 = await pg.inner_text('#p-st')
     await pg.goto(U + 'admin/products'); await W(pg, 1000); r2 = await pg.eval_on_selector('#g .ag-row:has-text("108-88-3")', ROW_JS)
-    ok('TC-A4-03 판매중지 → 판매 재개: 상태·목록 판매중', '판매중지' in s1 and '판매중' in s2 and '판매중지' not in s2 and '판매중' in r2 and '판매중지' not in r2, [s1, s2])
+    ok('TC-A4-03 판매중지 → 판매 재개: 상태·목록 판매중', '판매중지' in s1 and '판매중' in s2 and '판매중지' not in s2 and '108-88-3' in r2, [s1, s2])
     await pg.goto(U + 'admin/products/8'); await W(pg, 1200); await pg.click('#p-del'); await W(pg, 300); await pg.click('.modal [data-ok]'); await W(pg, 1500)
     await pg.goto(U + 'admin/products'); await W(pg, 1000)
     ok('TC-A4-03 상품 삭제: 목록에서 빠짐', '/admin/products' in pg.url and '7647-01-0' not in await pg.inner_text('#g'))
@@ -98,8 +98,8 @@ async def local_part(b):
     ok('TC-A4-06 미리보기에서 PDF 내려받기', (await dl.value).suggested_filename.endswith('.pdf'), (await dl.value).suggested_filename)
     await close_modals(pg)
     await pg.click('[data-sec="참조권 구매신청서"]'); await W(pg, 1500)
-    await pg.goto(U + 'admin/products'); await W(pg, 1000); r6 = await pg.eval_on_selector('#g .ag-row:has-text("1330-20-7")', ROW_JS)
-    ok('TC-A4-05 저장하면 상품 목록 신청서 문구 "개별"', '개별' in r6, r6.replace('\t', ' | ')[-60:])
+    await pg.goto(U + 'admin/products/6'); await pg.wait_for_selector('#a-notes'); r6 = await pg.input_value('#a-notes')
+    ok('TC-A4-05 저장하고 다시 열면 직접 입력한 비고 그대로', '개별비고-자동 첫째' in r6 and await pg.is_checked('input[name=mode-a-notes][value=cus]'), r6)
 
     # ── 구매자: 견적서에 유효기간·담당자 반영, 판매 재개·삭제 반영
     await member_login(pg)

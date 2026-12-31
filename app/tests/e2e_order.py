@@ -303,8 +303,16 @@ async def documents(b):  # α 공통 문구, 환경공단 안내 비우기, 견�
     ok('TC-ORD-129 환경공단 안내를 비우면 신청서에 없고 빈칸 그대로 저장', has and gone and row['keco_note'] == '', [has, gone, row['keco_note']])
     await pg.goto(U + 'admin/quote-setting'); await pg.wait_for_selector('#q-prev-one'); await W(pg, 500); await pg.fill('#q-term', '저장 전 기간'); seen = []
     for k in ('one', 'all'): await pg.click('#q-prev-' + k); await pg.wait_for_selector('.modal .qdoc'); await W(pg, 700); seen.append(await pg.inner_text('.modal')); await close(pg)
+    kinds = {}  # 6가지 구분 (12-31)
+    for v in ('KCIA:NEW', 'KCIA:UP', 'KCIA:ADD', 'TO21:NEW', 'TO21:UP', 'TO21:ADD'): await pg.select_option('#q-case', v); await pg.click('#q-prev-one'); await pg.wait_for_selector('.modal .qdoc'); await W(pg, 400); kinds[v] = await pg.inner_text('.modal'); await close(pg)
+    right = lambda v, t: {'NEW': '후발등록 ·' in t, 'UP': '톤수 상향' in t and '→' in t, 'ADD': '용도 추가' in t and '→' not in t}[v[5:]]
+    ok('TC-ORD-131 견적서 미리보기 6가지: 고른 등록 구분대로, 공통 비고만이라는 안내', all(right(v, t) and '공통 비고만' in t for v, t in kinds.items()) and '공통 비고만' in await pg.inner_text('#q-prev-note'), {v: right(v, t) for v, t in kinds.items()})
     quotes = await pg.evaluate("() => { const t = localStorage.getItem('loadb:tb_quote'); return t ? t.length : 0 }"); await pg.reload(); await pg.wait_for_selector('#q-term'); await W(pg, 500)
-    ok('TC-ORD-130 견적서 미리보기: 저장 전 내용으로 물질별과 통합, 비고는 공통 비고만, 설정은 저장되지 않음', all('저장 전 기간' in t and '견적번호 : 미리보기' in t for t in seen) and len(set(re.findall(r'\d+-\d\d-\d\b', seen[1]))) >= 2 and not any('한국환경공단' in t or '적용 환율' in t for t in seen) and await pg.input_value('#q-term') != '저장 전 기간', quotes); ok('문서 설정 페이지 오류 없음', not errs, errs[:3])
+    ok('TC-ORD-130 견적서 미리보기: 저장 전 내용으로 물질별과 통합, 비고는 공통 비고만, 설정은 저장되지 않음', all('저장 전 기간' in t and '견적번호 : 미리보기' in t for t in seen) and len(set(re.findall(r'\d+-\d\d-\d\b', seen[1]))) >= 2 and not any('한국환경공단' in t or '적용 환율' in t for t in seen) and await pg.input_value('#q-term') != '저장 전 기간', quotes)
+    await pg.goto(U + 'admin/products/1'); await pg.wait_for_selector('#q-prev'); await W(pg, 900); await pg.check('#c-quote input[type=radio][value=cus] >> nth=1'); await pg.locator('#c-quote .tri-grid textarea').last.fill('변경등록 시험 문구'); own = {}
+    for v in ('KCIA:NEW', 'KCIA:UP', 'TO21:ADD'): await pg.select_option('#q-reg', v); await pg.click('#q-prev'); await pg.wait_for_selector('.modal .qdoc'); await W(pg, 400); own[v] = await pg.inner_text('.modal'); await close(pg)
+    ok('TC-ORD-132 상품의 견적서 미리보기: 저장 전 비고가 변경등록에만, 저장·발급하지 않음', '변경등록 시험 문구' not in own['KCIA:NEW'] and '변경등록 시험 문구' in own['KCIA:UP'] and '변경등록 시험 문구' in own['TO21:ADD'] and '견적번호 : 미리보기' in own['KCIA:NEW'] and '변경등록 시험 문구' not in (await pg.evaluate("localStorage.getItem('loadb:tb_product') || ''")) and quotes == await pg.evaluate("(localStorage.getItem('loadb:tb_quote') || '').length"), {k: '변경등록 시험 문구' in t for k, t in own.items()})
+    ok('문서 설정 페이지 오류 없음', not errs, errs[:3])
 async def popups(b):
     c = await b.new_context(viewport={'width': 1300, 'height': 900}); await c.add_init_script("try{localStorage.setItem('loa.datamode','local')}catch(e){}"); await c.clock.set_fixed_time('2026-12-20T10:00:00')
     pg = await c.new_page(); pg.set_default_timeout(12000); T = "e => e.map(x => x.innerText.trim())"

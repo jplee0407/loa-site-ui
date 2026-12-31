@@ -284,17 +284,13 @@
     </div>
     <div class="btns end fe-save">
       <span v-if="dirty" class="muted" style="font-size: 13px">저장하지 않은 변경이 있습니다</span
-      ><select
-        v-model="bigCase"
-        class="field"
-        id="f-case"
-        aria-label="미리볼 양식과 등록 구분"
-        style="max-width: 330px"
+      ><PreviewCase id="f-case" v-model="bigCase" /><button
+        class="btn"
+        type="button"
+        id="f-prev"
+        :disabled="!samples.length"
+        @click="openBig"
       >
-        <optgroup v-for="org in PREVIEW_CASES" :key="org.title" :label="org.title">
-          <option v-for="c in org.cases" :key="c.value" :value="c.value">{{ c.label }}</option>
-        </optgroup></select
-      ><button class="btn" type="button" id="f-prev" :disabled="!samples.length" @click="openBig">
         A4 미리보기·PDF 확인</button
       ><button class="btn primary" id="f-save" type="button" @click="save">저장 (새 버전)</button>
     </div>
@@ -357,7 +353,8 @@ import { readFile } from '@/composables/file';
 import { docsFor } from '@/composables/docs';
 import { savePdf } from '@/domain/docs';
 import { ymd, localYmd } from '@/domain/format';
-import { PREVIEW_CASES, caseValue, previewCase } from '@/domain/previewCase';
+import PreviewCase from '@/components/PreviewCase.vue';
+import { caseValue, previewCase } from '@/domain/previewCase';
 const SECS = [
   ['head', '머리말·약관'],
   ['b1', '[별지 1]'],

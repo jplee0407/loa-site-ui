@@ -5,6 +5,7 @@
       이 견적서는 유효기간({{ expired }}까지)이 지났습니다. 금액이 바뀌었을 수 있으니 견적 카트에서 다시 발급해 주세요.
       <router-link to="/cart">견적 카트로 가기</router-link>
     </div>
+    <slot />
     <div ref="frameEl" class="a4-frame" :style="{ height: frameHeight }">
       <div
         v-if="html"

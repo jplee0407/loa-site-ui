@@ -303,6 +303,12 @@
               }}</span>
             </div>
           </div>
+          <div class="btns" style="margin-top: 12px">
+            <button class="btn" type="button" id="q-prev" @click="previewQuote">📄 견적서 미리보기</button
+            ><PreviewCase id="q-reg" v-model="quoteCase" :max="p.max_band" /><span class="muted" style="font-size: 12px"
+              >저장 전 입력 내용으로, 이 물질의 비고와 환경공단 안내까지 견적서에 나오는 그대로 보여 줍니다.</span
+            >
+          </div>
           <div class="sec-foot">
             <span class="muted">③ 견적 구분만 저장합니다 · 다른 구분은 그대로</span
             ><button class="btn primary sec-save" type="button" data-sec="견적" @click="save('QUOTE')">
@@ -372,24 +378,7 @@
           </div>
           <div class="btns" style="margin-top: 12px">
             <button class="btn" type="button" id="a-prev" @click="preview">📄 신청서 미리보기</button
-            ><select
-              class="field"
-              id="a-reg"
-              v-model="prevCase"
-              aria-label="미리볼 양식과 등록 구분"
-              style="max-width: 330px"
-            >
-              <optgroup v-for="org in PREVIEW_CASES" :key="org.title" :label="org.title">
-                <option
-                  v-for="c in org.cases"
-                  :key="c.value"
-                  :value="c.value"
-                  :disabled="c.reg === 'UP' && p.max_band < 1"
-                >
-                  {{ c.label }}
-                </option>
-              </optgroup></select
-            ><span class="muted" style="font-size: 12px"
+            ><PreviewCase id="a-reg" v-model="prevCase" :max="p.max_band" /><span class="muted" style="font-size: 12px"
               >저장 전 입력 내용으로 공통 양식과 합쳐 보여 줍니다. 노란색은 이 상품에서 넣은 부분입니다.</span
             >
           </div>
@@ -440,6 +429,13 @@
       ><button class="btn danger" data-ok @click="del">삭제</button></template
     ></Modal
   >
+  <QuoteModal
+    v-if="shownQuote"
+    :snapshot="shownQuote"
+    title="견적서 미리보기 · 저장 전 내용"
+    view-only
+    @close="shownQuote = null"
+  />
   <OwnerHistory v-if="ownerHist" :product-id="pid" @close="ownerHist = false" />
 </template>
 <script setup>
@@ -464,7 +460,10 @@ import { savePdf } from '@/domain/docs';
 import { BANDS, SIZE_NM, localYmd } from '@/domain/format';
 import { LINE_NM } from '@/domain/order';
 import { NOTE_MODE_CD, NOTE_MODE_OF, quoteNotesOf } from '@/domain/noteMode';
-import { PREVIEW_CASES, caseValue, previewCase } from '@/domain/previewCase';
+import { caseValue, previewCase } from '@/domain/previewCase';
+import { productQuote } from '@/domain/sampleQuote';
+import PreviewCase from '@/components/PreviewCase.vue';
+import QuoteModal from '@/components/QuoteModal.vue';
 import NoteModeBox from '@/components/NoteModeBox.vue';
 import { ALPHA_KINDS, alphaKindOf, commonAlphaLines } from '@/domain/alphaBox';
 import { pricesOf, KECO_NOTE } from '@/domain/docShared';
@@ -762,11 +761,21 @@ function draftMock() {
   };
 }
 const histAll = ref(false); // 가격 이력: 처음에는 현재 가격만 (FR-43)
-const pickedCase = ref(''); // 고르지 않았으면 이 상품의 화산협 구분을 따른다
-const prevCase = computed({
-  get: () => pickedCase.value || caseValue(p.kcia_yn === 'Y', 'NEW'),
-  set: v => (pickedCase.value = v)
-});
+/** 미리볼 구분. 고르지 않았으면 이 상품의 화산협 구분을 따른다 */
+function usePreviewCase() {
+  const picked = ref('');
+  return computed({
+    get: () => picked.value || caseValue(p.kcia_yn === 'Y', 'NEW'),
+    set: v => (picked.value = v)
+  });
+}
+const prevCase = usePreviewCase(), // ④ 신청서
+  quoteCase = usePreviewCase(), // ③ 견적서
+  shownQuote = ref(null);
+function previewQuote() {
+  shownQuote.value = productQuote(data.value, draftMock(), previewCase(quoteCase.value));
+  if (!shownQuote.value) toast('② 가격에 이 등록 구분으로 보여 줄 시험자료 참조권 금액이 없습니다.');
+}
 let PD = null,
   pm = null,
   pst = null;

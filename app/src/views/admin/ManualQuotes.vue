@@ -5,7 +5,7 @@
     회사정보 저장 → 물질 검색 → 견적 카트에서 견적서 발급 → 신청서 작성. 구매자 사이트와 같은 순서입니다. 회원·견적발급
     이력·구매요청·정산과는 연결되지 않습니다.
   </p>
-  <div v-if="!quoteNo" class="mq-tabs" role="tablist" aria-label="수기 발급">
+  <div class="mq-tabs" role="tablist" aria-label="수기 발급">
     <button
       v-for="[code, name] in TABS"
       :id="'mq-tab-' + code"
@@ -14,7 +14,7 @@
       role="tab"
       :class="{ on: tab === code }"
       :aria-selected="tab === code"
-      @click="tab = code"
+      @click="goTab(code)"
     >
       {{ name }}<i v-if="code === 'cart' && desk.cart.value.length">{{ desk.cart.value.length }}</i>
     </button>
@@ -82,9 +82,14 @@ function open(no, edit = false) {
   window.scrollTo(0, 0);
 }
 function closeQuote() {
-  if (dirtyDone.value && !confirm(LEAVE_MSG + ' 목록으로 갈까요?')) return;
+  if (dirtyDone.value && !confirm(LEAVE_MSG + ' 신청서 작성을 닫을까요?')) return false;
   dirtyDone.value = false;
   quoteNo.value = '';
+  return true;
+}
+/** 신청서를 작성하던 중이면 닫고 그 탭으로 간다. 저장하지 않은 내용이 있으면 먼저 묻는다 */
+function goTab(code) {
+  if (!quoteNo.value || closeQuote()) tab.value = code;
 }
 </script>
 <style scoped>

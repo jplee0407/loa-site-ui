@@ -81,7 +81,8 @@
       <div class="panel">
         <h2>공통 비고</h2>
         <p class="muted" id="q-notes-help" style="font-size: 13px; margin: 0 0 6px">
-          등록 구분에 맞는 문구가 견적서 비고 맨 위에 들어가고, 그 아래에 물질별 비고와 적용 환율이 붙습니다.
+          등록 구분에 맞는 문구가 견적서 비고에 들어갑니다. 상품에서 '직접 입력'이나 '표시 안 함'을 고르면 쓰지
+          않습니다.
         </p>
         <label for="q-notes"><b>후발등록</b></label>
         <textarea class="field" id="q-notes" v-model="s.common_note" style="min-height: 120px"></textarea>
@@ -113,8 +114,18 @@
         </p>
       </div>
     </div>
+    <p class="note warn q-prev-note" id="q-prev-note">
+      미리보기의 [비고]에는 <b>공통 비고만</b> 나옵니다. 상품마다 넣은 문구까지 보려면 <b>상품 수정 ③ 견적</b>의 [견적서
+      미리보기]를 누르세요.
+    </p>
     <div class="btns end">
-      <button class="btn" type="button" id="q-prev-one" :disabled="busy" @click="preview(false)">
+      <PreviewCase id="q-case" v-model="prevCase" /><button
+        class="btn"
+        type="button"
+        id="q-prev-one"
+        :disabled="busy"
+        @click="preview(false)"
+      >
         물질별 견적서 미리보기</button
       ><button class="btn" type="button" id="q-prev-all" :disabled="busy" @click="preview(true)">
         통합 견적서 미리보기</button
@@ -127,16 +138,21 @@
     :title="(shown.kind === '통합' ? '통합' : '물질별') + ' 견적서 미리보기 · 예시'"
     view-only
     @close="shown = null"
-  />
+    ><p class="note warn q-prev-note">
+      [비고]에는 <b>공통 비고만</b> 표시했습니다. 상품마다 넣은 문구는 이 미리보기에 나오지 않습니다.
+    </p></QuoteModal
+  >
 </template>
 <script setup>
 import { ref, reactive, onMounted } from 'vue';
 import { api } from '@/api';
 import ValidPeriod from '@/components/ValidPeriod.vue';
+import PreviewCase from '@/components/PreviewCase.vue';
 import QuoteModal from '@/components/QuoteModal.vue';
 import { typeAmount } from '@/composables/inputMask';
 import { run, toast } from '@/composables/ui';
 import { mockQset } from '@/domain/docs';
+import { caseValue, previewCase } from '@/domain/previewCase';
 import { sampleQuote } from '@/domain/sampleQuote';
 import { SIZE_NM, num } from '@/domain/format';
 import { otherValidSetting, validMonths, validPeriodText, VALID_MONTHS_DEFAULT } from '@/domain/quoteValid';
@@ -193,15 +209,21 @@ const draftSetting = () => ({
   other_valid_until_dt: valid.other.valid_until_dt,
   ...(s.value.common_same_yn === 'Y' ? { common_note_chg: s.value.common_note } : {})
 });
-const shown = ref(null);
+const shown = ref(null),
+  prevCase = ref(caseValue(true, 'NEW')); // 미리볼 양식과 등록 구분
 /** 저장하지 않은 내용까지 넣은 예시 견적서. 발급하지 않는다 */
 async function preview(combined) {
   busy.value = true;
   try {
     const data = await run(() => api.adminDocData());
-    const quote = sampleQuote(data, mockQset(seller.value, draftSetting(), draftFees()), combined);
+    const quote = sampleQuote(
+      data,
+      mockQset(seller.value, draftSetting(), draftFees()),
+      combined,
+      previewCase(prevCase.value)
+    );
     if (quote) shown.value = quote;
-    else toast('판매 중이고 가격이 있는 상품이 없어 미리보기를 만들 수 없습니다.');
+    else toast('이 구분으로 보여 줄 가격이 있는 상품이 없어 미리보기를 만들 수 없습니다.');
   } finally {
     busy.value = false;
   }
@@ -225,3 +247,8 @@ async function save() {
 }
 onMounted(load);
 </script>
+<style scoped>
+.q-prev-note {
+  border-left: 4px solid #ea580c;
+}
+</style>
