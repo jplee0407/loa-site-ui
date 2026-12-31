@@ -84,3 +84,22 @@ export function readValue(key, value) {
   if (key === 'owner_login' || key === 'quote_login') return value.replace(/^(\S+) *\(.+\)$/, '$1');
   return value;
 }
+
+const isCas = text => readHeader(text)?.key === 'cas_no';
+/** 'CAS No.' 칸이 있는 줄이 머리글. 칸 순서는 양식마다 달라도 된다. 없으면 -1 @param {unknown[][]} rows */
+export const headerRowOf = rows => rows.findIndex(cells => cells.some(isCas));
+/** 머리글 이름이 바뀌어 읽을 수 없는 칸의 이름. 꼭 있어야 하는 칸과, 금액·통화 가운데 하나만 있는 항목을 찾는다
+ * @param {ReturnType<typeof readHeader>[]} head */
+export function missingHeaders(head) {
+  const has = (kind, name) => head.some(h => h && h[kind] === name),
+    codes = kind => head.filter(h => h && h[kind]).map(h => h[kind]);
+  return [
+    ...COLUMNS.filter(c => c.required && !has('key', c.key)).map(c => c.label),
+    ...codes('currency')
+      .filter(code => !has('price', code))
+      .map(code => `${code} 금액`),
+    ...codes('price')
+      .filter(code => !has('currency', code))
+      .map(code => `${code} 통화`)
+  ];
+}

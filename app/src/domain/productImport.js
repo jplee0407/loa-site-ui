@@ -2,7 +2,7 @@
 //   오류 = 고쳐야 등록할 수 있음, 주의 = 등록자가 "맞음"으로 확인해야 등록할 수 있음
 //   check = 검증 항목(CHECKS), cell = 엑셀의 칸(가격은 price:항목 코드, 통화는 currency:항목 코드)
 import { parseCas, CAS_ERR } from './search';
-import { isWonOnly } from './priceGroups';
+import { AMOUNT_DIGITS, isWonOnly } from './priceGroups';
 import { priceOrderErrors } from './priceOrder';
 
 const CURRENCIES = ['KRW', 'EUR', 'USD'];
@@ -22,7 +22,7 @@ export const CHECKS = {
     { key: 'BAND', name: '최대 톤수', what: '0~3 중 하나인지' },
     { key: 'YN', name: 'Y/N 칸', what: 'Y 또는 N인지(판매, 화산협, 발암물질, 간소화 등)' },
     { key: 'ADMIN', name: '담당자', what: '등록된 관리자인지' },
-    { key: 'MONEY', name: '금액·통화', what: '숫자 12자리 이내인지, 통화가 KRW·EUR·USD 중 하나인지' },
+    { key: 'MONEY', name: '금액·통화', what: `숫자 ${AMOUNT_DIGITS}자리 이내인지, 통화가 KRW·EUR·USD 중 하나인지` },
     { key: 'WON_ONLY', name: '원화 고정', what: '시험자료 참조권이 아닌 금액에 유로·달러를 골랐는지' },
     {
       key: 'PRICE_ORDER',
@@ -146,7 +146,7 @@ function addPriceOrderErrors(add, row, saved, fx) {
 
 function priceProblem(code, amount, currency) {
   if (!/^\d*$/.test(amount)) return '금액은 숫자로만 입력해 주세요.';
-  if (amount.length > 12) return '금액은 12자리까지 입력할 수 있습니다.';
+  if (amount.length > AMOUNT_DIGITS) return `금액은 ${AMOUNT_DIGITS}자리까지 입력할 수 있습니다.`;
   if (!CURRENCIES.includes(currency)) return '통화는 KRW, EUR, USD 중 하나로 입력해 주세요.';
   if (isWonOnly(code) && currency !== 'KRW')
     return '유로·달러는 시험자료 참조권에만 쓸 수 있습니다. 이 항목은 원화로만 입력해 주세요.';

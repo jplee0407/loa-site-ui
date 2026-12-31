@@ -76,7 +76,8 @@ async def local_part(b):
     await pg.goto(U + 'admin/products/1'); await W(pg, 1200); await pg.select_option('#q-name', '3'); await W(pg, 300)
     qa = {k: await pg.input_value('#q-' + k) for k in ('title', 'tel', 'mail')}
     ok('TC-A4-04 견적 담당자를 고르면 직책·전화·이메일 자동', all(qa.values()) and '@' in qa['mail'], qa)
-    await pg.click('[data-sec=견적]'); await W(pg, 1200)
+    await pg.click('[data-sec=상품]'); await W(pg, 1200); await pg.reload(); await W(pg, 1200); ok('TC-A4-04 견적 담당자는 [상품 저장]으로 저장', await pg.input_value('#q-name') == '3')
+    await pg.fill('[data-item=OP]', '12345678901'); ok('TC-A4-63 가격은 9자리까지만 적힘', await pg.input_value('[data-item=OP]') == '123,456,789', await pg.input_value('[data-item=OP]'))
     # 판매중지 → 판매 재개 (상품 2 톨루엔), 삭제 (상품 8 염화수소)
     await pg.goto(U + 'admin/products/2'); await W(pg, 1200); await pg.click('#p-toggle'); await W(pg, 1200); s1 = await pg.inner_text('#p-st')
     await pg.click('#p-toggle'); await W(pg, 1200); s2 = await pg.inner_text('#p-st')

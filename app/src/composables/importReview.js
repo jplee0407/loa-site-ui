@@ -1,7 +1,7 @@
 // 일괄 등록의 검증 결과 (FR-42): 화면에 보일 줄 만들기, 올린 엑셀에 색칠해 내려받기, 엑셀에서 "맞음"을 고른 주의 읽기
 import { warnText } from '@/domain/productImport';
 import { normCas } from '@/domain/search';
-import { COLUMNS, OPTIONS, amountHeader, currencyHeader, readHeader } from './importForm';
+import { COLUMNS, OPTIONS, amountHeader, currencyHeader, headerRowOf, readHeader } from './importForm';
 import { safeCell, toXlsxBytes } from './xlsx';
 import { saveBlob } from './file';
 
@@ -116,16 +116,22 @@ export async function downloadReviewed({ file, sheetName, rows, items }) {
   addReviewSheet(wb, ws, issues, columns.of);
   for (const sheet of wb.worksheets) {
     joinDropdowns(sheet);
-    delete sheet.properties.outlineProperties; // exceljs가 이 속성을 표준과 다른 순서로 적어 엑셀이 파일을 열지 못한다. 양식은 줄 묶기를 쓰지 않는다
+    delete sheet.properties.outlineProperties; // exceljs가 이 속성을 표준과 다른 순서로 적어 엑셀이 파일을 열지 못한다. 줄 묶기는 이 속성이 없어도 된다
   }
   const bytes = await wb.xlsx.writeBuffer();
   saveBlob(new Blob([bytes]), file.name.replace(/(_검증결과)?\.\w+$/, '') + '_검증결과.xlsx');
 }
 
+const HEAD_WITHIN = 100; // 머리글을 찾아볼 줄 수
 function columnsOf(ws) {
   const text = cell => cell.text || '';
-  let headRow = 1;
-  while (headRow <= ws.rowCount && !/^CAS No\./.test(text(ws.getCell(headRow, 1)).trim())) headRow++;
+  const rows = [];
+  for (let no = 1; no <= Math.min(ws.rowCount, HEAD_WITHIN); no++) {
+    const cells = [];
+    ws.getRow(no).eachCell(cell => cells.push(text(cell)));
+    rows.push(cells);
+  }
+  const headRow = headerRowOf(rows) + 1;
   const of = {};
   ws.getRow(headRow).eachCell((cell, at) => {
     const h = readHeader(text(cell));

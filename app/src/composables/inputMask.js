@@ -54,11 +54,14 @@ export const vMobile = mask(formatMobile, {
 
 /** 금액 칸: 3자리마다 쉼표를 넣고 커서를 같은 자리에 둔다. 고치는 동안에는 맨 앞의 0도 남긴다
  * (6,000,000의 6을 지우고 다른 숫자를 넣을 수 있게). 앞의 0은 칸을 떠날 때 정리한다
- * @param {Event} e @returns {string} 칸에 남은 글자 */
-export function typeAmount(e) {
+ * @param {Event} e @param {number} [digits] 받을 숫자 자릿수. 넘는 숫자는 뺀다 @returns {string} 칸에 남은 글자 */
+export function typeAmount(e, digits) {
   const el = /** @type {HTMLInputElement} */ (e.target),
     right = el.value.length - (el.selectionStart ?? el.value.length); // 커서 오른쪽에 남은 글자 수
-  el.value = el.value.replace(/[^0-9]/g, '').replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  el.value = el.value
+    .replace(/[^0-9]/g, '')
+    .slice(0, digits)
+    .replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   const at = Math.max(0, el.value.length - right);
   el.setSelectionRange(at, at);
   return el.value;

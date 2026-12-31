@@ -47,7 +47,7 @@ import { loadFx } from './fx';
 import { BANDS, REQ_ST_NM as ST } from '@/domain/format';
 import { COMPANY_KEYS } from '@/domain/company';
 import { parseCas, normCas, CAS_ERR } from '@/domain/search';
-import { isWonOnly } from '@/domain/priceGroups';
+import { AMOUNT_DIGITS, isWonOnly } from '@/domain/priceGroups';
 import {
   importChanges,
   importErrors,
@@ -953,6 +953,7 @@ function checkPrices(prices) {
       .replace(/,/g, '')
       .trim();
     if (v && !/^\d+$/.test(v)) throw new BizError('금액은 숫자로만 입력해 주세요.');
+    if (v.length > AMOUNT_DIGITS) throw new BizError(`금액은 ${AMOUNT_DIGITS}자리까지 입력할 수 있습니다.`);
     if (isWonOnly(pr.item_cd) && pr.currency_cd !== 'KRW')
       throw new BizError('유로·달러는 시험자료 참조권에만 쓸 수 있습니다. 이 항목은 원화로만 입력해 주세요.');
     pr.price_amt = v;
@@ -980,7 +981,8 @@ const productCols = product => ({
   max_band: +product.max_band,
   sale_yn: product.sale_yn,
   kcia_yn: product.kcia_yn,
-  owner_admin_id: +product.owner_admin_id || null
+  owner_admin_id: +product.owner_admin_id || null,
+  ...('quote_admin_id' in product ? { quote_admin_id: +product.quote_admin_id } : {}) // 견적 담당자도 ① 상품에서 고른다 (FR-41)
 });
 const NOTE_KINDS = [
   ['quote_note', 'quote_note_mode_cd', '후발등록'],
@@ -1014,7 +1016,6 @@ function quoteNoteCols(product, saved) {
   return cols;
 }
 const quoteCols = (product, saved) => ({
-  quote_admin_id: +product.quote_admin_id,
   ...quoteNoteCols(product, saved),
   ...('keco_note' in product ? { keco_note: product.keco_note == null ? null : String(product.keco_note).trim() } : {}), // null 기본 문구, 빈 글자는 넣지 않음
   ...('alpha_yn' in product ? { alpha_yn: yn(product.alpha_yn !== 'N') } : {})

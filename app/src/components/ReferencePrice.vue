@@ -1,6 +1,6 @@
 <!-- 상품 가격 설정의 '협의체 참조권' 상자 (FR-43): 견적서에 한 줄로 합쳐지는 운영비용·시험자료·정부생산자료와 톤수별 합계 -->
 <template>
-  <div class="pg wide" id="ref-price">
+  <div class="pg" id="ref-price">
     <h4>{{ LINE_NM.REF }} <small class="muted">견적서에는 ①②③을 더한 금액 한 줄로 나옵니다</small></h4>
     <div class="common" data-pg="op">
       <b
@@ -22,7 +22,7 @@
               </th>
             </template>
             <th class="sign"></th>
-            <th class="sum">합계 (① + ② + ③)<small>견적서의 협의체 참조권 금액</small></th>
+            <th class="sum">합계<small>① + ② + ③</small></th>
           </tr>
         </thead>
         <tbody>
@@ -98,13 +98,19 @@ const sumText = ({ state, total }) =>
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 16px;
-  margin-bottom: 8px;
-  padding: 8px 0 12px;
+  margin-bottom: 4px;
+  padding: 2px 0 6px;
   border-bottom: 1px solid #cbd5e1;
   font-size: 13.5px;
 }
 .common :deep(.pi) {
-  width: 240px;
+  width: 150px;
+}
+.common small {
+  font-weight: 400;
+}
+#ref-price :deep(.pi select) {
+  width: 60px;
 }
 .wrong :deep(input) {
   border-color: #dc2626;
@@ -128,39 +134,6 @@ const sumText = ({ state, total }) =>
   margin: 4px 0 0;
   padding-left: 18px;
 }
-.common small {
-  font-weight: 400;
-}
-tbody th,
-tbody td {
-  vertical-align: top;
-}
-tbody th {
-  line-height: 36px;
-  white-space: nowrap;
-}
-.exchanged {
-  display: block;
-  padding: 2px 8px 4px 0;
-  font-size: 12px;
-  text-align: right;
-  white-space: nowrap;
-}
-/* 톤수마다 ① + ② + ③ = 합계 식으로 보이게. 칸 너비는 화면 폭에 맞춰 늘고 줄고, 아주 좁으면 옆으로 밀어 봄 */
-.scroll {
-  overflow-x: auto;
-}
-table {
-  min-width: 780px;
-  table-layout: fixed;
-}
-.pg.wide thead th {
-  color: #0f172a;
-  font-size: 13px;
-  font-weight: 700;
-  vertical-align: bottom;
-  white-space: nowrap;
-}
 .no {
   display: inline-grid;
   place-items: center;
@@ -174,51 +147,71 @@ table {
   font-style: normal;
   font-weight: 700;
 }
+/* 톤수마다 ① + ② + ③ = 합계 식으로 보이게. 아주 좁으면 옆으로 밀어 봄 */
+.scroll {
+  overflow-x: auto;
+}
+.pg table {
+  min-width: 620px;
+  table-layout: fixed;
+}
+.pg thead th {
+  color: #0f172a;
+  font-weight: 700;
+  vertical-align: bottom;
+  white-space: nowrap;
+}
+.pg tbody th,
+.pg tbody td {
+  line-height: 29px;
+  vertical-align: top;
+  white-space: nowrap;
+}
 .tonnage {
-  width: 78px;
+  width: 82px;
 }
 .data {
-  width: 21%;
+  width: 25%;
 }
-.pg.wide td:not([class]) {
-  width: auto;
-}
-.pg.wide .sign {
-  width: 28px;
-  padding: 4px 2px;
+.pg .sign {
+  width: 20px;
+  padding: 2px 0;
   color: #2563eb;
   font-size: 18px;
   font-weight: 700;
-  line-height: 36px;
   text-align: center;
 }
-.pg.wide .operating,
-.pg.wide .sum {
-  width: 15.5%;
-  padding: 4px 14px 4px 8px;
+.pg .operating,
+.pg .sum {
+  width: 96px;
+  padding: 2px 6px;
   text-align: right;
-  white-space: nowrap;
 }
-.pg.wide .sum {
-  width: 18%;
-  padding-right: 10px;
+.pg .sum {
+  width: 112px;
 }
-td.operating {
+.pg td.operating {
   background: #f8fafc;
   color: #475569;
-  line-height: 36px;
 }
-.pg.wide thead th.sum {
+.pg th.sum {
   color: #1e3a8a;
 }
-.sum small {
-  display: block;
-  font-weight: 400;
-}
-td.sum {
+.pg td.sum {
   background: #f0f5ff;
   color: #1e3a8a;
   font-weight: 700;
-  line-height: 36px;
+}
+.sum small {
+  display: block;
+  font-size: 11px;
+  font-weight: 400;
+}
+.pg .exchanged {
+  display: block;
+  padding: 2px 8px 4px 0;
+  font-size: 12px;
+  line-height: 1.6;
+  text-align: right;
 }
 </style>

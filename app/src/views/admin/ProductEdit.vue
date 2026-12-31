@@ -1,38 +1,74 @@
 <template>
-  <h1 id="ttl">{{ pid ? '상품 수정' : '상품 등록' }}</h1>
-  <div v-if="ready" class="pe-cols">
-    <SectionNav class="pe-nav" :items="SECS" />
-    <div class="pe-main">
-      <form id="pform" @submit.prevent="save('ALL')">
-        <section class="panel cat" id="c-prod">
-          <h2><span class="catno">1</span>상품 <small class="muted">물질 기본 정보와 판매 구분</small></h2>
-          <div class="form">
-            <label class="req">물질명</label><input id="p-name" v-model="p.name_ko" /><label>영문명</label
-            ><input id="p-en" v-model="p.name_en" @input="compareSoon" /><label class="req">CAS No.</label
-            ><input id="p-cas" v-model="p.cas_no" @blur="checkCas" /><span class="hint err" id="dup">{{ dup }}</span
-            ><label class="req">KE 번호</label><input id="p-ke" v-model="p.ke_no" @input="compareSoon" /><span
+  <div class="pe-head">
+    <h1 id="ttl">{{ pid ? '상품 수정' : '상품 등록' }}</h1>
+    <SectionNav v-if="ready" :items="SECS" />
+  </div>
+  <div v-if="ready" class="pe-main">
+    <form id="pform" @submit.prevent="save('ALL')">
+      <section class="panel cat" id="c-prod">
+        <h2>
+          <span class="catno">1</span>상품 <small class="muted">물질 기본 정보와 판매 구분</small
+          ><button class="btn primary sec-save" type="button" data-sec="상품" @click="save('PRODUCT')">
+            상품 저장
+          </button>
+        </h2>
+        <div class="form pe-two">
+          <h3 class="pe-g">물질 정보</h3>
+          <label class="req">물질명</label><input id="p-name" v-model="p.name_ko" /> <label>영문명</label
+          ><input id="p-en" v-model="p.name_en" @input="compareSoon" /> <label class="req">CAS No.</label>
+          <div>
+            <input id="p-cas" v-model="p.cas_no" @blur="checkCas" /><span v-if="dup" class="hint err" id="dup">{{
+              dup
+            }}</span>
+          </div>
+          <label class="req">KE 번호</label>
+          <div>
+            <input id="p-ke" v-model="p.ke_no" @input="compareSoon" /><span
+              v-if="listed.text"
               class="hint"
               :class="listed.kind"
               id="p-listed"
               >{{ listed.text }}</span
             >
-            <label>판매 구분</label
-            ><select id="p-sale" v-model="p.sale_yn">
-              <option value="Y">판매</option>
-              <option value="N">비판매</option>
-            </select>
-            <label>화산협 구분</label
-            ><select id="p-kcia" v-model="p.kcia_yn">
+          </div>
+          <h3 class="pe-g">판매 설정</h3>
+          <label>판매 구분</label
+          ><select id="p-sale" v-model="p.sale_yn">
+            <option value="Y">판매</option>
+            <option value="N">비판매</option>
+          </select>
+          <label>최대 톤수</label
+          ><select id="p-max" v-model.number="p.max_band">
+            <option v-for="(b, i) in BANDS" :key="i" :value="i">{{ b }}</option>
+          </select>
+          <label>화산협 구분</label>
+          <div>
+            <select id="p-kcia" v-model="p.kcia_yn">
               <option value="Y">화산협 (한국화학산업협회, KCIA)</option>
               <option value="N">비화산협</option></select
-            ><span class="hint"
-              >화산협 물질은 화산협 참조권 구매신청서·워터마크, 비화산협 물질은 티오이십일 양식·워터마크를 씁니다.</span
-            >
-            <label>최대 톤수</label
-            ><select id="p-max" v-model.number="p.max_band">
-              <option v-for="(b, i) in BANDS" :key="i" :value="i">{{ b }}</option>
-            </select>
-            <label>실무 담당자</label>
+            ><span class="hint">신청서 양식과 워터마크가 정해집니다.</span>
+          </div>
+          <label>판매 상태</label>
+          <div v-if="pid" id="p-state" class="pe-state">
+            <span id="p-st" class="tag" :class="p.status_cd === 'ON_SALE' ? 'ok' : 'no'">{{
+              p.status_cd === 'ON_SALE' ? '판매중' : '판매중지'
+            }}</span>
+            <div class="btns">
+              <button class="btn" type="button" id="p-toggle" @click="toggle">
+                {{ p.status_cd === 'ON_SALE' ? '판매중지' : '판매 재개' }}</button><button
+                class="btn danger"
+                type="button"
+                id="p-del"
+                @click="delAsk = true"
+              >
+                상품 삭제
+              </button>
+            </div>
+          </div>
+          <span v-else class="muted">저장하면 판매중이 됩니다.</span>
+          <h3 class="pe-g">담당자</h3>
+          <label>실무 담당자</label>
+          <div class="pe-full">
             <div class="owner-row">
               <select
                 id="p-owner"
@@ -51,196 +87,12 @@
                 담당자 이력
               </button>
               <span class="muted" id="owner-hint" style="font-size: 13px">{{
-                lead ? '알림 메일·내 담당 필터 기준' : '본부장·팀장만 바꿀 수 있습니다'
+                lead ? '구매요청을 처리하고 알림 메일을 받는 사람입니다.' : '본부장·팀장만 바꿀 수 있습니다'
               }}</span>
             </div>
           </div>
-          <div v-if="pid" class="subpanel" id="p-state">
-            <h3>
-              판매 상태
-              <span id="p-st"
-                ><span class="tag" :class="p.status_cd === 'ON_SALE' ? 'ok' : 'no'">{{
-                  p.status_cd === 'ON_SALE' ? '판매중' : '판매중지'
-                }}</span></span
-              >
-            </h3>
-            <div class="btns">
-              <button class="btn" type="button" id="p-toggle" @click="toggle">
-                {{ p.status_cd === 'ON_SALE' ? '판매중지' : '판매 재개' }}</button><button
-                class="btn danger"
-                type="button"
-                id="p-del"
-                @click="delAsk = true"
-              >
-                상품 삭제
-              </button>
-            </div>
-            <p class="muted" style="font-size: 12px; margin: 6px 0 0">
-              판매중지하면 검색 결과에 나오지 않고 상품 목록의 상태가 '판매중지'로 바뀝니다.
-            </p>
-          </div>
-          <div class="sec-foot">
-            <span class="muted">① 상품 구분만 저장합니다 · 다른 구분은 그대로</span
-            ><button class="btn primary sec-save" type="button" data-sec="상품" @click="save('PRODUCT')">
-              상품 저장
-            </button>
-          </div>
-        </section>
-        <section class="panel cat" id="c-price">
-          <h2>
-            <span class="catno">2</span>가격
-            <small class="muted">견적서와 참조권 구매신청서에 쓰는 항목별 금액 · 판매물질만</small>
-          </h2>
-          <div id="prices">
-            <div class="flags">
-              <label class="check"
-                ><input
-                  type="checkbox"
-                  id="p-noncarc"
-                  true-value="Y"
-                  false-value="N"
-                  v-model="p.noncarc_yn"
-                  :disabled="!lead"
-                />
-                비발암물질</label
-              ><label class="check"
-                ><input
-                  type="checkbox"
-                  id="p-carc"
-                  true-value="Y"
-                  false-value="N"
-                  v-model="p.carc_yn"
-                  :disabled="!lead"
-                />
-                발암물질 <small class="muted">둘 다 고르면 견적은 발암 금액</small></label
-              >
-              <label class="check"
-                ><input
-                  type="checkbox"
-                  id="p-simple"
-                  true-value="Y"
-                  false-value="N"
-                  v-model="p.simple_yn"
-                  :disabled="!lead"
-                />
-                간소화 등록
-                <small class="muted"
-                  >위해성 비용은 10톤 이상이고 전문가/소비자 용도가 있을 때만, 노출평가는 신규 1개 금액</small
-                ></label
-              >
-            </div>
-            <p v-if="!lead" class="muted" id="price-lock" style="font-size: 13px; margin: 0 0 6px">
-              잠긴 금액은 본부장·팀장만 고칠 수 있습니다.
-            </p>
-            <template v-for="top in PRICE_TOPS" :key="top">
-              <h3 class="pg-top">{{ top }}</h3>
-              <div class="pg-list">
-                <!-- 정부수입인지: 물질별 가격이 아니라 기업 구분별 금액 (FR-66) -->
-                <div v-if="top === STAMP_TOP" class="pg wide" id="stamp-ro">
-                  <h4>
-                    {{ LINE_NM.STAMP }}
-                    <small class="muted"
-                      >모든 물질이 같은 금액 · 여기서는 보기만 합니다.
-                      <router-link to="/admin/quote-setting">견적서 양식 관리에서 고치기</router-link></small
-                    >
-                  </h4>
-                  <table>
-                    <thead>
-                      <tr>
-                        <th></th>
-                        <th>후발등록</th>
-                        <th>변경등록</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <tr v-for="f in stamps" :key="f.company_size_cd">
-                        <th>{{ SIZE_NM[f.company_size_cd] }}</th>
-                        <td>{{ comma(f.fee_amt) }}원</td>
-                        <td>{{ comma(f.chg_fee_amt) }}원</td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
-                <ReferencePrice
-                  v-if="top === PRICE_TOPS[0]"
-                  v-slot="{ item, label }"
-                  :price="price"
-                  :max-band="Number(p.max_band)"
-                  :fx="data.FX"
-                >
-                  <PriceInput
-                    v-if="price[item]"
-                    v-model:cur="price[item].currency_cd"
-                    v-model:amt="price[item].price_amt"
-                    :item="item"
-                    :label="label"
-                    :format="comma"
-                    :disabled="!canEditPrice(role, editCd[item])"
-                    :won-only="isWonOnly(item)"
-                  />
-                </ReferencePrice>
-                <div
-                  v-for="g in PRICE_GROUPS.filter(x => x.top === top && !REF_GROUP_KEYS.includes(x.key))"
-                  :key="g.key"
-                  class="pg"
-                  :class="{ wide: g.cols }"
-                  :data-pg="g.key"
-                >
-                  <h4>
-                    {{ g.t }} <small v-if="g.note" class="muted">{{ g.note }}</small>
-                  </h4>
-                  <table>
-                    <thead v-if="g.cols">
-                      <tr>
-                        <th></th>
-                        <th v-for="c in g.cols" :key="c">{{ c }}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <template v-for="r in g.rows" :key="r.n">
-                        <tr v-if="r.sec" class="pg-sec">
-                          <th :colspan="(g.cols ? g.cols.length : 1) + 1">{{ r.sec }}</th>
-                        </tr>
-                        <tr>
-                          <th>
-                            {{ r.n }}<small v-if="r.note" class="muted">{{ r.note }}</small>
-                          </th>
-                          <td v-for="(cd, i) in r.cds" :key="cd">
-                            <PriceInput
-                              v-if="price[cd]"
-                              v-model:cur="price[cd].currency_cd"
-                              v-model:amt="price[cd].price_amt"
-                              :item="cd"
-                              :label="g.t + ' ' + priceRowName(g, r, i)"
-                              :format="comma"
-                              :disabled="!canEditPrice(role, editCd[cd])"
-                              :won-only="isWonOnly(cd)"
-                            />
-                          </td>
-                        </tr>
-                      </template>
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </template>
-          </div>
-          <p class="muted" style="font-size: 12px">
-            금액이 없거나 0이면 '-'로 보입니다. 시험자료 참조권이 '-'인 구간은 구매자가 고를 수 없고 [문의하기]가
-            표시됩니다. 노출평가·서류 작성·별지 26호는 금액이 없으면 구매자가 고를 수 없습니다. 견적서에는
-            운영비용·시험자료·정부생산자료를 합쳐 '협의체 참조권' 한 줄로 나옵니다.
-          </p>
-          <div class="sec-foot">
-            <span class="muted">② 가격 구분만 저장합니다 · 다른 구분은 그대로</span
-            ><button class="btn primary sec-save" type="button" data-sec="가격" @click="save('PRICE')">
-              가격 저장
-            </button>
-          </div>
-        </section>
-        <section class="panel cat" id="c-quote">
-          <h2><span class="catno">3</span>견적 <small class="muted">견적서에 들어가는 정보</small></h2>
-          <div class="form">
-            <label class="req">견적 담당자</label>
+          <label class="req">견적 담당자</label>
+          <div class="pe-full">
             <div class="inline" style="flex-wrap: wrap">
               <select class="field" id="q-name" style="max-width: 240px" v-model.number="p.quote_admin_id">
                 <option v-for="a in admins" :key="a.admin_id" :value="a.admin_id">
@@ -272,136 +124,259 @@
                 style="max-width: 200px"
               />
             </div>
-            <label>견적서 비고</label>
-            <div class="tri-grid">
-              <QuoteNoteBox
-                v-for="n in QUOTE_NOTES"
-                :key="n.field"
-                v-model:mode="p[n.modeKey]"
-                v-model:text="p[n.textKey]"
-                :field="n.field"
-                :title="n.title"
-                :common="commonNote(n.isChange)"
-              />
-            </div>
-            <label>한국환경공단<br /><small class="muted">안내 문구</small></label>
-            <div>
-              <textarea
-                id="p-keco"
-                v-model="p.keco_note"
-                :disabled="!hasGov"
-                style="min-height: 96px; width: 100%"
-              ></textarea>
-              <span class="hint">{{
-                hasGov
-                  ? '정부생산자료 가격이 있어 견적서와 신청서의 비고에 들어갑니다. 비우고 저장하면 넣지 않습니다.'
-                  : '② 가격에 정부생산자료 금액을 넣으면 쓸 수 있습니다.'
-              }}</span>
-            </div>
-          </div>
-          <div class="btns" style="margin-top: 12px">
-            <button class="btn" type="button" id="q-prev" @click="previewQuote">📄 견적서 미리보기</button
-            ><PreviewCase id="q-reg" v-model="quoteCase" :max="p.max_band" /><span class="muted" style="font-size: 12px"
-              >저장 전 입력 내용으로, 이 물질의 비고와 환경공단 안내까지 견적서에 나오는 그대로 보여 줍니다.</span
+            <span class="hint"
+              >견적서에 이름·전화·이메일이 표시됩니다. 전화와 이메일은 [관리자 계정 관리]에서 고칩니다.</span
             >
           </div>
-          <div class="sec-foot">
-            <span class="muted">③ 견적 구분만 저장합니다 · 다른 구분은 그대로</span
-            ><button class="btn primary sec-save" type="button" data-sec="견적" @click="save('QUOTE')">
-              견적 저장
-            </button>
-          </div>
-        </section>
-        <section class="panel cat" id="c-app">
-          <h2>
-            <span class="catno">4</span>참조권 구매신청서
-            <small class="muted"
-              >물질마다 다른 부분만 넣습니다 · 비워 두면(공통 따름) 공통 양식 내용이 들어갑니다</small
-            >
-          </h2>
-          <div class="tri-grid">
-            <div class="tri" :class="{ 'is-cus': A.foot.m === 'cus', 'is-hide': A.foot.m === 'hide' }" data-f="foot">
-              <div class="tri-h">
-                <b>[별지 2] 판매 범위 각주</b
-                ><small class="muted"> 이 물질에만 들어갑니다 · 비워 두면 각주를 넣지 않습니다</small>
-              </div>
-              <textarea
-                class="field"
-                id="a-foot"
-                v-model="A.foot.t"
-                @input="A.foot.m = A.foot.t.trim() ? 'cus' : 'inh'"
-                placeholder="예) * 협의체의 최대 등록 톤수구간은 100톤 이상 1,000톤 미만으로 등록함에 따라 본 협의체는 1,000톤 미만 참조권만 판매"
-              ></textarea>
-            </div>
-            <NoteModeBox
-              v-model:mode="A.notes.m"
-              v-model:text="notesTxt"
-              field="a-notes"
-              title="[별지 2] 비고 항목 · 후발등록"
-              :common="(base.notes || []).join('\n')"
-              common-from="공통 문구 · 신청서 양식 관리에서 고칩니다 (여기서는 수정할 수 없음)"
-              hidden-text="이 상품 신청서에는 비고 항목을 넣지 않습니다."
-              help="한 줄에 한 항목, 번호도 직접 입력 (예: 1. …)"
-            />
-            <NoteModeBox
-              v-model:mode="A.notesChg.m"
-              v-model:text="notesChgTxt"
-              field="a-notes-chg"
-              title="[별지 2] 비고 항목 · 변경등록"
-              :common="(baseChg.notes || []).join('\n')"
-              common-from="공통 문구 · 신청서 양식 관리에서 고칩니다 (여기서는 수정할 수 없음)"
-              hidden-text="이 상품 신청서에는 비고 항목을 넣지 않습니다."
-              help="한 줄에 한 항목, 번호도 직접 입력 (예: 1. …)"
-            />
-            <div class="tri" :class="{ 'is-hide': p.alpha_yn === 'N' }" data-f="alpha">
-              <div class="tri-h">
-                <b>α(노출 시나리오) 안내 박스</b>
-                <small class="alpha-where">비고에 (α)가 포함된 문장의 하단에 들어갑니다 · 여기서는 보기만 합니다.</small
-                ><span class="seg3"
-                  ><label v-for="[v, name] in ALPHA_MODES" :key="v"
-                    ><input type="radio" name="a-alpha" :value="v" v-model="p.alpha_yn" /> {{ name }}</label
-                  ></span
-                >
-              </div>
-              <template v-if="p.alpha_yn !== 'N' && alphaText.length">
-                <p id="a-alpha" class="alpha-kind">
-                  <small>② 가격에서 고른 구분</small><b>{{ alphaKindName }}</b>
-                </p>
-                <AlphaPreview id="a-alpha-text" :lines="alphaText" :inherited="true" />
-              </template>
-              <div class="inh" id="i-alpha">{{ alphaHint }}</div>
-            </div>
-          </div>
-          <div class="btns" style="margin-top: 12px">
-            <button class="btn" type="button" id="a-prev" @click="preview">📄 신청서 미리보기</button
-            ><PreviewCase id="a-reg" v-model="prevCase" :max="p.max_band" /><span class="muted" style="font-size: 12px"
-              >저장 전 입력 내용으로 공통 양식과 합쳐 보여 줍니다. 노란색은 이 상품에서 넣은 부분입니다.</span
-            >
-          </div>
-          <p class="muted" style="font-size: 12px; margin: 8px 0 0">
-            약관·별지 1·별지 3과 '공통 따름'에 들어가는 [별지 2] 공통 문구(비고)는 '참조권 신청서 양식관리'에서
-            고칩니다.
-          </p>
-          <div class="sec-foot">
-            <span class="muted">④ 참조권 구매신청서 구분만 저장합니다 · 다른 구분은 그대로</span
-            ><button class="btn primary sec-save" type="button" data-sec="참조권 구매신청서" @click="save('APP')">
-              참조권 구매신청서 저장
-            </button>
-          </div>
-        </section>
-        <div class="btns end savebar">
-          <router-link class="btn ghost" to="/admin/products">목록</router-link
-          ><button class="btn primary">전체저장</button>
         </div>
-      </form>
-      <div v-if="pid" class="panel cat" id="c-hist">
+      </section>
+      <section class="panel cat" id="c-price">
         <h2>
-          <span class="catno">5</span>현재 가격
-          <button class="btn sm" type="button" id="ph-more" style="margin-left: auto" @click="histAll = !histAll">
-            {{ histAll ? '현재 가격만 보기' : '세부 변경이력 보기' }}
+          <span class="catno">2</span>가격
+          <small class="muted">견적서와 참조권 구매신청서에 쓰는 항목별 금액 · 판매물질만</small>
+          <button class="btn primary sec-save" type="button" data-sec="가격" @click="save('PRICE')">가격 저장</button>
+        </h2>
+        <div id="prices">
+          <div class="flags">
+            <label class="check"
+              ><input
+                type="checkbox"
+                id="p-noncarc"
+                true-value="Y"
+                false-value="N"
+                v-model="p.noncarc_yn"
+                :disabled="!lead"
+              />
+              비발암물질</label
+            ><label class="check"
+              ><input
+                type="checkbox"
+                id="p-carc"
+                true-value="Y"
+                false-value="N"
+                v-model="p.carc_yn"
+                :disabled="!lead"
+              />
+              발암물질 <small class="muted">둘 다 고르면 견적은 발암 금액</small></label
+            >
+            <label class="check"
+              ><input
+                type="checkbox"
+                id="p-simple"
+                true-value="Y"
+                false-value="N"
+                v-model="p.simple_yn"
+                :disabled="!lead"
+              />
+              간소화 등록
+              <small class="muted"
+                >위해성 비용은 10톤 이상이고 전문가/소비자 용도가 있을 때만, 노출평가는 신규 1개 금액</small
+              ></label
+            >
+          </div>
+          <p v-if="!lead" class="muted" id="price-lock" style="font-size: 13px; margin: 0 0 6px">
+            잠긴 금액은 본부장·팀장만 고칠 수 있습니다.
+          </p>
+          <h3 class="pe-g pg-top">{{ PRICE_TOPS[0] }}</h3>
+          <div class="pe-ref">
+            <ReferencePrice v-slot="{ item, label }" :price="price" :max-band="Number(p.max_band)" :fx="data.FX">
+              <PriceInput
+                v-if="price[item]"
+                v-bind="inputOf(item)"
+                v-model:cur="price[item].currency_cd"
+                v-model:amt="price[item].price_amt"
+                :label="label"
+              />
+            </ReferencePrice>
+            <PriceGroupBox v-slot="{ item, label }" :group="groupOf('ref2')">
+              <PriceInput
+                v-if="price[item]"
+                v-bind="inputOf(item)"
+                v-model:cur="price[item].currency_cd"
+                v-model:amt="price[item].price_amt"
+                :label="label"
+              />
+            </PriceGroupBox>
+          </div>
+          <div class="pe-low">
+            <ul class="pe-help">
+              <li>금액이 없거나 0이면 '-'로 보입니다.</li>
+              <li>시험자료 참조권이 '-'인 톤수는 구매자가 고를 수 없고 [문의하기]가 나옵니다.</li>
+            </ul>
+            <h3 class="pe-g pg-top">{{ STAMP_TOP }}</h3>
+            <div class="pg" id="stamp-ro">
+              <h4>
+                {{ LINE_NM.STAMP }}
+                <small class="muted"
+                  >모든 물질 공통 · <router-link to="/admin/quote-setting">양식 관리에서 고치기</router-link></small
+                >
+              </h4>
+              <table>
+                <thead>
+                  <tr>
+                    <th></th>
+                    <th>후발등록</th>
+                    <th>변경등록</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="f in stamps" :key="f.company_size_cd">
+                    <th>{{ SIZE_NM[f.company_size_cd] }}</th>
+                    <td>{{ comma(f.fee_amt) }}원</td>
+                    <td>{{ comma(f.chg_fee_amt) }}원</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <h3 class="pe-g pg-top">{{ PRICE_TOPS[2] }}</h3>
+          <div class="pe-consult">
+            <div v-for="keys in CONSULTING" :key="keys[0]" class="pe-stack">
+              <PriceGroupBox v-for="k in keys" :key="k" v-slot="{ item, label }" :group="groupOf(k)">
+                <PriceInput
+                  v-if="price[item]"
+                  v-bind="inputOf(item)"
+                  v-model:cur="price[item].currency_cd"
+                  v-model:amt="price[item].price_amt"
+                  :label="label"
+                />
+              </PriceGroupBox>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section class="panel cat" id="c-quote">
+        <h2>
+          <span class="catno">3</span>견적 <small class="muted">견적서에 들어가는 정보</small
+          ><button class="btn primary sec-save" type="button" data-sec="견적" @click="save('QUOTE')">견적 저장</button>
+        </h2>
+        <div class="form">
+          <h3 class="pe-g">견적서 비고</h3>
+          <div class="tri-grid pe-pair pe-all">
+            <QuoteNoteBox
+              v-for="n in QUOTE_NOTES"
+              :key="n.field"
+              v-model:mode="p[n.modeKey]"
+              v-model:text="p[n.textKey]"
+              :field="n.field"
+              :title="n.title"
+              :common="commonNote(n.isChange)"
+            />
+          </div>
+          <h3 class="pe-g">한국환경공단 안내 문구</h3>
+          <div class="pe-all">
+            <textarea
+              id="p-keco"
+              v-model="p.keco_note"
+              :disabled="!hasGov"
+              style="min-height: 58px; width: 100%"
+            ></textarea>
+            <span class="hint">{{
+              hasGov
+                ? '정부생산자료 가격이 있어 견적서와 신청서의 비고에 들어갑니다. 비우고 저장하면 넣지 않습니다.'
+                : '② 가격에 정부생산자료 금액을 넣으면 쓸 수 있습니다.'
+            }}</span>
+          </div>
+        </div>
+        <div class="btns" style="margin-top: 12px">
+          <button class="btn" type="button" id="q-prev" @click="previewQuote">📄 견적서 미리보기</button
+          ><PreviewCase id="q-reg" v-model="quoteCase" :max="p.max_band" /><span class="muted" style="font-size: 12px"
+            >저장 전 입력 내용으로, 이 물질의 비고와 환경공단 안내까지 견적서에 나오는 그대로 보여 줍니다.</span
+          >
+        </div>
+      </section>
+      <section class="panel cat" id="c-app">
+        <h2>
+          <span class="catno">4</span>참조권 구매신청서
+          <small class="muted">물질마다 다른 부분만 넣습니다 · 비워 두면(공통 따름) 공통 양식 내용이 들어갑니다</small>
+          <button class="btn primary sec-save" type="button" data-sec="참조권 구매신청서" @click="save('APP')">
+            신청서 저장
           </button>
         </h2>
-        <div id="ph"><PriceHistView :data="hist" :brief="!histAll" :stamps="histAll ? [] : stamps" /></div>
+        <div class="tri-grid">
+          <div class="tri" :class="{ 'is-cus': A.foot.m === 'cus', 'is-hide': A.foot.m === 'hide' }" data-f="foot">
+            <div class="tri-h">
+              <b>[별지 2] 판매 범위 각주</b
+              ><small class="muted"> 이 물질에만 들어갑니다 · 비워 두면 각주를 넣지 않습니다</small>
+            </div>
+            <textarea
+              class="field"
+              id="a-foot"
+              v-model="A.foot.t"
+              @input="A.foot.m = A.foot.t.trim() ? 'cus' : 'inh'"
+              placeholder="예) * 협의체의 최대 등록 톤수구간은 100톤 이상 1,000톤 미만으로 등록함에 따라 본 협의체는 1,000톤 미만 참조권만 판매"
+            ></textarea>
+          </div>
+          <NoteModeBox
+            v-model:mode="A.notes.m"
+            v-model:text="notesTxt"
+            field="a-notes"
+            title="[별지 2] 비고 항목 · 후발등록"
+            :common="(base.notes || []).join('\n')"
+            common-from="공통 문구 · 신청서 양식 관리에서 고칩니다 (여기서는 수정할 수 없음)"
+            hidden-text="이 상품 신청서에는 비고 항목을 넣지 않습니다."
+            help="한 줄에 한 항목, 번호도 직접 입력 (예: 1. …)"
+          />
+          <NoteModeBox
+            v-model:mode="A.notesChg.m"
+            v-model:text="notesChgTxt"
+            field="a-notes-chg"
+            title="[별지 2] 비고 항목 · 변경등록"
+            :common="(baseChg.notes || []).join('\n')"
+            common-from="공통 문구 · 신청서 양식 관리에서 고칩니다 (여기서는 수정할 수 없음)"
+            hidden-text="이 상품 신청서에는 비고 항목을 넣지 않습니다."
+            help="한 줄에 한 항목, 번호도 직접 입력 (예: 1. …)"
+          />
+          <div class="tri" :class="{ 'is-hide': p.alpha_yn === 'N' }" data-f="alpha">
+            <div class="tri-h">
+              <b>α(노출 시나리오) 안내 박스</b>
+              <small class="alpha-where">비고에 (α)가 포함된 문장의 하단에 들어갑니다 · 여기서는 보기만 합니다.</small
+              ><span class="seg3"
+                ><label v-for="[v, name] in ALPHA_MODES" :key="v"
+                  ><input type="radio" name="a-alpha" :value="v" v-model="p.alpha_yn" /> {{ name }}</label
+                ></span
+              >
+            </div>
+            <template v-if="p.alpha_yn !== 'N' && alphaText.length">
+              <p id="a-alpha" class="alpha-kind">
+                <small>② 가격에서 고른 구분</small><b>{{ alphaKindName }}</b>
+              </p>
+              <AlphaPreview id="a-alpha-text" :lines="alphaText" :inherited="true" />
+            </template>
+            <div class="inh" id="i-alpha">{{ alphaHint }}</div>
+          </div>
+        </div>
+        <div class="btns" style="margin-top: 12px">
+          <button class="btn" type="button" id="a-prev" @click="preview">📄 신청서 미리보기</button
+          ><PreviewCase id="a-reg" v-model="prevCase" :max="p.max_band" /><span class="muted" style="font-size: 12px"
+            >저장 전 입력 내용으로 공통 양식과 합쳐 보여 줍니다. 노란색은 이 상품에서 넣은 부분입니다.</span
+          >
+        </div>
+        <p class="muted" style="font-size: 12px; margin: 8px 0 0">
+          약관·별지 1·별지 3과 '공통 따름'에 들어가는 [별지 2] 공통 문구(비고)는 '참조권 신청서 양식관리'에서 고칩니다.
+        </p>
+      </section>
+      <div class="btns end savebar">
+        <router-link class="btn ghost" to="/admin/products">목록</router-link
+        ><button class="btn primary">전체저장</button>
+      </div>
+    </form>
+    <div v-if="pid" class="panel cat" id="c-hist">
+      <h2>
+        <span class="catno">5</span>현재 가격
+        <button class="btn sm" type="button" id="ph-open" style="margin-left: auto" @click="histOpen = !histOpen">
+          {{ histOpen ? '접기' : '펼치기' }}</button><button
+          v-if="histOpen"
+          class="btn sm"
+          type="button"
+          id="ph-more"
+          @click="histAll = !histAll"
+        >
+          {{ histAll ? '현재 가격만 보기' : '세부 변경이력 보기' }}
+        </button>
+      </h2>
+      <div v-if="histOpen" id="ph">
+        <PriceHistView :data="hist" :brief="!histAll" :stamps="histAll ? [] : stamps" />
       </div>
     </div>
   </div>
@@ -443,10 +418,11 @@ import { useTabTitle } from '@/composables/adminTabs';
 import Modal from '@/components/Modal.vue';
 import OwnerHistory from '@/components/OwnerHistory.vue';
 import PriceHistView from '@/components/PriceHistView.vue';
+import PriceGroupBox from '@/components/PriceGroupBox.vue';
 import PriceInput from '@/components/PriceInput.vue';
 import ReferencePrice from '@/components/ReferencePrice.vue';
 import SectionNav from '@/components/SectionNav.vue';
-import { PRICE_GROUPS, PRICE_TOPS, REF_GROUP_KEYS, STAMP_TOP, isWonOnly, priceRowName } from '@/domain/priceGroups';
+import { PRICE_GROUPS, PRICE_TOPS, STAMP_TOP, isWonOnly } from '@/domain/priceGroups';
 import { api } from '@/api';
 import { short } from '@/domain/format';
 import { run, toast } from '@/composables/ui';
@@ -472,6 +448,14 @@ const { me, lead } = useAdmin();
 const role = computed(() => (me.value ? me.value.role : ''));
 // 가격 묶음(FR-43): 순서·이름은 domain/priceGroups.js, 고칠 수 있는 사람은 항목의 edit_cd (FR-86)
 const editCd = computed(() => Object.fromEntries(items.value.map(x => [x.item_cd, x.edit_cd])));
+const groupOf = key => PRICE_GROUPS.find(g => g.key === key);
+const CONSULTING = [['exp'], ['cu', 'doc']]; // 3. 컨설팅 비용의 왼쪽과 오른쪽 상자
+const inputOf = item => ({
+  item,
+  format: comma,
+  disabled: !canEditPrice(role.value, editCd.value[item]),
+  wonOnly: isWonOnly(item)
+});
 // 견적서 비고 (FR-85)
 const QUOTE_NOTES = [
   { field: 'p-memo', title: '후발등록', modeKey: 'quote_note_mode', textKey: 'quote_note', isChange: false },
@@ -492,7 +476,7 @@ const pid = ref(route.params.id ? +route.params.id : null),
   delAsk = ref(false),
   ownerHist = ref(false),
   stamps = ref([]); // 정부수입인지(기업 구분별): 보기만
-// 오른쪽 바로가기 (FR-41)
+// 제목 줄의 바로가기 (FR-41)
 const SECS = [
   { id: 'c-prod', t: '상품' },
   { id: 'c-price', t: '가격' },
@@ -757,7 +741,8 @@ function draftMock() {
     }
   };
 }
-const histAll = ref(false); // 가격 이력: 처음에는 현재 가격만 (FR-43)
+const histOpen = ref(false), // ⑤ 현재 가격: 처음에는 접어 둔다 (FR-43)
+  histAll = ref(false); // 펼치면 현재 가격만
 /** 미리볼 구분. 고르지 않았으면 이 상품의 화산협 구분을 따른다 */
 function usePreviewCase() {
   const picked = ref('');
@@ -826,20 +811,91 @@ async function del() {
 }
 onMounted(load);
 </script>
-<style scoped src="@/styles/price-box.css">
+<style scoped src="@/styles/price-box.css"></style>
+<style scoped>
+/* 제목 줄: 탭 바로 아래에 붙어 있어 바로가기가 늘 보인다 */
+.pe-head {
+  position: sticky;
+  top: 91px;
+  z-index: 8;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  margin: -12px -20px 8px;
+  padding: 6px 20px;
+  background: #f1f5f9;
+}
+.a-main .pe-head h1 {
+  margin: 0;
+}
+.panel.cat {
+  margin-bottom: 10px;
+  padding: 12px 16px;
+  scroll-margin-top: 142px; /* 붙어 있는 제목 줄의 아래 */
+}
+.panel.cat h2 {
+  margin: 0 0 6px;
+  padding-bottom: 7px;
+  border-bottom: 1px solid #e2e8f0;
+  font-size: 16px;
+}
+.sec-save {
+  margin-left: auto;
+}
+/* 묶음 소제목 */
+.pe-g {
+  grid-column: 1 / -1;
+  margin: 8px 0 2px;
+  padding-left: 8px;
+  border-left: 3px solid #93c5fd;
+  font-size: 13.5px;
+  color: #1e3a8a;
+}
+.pe-g:first-child {
+  margin-top: 0;
+}
+.pe-g.pg-top {
+  margin-top: 12px;
+  font-size: 16px;
+}
+/* ① 한 줄에 두 항목 */
+.form.pe-two {
+  grid-template-columns: 88px minmax(0, 1fr) 88px minmax(0, 1fr);
+  gap: 6px 14px;
+}
+.pe-two .hint {
+  display: block;
+  margin: 2px 0 0;
+}
+.pe-full {
+  grid-column: 2 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+.pe-full .hint {
+  margin: 0;
+}
+.pe-full .inline {
+  gap: 6px;
+}
+.pe-state {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.pe-state .btns {
+  margin: 0;
+}
 .owner-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 10px;
-}
-</style>
-<style scoped>
-/* 안내 줄이 생기고 없어질 때 아래의 저장 단추가 움직이면 누름이 빗나간다. 한 줄 자리를 늘 비워 둔다 */
-#dup,
-#p-listed {
-  min-height: 1.6em;
-  line-height: 1.6;
+  gap: 4px 12px;
+  width: 100%;
+  font-size: 13px;
 }
 #dup,
 #p-listed.err {
@@ -848,41 +904,76 @@ onMounted(load);
 #p-listed.warn {
   color: #b45309;
 }
-.pe-cols {
+/* 견적 담당자 직책·전화·메일: 관리자 계정에서 자동으로 들어오는 값이라 보기만 (클릭·선택 안 됨) */
+.field.ro {
+  background: #f1f5f9;
+  color: #64748b;
+  border-color: #e2e8f0;
+  pointer-events: none;
+  user-select: none;
+  cursor: default;
+}
+/* ② 가격: 나란한 상자는 아래 선을 맞춘다 */
+.flags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 22px;
+}
+.pe-ref {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 138px;
-  gap: 14px;
-  align-items: start;
+  grid-template-columns: minmax(0, 1fr) 372px;
+  gap: 10px;
 }
-.pe-nav {
-  grid-column: 2;
-  grid-row: 1;
+.pe-low {
+  width: calc(100% - 382px);
+  margin-top: 6px;
 }
-.pe-main {
-  grid-column: 1;
-  grid-row: 1;
-  min-width: 0;
+.pe-low .pe-g {
+  margin: 6px 0 4px;
 }
-@media screen and (max-width: 1100px) {
-  .pe-cols {
-    display: block;
-  }
+.pe-help {
+  margin: 0;
+  padding: 5px 12px 5px 28px;
+  border-radius: 8px;
+  background: #f8fafc;
+  color: #475569;
+  font-size: 12.5px;
+  line-height: 1.55;
 }
-/* 가격 묶음 */
-.pg-top {
-  margin: 18px 0 8px;
-  font-size: 15px;
-  color: var(--navy);
+#stamp-ro td {
+  width: 110px;
 }
-.pg-list {
+#stamp-ro td,
+#stamp-ro thead th {
+  text-align: right;
+}
+.pe-consult {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 12px;
 }
-@media screen and (max-width: 1000px) {
-  .pg-list {
-    grid-template-columns: 1fr;
-  }
+.pe-stack {
+  display: grid;
+  gap: 8px;
+}
+/* ③ 견적, ④ 신청서 */
+.pe-all {
+  grid-column: 1 / -1;
+}
+.pe-pair {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.pe-main :deep(.nm-common),
+.pe-main :deep(.qn-common) {
+  padding: 6px 10px;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+.pe-main :deep(.qn-text) {
+  min-height: 52px;
+}
+.pe-main :deep(.tri .nm-text) {
+  min-height: 200px;
 }
 .alpha-where {
   color: #b45309;
@@ -905,18 +996,14 @@ onMounted(load);
   color: #fff;
   font-size: 15px;
 }
-/* 견적 담당자 직책·전화·메일: 관리자 계정에서 자동으로 들어오는 값이라 보기만 (클릭·선택 안 됨) */
-.field.ro {
-  background: #f1f5f9;
-  color: #64748b;
-  border-color: #e2e8f0;
-  pointer-events: none;
-  user-select: none;
-  cursor: default;
-}
-.pg-sec th {
-  background: #eef4ff;
-  color: #1e3a8a;
-  font-weight: 700;
+/* 창이 좁으면 나란한 상자를 위아래로 */
+@media screen and (max-width: 1400px) {
+  .pe-ref,
+  .pe-consult {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pe-low {
+    width: 100%;
+  }
 }
 </style>

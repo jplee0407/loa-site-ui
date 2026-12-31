@@ -11,6 +11,8 @@ export const PRICE_TOPS = [topNm(1), topNm(2), topNm(3)];
 export const REF_GROUP_KEYS = ['op', 'ref'];
 /** 원화로만 받는 항목인지: 통화를 고르는 것은 시험자료 참조권뿐 @param {string} item_cd */
 export const isWonOnly = item_cd => !/^T[0-3]$/.test(item_cd);
+/** 가격으로 받는 숫자의 자릿수 (12-31): 화면·엑셀·저장이 함께 쓴다. 서버는 PriceInput.MAX_DIGITS */
+export const AMOUNT_DIGITS = 9;
 /** 정부수입인지가 들어가는 묶음 (물질별 가격이 아니라 보기만) */
 export const STAMP_TOP = topNm(2);
 /** @type {PriceGroup[]} */

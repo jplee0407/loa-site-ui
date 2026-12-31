@@ -19,14 +19,17 @@
       :aria-label="label + ' 금액'"
       :value="amt"
       inputmode="numeric"
+      :maxlength="AMOUNT_LENGTH"
       :disabled="disabled"
       placeholder="-"
-      @input="$emit('update:amt', typeAmount($event))"
+      @input="$emit('update:amt', typeAmount($event, AMOUNT_DIGITS))"
       @blur="tidy"
   /></span>
 </template>
 <script setup>
 import { typeAmount } from '@/composables/inputMask';
+import { AMOUNT_DIGITS } from '@/domain/priceGroups';
+const AMOUNT_LENGTH = AMOUNT_DIGITS + Math.floor((AMOUNT_DIGITS - 1) / 3); // 쉼표까지 센 글자 수
 const props = defineProps({
   item: String,
   label: String,
@@ -50,7 +53,7 @@ function tidy() {
 }
 .won {
   flex: none;
-  width: 28px;
+  width: 18px;
   align-self: center;
   color: #475569;
   text-align: center;
@@ -65,7 +68,7 @@ function tidy() {
   text-align: right;
 }
 .pi .field {
-  height: 36px;
+  height: 29px;
   padding: 4px 8px;
 }
 </style>
