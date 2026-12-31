@@ -22,3 +22,8 @@
   background: #fff;
   color: #111;
 }
+/* 화면을 여는 동안 도는 마우스 모양 (composables/busyCursor.js) */
+html.is-busy,
+html.is-busy * {
+  cursor: wait !important;
+}

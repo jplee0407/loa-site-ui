@@ -6,6 +6,11 @@
 /** @type {{ver: string, date: string, items: string[]}[]} */
 export const RELEASES = [
   {
+    ver: '0.96.2',
+    date: '2027-01-01',
+    items: ['화면을 열거나 새로고침하는 동안 마우스가 도는 모양으로 바뀌고, 다 열리면 원래대로 돌아옵니다.']
+  },
+  {
     ver: '0.96.1',
     date: '2027-01-01',
     items: [

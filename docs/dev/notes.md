@@ -184,5 +184,6 @@ python tests/tools/check_pc.py after before  # 고친 뒤 다시 찍어 전과 �
 - **금액 규칙을 고치면(12-30)** 화면 `domain/order.js`와 서버 `price/*`를 함께 고치고 `node scripts/make-golden.mjs ../../loa-site-api`로 비교 자료를 다시 만든 뒤 서버 `OrderGoldenTest`를 돌린다.
 - **작업 사본(git worktree)에서 화면을 켤 때(12-30)**: `node_modules`를 본 폴더와 함께 쓰면 Vite가 본 폴더의 임시 파일(`.vite`)을 새로 쓴다. 켜 둔 화면이 있으면 `cacheDir`를 다른 곳으로 정한다.
 - **긴 화면의 바로가기는 `components/SectionNav.vue`(12-24)**: `items=[{id, t}]`만 넘긴다. 구분에는 `class="panel cat"`과 id를 준다. 상품 수정은 제목 줄(`.pe-head`, 탭 아래에 붙음) 안에 두며, 구분의 `scroll-margin-top`을 그 줄 높이에 맞춘다(2027-01-01).
+- **화면을 여는 동안의 마우스 모양(2027-01-01, FR-77)**: `composables/busyCursor.js`. 라우터 이동과 관리자 [새로고침]에서 시작하고 `api` 요청이 모두 끝나면 되돌린다. `api`를 거치지 않는 파일 받기는 세지 않는다.
 - **가격 상자(2027-01-01)**: 상품 수정 ②의 상자는 `PriceGroupBox.vue`(항목 묶음)와 `ReferencePrice.vue`(협의체 참조권)이고 모양은 `styles/price-box.css`를 함께 쓴다. 금액 자릿수는 `domain/priceGroups.js`의 `AMOUNT_DIGITS`와 서버 `PriceInput.MAX_DIGITS`를 함께 고친다.
 - `npx prettier --write src`는 약관 HTML(`src/views/static`)까지 바꾼다. 꼭 `npm run format`을 쓴다.

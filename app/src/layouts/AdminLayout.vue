@@ -185,6 +185,7 @@ import {
   MAX_TABS
 } from '@/composables/adminTabs';
 import { dropCache } from '@/api';
+import { startOpening } from '@/composables/busyCursor';
 const ICON = {
   help: '<path d="M5 4.5h9.5A2.5 2.5 0 0 1 17 7v13H7.5A2.5 2.5 0 0 1 5 17.5v-13Z"/><path d="M17 7h2v13h-2M8.5 9h5M8.5 12.5h5"/>',
   home: '<path d="M4 13h6V4H4v9Zm0 7h6v-4H4v4Zm10 0h6v-9h-6v9Zm0-16v4h6V4h-6Z"/>',
@@ -370,6 +371,7 @@ function close(p) {
 }
 function refresh() {
   if (!refreshTab(route.path)) return;
+  startOpening();
   dropCache();
   loadFx();
   loadValid();

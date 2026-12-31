@@ -2,6 +2,7 @@ import { browserIsPhone } from '@/domain/device';
 import { createRouter, createWebHistory } from 'vue-router';
 import { applyRouteSeo } from '@/seo';
 import { api } from '@/api';
+import { useBusyCursor } from '@/composables/busyCursor';
 import { setLoginArea } from '@/api/area';
 import BuyerLayout from '@/layouts/BuyerLayout.vue';
 import AdminLayout from '@/layouts/AdminLayout.vue';
@@ -320,6 +321,7 @@ async function checkAdmin(to) {
   if (!s || s.type !== 'ADMIN') return { name: 'a-login', query: { next: to.fullPath } };
   return newPasswordStep(to, s, 'a-new-pw', '/admin');
 }
+useBusyCursor(router);
 router.beforeEach(async (to, from) => {
   setLoginArea(to.path);
   if (from.matched.some(r => r.meta.admin)) rememberScroll(from.path); // 관리자 탭: 떠나는 화면의 스크롤 위치 기억 (FR-77)
