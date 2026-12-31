@@ -20,7 +20,8 @@ const run = (...args) => spawnSync(process.execPath, args, { cwd: app, env, stdi
 const removeOut = () => fs.rmSync(out, { recursive: true, force: true });
 
 removeOut();
-let done = run('node_modules/vite/bin/vite.js', 'build') && run('scripts/seo-files.mjs');
+let done =
+  run('node_modules/vite/bin/vite.js', 'build') && run('scripts/seo-files.mjs') && run('scripts/error-pages.mjs');
 if (done) {
   fs.rmSync(path.join(out, 'seed'), { recursive: true, force: true }); // 테스트 사이트용 시험 파일
   fs.rmSync(path.join(out, '.prerender-routes.json'), { force: true });

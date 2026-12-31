@@ -6,8 +6,9 @@ import { api } from '@/api';
 export const svcNotice = reactive({ data: null, at: 0 });
 export const adminNotice = reactive({ data: null, at: 0 });
 
-/** 앱 서버가 꺼져 웹서버가 대신 답했는지 */
-const isServerDown = e => e.status === 502 || e.status === 504;
+/** 앱 서버가 꺼져 웹서버가 대신 답했는지. Apache는 503으로 답하는데, 앱이 스스로 낸 503에는 오류 이름(code)이 있다 */
+export const isServerDown = e => [502, 504].includes(e.status) || (e.status === 503 && !e.code);
+
 /** 처음 열 때 서버가 꺼져 있으면 정적 안내로 옮긴다. 쓰던 중이면 입력한 내용이 사라지지 않게 그대로 둔다 */
 async function load(kept, read, force, downPage) {
   if (!force && kept.data && Date.now() - kept.at < 30000) return kept.data;

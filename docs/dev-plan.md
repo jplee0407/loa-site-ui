@@ -61,7 +61,7 @@
 | PostgreSQL 19 | 회원·견적·신청 등 모든 자료 저장 |
 | 서버용 크롬(Playwright 권장) | 견적서·신청서 PDF와 신청서 미리보기 만들기. 도구는 아직 확정 전 |
 | Docker, Docker Compose | 앱과 PDF 프로그램을 컨테이너로 묶어 리눅스 서버에서 실행 |
-| Apache 또는 Nginx | 인터넷 접속을 받아 앱으로 연결, HTTPS. 서버 담당자에게 확인 |
+| Apache | 인터넷 접속을 받아 앱으로 연결, HTTPS. 서버 담당자에게 확인 |
 
 **바깥 서비스 (운영에서 연결)**
 
@@ -134,7 +134,7 @@
 | 이용 규모 | 연 이용자 약 5,000명(하루 평균 십여 명). 성능은 어느 백엔드든 충분 | 참고 |
 | 유지보수 방식 | AI 활용(바이브 코딩). 그래서 자동 테스트와 AGENTS.md 등 안내 문서를 계속 최신으로 유지한다 | 정함 |
 | 배포 | Linux 서버에 **컨테이너**(Docker Compose 규모, 쿠버네티스 불필요) | 정함 |
-| 컨테이너 구성 | ① 입구 서버(Apache 또는 Nginx)는 **서버 공통**, 컨테이너 밖: HTTPS·도메인별 연결(리버스 프록시) ② **앱 컨테이너 1개**: 화면 완성 파일 + API. Spring이면 jar 안의 내장 Tomcat을 쓰므로 Tomcat 별도 설치 없음, Node면 Node만 ③ PostgreSQL: 컨테이너 또는 회사 공용 DB 서버 ④ DB 데이터·올린 파일은 서버 디스크(볼륨)에 보관 ⑤ 암호화 키·DB 비밀번호는 서버 설정 파일·환경변수에만 **+ PDF 전용 컨테이너 1개**(서버용 크롬·글꼴, 12-24 상무 결정, 자세히 10-5) | 정함(세부는 서버 관리자 확인) |
+| 컨테이너 구성 | ① 입구 서버(Apache, 2027-01-01 결정)는 **서버 공통**, 컨테이너 밖: HTTPS·도메인별 연결(리버스 프록시) ② **화면 컨테이너 1개**(Apache: 화면 완성 파일, 오류 안내) + **앱 컨테이너 1개**(API). Spring이면 jar 안의 내장 Tomcat을 쓰므로 Tomcat 별도 설치 없음, Node면 Node만 ③ PostgreSQL: 컨테이너 또는 회사 공용 DB 서버 ④ DB 데이터·올린 파일은 서버 디스크(볼륨)에 보관 ⑤ 암호화 키·DB 비밀번호는 서버 설정 파일·환경변수에만 **+ PDF 전용 컨테이너 1개**(서버용 크롬·글꼴, 12-24 상무 결정, 자세히 10-5) | 정함(세부는 서버 관리자 확인) |
 | 서버 관리자 확인 | 공통 입구 서버(Apache/Nginx) 유무, DB를 컨테이너로 둘지 회사 DB를 쓸지, DB·파일 백업 방법 | 확인 필요 |
 | 화면 빌드 도구 | Vite는 백엔드와 관계없이 필요(화면을 완성 파일로 묶는 도구, 운영 서버에는 올라가지 않음). 12-21 Vite 8로 올림(Node 22.12 이상 필요, GitHub Actions는 Node 24) | 완료 |
 
@@ -220,7 +220,7 @@
   - Spring: `OncePerRequestFilter`가 상태(1분 캐시)를 보고 503 처리. Node: 같은 규칙의 미들웨어.
 - **앱 서버 자체를 멈출 때(배포·DB 작업)**: 웹 서버가 정적 파일 `service-down.html`(빌드 결과에 포함)을 503으로 보여 준다. 문구는 이 파일에서 고친다.
   - Apache 예: `ErrorDocument 503 /service-down.html` + 점검 표시 파일이 있으면 `RewriteRule ^ - [R=503,L]`(단 `/service-down.html`·`/img/` 제외)
-  - Nginx 예: `if (-f /etc/nginx/maintenance.on) { return 503; }` + `error_page 503 /service-down.html;`
+  - 설정은 서버 저장소 `ops/container/web/httpd.conf`
 - 정적 파일 이름을 `maintenance.html`로 두지 않는다(정적 서버가 `/maintenance` 주소에 그 파일을 먼저 돌려줌).
 
 ### 10-4. 그 밖에 서버에서 새로 할 일

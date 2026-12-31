@@ -1,7 +1,7 @@
-// 웹서버(Nginx)가 직접 보여 주는 오류 안내 화면 만들기 (npm run build 가 자동 실행, NFR-13)
+// 웹서버(Apache)가 직접 보여 주는 오류 안내 화면 만들기 (npm run build 와 build:prod 가 자동 실행, NFR-13)
 //   앱이나 화면 파일이 답하지 못할 때만 쓴다. 오류 번호와 프로그램 이름은 넣지 않는다.
 //   모양은 점검 화면(public/service-down.html)의 <style>을 그대로 써서 두 화면이 어긋나지 않게 한다.
-//   웹서버 설정은 loa-site-api/docs/deploy.md 4-3
+//   웹서버 설정은 loa-site-api/ops/container/web/httpd.conf
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
