@@ -370,8 +370,6 @@ onMounted(load);
   }
   #cart :deep(.grid td .nm1) {
     max-width: 100%;
-    white-space: normal;
-    overflow-wrap: anywhere;
   }
   #cart :deep(.grid td:nth-child(6))::before {
     content: '용도 ';

@@ -122,7 +122,7 @@
             :data-path="t.path"
             role="tab"
             :aria-selected="t.path === $route.path"
-            :title="label(t)"
+            :title="t.tip || label(t)"
           >
             <a :href="href(t.path)" class="a-tab-go" @click.prevent="go(t.path)">{{ label(t) }}</a><button
               type="button"

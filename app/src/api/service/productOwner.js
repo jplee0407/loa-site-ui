@@ -1,6 +1,6 @@
 // 물질의 실무 담당자가 바뀌었을 때 (FR-36, 2026-12-25): 들어온 구매요청을 넘기고 두 담당자의 개인 메일로 알린다. 엑셀 일괄 등록은 메일 없이 넘기기만 한다(12-26)
 import { rows, mutate, now } from '../store/db';
-import { short } from '@/domain/format';
+import { casName, short } from '@/domain/format';
 import { audit, mail, requireAdmin } from './common';
 import { ownerMail } from './mailText';
 import { keepOwnerTerms } from './ownerHistory';
@@ -32,12 +32,15 @@ export async function handOverProducts(changes, { notify = true } = {}) {
           nameOf(s.id)
         );
   for (const c of moved)
-    await audit('UPDATE', `상품 ${c.product.name_ko} 실무 담당자 ${nameOf(c.before)} → ${nameOf(c.after)}`);
+    await audit(
+      'UPDATE',
+      `상품 ${c.product.name_ko} (CAS ${c.product.cas_no}) 실무 담당자 ${nameOf(c.before)} → ${nameOf(c.after)}`
+    );
 }
 async function tell(admin, assigned, list, nameOf, changedBy) {
   const first = list[0].product,
     single = list.length === 1,
-    product = c => `${c.product.name_ko} (CAS ${c.product.cas_no})`,
+    product = c => casName(c.product),
     names = c => nameOf(c.before) + ' → ' + nameOf(c.after);
   const items = single
     ? [

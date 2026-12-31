@@ -74,6 +74,19 @@ async def main():
         ok('TC-A-00-04 [새로고침]: 지금 화면만 새로 읽음', await pg.input_value('#f-k') == '' and await pg.input_value('.gq') == '')
         await pg.select_option('#f-k', 'N'); await W(pg, 200)
         await pg.click('#g .ag-row >> nth=0 >> a'); await W(pg, 1200)  # 화면 안 링크 → 상품 수정
+        cas = await pg.input_value('#p-cas'); name = await pg.input_value('#p-name'); tab = (await pg.inner_text('#atabs .a-tab.on .a-tab-go')).strip(); tip = await pg.get_attribute('#atabs .a-tab.on', 'title')
+        ok('TC-A-00-16 상품 수정 탭은 상품 + CAS 번호, 마우스를 올리면 전체 물질명', tab == '상품 ' + cas and name in tip and cas in tip, [tab, tip])
+        # 실무 담당자에게는 잠긴 칸이므로 입력하지 않고 보이는 글자만 9자리로 바꿔 너비를 잰다
+        FILL = "v => [...document.querySelectorAll('#ref-price table input')].map((e, i) => { const old = e.value; e.value = Array.isArray(v) ? v[i] : v; return old })"
+        shown = await pg.evaluate(FILL, '999,999,999')
+        bad = []
+        for w in (1920, 1600, 1481, 1480, 1280, 1000):  # 1480: 나란한 상자가 위아래로 바뀌는 경계
+            await pg.set_viewport_size({'width': w, 'height': 900})
+            r = await pg.evaluate("() => { const w = [...document.querySelectorAll('#ref-price thead th:not(.sign)')].slice(1).map(e => e.getBoundingClientRect().width); return { same: Math.max(...w.slice(0, 3)) - Math.min(...w.slice(0, 3)) < 1, sum: w[3] > w[2], cut: [...document.querySelectorAll('#ref-price table input')].some(e => e.scrollWidth > e.clientWidth) } }")
+            if not r['same'] or not r['sum'] or r['cut']: bad.append([w, r])
+        ok('TC-A-04-1 협의체 참조권 ①②③ 칸은 같은 너비, 합계는 더 길게, 9자리가 잘리지 않음', not bad, bad)
+        await pg.set_viewport_size({'width': 1400, 'height': 900})
+        await pg.evaluate(FILL, shown)
         await pg.click('.btns a.btn >> text=목록') if await pg.locator('.btns a.btn >> text=목록').count() else await pg.goto(U + 'admin/products')
         await W(pg, 900)
         # 상품 목록 탭이 이미 있는데 화면 안 링크로 오면 새로 읽음(저장 직후 최신 내용) — 목록 링크가 없으면 주소 이동으로 확인

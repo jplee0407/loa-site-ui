@@ -287,6 +287,7 @@
     :app-id="appId"
     :doc-no="upOpen"
     :name="m.name"
+    :cas="m.cas"
     :band="bandText(st)"
     @close="upOpen = null"
     @done="

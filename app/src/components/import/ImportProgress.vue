@@ -16,7 +16,8 @@
   </div>
   <p v-if="running" class="xnow">
     <template v-if="progress.now"
-      >지금 {{ action }} 중: <b>{{ progress.now.cas_no }}</b> {{ progress.now.name_ko }}</template
+      >지금 {{ action }} 중: <b>{{ progress.now.cas_no }}</b>
+      <span class="nm1" style="--nmw: 60%" :title="progress.now.name_ko">{{ progress.now.name_ko }}</span></template
     ><template v-else>엑셀 파일을 읽는 중입니다.</template>
   </p>
 </template>

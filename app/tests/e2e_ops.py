@@ -323,6 +323,8 @@ async def manual(c, pg):
     ok('TC-A18-29 신청서 작성 중에도 탭이 보이고, 고치던 내용이 있으면 먼저 묻는다. 그만두면 그대로', seen and '저장하지 않은' in warned and stay and await box.is_visible(), [seen, warned, stay])
     await pg.select_option('#mq-party', 'PARTY'); await pg.fill('#mq-ceo', '이대표'); await pg.click('#mq-ok'); await pg.wait_for_selector('#mq-edit'); await W(pg, 300); apps = await pg.inner_text('#mq-apps')
     ok('TC-A18-09 신청서는 [확인]해야 받고, 물질마다 번호', locked and no + '-1-v1' in apps and no + '-2-v1' in apps and await pg.input_value('#mq-party') == 'PARTY', apps); await shot('done')
+    wide = await pg.evaluate("() => { const name = document.querySelector('#mq-apps td b'), old = name.textContent, table = document.querySelector('#mq-apps'); name.textContent = '포름알데히드'.repeat(14); const over = table.getBoundingClientRect().right - table.parentElement.getBoundingClientRect().right; name.textContent = old; return over }")
+    ok('TC-A18-30 물질명이 아주 길어도 신청서 표가 넘치지 않는다', wide <= 0, wide)
     one, pdf = await saved('#mq-apps .btn >> nth=0'); two, pdf2 = await saved('#mq-apps .btn >> nth=1')
     ok('TC-A18-10 신청서는 물질마다 PDF 1부', one != two and one.endswith('.pdf') and pdf[:4] == pdf2[:4] == b'%PDF', [one, two])
     if shots: open(os.path.join(shots, 'app.pdf'), 'wb').write(pdf); open(os.path.join(shots, 'quote.pdf'), 'wb').write(quote)

@@ -5,7 +5,7 @@
       <dd>{{ docNo || '-' }}</dd>
       <dt>물질</dt>
       <dd>
-        <span class="nm1" style="--nmw: calc(100% - 90px)" :title="name">{{ name }}</span> · {{ band }}
+        <span class="nm1" style="--nmw: calc(100% - 200px)" :title="name">{{ name }}</span> (CAS {{ cas }}) · {{ band }}
       </dd>
     </dl>
     <p class="muted" style="font-size: 14px">
@@ -25,7 +25,7 @@ import { ref } from 'vue';
 import Modal from './Modal.vue';
 import { api } from '@/api';
 import { readFile } from '@/composables/file';
-const props = defineProps({ appId: Number, docNo: String, name: String, band: String });
+const props = defineProps({ appId: Number, docNo: String, name: String, cas: String, band: String });
 const emit = defineEmits(['close', 'done']);
 const file = ref(null),
   err = ref(''),

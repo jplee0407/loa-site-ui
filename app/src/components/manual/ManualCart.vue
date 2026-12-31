@@ -28,7 +28,7 @@
         ><input v-if="!row.error" v-model="selected" type="checkbox" :value="row.cart_item_id" aria-label="선택"
       /></template>
       <template #c2="{ row }"
-        ><b class="nm1" style="--nmw: 220px" :title="row.product.name_ko">{{ row.product.name_ko }}</b
+        ><b class="nm1" style="--nmw: min(220px, 13vw)" :title="row.product.name_ko">{{ row.product.name_ko }}</b
         ><br /><small class="muted">{{ row.product.cas_no }}</small></template
       >
       <template #c7="{ row }"
@@ -98,8 +98,9 @@
   <PriceChanged v-if="changed" :changes="changed.list" @close="cancelChange" @accept="acceptChange" />
   <Modal v-if="asking" title="견적 카트에서 삭제" @close="asking = null"
     ><p id="mq-del">
-      <b>{{ asking.product.name_ko }}</b> <span class="muted">{{ bandText(asking.order) }}</span><br />이 고객사의
-      카트에서 삭제할까요? 이미 발급한 견적서는 이력에 남습니다.
+      <b class="nm1" style="--nmw: 100%" :title="asking.product.name_ko">{{ asking.product.name_ko }}</b>
+      <span class="muted">{{ bandText(asking.order) }}</span><br />이 고객사의 카트에서 삭제할까요? 이미 발급한 견적서는
+      이력에 남습니다.
     </p>
     <template #foot
       ><button class="btn ghost" @click="asking = null">취소</button

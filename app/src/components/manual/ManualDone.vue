@@ -92,7 +92,7 @@
         <tbody>
           <tr v-for="(x, i) in items" :key="i">
             <td>
-              <b>{{ x.name_ko }}</b> 구매신청서
+              <b class="nm1" style="--nmw: min(420px, 26vw)" :title="x.name_ko">{{ x.name_ko }}</b> 구매신청서
             </td>
             <td>{{ x.cas_no }}</td>
             <td>{{ editing || !info.applications[i] ? '-' : info.applications[i].doc_no }}</td>

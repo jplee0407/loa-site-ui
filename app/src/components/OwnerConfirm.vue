@@ -2,7 +2,8 @@
   <Modal title="실무 담당자 변경" @close="$emit('close')"
     ><div id="owner-confirm">
       <p class="oc-product">
-        <b>{{ change.name_ko }} ({{ change.cas_no }})</b>의 실무 담당자를 바꿉니다.
+        <b class="nm1" style="--nmw: 100%" :title="change.name_ko">{{ change.name_ko }}</b>
+        <b>({{ change.cas_no }})</b>의 실무 담당자를 바꿉니다.
       </p>
       <p class="oc-names">{{ change.owner_nm || '지정 안 됨' }} → {{ change.new_nm }}</p>
       <ul>
@@ -26,6 +27,7 @@ import { ref } from 'vue';
 import Modal from '@/components/Modal.vue';
 import { api } from '@/api';
 import { run, toast } from '@/composables/ui';
+import { casName } from '@/domain/format';
 /** change: api.getProductOwner 의 값 + { product_id, admin_id, new_nm } */
 const props = defineProps({ change: { type: Object, required: true } });
 const emit = defineEmits(['close', 'done']);
@@ -35,7 +37,7 @@ async function save() {
   try {
     const { product_id, admin_id } = props.change;
     const r = await run(() => api.changeProductOwner({ product_id, admin_id }));
-    toast(props.change.name_ko + ': ' + r.old_nm + ' → ' + r.new_nm + ' 담당자를 바꾸고 메일로 알렸습니다.');
+    toast(casName(props.change) + ': ' + r.old_nm + ' → ' + r.new_nm + ' 담당자를 바꾸고 메일로 알렸습니다.');
     emit('done');
   } finally {
     busy.value = false;

@@ -54,8 +54,8 @@ async def main():
         ok('TC-A9-06 목록의 긴 제목은 한 줄로 줄임', cell[1] == 'ellipsis' and cell[2] < 30, cell)
         ok('TC-A-gridw 목록이 화면 밖으로 넘치지 않음', await pg.evaluate("document.documentElement.scrollWidth <= window.innerWidth"))
         await pg.click('#g .ag-row:has-text("문의") >> nth=0 >> .mail-subj'); await W(pg, 400)
-        ov = await pg.evaluate("(() => { const m = document.querySelector('.modal'); return [m.scrollWidth <= m.clientWidth + 1, m.innerText.includes('" + LONG + "')]; })()")
-        ok('TC-A9-07 메일 보기 창: 전체 물질명을 줄바꿈해 모두 보여 줌(가로 넘침 없음)', ov[0] and ov[1], ov)
+        ov = await pg.evaluate("(() => { const m = document.querySelector('.modal'); return [m.scrollWidth <= m.clientWidth + 1, !m.innerText.includes('" + LONG + "')]; })()")
+        ok('TC-A9-07 메일 보기 창: 본문의 긴 물질명도 줄임(가로 넘침 없음)', ov[0] and ov[1], ov)
         await pg.click('.modal footer .btn'); await W(pg, 300)
         # 5. 공통 기간 조회
         qb = await pg.eval_on_selector_all('#g .dq button', 'e => e.map(x => x.innerText.trim())')

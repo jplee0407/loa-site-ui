@@ -62,3 +62,11 @@ export const short = (t, n = 30) => {
   t = String(t ?? '');
   return t.length > n ? t.slice(0, n).trim() + '…' : t;
 };
+/** 메일 본문의 물질: 긴 이름은 줄이고 CAS 번호로 구분한다 @param {{name_ko: string, cas_no: string}} p */
+export const casName = p => short(p.name_ko) + ' (CAS ' + p.cas_no + ')';
+/** 감사로그의 '상품 물질명 …'에서 물질명만 줄인다. 뒤의 무엇을 바꿨는지는 남긴다 @param {string} target */
+export const shortTarget = target =>
+  String(target || '').replace(
+    /^상품 (.+?)((?: \(CAS [^()]*\))?(?: \([^()]*\)| 실무 담당자 .*))$/s,
+    (_, name, what) => '상품 ' + short(name) + what
+  );

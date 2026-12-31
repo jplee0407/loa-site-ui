@@ -1128,8 +1128,8 @@ async function saveProductOnly({ section = 'ALL', product: input, prices, app_te
   const id = await writeProduct(s, section, oldId, product, flagsChanged);
   if (savePrice && prices) await writePrices(s, id, prices);
   if (saves(section, 'APP') && app_texts) await writeAppTexts(id, app_texts);
-  await audit(product.product_id ? 'UPDATE' : 'CREATE', '상품 ' + (product.name_ko || id) + ' (' + section + ')');
   const saved = (await rows('tb_product')).find(p => p.product_id === id);
+  await audit(product.product_id ? 'UPDATE' : 'CREATE', `상품 ${saved.name_ko} (CAS ${saved.cas_no}) (${section})`);
   return { product_id: id, ownerChange: { product: saved, before: ownerBefore, after: saved.owner_admin_id } };
 }
 export async function setProductStatus({ product_id, status_cd }) {

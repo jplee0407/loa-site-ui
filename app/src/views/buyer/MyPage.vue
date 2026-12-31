@@ -96,6 +96,7 @@
     :app-id="up.app_id"
     :doc-no="up.doc_no"
     :name="up.product.name_ko"
+    :cas="up.product.cas_no"
     :band="up.band"
     @close="up = null"
     @done="
@@ -246,8 +247,6 @@ onMounted(load);
   }
   #buy :deep(.grid td .nm1) {
     max-width: 100%;
-    white-space: normal;
-    overflow-wrap: anywhere;
   }
   #buy :deep(.grid td:nth-child(5)) {
     margin-bottom: 6px;

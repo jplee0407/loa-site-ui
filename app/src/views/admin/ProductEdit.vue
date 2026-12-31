@@ -392,8 +392,8 @@
   >
   <Modal v-if="delAsk" title="상품 삭제" @close="delAsk = false"
     ><p>
-      <span class="nm1" style="--nmw: 60%" :title="p.name_ko">{{ p.name_ko }}</span>을(를) 삭제할까요? 이미 발급된
-      견적·구매 기록은 남습니다.
+      <span class="nm1" style="--nmw: 60%" :title="p.name_ko">{{ p.name_ko }}</span> (CAS {{ p.cas_no }})을(를)
+      삭제할까요? 이미 발급된 견적·구매 기록은 남습니다.
     </p>
     <template #foot
       ><button class="btn ghost" @click="delAsk = false">취소</button
@@ -424,7 +424,7 @@ import ReferencePrice from '@/components/ReferencePrice.vue';
 import SectionNav from '@/components/SectionNav.vue';
 import { PRICE_GROUPS, PRICE_TOPS, STAMP_TOP, isWonOnly } from '@/domain/priceGroups';
 import { api } from '@/api';
-import { short } from '@/domain/format';
+import { casName, short } from '@/domain/format';
 import { run, toast } from '@/composables/ui';
 import { docsFor } from '@/composables/docs';
 import { mockAdmin } from '@/domain/docs';
@@ -464,7 +464,7 @@ const QUOTE_NOTES = [
 const commonNote = isChange => (data.value && data.value.QSET[isChange ? 'notes_chg' : 'notes']) || '';
 const route = useRoute(),
   router = useRouter();
-const setTab = useTabTitle(); // 탭 이름 뒤에 물질명 (FR-77)
+const setTab = useTabTitle(); // 탭 이름은 '상품 + CAS 번호', 전체 물질명은 마우스를 올리면 (FR-77)
 const pid = ref(route.params.id ? +route.params.id : null),
   ready = ref(false),
   items = ref([]),
@@ -595,7 +595,7 @@ async function load() {
     notesTxt.value = A.notes.list.join('\n');
     notesChgTxt.value = A.notesChg.list.join('\n');
     hist.value = await api.getPriceHistory({ product_id: pid.value });
-    setTab(p.name_ko);
+    setTab(p.cas_no, { title: '상품', tip: `상품 등록·수정 ${p.name_ko} (${p.cas_no})` });
     await compare();
   } else {
     if (lead.value) p.owner_admin_id = (admins.value.find(a => a.role_cd === 'STAFF') || admins.value[0]).admin_id;
@@ -803,7 +803,7 @@ async function toggle() {
   const s = p.status_cd === 'ON_SALE' ? 'STOPPED' : 'ON_SALE';
   await run(() => api.setProductStatus({ product_id: pid.value, status_cd: s }));
   p.status_cd = s;
-  toast(short(p.name_ko) + ': ' + (s === 'ON_SALE' ? '판매중' : '판매중지 · 검색 결과에 나오지 않습니다.'));
+  toast(casName(p) + ': ' + (s === 'ON_SALE' ? '판매중' : '판매중지 · 검색 결과에 나오지 않습니다.'));
 }
 async function del() {
   await run(() => api.deleteProduct({ product_id: pid.value }), '삭제했습니다.');
@@ -997,7 +997,7 @@ onMounted(load);
   font-size: 15px;
 }
 /* 창이 좁으면 나란한 상자를 위아래로 */
-@media screen and (max-width: 1400px) {
+@media screen and (max-width: 1480px) {
   .pe-ref,
   .pe-consult {
     grid-template-columns: minmax(0, 1fr);

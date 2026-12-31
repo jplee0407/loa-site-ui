@@ -158,8 +158,8 @@ const item = (mid, more) => ({
   foreign: true,
   ...more
 });
-const quote = (v, items) => {
-  const products = [product(true), product(false, { id: 2, en: 'Zinc', price: {} })];
+const quote = (v, items, first = {}) => {
+  const products = [product(true, first), product(false, { id: 2, en: 'Zinc', price: {} })];
   return createDocs({ ...context(v), products, QSET: {}, ME: { size: '대기업' }, FX: {} }).quoteDoc(items, 'Q-1');
 };
 
@@ -171,8 +171,12 @@ describe('견적서', () => {
     expect(one.indexOf(GUIDE)).toBeGreaterThan(0);
     expect(one.indexOf(GUIDE)).toBeLessThan(one.indexOf('※ 적용 환율'));
     expect(one).not.toContain('[한국환경공단 자료]');
-    expect(quote(DOC_VERSION, [item(1), item(2)])).toContain('[한국환경공단 자료] Nickel<');
+    expect(quote(DOC_VERSION, [item(1), item(2)])).toContain('[한국환경공단 자료] Nickel (CAS No. ');
     expect(quote(DOC_VERSION, [item(2)])).not.toContain(GUIDE);
+    const long = 'Reaction mass of '.repeat(12);
+    const both = quote(DOC_VERSION, [item(1), item(2)], { en: long });
+    expect(both).toMatch(/\[한국환경공단 자료\] Reaction mass[^<]*… \(CAS No\. [^<]*\)</); // 긴 물질명은 견적서에서 줄인다
+    expect(both).not.toContain(long.trim());
     expect(quote(DOC_VERSION, [item(1, { reg: 'ADD' })])).not.toContain(GUIDE);
   });
   it('통합 견적서는 등록 구분과 톤수만 적는다', () => {

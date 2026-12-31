@@ -113,7 +113,9 @@ function governmentNotes(ctx, items) {
   }
   return [...groups]
     .map(([text, products]) => {
-      const names = esc(products.map(m => m.en || m.name).join(', '));
+      const names = products
+        .map(m => esc(fitW(m.en || m.name, 440, 12, true)) + ' (CAS No. ' + esc(m.cas) + ')')
+        .join(', ');
       const heading = items.length > 1 ? '<p class="nt">[한국환경공단 자료] ' + names + '</p>' : '';
       const lines = text.split('\n').map((t, k) => '<p class="nl">' + (k ? '' : mark) + esc(t) + '</p>');
       return heading + lines.join('');

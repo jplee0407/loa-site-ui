@@ -17,7 +17,7 @@
             <th class="operating"><i class="no">1</i>운영비용</th>
             <template v-for="(c, i) in tonnage.cols" :key="c">
               <th class="sign"></th>
-              <th :class="{ data: i === 1 }">
+              <th>
                 <i class="no">{{ i + 2 }}</i>{{ c }}
               </th>
             </template>
@@ -110,7 +110,13 @@ const sumText = ({ state, total }) =>
   font-weight: 400;
 }
 #ref-price :deep(.pi select) {
-  width: 60px;
+  width: 52px;
+  padding-right: 2px;
+  padding-left: 6px;
+}
+#ref-price td :deep(.pi input) {
+  padding-right: 6px;
+  padding-left: 4px;
 }
 .wrong :deep(input) {
   border-color: #dc2626;
@@ -147,12 +153,12 @@ const sumText = ({ state, total }) =>
   font-style: normal;
   font-weight: 700;
 }
-/* 톤수마다 ① + ② + ③ = 합계 식으로 보이게. 아주 좁으면 옆으로 밀어 봄 */
+/* 톤수마다 ① + ② + ③ = 합계 식으로 보이게. ①②③은 너비를 정하지 않아 남는 폭을 똑같이 나눈다. 아주 좁으면 옆으로 밀어 봄 */
 .scroll {
   overflow-x: auto;
 }
 .pg table {
-  min-width: 620px;
+  min-width: 760px;
   table-layout: fixed;
 }
 .pg thead th {
@@ -170,9 +176,6 @@ const sumText = ({ state, total }) =>
 .tonnage {
   width: 82px;
 }
-.data {
-  width: 25%;
-}
 .pg .sign {
   width: 20px;
   padding: 2px 0;
@@ -183,12 +186,11 @@ const sumText = ({ state, total }) =>
 }
 .pg .operating,
 .pg .sum {
-  width: 96px;
   padding: 2px 6px;
   text-align: right;
 }
 .pg .sum {
-  width: 112px;
+  width: 23%; /* ①②③보다 조금 길게 */
 }
 .pg td.operating {
   background: #f8fafc;

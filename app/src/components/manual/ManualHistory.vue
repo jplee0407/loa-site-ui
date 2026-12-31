@@ -242,7 +242,7 @@ async function excel() {
   width: 260px;
 }
 .mq-nm {
-  max-width: 180px;
+  max-width: min(180px, 8.5vw);
   vertical-align: bottom;
 }
 .qno {

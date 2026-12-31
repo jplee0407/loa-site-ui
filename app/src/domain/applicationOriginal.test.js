@@ -1,4 +1,5 @@
 // 후발등록 신청서를 현업 원본 Word와 맞춘 모양 (FR-49, FR-70, FR-87, 2026-12-27)
+import { DOC_VERSION } from './docShared';
 import { createV2 } from './docs-v2';
 
 const LONG_NAME = 'Reaction mass of 2,2-dimethyl-1,3-propanediol and bis(2-ethylhexyl) benzene-1,4-dicarboxylate';
@@ -28,6 +29,12 @@ describe('원본 Word와 맞춘 후발등록 신청서 (문서 버전 4)', () =>
     const html = render(4, true);
     expect(html).toContain('[' + LONG_NAME + ', CAS No. <span class="cas">68412-48-6</span>]');
     expect(html).not.toContain('…');
+  });
+  it('지금 발급하는 신청서도 물질 이름을 줄이지 않는다', () => {
+    for (const kcia of [true, false]) {
+      expect(render(DOC_VERSION, kcia)).toContain('[' + LONG_NAME + ', CAS No.');
+      expect(render(DOC_VERSION, kcia)).not.toContain('…');
+    }
   });
   it('티오이십일 양식에 소비자용도 줄, 선임번호, 택일 문구가 있고 테두리는 이중선', () => {
     const html = render(4, false);

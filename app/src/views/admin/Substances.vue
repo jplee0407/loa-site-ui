@@ -34,7 +34,9 @@
             <tr v-for="r in found.rows" :key="r.ke_no">
               <td class="nowrap">{{ r.cas_no || '-' }}</td>
               <td class="nowrap">{{ r.ke_no }}</td>
-              <td class="name">{{ r.name_en }}</td>
+              <td class="name">
+                <span class="nm1" style="--nmw: 44vw" :title="r.name_en">{{ r.name_en }}</span>
+              </td>
             </tr>
             <tr v-if="!found.rows.length">
               <td colspan="3" class="muted">찾는 물질이 없습니다.</td>
@@ -89,7 +91,9 @@
               </button>
               <ul v-if="open">
                 <li v-for="p in preview.products" :key="p.product_id">
-                  <router-link :to="'/admin/products/' + p.product_id">{{ p.name_ko }}</router-link>
+                  <router-link class="nm1" :to="'/admin/products/' + p.product_id" :title="p.name_ko">{{
+                    p.name_ko
+                  }}</router-link>
                   ({{ p.cas_no }}, {{ p.ke_no }}) {{ p.text }}
                 </li>
               </ul>

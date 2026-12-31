@@ -30,6 +30,9 @@
       ><template #c3="{ row }"
         ><span class="tag">{{ ACT[row.action_cd] || row.action_cd }}</span></template
       >
+      <template #c4="{ row }"
+        ><span :title="row.target">{{ shortTarget(row.target) }}</span></template
+      >
       <template #c8="{ row }"
         ><span class="tag" :class="row.result_cd === 'FAIL' ? 'no' : 'ok'">{{
           row.result_cd === 'FAIL' ? '실패' : '성공'
@@ -44,6 +47,7 @@ import AgList from '@/components/AgList.vue';
 import { api } from '@/api';
 import { run } from '@/composables/ui';
 import { downloadXlsx } from '@/composables/xlsx';
+import { shortTarget } from '@/domain/format';
 const ACT = {
   LOGIN: '로그인',
   LOGIN_FAIL: '로그인 실패',

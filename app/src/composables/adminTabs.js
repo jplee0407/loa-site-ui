@@ -6,7 +6,7 @@ import { toast } from '@/composables/ui';
 export const MAX_TABS = 7;
 const SS = 'loa.admin.tabs';
 export const LEAVE_MSG = '저장하지 않은 내용이 사라집니다.';
-const st = reactive({ tabs: [], seq: 0, cur: '' }); // tabs: [{ path, title, sub, gen, seq }]
+const st = reactive({ tabs: [], seq: 0, cur: '' }); // tabs: [{ path, title, sub, tip, gen, seq }]
 const dirty = new Map(); // path → () => boolean
 const scrolls = new Map(); // path → 창 스크롤 위치
 let restoreNext = false,
@@ -15,7 +15,10 @@ function save() {
   try {
     sessionStorage.setItem(
       SS,
-      JSON.stringify({ tabs: st.tabs.map(({ path, title, sub, seq }) => ({ path, title, sub, seq })), seq: st.seq })
+      JSON.stringify({
+        tabs: st.tabs.map(({ path, title, sub, tip, seq }) => ({ path, title, sub, tip, seq })),
+        seq: st.seq
+      })
     );
   } catch (e) {}
 }
@@ -139,13 +142,15 @@ export function clearTabs() {
 }
 
 // ---- 화면에서 쓰는 것
-// 상세 화면의 탭 이름 뒤에 붙일 말(문서번호·물질명)
+// 상세 화면의 탭 이름 뒤에 붙일 말(문서번호·CAS 번호). title: 탭에서만 쓰는 짧은 화면 이름, tip: 마우스를 올리면 보이는 전체 이름
 export function useTabTitle() {
   const path = useRoute().path;
-  return sub => {
+  return (sub, { title = '', tip = '' } = {}) => {
     const t = tabOf(path);
     if (t) {
       t.sub = String(sub || '');
+      if (title) t.title = title;
+      t.tip = tip;
       save();
     }
   };

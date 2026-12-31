@@ -20,7 +20,7 @@ import {
 import { quoteValidUntil } from '@/domain/docs';
 import { calcDoc, orderOfSt, orderProduct, pricesOf, formKey, FORM_CDS } from '@/domain/docs-v2';
 import { bandState, orderError, orderSig, bandText, regFullNm, regNm, usesText } from '@/domain/order';
-import { BANDS, short } from '@/domain/format'; // 메일 제목의 물질명은 30자까지(…), 본문은 전체 (12-20)
+import { BANDS, casName, short } from '@/domain/format'; // 메일의 물질명은 제목과 본문 모두 30자까지(…)
 import { priceMap } from '@/domain/pricing';
 import { availableOrder, closestOrder, sameOrder } from '@/domain/quoteChange';
 import { checkInquiry } from '@/domain/inquiry';
@@ -720,7 +720,6 @@ export async function cancelApplication({ app_id }) {
 // 업무 메일 (NFR-13, 2026-12-25): 접수·취소는 대표 메일로만, 접수하면 구매자에게도 접수 완료를 알린다. 문구는 mailText.js
 const when = () => now().slice(0, 16).replace('T', ' ');
 const who = m => [m.member_nm, m.phone_no, m.email].filter(Boolean).join(' · ');
-const casName = p => p.name_ko + ' (CAS ' + p.cas_no + ')';
 const ownerName = async id => ((await rows('tb_admin')).find(x => x.admin_id === id) || {}).admin_nm || '지정 안 됨';
 async function notify(a, kind) {
   const seller = (await rows('tb_seller'))[0],
