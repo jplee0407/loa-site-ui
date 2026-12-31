@@ -393,6 +393,9 @@ python tests/server/e2e_admin.py http://localhost:5183/loa-site-ui/app/         
 python tests/server/e2e_manual.py http://localhost:5183/loa-site-ui/app/         # 수기 발급: 고객사·카트 → 견적서·신청서 PDF → 이력
 python tests/server/e2e_states.py http://localhost:5183/loa-site-ui/app/         # 관리자 로그인 화면, 다른 기기 로그인, 자동 로그아웃, 서비스 중지 안내(끝나면 중지를 끔)
 ```
+- 임시 PDF 프로그램의 포트는 환경변수 `PDF_PORT`로 바꾼다(예: 8091). 서버에는 `--loa.pdf-url=http://127.0.0.1:8091`을 준다(12-31).
+- 빈 DB에서는 구매자 → 수기 → 관리자 순서로 돌린다. 관리자 시험은 임시 DB에 접수완료 구매건 1개와 취소 구매건 1개, `hong01`이 로그인한 기록이 있어야 모두 통과한다(12-31).
+- 다른 시험과 함께 돌리면 느려져 시간 초과로 멈출 수 있다. 실패하면 그 시험만 따로 다시 돌려 본 뒤에 원인을 찾는다. 앞 시험이 멈추면 뒤 시험도 자료가 모자라 실패한다(12-31).
 **새 서버를 처음 여는 순서 시험하기**(12-27, FR-49·51): 빈 DB 구역으로 임시 서버(8081)를 켜고 `e2e_fresh.py`를 돌린다. 1분 안에 다시 돌리면 비밀번호 찾기가 제한에 걸린다. **개발서버 조건**은 `--spring.flyway.locations`를 빼면 된다(시험 자료와 `lead` 등이 함께 들어감).
 ```powershell
 # 창 1 (loa-site-api)
