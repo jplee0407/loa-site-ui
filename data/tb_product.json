@@ -14,7 +14,7 @@
    "status_cd": "ON_SALE",
    "owner_admin_id": 3,
    "quote_admin_id": 1,
-   "quote_note": "※ 부가세는 별도입니다. 정부수입인지는 부가세 대상이 아닙니다.\n※ 정부수입인지는 직접 구입해 제공하시거나, 구매대행을 의뢰하시면 부가세를 포함해 청구합니다.\n※ 본 견적은 협의체의 공동등록 비용을 기준으로 산출한 것임.",
+   "quote_note": "※ 본 견적은 협의체의 공동등록 비용을 기준으로 산출한 것임.",
    "del_yn": "N",
    "reg_dt": "2026-12-18T09:00:00",
    "upd_dt": "2026-12-18T09:00:00",
@@ -27,7 +27,7 @@
    "noncarc_yn": "Y",
    "keco_note": null,
    "alpha_yn": "Y",
-   "quote_note_mode_cd": "CUSTOM",
+   "quote_note_mode_cd": "INHERIT",
    "quote_note_chg_mode_cd": "INHERIT"
   },
   {
@@ -42,7 +42,7 @@
    "status_cd": "ON_SALE",
    "owner_admin_id": 4,
    "quote_admin_id": 1,
-   "quote_note": "※ 부가세는 별도입니다. 정부수입인지는 부가세 대상이 아닙니다.\n※ 정부수입인지는 직접 구입해 제공하시거나, 구매대행을 의뢰하시면 부가세를 포함해 청구합니다.\n※ 본 견적은 협의체의 공동등록 비용을 기준으로 산출한 것임.",
+   "quote_note": "※ 본 견적은 협의체의 공동등록 비용을 기준으로 산출한 것임.",
    "del_yn": "N",
    "reg_dt": "2026-12-18T09:00:00",
    "upd_dt": "2026-12-18T09:00:00",
@@ -55,7 +55,7 @@
    "noncarc_yn": "Y",
    "keco_note": null,
    "alpha_yn": "Y",
-   "quote_note_mode_cd": "CUSTOM",
+   "quote_note_mode_cd": "INHERIT",
    "quote_note_chg_mode_cd": "INHERIT"
   },
   {
@@ -98,7 +98,7 @@
    "status_cd": "ON_SALE",
    "owner_admin_id": 3,
    "quote_admin_id": 1,
-   "quote_note": "※ 부가세는 별도입니다. 정부수입인지는 부가세 대상이 아닙니다.\n※ 정부수입인지는 직접 구입해 제공하시거나, 구매대행을 의뢰하시면 부가세를 포함해 청구합니다.\n※ 본 견적은 협의체의 공동등록 비용을 기준으로 산출한 것임.",
+   "quote_note": "※ 본 견적은 협의체의 공동등록 비용을 기준으로 산출한 것임.",
    "del_yn": "N",
    "reg_dt": "2026-12-18T09:00:00",
    "upd_dt": "2026-12-18T09:00:00",
@@ -111,7 +111,7 @@
    "noncarc_yn": "Y",
    "keco_note": null,
    "alpha_yn": "Y",
-   "quote_note_mode_cd": "CUSTOM",
+   "quote_note_mode_cd": "INHERIT",
    "quote_note_chg_mode_cd": "INHERIT"
   },
   {
@@ -154,7 +154,7 @@
    "status_cd": "ON_SALE",
    "owner_admin_id": 5,
    "quote_admin_id": 1,
-   "quote_note": "※ 부가세는 별도입니다. 정부수입인지는 부가세 대상이 아닙니다.\n※ 정부수입인지는 직접 구입해 제공하시거나, 구매대행을 의뢰하시면 부가세를 포함해 청구합니다.\n※ 본 견적은 협의체의 공동등록 비용을 기준으로 산출한 것임.",
+   "quote_note": "※ 본 견적은 협의체의 공동등록 비용을 기준으로 산출한 것임.",
    "del_yn": "N",
    "reg_dt": "2026-12-18T09:00:00",
    "upd_dt": "2026-12-18T09:00:00",
@@ -167,7 +167,7 @@
    "noncarc_yn": "Y",
    "keco_note": null,
    "alpha_yn": "Y",
-   "quote_note_mode_cd": "CUSTOM",
+   "quote_note_mode_cd": "INHERIT",
    "quote_note_chg_mode_cd": "INHERIT"
   },
   {
@@ -182,7 +182,7 @@
    "status_cd": "STOPPED",
    "owner_admin_id": 3,
    "quote_admin_id": 1,
-   "quote_note": "※ 부가세는 별도입니다. 정부수입인지는 부가세 대상이 아닙니다.\n※ 정부수입인지는 직접 구입해 제공하시거나, 구매대행을 의뢰하시면 부가세를 포함해 청구합니다.\n※ 본 견적은 협의체의 공동등록 비용을 기준으로 산출한 것임.",
+   "quote_note": "※ 본 견적은 협의체의 공동등록 비용을 기준으로 산출한 것임.",
    "del_yn": "N",
    "reg_dt": "2026-12-18T09:00:00",
    "upd_dt": "2026-12-18T09:00:00",
@@ -195,7 +195,7 @@
    "noncarc_yn": "Y",
    "keco_note": null,
    "alpha_yn": "Y",
-   "quote_note_mode_cd": "CUSTOM",
+   "quote_note_mode_cd": "INHERIT",
    "quote_note_chg_mode_cd": "INHERIT"
   },
   {

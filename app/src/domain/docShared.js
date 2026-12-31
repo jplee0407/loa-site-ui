@@ -23,8 +23,14 @@ export const splitsUses = ctx => ctx.v >= SPLIT_USES_VERSION;
 /** 이 문서 버전부터 α 안내에 양식 4종 공통 문구를 쓰고, 환경공단 안내는 상품에 적은 그대로 넣는다(비우면 없음, ※ 없음) (12-30 저녁) */
 export const COMMON_ALPHA_VERSION = 7;
 export const usesCommonAlpha = ctx => ctx.v >= COMMON_ALPHA_VERSION;
+/** 이 문서 버전부터 견적서의 공통 비고와 똑같은 줄은 물질별 비고에 다시 적지 않는다 (12-31) */
+export const NOTE_ONCE_VERSION = 8;
+export const writesNoteOnce = ctx => ctx.v >= NOTE_ONCE_VERSION;
+/** 이 문서 버전부터 톤수 상향의 차액을 마이너스와 0원까지 그대로 적는다 (12-31) */
+export const SIGNED_UPGRADE_VERSION = 8;
+export const floorsUpgrade = ctx => ctx.v < SIGNED_UPGRADE_VERSION;
 /** 새로 발급하는 문서의 버전. 모양이나 금액 규칙을 바꾸면 올려서, 그 전에 발급한 문서를 그때 모양대로 그린다 */
-export const DOC_VERSION = COMMON_ALPHA_VERSION;
+export const DOC_VERSION = SIGNED_UPGRADE_VERSION;
 
 /** 문서용 상품(mockProduct)의 가격 → 금액 계산용 */
 export function pricesOf(m) {
@@ -92,6 +98,7 @@ export function calcDoc(ctx, m, order) {
   return calcOrder({
     product: orderProduct(m, ctx),
     oldRules: !splitsUses(ctx),
+    floorUpgrade: floorsUpgrade(ctx),
     prices: pricesOf(m),
     order,
     fx: ctx.FX || {},

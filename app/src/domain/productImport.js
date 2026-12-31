@@ -3,6 +3,7 @@
 //   check = 검증 항목(CHECKS), cell = 엑셀의 칸(가격은 price:항목 코드, 통화는 currency:항목 코드)
 import { parseCas, CAS_ERR } from './search';
 import { isWonOnly } from './priceGroups';
+import { priceOrderErrors } from './priceOrder';
 
 const CURRENCIES = ['KRW', 'EUR', 'USD'];
 const MAX_LENGTHS = [
@@ -23,6 +24,11 @@ export const CHECKS = {
     { key: 'ADMIN', name: '담당자', what: '등록된 관리자인지' },
     { key: 'MONEY', name: '금액·통화', what: '숫자 12자리 이내인지, 통화가 KRW·EUR·USD 중 하나인지' },
     { key: 'WON_ONLY', name: '원화 고정', what: '시험자료 참조권이 아닌 금액에 유로·달러를 골랐는지' },
+    {
+      key: 'PRICE_ORDER',
+      name: '톤수별 가격',
+      what: '높은 톤수의 가격이 낮은 톤수보다 싸지 않은지(시험자료, 정부생산자료)'
+    },
     { key: 'NOTE', name: '견적서 비고', what: '후발 비고를 변경에도 쓴다고 하고 변경등록 비고를 다르게 적었는지' },
     { key: 'NO_PRICE', name: '판매 상품 금액', what: '금액이 하나라도 있는지' }
   ],
@@ -50,9 +56,9 @@ const money = v => Number(v).toLocaleString('ko-KR');
 
 /**
  * 고쳐야 등록할 수 있는 것: [{ check, cell, text }]
- * row: 엑셀 한 줄, saved: 이미 등록된 상품(savedOf 모양) 또는 null, adminIds: 쓸 수 있는 담당자 아이디와 이름, itemNames: { 항목 코드: 이름 }
+ * row: 엑셀 한 줄, saved: 이미 등록된 상품(savedOf 모양) 또는 null, adminIds: 쓸 수 있는 담당자 아이디와 이름, itemNames: { 항목 코드: 이름 }, fx: 적용 환율(톤수마다 통화가 다를 때)
  */
-export function importErrors(row, saved, adminIds, itemNames) {
+export function importErrors(row, saved, adminIds, itemNames, fx) {
   const errors = [],
     add = (check, cell, message) => errors.push({ check, cell, text: message });
   if (!text(row.cas_no)) add('CAS', 'cas_no', 'CAS No.를 입력해 주세요.');
@@ -76,6 +82,7 @@ export function importErrors(row, saved, adminIds, itemNames) {
       '후발 비고를 변경에도 쓰려면(Y) 변경등록 비고를 비워 주세요. 다르게 쓰려면 N을 골라 주세요.'
     );
   addPriceErrors(add, row.prices || {}, itemNames);
+  addPriceOrderErrors(add, row, saved, fx);
   if (text(row.sale_yn) === 'Y' && !hasAnyPrice(row, saved)) {
     const [first] = Object.keys(row.prices || {});
     add('NO_PRICE', first ? 'price:' + first : 'sale_yn', '판매 상품인데 금액이 없습니다.');
@@ -125,6 +132,16 @@ function addPriceErrors(add, prices, itemNames) {
     const check = priceProblem('T0', digits(amount), typed) ? 'MONEY' : 'WON_ONLY';
     add(check, cell + code, `${itemNames[code] || ''}(${code}): ${problem}`);
   }
+}
+
+// 엑셀에 칸이 없는 항목은 기존 금액이 남으므로, 등록한 뒤의 가격으로 견준다. 금액이나 통화가 잘못된 칸은 그 오류만 알린다
+function addPriceOrderErrors(add, row, saved, fx) {
+  const after = Object.entries({ ...((saved && saved.prices) || {}), ...(row.prices || {}) })
+    .map(([code, [amount, currency]]) => [code, digits(amount), text(currency) || 'KRW'])
+    .filter(([code, amount, currency]) => amount && !priceProblem(code, amount, currency))
+    .map(([code, amount, currency]) => [code, { price_amt: Number(amount), currency_cd: currency }]);
+  for (const { item, msg } of priceOrderErrors(Object.fromEntries(after), fx || {}))
+    add('PRICE_ORDER', 'price:' + item, msg);
 }
 
 function priceProblem(code, amount, currency) {

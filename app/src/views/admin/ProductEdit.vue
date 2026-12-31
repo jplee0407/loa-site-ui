@@ -274,7 +274,7 @@
             </div>
             <label>견적서 비고</label>
             <div class="tri-grid">
-              <NoteModeBox
+              <QuoteNoteBox
                 v-for="n in QUOTE_NOTES"
                 :key="n.field"
                 v-model:mode="p[n.modeKey]"
@@ -282,10 +282,6 @@
                 :field="n.field"
                 :title="n.title"
                 :common="commonNote(n.isChange)"
-                common-from="공통 비고 · 견적서 양식 관리에서 고칩니다 (여기서는 수정할 수 없음)"
-                hidden-text="이 상품의 견적서에는 비고 문구를 넣지 않습니다."
-                help="공통 비고 대신 여기에 적은 문구만 들어갑니다"
-                placeholder="이 물질의 견적서 [비고]에 들어갈 문구"
               />
             </div>
             <label>한국환경공단<br /><small class="muted">안내 문구</small></label>
@@ -464,6 +460,7 @@ import { caseValue, previewCase } from '@/domain/previewCase';
 import { productQuote } from '@/domain/sampleQuote';
 import PreviewCase from '@/components/PreviewCase.vue';
 import QuoteModal from '@/components/QuoteModal.vue';
+import QuoteNoteBox from '@/components/QuoteNoteBox.vue';
 import NoteModeBox from '@/components/NoteModeBox.vue';
 import { ALPHA_KINDS, alphaKindOf, commonAlphaLines } from '@/domain/alphaBox';
 import { pricesOf, KECO_NOTE } from '@/domain/docShared';
@@ -590,7 +587,7 @@ async function load() {
     Object.keys(p).forEach(k => {
       if (k in d) p[k] = d[k];
     });
-    Object.assign(p, quoteNotesOf(d, data.value.QSET));
+    Object.assign(p, quoteNotesOf(d));
     p.keco_note = p.keco_note ?? DEFAULT_KECO; // 저장한 적이 없으면 기본 문구
     p.alpha_yn = p.alpha_yn || 'Y';
     d.prices.forEach(r => {

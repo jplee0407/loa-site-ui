@@ -178,7 +178,7 @@ CREATE TABLE tb_product (
   simple_yn     char(1)      NOT NULL DEFAULT 'N', -- 간소화 등록 물질 Y: 10톤 이상이어도 위해성 자료 없음 (FR-84)
   quote_note_chg text,                           -- 견적서 비고(변경등록용) (FR-85). quote_note 는 후발등록용
   note_same_yn  char(1)      NOT NULL DEFAULT 'N', -- Y = 후발등록 비고를 변경등록에서도 사용 (엑셀 일괄 등록에서만 고른다)
-  quote_note_mode_cd varchar(10) NOT NULL DEFAULT 'INHERIT', -- 견적서 비고(후발등록): INHERIT 공통 비고 / CUSTOM 직접 입력한 문구만 / HIDE 넣지 않음 (FR-85)
+  quote_note_mode_cd varchar(10) NOT NULL DEFAULT 'INHERIT', -- 견적서 비고(후발등록): INHERIT 공통 비고 + 이 물질의 문구 / CUSTOM 직접 입력한 문구만 / HIDE 넣지 않음 (FR-85)
   quote_note_chg_mode_cd varchar(10) NOT NULL DEFAULT 'INHERIT', -- 견적서 비고(변경등록)
   keco_yn       char(1)      NOT NULL DEFAULT 'N', -- 쓰지 않음(2026-12-29, 정부생산자료 가격으로 정함). 예전 자료 때문에 칸만 남김
   noncarc_yn    char(1)      NOT NULL DEFAULT 'Y', -- 비발암물질 Y. 발암과 함께 Y일 수 있고, 둘 다면 금액은 발암으로 정한다 (FR-84, 12-30)

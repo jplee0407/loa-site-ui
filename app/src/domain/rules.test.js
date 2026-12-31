@@ -69,7 +69,7 @@ const RUN = {
     const { prices, ...p } = f.order.products[i.p];
     return bandState(p, i.noPrice ? { ...prices, ['T' + i.band]: undefined } : prices, i.band);
   },
-  importErrors: (i, f) => importErrors({ ...f.row, ...i.row }, i.saved && f.saved, f.admins, f.items),
+  importErrors: (i, f) => importErrors({ ...f.row, ...i.row }, i.saved && f.saved, f.admins, f.items, f.fx),
   importWarnings: (i, f) => importWarnings({ ...f.row, ...i.row }, i.saved && f.saved, f.items),
   importChanges: (i, f) => importChanges({ ...f.row, ...i.row }, f.saved, f.adminNames),
   checkInquiry: i => checkInquiry(i),

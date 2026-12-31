@@ -1,4 +1,4 @@
-<!-- 문구를 공통 따름 / 직접 입력 / 표시 안 함으로 고르는 상자 (상품 수정 ③ 견적서 비고, ④ 신청서 비고) -->
+<!-- 문구를 공통 따름 / 직접 입력 / 표시 안 함으로 고르는 상자 (상품 수정 ④ 신청서 비고). 견적서 비고는 QuoteNoteBox -->
 <template>
   <div class="tri" :class="{ 'is-cus': mode === 'cus', 'is-hide': mode === 'hide' }" :data-f="field">
     <div class="tri-h">

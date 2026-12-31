@@ -335,6 +335,41 @@
               "price_amt": 3000
             }
           }
+        },
+        "gap": {
+          "max_band": 3,
+          "carc_yn": "N",
+          "simple_yn": "N",
+          "prices": {
+            "OP": {
+              "currency_cd": "KRW",
+              "price_amt": 500
+            },
+            "T0": {
+              "currency_cd": "KRW",
+              "price_amt": 1000
+            },
+            "T1": {
+              "currency_cd": "KRW",
+              "price_amt": 1000
+            },
+            "T2": {
+              "currency_cd": "KRW",
+              "price_amt": 1300
+            },
+            "G0": {
+              "currency_cd": "KRW",
+              "price_amt": 400
+            },
+            "G1": {
+              "currency_cd": "KRW",
+              "price_amt": 400
+            },
+            "G2": {
+              "currency_cd": "KRW",
+              "price_amt": 0
+            }
+          }
         }
       }
     }
@@ -1802,6 +1837,122 @@
           ]
         ],
         "krw": 8200000
+      }
+    },
+    {
+      "fn": "calcOrder",
+      "name": "톤수 상향의 차액이 0원이면 0으로 보여 준다",
+      "in": {
+        "p": "gap",
+        "order": {
+          "reg": "UP",
+          "from": 0,
+          "band": 1,
+          "uses": 1,
+          "opt": {
+            "risk": false
+          }
+        },
+        "stampFee": null
+      },
+      "out": {
+        "lines": [
+          [
+            "REF",
+            0
+          ],
+          [
+            "ADM",
+            null
+          ],
+          [
+            "RISK",
+            null
+          ],
+          [
+            "ETC",
+            null
+          ],
+          [
+            "STAMP",
+            null
+          ],
+          [
+            "EXP",
+            null
+          ],
+          [
+            "CU",
+            null
+          ],
+          [
+            "DOC",
+            null
+          ],
+          [
+            "F26",
+            null
+          ]
+        ],
+        "krw": 0
+      }
+    },
+    {
+      "fn": "calcOrder",
+      "name": "톤수 상향: 높은 톤수에 정부생산자료가 없으면 그 금액을 뺀다(마이너스 그대로)",
+      "in": {
+        "p": "gap",
+        "order": {
+          "reg": "UP",
+          "from": 1,
+          "band": 2,
+          "uses": 1,
+          "opt": {
+            "risk": false
+          }
+        },
+        "stampFee": null
+      },
+      "out": {
+        "lines": [
+          [
+            "REF",
+            -100
+          ],
+          [
+            "ADM",
+            null
+          ],
+          [
+            "RISK",
+            null
+          ],
+          [
+            "ETC",
+            null
+          ],
+          [
+            "STAMP",
+            null
+          ],
+          [
+            "EXP",
+            null
+          ],
+          [
+            "CU",
+            null
+          ],
+          [
+            "DOC",
+            null
+          ],
+          [
+            "F26",
+            null
+          ]
+        ],
+        "krw": -100
       }
     },
     {

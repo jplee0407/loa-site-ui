@@ -44,7 +44,7 @@ export async function getProductDetail({ product_id }) {
 /** 고를 수 있는 톤수구간과 금액 규칙에 쓰는 값. 관리자의 수기 발급(manual.js)도 쓴다 */
 export async function saleConditions(p) {
   const prices = priceMap(await rows('tb_product_price'), p.product_id);
-  // state: OK 견적 / INQUIRY 가격이 없어 별도 문의 (FR-16). test_krw = 시험자료 + 정부생산자료 가격(원화), 톤수 상향에서 보여 줌 (FR-14)
+  // state: OK 견적 / INQUIRY 가격이 없어 별도 문의 (FR-16). test_krw = 시험자료 + 정부생산자료 가격(원화), 톤수 상향에서 보여 줌. new_krw = 운영비용까지 더한 협의체 참조권, 후발등록에서 보여 줌 (FR-14)
   const fx = await loadFx();
   const wonOf = cd => {
     const price = prices[cd];
@@ -52,8 +52,9 @@ export async function saleConditions(p) {
   };
   const bands = [0, 1, 2, 3]
     .map(b => {
-      const state = bandState(p, prices, b);
-      return { band: b, state, test_krw: state === 'OK' ? wonOf('T' + b) + wonOf('G' + b) : null };
+      const state = bandState(p, prices, b),
+        test = state === 'OK' ? wonOf('T' + b) + wonOf('G' + b) : null;
+      return { band: b, state, test_krw: test, new_krw: test == null ? null : test + wonOf('OP') };
     })
     .filter(b => b.state !== 'OFF');
   return { noncarc_yn: p.noncarc_yn, carc_yn: p.carc_yn, simple_yn: p.simple_yn, bands };

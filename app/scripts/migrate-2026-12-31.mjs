@@ -22,22 +22,31 @@ stop.rows.push(...first.rows.filter(row => !stop.rows.some(old => old.setting_id
 stop.next_id = first.next_id;
 save('tb_service_notice', stop);
 
-// 견적서 비고 방식 (FR-85): 물질별 문구가 있던 상품은 견적서 내용이 그대로이게 공통 비고와 합쳐 직접 입력으로 옮긴다
+// 견적서 비고 방식 (FR-85): INHERIT는 공통 비고 + 이 물질의 문구다. 0.95.6에서 공통 비고와 합쳐 둔 문구는 앞의 공통 비고를 뗀다(서버의 V30과 같음)
 const product = read(path.join(dir, 'tb_product.json')),
   common = read(path.join(dir, 'tb_quote_setting.json')).rows[0];
-const trim = text => String(text || '').trim();
-const merged = (shared, own) => (trim(own) ? [trim(shared), trim(own)].filter(Boolean).join('\n') : '');
+const trim = text =>
+  String(text || '')
+    .replaceAll('\r', '')
+    .trim();
+const splitNote = (mode, own, shared) => {
+  if (!mode) return ['INHERIT', trim(own)];
+  const front = trim(shared),
+    note = trim(own);
+  if (mode !== 'CUSTOM' || !front || !(note + '\n').startsWith(front + '\n')) return [mode, own || ''];
+  return ['INHERIT', note.slice(front.length).trim()];
+};
 product.rows = product.rows.map(row => {
-  if (row.quote_note_mode_cd) return row;
-  const note = merged(common.common_note, row.quote_note),
-    change = merged(common.common_note_chg, row.note_same_yn === 'Y' ? row.quote_note : row.quote_note_chg);
+  const [mode, note] = splitNote(row.quote_note_mode_cd, row.quote_note, common.common_note),
+    change = row.note_same_yn === 'Y' ? row.quote_note : row.quote_note_chg,
+    [changeMode, changeNote] = splitNote(row.quote_note_chg_mode_cd, change, common.common_note_chg);
   return {
     ...row,
     quote_note: note,
-    quote_note_chg: change,
+    quote_note_chg: changeNote,
     note_same_yn: 'N',
-    quote_note_mode_cd: note ? 'CUSTOM' : 'INHERIT',
-    quote_note_chg_mode_cd: change ? 'CUSTOM' : 'INHERIT'
+    quote_note_mode_cd: mode,
+    quote_note_chg_mode_cd: changeMode
   };
 });
 save('tb_product', product);

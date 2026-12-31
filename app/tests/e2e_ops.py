@@ -197,7 +197,7 @@ async def import_form(c, pg):
     ok('TC-A4-2-T22 읽을 수 없는 파일이면 파일 업로드로 돌아와 이유를 알림', await pg.is_visible('#xcheck') and await pg.inner_text('#xmsg') != '', await pg.inner_text('#xmsg'))
     counts = await upload(); bar = await pg.get_attribute('.xbar', 'aria-valuenow'); res = await pg.inner_text('#xres'); checks = await pg.inner_text('#xchecks')
     ok('TC-A4-2-T4 검증 결과: 건수, 걸린 칸마다 엑셀 줄·칸·사유, CAS를 빠뜨린 줄도 오류', counts == '전체 3 신규 1 변경 0 변경 없음 0 주의 2 오류 2' and bar == '100' and all(x in res for x in ('최대 톤수는 0~3', 'KE 번호를 비움', '판매 상품인데 금액이 없습니다', 'CAS No.를 입력해 주세요', str(hr + 4))) and await pg.is_disabled('#xcommit') and '등록할 수 없습니다' in await pg.inner_text('#xstop'), [counts, res])
-    ok('TC-A4-2-T12 검증 항목 안내: 오류 12개·주의 8개, 통과와 건수, 목록이 없으면 통과라고 하지 않음', await pg.locator('#xchecks p').count() == 20 and await pg.inner_text('[data-check=KE_MISMATCH] em') == '목록 없음' and '확인 숫자' in checks and '통과' in await pg.inner_text('[data-check=DUP]') and '2건' in await pg.inner_text('[data-check=BAND]'), checks)
+    ok('TC-A4-2-T12 검증 항목 안내: 오류 13개·주의 8개, 통과와 건수, 목록이 없으면 통과라고 하지 않음', await pg.locator('#xchecks p').count() == 21 and await pg.inner_text('[data-check=KE_MISMATCH] em') == '목록 없음' and '확인 숫자' in checks and '통과' in await pg.inner_text('[data-check=DUP]') and '2건' in await pg.inner_text('[data-check=BAND]'), checks)
     ok('TC-A4-2-T23 시험자료가 아닌 금액에 달러를 고르면 원화 고정 오류', '1건' in await pg.inner_text('[data-check=WON_ONLY]'), checks)
     await pg.click('[data-check=BAND] button'); await W(pg, 300); only = await pg.locator('#xres .ag-row').count(); await pg.click('#xcounts [data-count=created]'); await W(pg, 400); chg = await pg.inner_text('#xchg')
     ok('TC-A4-2-T13 건수를 누르면 그 항목만, 신규를 누르면 등록할 내용', only == 2 and '자동시험에탄올' in chg and '신규 등록' in chg and '금액 2개 항목' in chg, [only, chg])
@@ -216,7 +216,7 @@ async def import_form(c, pg):
     w2.cell(r2, col['EXP 통화']).value = 'KRW'
     for k in ('물질명', 'OP 금액'): w2.cell(hr + 4, col[k]).value = None
     await pg.click('#xback'); counts = await upload(w2b)
-    ok('TC-A4-2-T9 고쳐서 다시 올리면 통과하고 [등록]이 켜짐', counts == '전체 2 신규 2 변경 0 변경 없음 0 주의 0 오류 0' and await pg.inner_text('#xcommit') == '등록' and await pg.is_enabled('#xcommit') and '모든 검증을 통과' in await pg.inner_text('#xpass') and await pg.locator('#xchecks em').count() == 20, counts)
+    ok('TC-A4-2-T9 고쳐서 다시 올리면 통과하고 [등록]이 켜짐', counts == '전체 2 신규 2 변경 0 변경 없음 0 주의 0 오류 0' and await pg.inner_text('#xcommit') == '등록' and await pg.is_enabled('#xcommit') and '모든 검증을 통과' in await pg.inner_text('#xpass') and await pg.locator('#xchecks em').count() == 21, counts)
     await pg.click('#xcommit'); await pg.wait_for_selector('#xdone', timeout=20000); done = await pg.inner_text('#xdone')
     ok('TC-A4-2-T7 등록 완료: 성공·실패 건수와 등록한 상품', '2건 성공 · 0건 실패' in done and '자동시험아세톤' in done and await pg.locator('#xfailxls').count() == 0, done[:300])
     # 주의: 방금 등록한 상품의 이름·금액을 바꾸고 담당자와 KE 번호를 비움
@@ -241,7 +241,7 @@ async def import_form(c, pg):
     await pg.goto(U + 'admin/products'); await W(pg, 1200); listed = '자동시험에탄올' in await pg.inner_text('#g'); await pg.select_option('#f-t', '등록대응팀'); await W(pg, 400); teams = set(await pg.eval_on_selector_all('#g .ag-row .ag-cell[col-id=c5]', 'e => e.map(x => x.innerText.trim())')); ok('TC-A4-TEAM 상품 목록의 담당팀 칸과 팀별 보기', teams == {'등록대응팀'}, teams); href = await pg.eval_on_selector('#g .ag-row:has-text("자동시험에탄올") a[href*="/admin/products/"]', 'e => e.getAttribute("href")'); await pg.goto(U + href.split('/app/')[-1].lstrip('/')); await W(pg, 1500)
     qn = await pg.evaluate("[...document.querySelectorAll('textarea')].map(t => t.value).join('|')"); qa = await pg.evaluate("[...document.querySelectorAll('#c-quote select')].map(s => s.options[s.selectedIndex].text).join('|')")
     ok('TC-A4-TEAM-2 상품 수정 화면에 담당팀', '등록대응팀' in await pg.inner_text('#p-team'))
-    ok('TC-A4-2-T5 등록 결과: 목록에 신규 상품, 견적 담당자·견적서 비고 2개·발암물질·간소화까지 반영', listed and '자동 견적 비고' in qn and '자동 변경 비고' in qn and all([await pg.is_checked(x) for x in ('#p-carc', '#p-simple')]) and await pg.is_checked('input[name=mode-p-memo][value=cus]') and await pg.is_checked('input[name=mode-p-memo-chg][value=cus]') and '최팀장' in qa, [qa])
+    ok('TC-A4-2-T5 등록 결과: 목록에 신규 상품, 견적 담당자·견적서 비고 2개·발암물질·간소화까지 반영', listed and '자동 견적 비고' in qn and '자동 변경 비고' in qn and all([await pg.is_checked(x) for x in ('#p-carc', '#p-simple')]) and await pg.is_checked('input[name=mode-p-memo][value=inh]') and await pg.is_checked('input[name=mode-p-memo-chg][value=inh]') and '최팀장' in qa, [qa])
 
 
 async def excel_button(c, pg):

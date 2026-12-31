@@ -188,7 +188,7 @@ export function testUpgradePart(prices, fx, o) {
       ? toKRW(Number(a.price_amt) - Number(b.price_amt), a.currency_cd, fx)
       : toKRW(a.price_amt, a.currency_cd, fx) - toKRW(b.price_amt, b.currency_cd, fx);
   return {
-    krw: Math.max(0, krw),
+    krw,
     raw: a.price_amt + a.currency_cd + '-' + b.price_amt + b.currency_cd,
     foreign: a.currency_cd !== 'KRW' || b.currency_cd !== 'KRW'
   };
@@ -200,16 +200,19 @@ function governmentUpgradePart(prices, fx, o) {
     from = sumPart(prices, fx, ['G' + o.from]);
   if (!to.raw && !from.raw) return NONE;
   return {
-    krw: Math.max(0, to.krw - from.krw),
+    krw: to.krw - from.krw,
     raw: '+' + to.raw + '-' + from.raw,
     foreign: !!(to.foreign || from.foreign)
   };
 }
-/** 톤수 상향: 시험자료의 차액 + 정부생산자료의 차액. 각각 0원보다 작으면 0원이다
- * @param {import('./types').PriceMap} prices @param {import('./types').FxMap} fx @param {Order} o @returns {Part} */
-function upgradePart(prices, fx, o) {
-  const test = testUpgradePart(prices, fx, o),
-    gov = governmentUpgradePart(prices, fx, o);
+/** 문서 버전 7까지는 0원보다 작은 차액을 0원으로 계산했다. 이미 발급한 문서의 금액이 바뀌지 않게 남겨 둔다 @param {Part} v @returns {Part} */
+export const floorAtZero = v => ({ ...v, krw: Math.max(0, v.krw) });
+/** 톤수 상향: 시험자료의 차액 + 정부생산자료의 차액. 마이너스가 되어도 0으로 바꾸지 않아 화면의 뺄셈과 금액이 늘 같다 (12-31)
+ * @param {import('./types').PriceMap} prices @param {import('./types').FxMap} fx @param {Order} o @param {boolean} floorUpgrade @returns {Part} */
+function upgradePart(prices, fx, o, floorUpgrade) {
+  const adjust = floorUpgrade ? floorAtZero : v => v,
+    test = adjust(testUpgradePart(prices, fx, o)),
+    gov = adjust(governmentUpgradePart(prices, fx, o));
   return { krw: test.krw + gov.krw, raw: test.raw + gov.raw, foreign: !!(test.foreign || gov.foreign) };
 }
 /** @param {string} cd @param {1|2|3} grp @param {string} name @param {Part} v @param {number} [cnt] @returns {OrderLine} */
@@ -217,17 +220,17 @@ const orderLine = (cd, grp, name, v, cnt = 1) => ({
   item_cd: cd,
   grp,
   name,
-  unit: v.krw > 0 ? v.krw : null,
+  unit: v.krw || null, // 0원은 금액 없음. 톤수 상향의 차액은 마이너스일 수 있다
   cnt,
-  krw: v.krw > 0 ? v.krw * cnt : null,
+  krw: v.krw ? v.krw * cnt : null,
   raw: v.raw
 });
 /** 1. 참조권 비용과 2. 행정 수수료의 금액 @returns {Record<'ref'|'adm'|'risk'|'etc'|'stamp', Part>} */
-function referenceParts({ product, prices, order: o, fx, stampFee }) {
+function referenceParts({ product, prices, order: o, fx, stampFee, floorUpgrade }) {
   const isNew = o.reg === 'NEW',
     opt = o.opt || {},
     part = cds => sumPart(prices, fx, cds);
-  const upgrade = o.reg === 'UP' ? upgradePart(prices, fx, o) : NONE;
+  const upgrade = o.reg === 'UP' ? upgradePart(prices, fx, o, floorUpgrade) : NONE;
   return {
     ref: isNew ? part(['OP', 'T' + o.band, 'G' + o.band]) : upgrade,
     adm: isNew ? part(['ADM']) : NONE,
@@ -259,19 +262,30 @@ function expSuffix(product, o, oldRules) {
 
 /** 금액 계산. 줄은 늘 9개(없는 항목은 '-')이고 순서는 견적서 순서와 같다
  * oldRules: 문서 버전 5까지의 규칙(노출평가와 별지 26호에 전체 용도 수를 곱함). 이미 발급한 문서를 다시 볼 때만 쓴다
- * @param {{product: OrderProduct, prices: import('./types').PriceMap, order: Order, fx: import('./types').FxMap, stampFee?: number | null, sizeNm?: string, oldRules?: boolean}} a
+ * floorUpgrade: 문서 버전 7까지의 규칙(톤수 상향의 마이너스 차액을 0원으로 보고, 0원이면 '-')
+ * @param {{product: OrderProduct, prices: import('./types').PriceMap, order: Order, fx: import('./types').FxMap, stampFee?: number | null, sizeNm?: string, oldRules?: boolean, floorUpgrade?: boolean}} a
  * @returns {{lines: OrderLine[], krw: number, foreign: boolean}} */
-export function calcOrder({ product, prices, order, fx, stampFee = null, sizeNm = '', oldRules = false }) {
+export function calcOrder({
+  product,
+  prices,
+  order,
+  fx,
+  stampFee = null,
+  sizeNm = '',
+  oldRules = false,
+  floorUpgrade = false
+}) {
   const isNew = order.reg === 'NEW',
     uses = oldRules ? order.uses || 1 : industrialUses(order);
   const v = {
-    ...referenceParts({ product, prices, order, fx, stampFee }),
+    ...referenceParts({ product, prices, order, fx, stampFee, floorUpgrade }),
     ...consultingParts({ product, prices, order, fx, oldRules })
   };
   const stampNm = LINE_NM.STAMP + (isNew ? '' : '(변경등록)') + (sizeNm ? ' · ' + sizeNm : '');
   const expCnt = product.simple_yn === 'Y' ? 1 : uses; // 간소화 등록 물질은 신규용도 1개만
+  const refLine = orderLine('REF', 1, LINE_NM.REF + ' (' + bandText(order) + ')', v.ref);
   const lines = [
-    orderLine('REF', 1, LINE_NM.REF + ' (' + bandText(order) + ')', v.ref),
+    order.reg === 'UP' && !floorUpgrade && v.ref.raw ? { ...refLine, unit: v.ref.krw, krw: v.ref.krw } : refLine, // 차액이 0원이어도 0으로 보여 준다
     orderLine('ADM', 1, LINE_NM.ADM, v.adm),
     orderLine('RISK', 1, LINE_NM.RISK, v.risk),
     orderLine('ETC', 1, LINE_NM.ETC, v.etc),
@@ -290,7 +304,7 @@ export function calcOrder({ product, prices, order, fx, stampFee = null, sizeNm 
 
 /** 가격 비교용 값: 관리자가 가격을 바꿨는지 본다. 환율은 빼므로 환율만 바뀌면 같다 (FR-17)
  * @param {{lines: OrderLine[]}} c @returns {string} */
-export const orderSig = c => c.lines.map(l => l.item_cd + ':' + (l.krw == null ? '' : l.raw + 'x' + l.cnt)).join('|');
+export const orderSig = c => c.lines.map(l => l.item_cd + ':' + (!l.krw ? '' : l.raw + 'x' + l.cnt)).join('|');
 
 /** 선택 항목 요약 글자 (목록·확인 창) @param {Order} o @returns {string} */
 export function optText(o) {

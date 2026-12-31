@@ -85,7 +85,10 @@
         <section class="card">
           <h3>
             <span class="no">2</span>{{ reg === 'ADD' ? '현재 등록 톤수' : '등록 톤수' }}
-            <small class="muted">톤/년<template v-if="reg === 'UP'"> · 금액은 참조권 가격</template></small>
+            <small class="muted"
+              >톤/년<template v-if="reg === 'UP'"> · 금액은 참조권 가격(운영비용 제외)</template
+              ><template v-if="reg === 'NEW'"> · 금액은 협의체 참조권(운영비용 포함)</template></small
+            >
           </h3>
           <div :class="{ two: reg === 'UP' }">
             <div v-for="l in tonLists" :key="l.id">
@@ -117,7 +120,7 @@
                         @change="l.set(b.band)"
                       />
                       {{ BANDS[b.band] }}</span
-                    ><span v-if="reg === 'UP' && b.test_krw != null" class="price">{{ num(b.test_krw) }}원</span></label
+                    ><span v-if="priceAt(b) != null" class="price">{{ num(priceAt(b)) }}원</span></label
                   >
                 </template>
               </div>
@@ -399,6 +402,8 @@ const noFrom = computed(() => {
   const b = reg.value === 'UP' && fromList.value.find(x => !isOk(x));
   return b ? { band: Math.max(band.value ?? 0, b.band + 1), from: b.band } : null;
 });
+/** 톤수 옆 금액: 후발등록은 견적서의 협의체 참조권과 같은 금액, 톤수 상향은 차액을 내는 참조권 가격. 용도 추가는 받지 않으므로 없음 */
+const priceAt = b => (reg.value === 'NEW' ? b.new_krw : reg.value === 'UP' ? b.test_krw : null);
 // 톤수 상향: 기존·변경 구간의 시험자료 가격과 받는 금액 (FR-14, FR-84)
 const up = computed(() => {
   if (reg.value !== 'UP' || !amt.value || amt.value.error) return null;

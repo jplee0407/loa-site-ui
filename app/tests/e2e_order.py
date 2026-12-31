@@ -91,7 +91,7 @@ async def staff(b):
     await pg.evaluate("document.querySelector('[data-item=OP]').disabled = false"); await pg.fill('[data-item=OP]', '1'); await pg.click('[data-sec=가격]'); await W(pg, 1200); await pg.reload(); await W(pg, 1500)
     ok('TC-ORD-22 잠긴 칸을 억지로 열어 저장해도 서비스가 막음', await pg.input_value('[data-item=OP]') == '7,500,000', await pg.input_value('[data-item=OP]'))
     await admin(pg, 'lead'); await pg.goto(U + 'admin/products/2'); await W(pg, 1500); ok('TC-ORD-23 유해성 파트 10톤 미만은 받지 않음 고정', '받지 않음' in await pg.inner_text('#prices'))
-    await pg.check('#p-carc'); await pg.check('#p-simple'); await pg.click('[data-sec=가격]'); await W(pg, 1300); await pg.check('input[name=mode-p-memo][value=hide]'); await pg.check('input[name=mode-p-memo-chg][value=inh]'); ok('TC-ORD-24 견적서 비고 입력 칸은 직접 입력일 때만, 공통 따름은 공통 비고 전부', await pg.locator('#p-memo, #p-memo-chg').count() == 0 and '넣지 않습니다' in await pg.inner_text('#i-p-memo') and len(await pg.inner_text('#i-p-memo-chg')) > 40, await pg.inner_text('#i-p-memo-chg')); await pg.click('[data-sec=견적]'); await W(pg, 1300)
+    await pg.check('#p-carc'); await pg.check('#p-simple'); await pg.click('[data-sec=가격]'); await W(pg, 1300); await pg.check('input[name=mode-p-memo][value=hide]'); await pg.check('input[name=mode-p-memo-chg][value=inh]'); ok('TC-ORD-24 견적서 비고 표시 안 함이면 입력 칸이 없고, 공통 + 개별은 공통 비고 전부와 개별 문구 칸', await pg.locator('#p-memo').count() == 0 and await pg.is_editable('#p-memo-chg') and '넣지 않습니다' in await pg.inner_text('#i-p-memo') and len(await pg.inner_text('#i-p-memo-chg')) > 40, await pg.inner_text('#i-p-memo-chg')); await pg.click('[data-sec=견적]'); await W(pg, 1300)
     await pg.reload(); await W(pg, 1500); ok('TC-ORD-25 발암·간소화·비고 방식 저장', await pg.is_checked('#p-carc') and await pg.is_checked('#p-simple') and await pg.is_checked('input[name=mode-p-memo][value=hide]') and await pg.is_checked('input[name=mode-p-memo-chg][value=inh]'))
     # 신청서 미리보기: α 상자와 환경공단 안내는 상품의 화산협 구분과 가격으로 정해진다. 고르는 칸은 없다 (FR-63·67, 12-28)
     async def alpha_notes():  # 안내 상자는 비고에 (α)를 적은 물질에만 나온다
@@ -313,6 +313,33 @@ async def documents(b):  # α 공통 문구, 환경공단 안내 비우기, 견�
     for v in ('KCIA:NEW', 'KCIA:UP', 'TO21:ADD'): await pg.select_option('#q-reg', v); await pg.click('#q-prev'); await pg.wait_for_selector('.modal .qdoc'); await W(pg, 400); own[v] = await pg.inner_text('.modal'); await close(pg)
     ok('TC-ORD-132 상품의 견적서 미리보기: 저장 전 비고가 변경등록에만, 저장·발급하지 않음', '변경등록 시험 문구' not in own['KCIA:NEW'] and '변경등록 시험 문구' in own['KCIA:UP'] and '변경등록 시험 문구' in own['TO21:ADD'] and '견적번호 : 미리보기' in own['KCIA:NEW'] and '변경등록 시험 문구' not in (await pg.evaluate("localStorage.getItem('loadb:tb_product') || ''")) and quotes == await pg.evaluate("(localStorage.getItem('loadb:tb_quote') || '').length"), {k: '변경등록 시험 문구' in t for k, t in own.items()})
     ok('문서 설정 페이지 오류 없음', not errs, errs[:3])
+async def tonnage_prices(b):  # 톤수별 가격의 순서, 0원·마이너스 차액, 비슷한 비고, PDF 제목 (FR-14·17·43·84·85, 12-31)
+    errs = []; pg = await page(b, errs); await admin(pg, 'lead')
+    async def edit(): await pg.goto(U + 'admin/products/2'); await pg.wait_for_selector('#ref-price'); await W(pg, 900)
+    async def prices(v):
+        for k, x in v.items(): await pg.fill(f'#prices [data-item={k}]', x)
+        await W(pg, 200)
+    async def save(): await pg.click('[data-sec=가격]'); await W(pg, 1300)
+    async def saved(cd): return [r['price_amt'] for r in json.loads(await pg.evaluate("localStorage.getItem('loadb:tb_product_price') || '{\"rows\":[]}'"))['rows'] if r['product_id'] == 2 and r['item_cd'] == cd]
+    await edit(); [await pg.select_option(f'#ref-price select >> nth={i}', 'KRW') for i in range(4)]
+    base = {'OP': '500000', 'T0': '12000000', 'T1': '11000000', 'T2': '', 'T3': '0', 'G0': '', 'G1': '', 'G2': '', 'G3': ''}; await prices(base); why = await pg.inner_text('#price-order'); await save(); body = await pg.inner_text('body'); await edit()
+    ok('TC-A4-60 높은 톤수가 더 싸면 이유를 보여 주고 저장하지 않음', '10~100톤(11,000,000원)이 1~10톤(12,000,000원)보다 쌉니다' in why and '톤수가 높은 구간의 가격이 더 쌉니다. 시험' in body and await pg.input_value('#prices [data-item=T1]') != '11,000,000', why)
+    [await pg.select_option(f'#ref-price select >> nth={i}', 'KRW') for i in range(4)]
+    await prices({**base, 'T1': '12000000', 'T2': '13000000', 'G0': '2000000', 'G1': '2000000', 'G2': '0'}); gap = await pg.inner_text('#price-gap'); none = await pg.locator('#price-order').count(); await save(); await edit()
+    ok('TC-A4-61 같은 금액과 0원은 저장되고, 정부생산자료만 없는 톤수는 경고만', none == 0 and '100~1,000톤에 정부생산자료 가격이 없습니다' in gap and await pg.input_value('#prices [data-item=T2]') == '13,000,000', gap)
+    await pg.check('input[name=mode-p-memo][value=inh]'); common = (await pg.inner_text('#i-p-memo')).split('\n')[-1]; await pg.fill('#p-memo', common + '\n이 물질만의 다른 안내'); warn = await pg.inner_text('#w-p-memo'); await pg.fill('#p-memo', '이 물질만의 다른 안내')
+    ok('TC-A4-62 공통 비고와 같은 문구를 적으면 경고, 다른 문구는 경고 없음', '같음' in warn and common in warn and await pg.locator('#w-p-memo').count() == 0, warn)
+    await pg.fill('#p-memo', common + '\n이 물질만의 다른 안내'); await pg.click('[data-sec=견적]'); await W(pg, 1300)
+    await member(pg); await detail(pg, '108-88-3'); tp = await pg.eval_on_selector_all('.tons .price', 'e => e.map(x => x.innerText)'); a = await amts(pg)
+    ok('TC-ORD-133 후발등록 톤수별 가격(운영비용 포함)이 금액 표의 협의체 참조권과 같음', tp[:3] == ['14,500,000원', '14,500,000원', '13,500,000원'] and a['REF'] + '원' in tp, [tp, a['REF']])
+    await pg.check('input[name=reg][value=CHG]'); await W(pg, 300); await pg.check('input[name=from][value="0"]'); await pg.check('input[name=band][value="1"]'); await W(pg, 500); zero = await amts(pg)
+    await pg.check('input[name=from][value="1"]'); await W(pg, 500); minus = await amts(pg); cmp = await pg.inner_text('#up-cmp'); total = await pg.inner_text('#brk tfoot'); num = lambda x: int(x.replace(',', '')) if x != '-' else 0
+    ok('TC-ORD-134 톤수 상향의 차액 0원은 0, 마이너스는 그대로 보여 주고 합계에서 뺌', zero['REF'] == '0' and minus['REF'] == '-1,000,000' and '-1,000,000원' in cmp and f"{sum(num(x) for k, x in minus.items() if k != 'SUM'):,}원" in total, [zero, minus, total])
+    await pg.click('.modal [data-act=add]'); await W(pg, 900); await pg.goto(U + 'cart'); await W(pg, 1200); await pg.click('[data-quote-one]'); await pg.wait_for_selector('.modal .qdoc'); await W(pg, 900); q = await pg.inner_text('.modal .qdoc')
+    async with pg.expect_download(timeout=60000) as dl: await pg.locator('.modal footer button', has_text='PDF').click()
+    d = await dl.value; pdf = open(await d.path(), 'rb').read(); title = b'\xfe\xff' + d.suggested_filename.encode('utf-16-be'); esc = title.replace(b'\\', b'\\\\').replace(b'(', b'\\(').replace(b')', b'\\)')
+    ok('TC-ORD-135 견적서에도 마이너스 차액, PDF 제목은 파일 이름', '-1,000,000' in q and esc in pdf, [d.suggested_filename, pdf[pdf.rfind(b'/Title'):][:60]])
+    ok('톤수별 가격 페이지 오류 없음', not errs, errs[:3])
 async def popups(b):
     c = await b.new_context(viewport={'width': 1300, 'height': 900}); await c.add_init_script("try{localStorage.setItem('loa.datamode','local')}catch(e){}"); await c.clock.set_fixed_time('2026-12-20T10:00:00')
     pg = await c.new_page(); pg.set_default_timeout(12000); T = "e => e.map(x => x.innerText.trim())"
@@ -322,7 +349,7 @@ async def popups(b):
     p2 = await c.new_page(); await p2.goto(U); await W(p2, 1200); f = await p2.eval_on_selector_all('#notice-layer .notice h2', T); ok('TC-ORD-78 본 팝업은 로그인 뒤 다시 안 뜸(새로고침은 그대로), 새 방문에는 다시 뜸', len(a) >= 1 and r == a and not set(a) & set(d) and set(a) <= set(f), (a, d, f)); await c.close()
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(); r = await asyncio.gather(buyer(b), staff(b), fixes(b), fixes2(b), popups(b), favorites(b), documents(b), return_exceptions=True); r += await asyncio.gather(midnight(b), return_exceptions=True); await b.close()
+        b = await p.chromium.launch(); r = await asyncio.gather(buyer(b), staff(b), fixes(b), fixes2(b), popups(b), favorites(b), documents(b), tonnage_prices(b), return_exceptions=True); r += await asyncio.gather(midnight(b), return_exceptions=True); await b.close()
         for x in r:
             if isinstance(x, Exception): ok('중간에 멈춤', False, repr(x)[:300])
     n = sum(1 for _, x in R if x); print(f'결과: {n} / {len(R)} 통과'); sys.exit(0 if n == len(R) else 1)

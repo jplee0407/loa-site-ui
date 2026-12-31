@@ -106,4 +106,5 @@ python tests/run_all.py --only buyer,admin   # 영향 받은 화면 테스트 �
 ## 6. 금액·문서 코드 (2026-12-23)
 - `domain/order.js`: 신청 1건의 금액 규칙. 화면·서비스·문서가 모두 이것만 쓴다. 시험 값은 `rules/pricing.json`.
 - `domain/docs-render.js`: 견적서·신청서 그리기의 입구(`createDocs`). 본문은 `docs-v2.js`가 입구이고 견적서는 `quoteBody.js`, 신청서는 `applicationBody.js`, 견적서 위·아래는 `quoteFrame.js`, 쪽 나누기는 `quotePaginate.js`, 글자 도구는 `docText.js`.
+- `domain/priceOrder.js`: 높은 톤수의 가격이 낮은 톤수보다 싸지 않은지(화면·저장·엑셀 검증이 함께 씀, 서버는 `PriceOrder`). `domain/noteSimilar.js`: 공통 비고와 비슷한 문구 찾기.
 - `domain/pricing.js`: 판매 톤수·원화 환산·가격 모으기(금액 계산은 `order.js`).

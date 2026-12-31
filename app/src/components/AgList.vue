@@ -325,6 +325,8 @@ let sized = false,
   fitting = false;
 const cellsOf = (id, inner = '') =>
   root.value ? root.value.querySelectorAll('.ag-cell[col-id="' + id + '"]' + inner) : []; // 너비를 재기 전에 화면을 떠났으면 없음
+/** 너비를 재는 사이에 화면을 떠나 표가 없어졌는지 */
+const isGone = a => !api.value || a.isDestroyed();
 const visibleCols = a => a.getColumns().filter(c => c.isVisible());
 const widthSum = cols => cols.reduce((s, c) => s + c.getActualWidth(), 0);
 /** 글꼴이 다 오고 칸 안 버튼(Vue)이 그려질 때까지. 먼저 재면 글자보다 좁아진다 */
@@ -381,12 +383,12 @@ async function fit() {
   fitting = true;
   await waitForDraw();
   fitting = false;
-  if (!el.clientWidth || !api.value) return;
+  if (!el.clientWidth || isGone(a)) return;
   const keys = colDefs.value.filter(c => !c.flex).map(c => c.colId);
   a.autoSizeColumns(keys, false);
   sized = list.value.length > 0; // 자료가 없으면 칸 제목에 맞추고, 자료가 오면 다시 맞춤
   await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
-  if (!api.value) return; // AG Grid 가 너비를 화면에 적용한 뒤
+  if (isGone(a)) return; // AG Grid 가 너비를 화면에 적용한 뒤
   const room = el.clientWidth - 2;
   widenToContent(a, keys);
   shrinkLongText(a, room);

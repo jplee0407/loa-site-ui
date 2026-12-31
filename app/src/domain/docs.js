@@ -312,6 +312,7 @@ async function makePdf(el, name, frame, finish) {
     markLayout(c);
   });
   w = w.toPdf();
+  w = w.get('pdf').then(pdf => pdf.setProperties({ title: name })); // 크롬이 PDF를 열 때 위쪽에 보여 주는 이름
   if (frame) w = w.get('pdf').then(pdf => drawAppFrame(pdf, target.dataset));
   const made = await finish(w);
   target.classList.remove('pdfmode');

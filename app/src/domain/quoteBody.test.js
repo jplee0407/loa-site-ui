@@ -1,4 +1,4 @@
-// 견적서의 물질별 비고 방식 (FR-85, 12-31): 공통 따름 / 직접 입력 / 표시 안 함. 고르기 전의 견적서는 예전 그대로
+// 견적서의 물질별 비고 방식 (FR-85, 12-31): 공통 + 개별 / 직접 입력만 / 표시 안 함. 고르기 전의 견적서는 예전 그대로
 import { expect, test } from 'vitest';
 import { quoteNotesOf } from './noteMode';
 import { quoteDoc } from './quoteBody';
@@ -8,8 +8,8 @@ const inherit = { memo_mode: 'INHERIT', memo_chg_mode: 'INHERIT' };
 const custom = memo => ({ memo, memo_mode: 'CUSTOM', memo_chg_mode: 'INHERIT' });
 const hide = { memo: '숨긴문구', memo_mode: 'HIDE', memo_chg_mode: 'HIDE' };
 
-/** 후발등록 견적서를 그려 [비고]만 글자로 @param {object[]} notes 물질마다 비고 값 @param {string[]} [regs] 물질마다 등록 구분 */
-function drawNotes(notes, regs = []) {
+/** 후발등록 견적서를 그려 [비고]만 글자로 @param {object[]} notes 물질마다 비고 값 @param {string[]} [regs] 물질마다 등록 구분 @param {number} [v] 문서 버전 */
+function drawNotes(notes, regs = [], v = 7) {
   const products = notes.map((note, i) => ({
     id: i + 1,
     name: '물질' + (i + 1),
@@ -19,7 +19,7 @@ function drawNotes(notes, regs = []) {
     ...note
   }));
   const ctx = {
-    v: 7,
+    v,
     products,
     ITEMS: [],
     ME: { company: '시험', name: '홍길동' },
@@ -42,9 +42,17 @@ function drawNotes(notes, regs = []) {
 }
 const count = (text, word) => text.split(word).length - 1;
 
-test('공통 따름은 공통 비고만', () => {
-  expect(drawNotes([{ ...inherit, memo: '남은문구' }])).toContain('공통문구');
-  expect(drawNotes([{ ...inherit, memo: '남은문구' }])).not.toContain('남은문구');
+test('공통 + 개별은 공통 비고 아래에 이 물질의 문구', () => {
+  expect(drawNotes([{ ...inherit, memo: '개별문구' }], [], 8)).toMatch(/공통문구[^]*개별문구/);
+  expect(drawNotes([inherit], [], 8)).toContain('공통문구');
+});
+test('공통 비고와 똑같은 줄은 한 번만. 예전에 발급한 견적서는 그대로', () => {
+  const notes = [inherit, custom('공통문구\n직접문구')];
+  expect(count(drawNotes(notes, [], 8), '공통문구')).toBe(1);
+  expect(count(drawNotes(notes, [], 7), '공통문구')).toBe(2);
+});
+test('공통 비고가 나오지 않는 견적서에서는 같은 줄도 지우지 않는다', () => {
+  expect(drawNotes([custom('공통문구\n직접문구')], [], 8)).toContain('공통문구');
 });
 test('직접 입력은 공통 비고 대신 그 문구만', () => {
   const text = drawNotes([custom('직접문구')]);
@@ -73,16 +81,15 @@ test('후발등록과 변경등록이 섞이면 공통 비고에 소제목. 한�
 test('방식을 고르기 전에 발급한 견적서는 공통 비고와 물질별 문구를 함께', () => {
   expect(drawNotes([{ memo: '예전문구' }])).toMatch(/공통문구[^]*예전문구/);
 });
-test('예전 상품을 화면에 열면 공통 비고와 합쳐 직접 입력으로 보인다', () => {
-  const common = { notes: '공통', notes_chg: '변경공통' };
-  expect(quoteNotesOf({ quote_note: '물질문구', note_same_yn: 'Y' }, common)).toEqual({
-    quote_note: '공통\n물질문구',
-    quote_note_mode: 'cus',
-    quote_note_chg: '변경공통\n물질문구',
-    quote_note_chg_mode: 'cus'
+test('예전 상품을 화면에 열면 공통 + 개별로 보인다', () => {
+  expect(quoteNotesOf({ quote_note: '물질문구', note_same_yn: 'Y' })).toEqual({
+    quote_note: '물질문구',
+    quote_note_mode: 'inh',
+    quote_note_chg: '물질문구',
+    quote_note_chg_mode: 'inh'
   });
-  expect(quoteNotesOf({}, common).quote_note_mode).toBe('inh');
+  expect(quoteNotesOf({}).quote_note_mode).toBe('inh');
   expect(
-    quoteNotesOf({ quote_note_mode_cd: 'HIDE', quote_note_chg_mode_cd: 'CUSTOM', quote_note_chg: 'x' }, common)
+    quoteNotesOf({ quote_note_mode_cd: 'HIDE', quote_note_chg_mode_cd: 'CUSTOM', quote_note_chg: 'x' })
   ).toMatchObject({ quote_note_mode: 'hide', quote_note_chg: 'x' });
 });

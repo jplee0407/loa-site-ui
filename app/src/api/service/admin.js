@@ -42,6 +42,8 @@ import { FORM_CDS, calcDoc, orderOfSt } from '@/domain/docs-v2';
 import { isNonCarcinogenic } from '@/domain/docs';
 import { bandText, regNm, regFullNm, usesText } from '@/domain/order';
 import { canEditPrice, DENY } from '@/domain/permission';
+import { priceOrderErrors } from '@/domain/priceOrder';
+import { loadFx } from './fx';
 import { BANDS, REQ_ST_NM as ST } from '@/domain/format';
 import { COMPANY_KEYS } from '@/domain/company';
 import { parseCas, normCas, CAS_ERR } from '@/domain/search';
@@ -984,15 +986,15 @@ const NOTE_KINDS = [
   ['quote_note', 'quote_note_mode_cd', '후발등록'],
   ['quote_note_chg', 'quote_note_chg_mode_cd', '변경등록']
 ];
-/** 견적서 비고 (FR-85): 직접 입력일 때만 문구를 남긴다. 방식을 보내지 않는 엑셀 일괄 등록은 문구가 있으면 직접 입력으로 본다 */
+/** 견적서 비고 (FR-85): INHERIT 공통 비고 + 이 물질의 문구, CUSTOM 이 문구만, HIDE 넣지 않음. 방식을 보내지 않는 엑셀 일괄 등록의 문구는 공통 비고에 더한다 */
 function quoteNoteCols(product, saved) {
   if ('quote_note_mode_cd' in product) {
     const cols = { note_same_yn: 'N' };
     for (const [key, modeKey, name] of NOTE_KINDS) {
       const mode = product[modeKey],
-        note = mode === 'CUSTOM' ? String(product[key] || '').trim() : '';
+        note = mode === 'HIDE' ? '' : String(product[key] || '').trim();
       if (!['INHERIT', 'CUSTOM', 'HIDE'].includes(mode))
-        throw new BizError('견적서 비고를 공통 따름, 직접 입력, 표시 안 함 중에서 골라 주세요.');
+        throw new BizError('견적서 비고를 공통 + 개별, 직접 입력만, 표시 안 함 중에서 골라 주세요.');
       if (mode === 'CUSTOM' && !note)
         throw new BizError(
           `견적서 비고(${name})의 직접 입력 문구를 적어 주세요. 비고를 넣지 않으려면 '표시 안 함'을 골라 주세요.`
@@ -1008,7 +1010,7 @@ function quoteNoteCols(product, saved) {
   };
   if (cols.note_same_yn === 'Y') cols.quote_note_chg = cols.quote_note; // 후발등록 내용을 복사해 둔다
   for (const [key, modeKey] of NOTE_KINDS)
-    cols[modeKey] = cols[key] ? 'CUSTOM' : saved[modeKey] === 'HIDE' ? 'HIDE' : 'INHERIT';
+    cols[modeKey] = cols[key] === (saved[key] || '') ? saved[modeKey] || 'INHERIT' : 'INHERIT'; // 문구가 그대로면 고른 방식도 그대로
   return cols;
 }
 const quoteCols = (product, saved) => ({
@@ -1054,6 +1056,14 @@ function writeProduct(s, section, id, product, flagsChanged) {
     },
     'product save ' + section
   );
+}
+/** 환율이 아직 없으면 통화가 다른 가격은 견주지 않는다 */
+const rateOrNone = () => loadFx().catch(() => ({}));
+/** 높은 톤수가 낮은 톤수보다 싸면 저장하지 않는다 (FR-43). 실무 담당자는 고칠 수 있는 정부생산자료만 본다 */
+async function requirePriceOrder(s, prices) {
+  const sent = Object.fromEntries(prices.map(p => [p.item_cd, { ...p, price_amt: amountOf(p) }])),
+    wrong = priceOrderErrors(sent, await rateOrNone()).filter(x => s.role === 'LEAD' || x.kind === 'G');
+  if (wrong.length) throw new BizError('톤수가 높은 구간의 가격이 더 쌉니다. ' + wrong.map(x => x.msg).join(' '));
 }
 /** 바뀐 금액만 고치고, 바뀐 것마다 가격 변동 이력을 남긴다 */
 async function writePrices(s, id, prices) {
@@ -1113,6 +1123,7 @@ async function saveProductOnly({ section = 'ALL', product: input, prices, app_te
   const savePrice = saves(section, 'PRICE');
   const flagsChanged = savePrice && checkFlags(product, old);
   if (savePrice) await requirePriceRight(s, oldId, prices, flagsChanged);
+  if (savePrice && prices) await requirePriceOrder(s, prices);
   const id = await writeProduct(s, section, oldId, product, flagsChanged);
   if (savePrice && prices) await writePrices(s, id, prices);
   if (saves(section, 'APP') && app_texts) await writeAppTexts(id, app_texts);
@@ -1155,6 +1166,7 @@ export async function deleteProduct({ product_id }) {
 export async function previewImport({ items, earlier_cas = [] }) {
   requireAdmin(true); // 일괄 등록은 본부장·팀장만 (FR-86)
   const lookup = await importLookup(),
+    fx = await rateOrNone(),
     book = await openSubstanceBook(), // 기존화학물질 목록 (FR-90)
     seen = new Set(
       earlier_cas
@@ -1170,7 +1182,7 @@ export async function previewImport({ items, earlier_cas = [] }) {
     for (const key of ['sale_yn', 'kcia_yn', ...Object.keys(OPTIONAL_FLAGS)])
       row[key] = String(item[key] || '').toUpperCase();
     row.errors = [
-      ...importErrors(row, saved, Object.keys(lookup.adminNames), lookup.itemNames),
+      ...importErrors(row, saved, Object.keys(lookup.adminNames), lookup.itemNames, fx),
       ...substanceErrors(row, book)
     ];
     if (cas.ok && seen.has(cas.std))

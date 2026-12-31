@@ -31,7 +31,7 @@
             <td class="operating">{{ num(numeric.OP?.price_amt || 0) }}원</td>
             <template v-for="(cd, i) in r.cds" :key="cd">
               <td class="sign">+</td>
-              <td>
+              <td :class="{ wrong: wrongItems.has(cd) }">
                 <slot :item="cd" :label="priceRowName(tonnage, r, i)" />
                 <small v-if="i === 0 && totals[band].testKrw != null" class="muted exchanged"
                   >약 {{ num(totals[band].testKrw) }}원 ({{ rateText(cd) }})</small
@@ -44,12 +44,25 @@
         </tbody>
       </table>
     </div>
+    <div v-if="wrong.length" class="order-err" id="price-order" role="alert">
+      <b>톤수가 높은 구간의 가격이 더 쌉니다. 고쳐야 저장할 수 있습니다.</b>
+      <ul>
+        <li v-for="x in wrong" :key="x.item">{{ x.msg }}</li>
+      </ul>
+    </div>
+    <div v-if="gaps.length" class="order-err gap" id="price-gap" role="status">
+      <b>확인해 주세요. 이대로 저장할 수 있습니다.</b>
+      <ul>
+        <li v-for="x in gaps" :key="x.item">{{ x.msg }}</li>
+      </ul>
+    </div>
   </div>
 </template>
 <script setup>
 import { computed } from 'vue';
 import { num } from '@/domain/format';
 import { LINE_NM } from '@/domain/order';
+import { governmentGaps, priceOrderErrors } from '@/domain/priceOrder';
 import { PRICE_GROUPS, priceRowName, referenceTotals } from '@/domain/priceGroups';
 const props = defineProps({
   price: { type: Object, required: true }, // 입력 중인 가격 {항목 코드: {currency_cd, price_amt}}
@@ -66,6 +79,9 @@ const numeric = computed(() =>
     })
   )
 );
+const wrong = computed(() => priceOrderErrors(numeric.value, props.fx)),
+  gaps = computed(() => governmentGaps(numeric.value)),
+  wrongItems = computed(() => new Set(wrong.value.map(x => x.item)));
 const totals = computed(() => referenceTotals(numeric.value, props.maxBand, props.fx));
 const CURRENCY_NAME = { EUR: '유로', USD: '달러' };
 const rateText = cd => {
@@ -89,6 +105,28 @@ const sumText = ({ state, total }) =>
 }
 .common :deep(.pi) {
   width: 240px;
+}
+.wrong :deep(input) {
+  border-color: #dc2626;
+  background: #fef2f2;
+}
+.order-err {
+  margin-top: 8px;
+  padding: 8px 12px;
+  border-left: 4px solid #dc2626;
+  border-radius: 6px;
+  background: #fef2f2;
+  color: #b91c1c;
+  font-size: 13px;
+}
+.order-err.gap {
+  border-color: #ea580c;
+  background: #fff7ed;
+  color: #9a3412;
+}
+.order-err ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
 }
 .common small {
   font-weight: 400;

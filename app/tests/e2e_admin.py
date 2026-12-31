@@ -68,7 +68,7 @@ async def main():
 
         # 상품: 가격 변경 → 구매자 상세 반영, 가격 이력
         await pg.goto(U + 'admin/products/1'); await W(pg, 1200)
-        await pg.check('input[name=mode-p-memo][value=inh]'); cn = pg.locator('#i-p-memo'); ok('TC-A4-05 견적서 비고 공통 따름: 공통 비고 전부 표시, 수정 불가', '부가세는 별도' in await cn.inner_text() and await cn.locator('textarea, input').count() == 0 and await pg.locator('#p-memo').count() == 0)
+        await pg.check('input[name=mode-p-memo][value=inh]'); cn = pg.locator('#i-p-memo'); ok('TC-A4-05 견적서 비고 공통 + 개별: 공통 비고 전부 표시(수정 불가), 개별 문구 칸', '부가세는 별도' in await cn.inner_text() and await cn.locator('textarea, input').count() == 0 and await pg.is_editable('#p-memo'))
         inp = pg.locator('#prices input[data-item]').first; await inp.fill('12ab34'); v1 = await inp.input_value(); await inp.fill('1234567'); v2 = await inp.input_value()
         ok('TC-A4-06 가격 입력: 숫자만·3자리 쉼표', v1 == '1,234' and v2 == '1,234,567', (v1, v2))
         await pg.click('#c-price .btn.primary, button:has-text("가격 저장") >> nth=0'); await W(pg, 1200)
@@ -172,7 +172,7 @@ async def main():
         while await pg.locator('.modal footer .btn.ghost').count(): await pg.locator('.modal footer .btn.ghost').first.click(); await W(pg, 300)
         await pg.check('#chk-all'); await pg.click('[data-quote=all]'); await W(pg, 2200)
         n2 = await pg.inner_text('.modal .qnotes'); p2 = pos(n2, '공통비고-자동1', '공용줄-자동', '니켈비고-자동')
-        ok('TC-M5-13 통합 [비고]: 공통을 따르는 물질이 있으면 공통 비고 한 번 → 직접 입력한 물질은 소제목과 그 문구 (FR-85)', -1 not in p2 and p2 == sorted(p2) and n2.count('공통비고-자동1') == 1 and n2.count('공용줄-자동') == 1 and n2.count('공통비고-자동2') == 2 and n2.count('중복줄-자동') == 2 and 'CAS No. 7440-02-0' in n2, n2.replace('\n', ' / ')[:260])
+        ok('TC-M5-13 통합 [비고]: 공통을 따르는 물질이 있으면 공통 비고 한 번 → 직접 입력한 물질은 소제목과 그 문구, 공통과 같은 줄은 한 번 (FR-85)', -1 not in p2 and p2 == sorted(p2) and n2.count('공통비고-자동1') == 1 and n2.count('공용줄-자동') == 1 and n2.count('공통비고-자동2') == 1 and n2.count('중복줄-자동') == 2 and 'CAS No. 7440-02-0' in n2, n2.replace('\n', ' / ')[:260])
         await pg.locator('.modal:has(.qdoc) footer .btn.ghost').click(); await W(pg, 300)
 
         # ── 구매자 화면 반영 확인

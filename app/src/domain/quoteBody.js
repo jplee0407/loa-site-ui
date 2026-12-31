@@ -1,12 +1,14 @@
 // 견적서 본문 (FR-83~87). 위·아래는 quoteFrame.js, 쪽 나누기는 quotePaginate.js
 import { BANDS } from './format';
 import { esc, num, fitW } from './docText';
+import { noteLines } from './noteSimilar';
 import { quoteHead, quoteFoot } from './quoteFrame';
 import { bandText, regFullNm, regNm, cuText, consumerUses, useKindText, ORDER_GROUPS } from './order';
 import {
   calcDoc,
   productOf,
   usesAutoNotes,
+  writesNoteOnce,
   hasGovernmentPrice,
   governmentNote,
   splitsUses,
@@ -33,21 +35,43 @@ const linesOf = (t, mats) =>
     .map(l => '<p class="nl">' + esc(slot(l, mats)) + '</p>')
     .join('');
 const memoOf = (m, chg) => (chg && !m.memo_same ? m.memo_chg : m.memo);
-/** 물질의 비고 방식: INHERIT 공통 비고, CUSTOM 직접 입력한 문구만, HIDE 넣지 않음. 방식을 고르기 전(12-31)의 견적서는 빈 값이고 공통 비고와 물질별 문구를 함께 적는다 */
+/** 물질의 비고 방식: INHERIT 공통 비고와 이 물질의 문구(있을 때), CUSTOM 직접 입력한 문구만, HIDE 넣지 않음. 방식을 고르기 전(12-31)의 견적서는 빈 값이고 공통 비고와 물질별 문구를 함께 적는다 */
 const modeOf = (m, chg) => (chg ? m.memo_chg_mode : m.memo_mode) || '';
 const followsCommon = (ctx, i) => ['', 'INHERIT'].includes(modeOf(productOf(ctx, i.mid), isChange(i)));
-const hasOwnNote = (ctx, i) => ['', 'CUSTOM'].includes(modeOf(productOf(ctx, i.mid), isChange(i)));
+const hasOwnNote = (ctx, i) => ['', 'INHERIT', 'CUSTOM'].includes(modeOf(productOf(ctx, i.mid), isChange(i)));
 const isChange = i => i.reg !== 'NEW';
+const commonText = (ctx, chg) => (chg ? ctx.QSET.notes_chg : ctx.QSET.notes);
+const hasSlot = line => line.includes('{{'); // 물질마다 금액이 달라지는 줄은 같은 줄로 보지 않는다
+/** 위에 적을 공통 비고의 줄: 공통을 따르는 물질이 있으면 전부, 없으면 두 물질 이상이 직접 적은 공통 비고의 줄만 */
+function commonLines(ctx, items, chg) {
+  const lines = noteLines(commonText(ctx, chg)),
+    kind = items.filter(i => isChange(i) === chg);
+  if (kind.some(i => followsCommon(ctx, i))) return lines;
+  if (!writesNoteOnce(ctx)) return [];
+  const own = [...new Set(kind.filter(i => hasOwnNote(ctx, i)).map(i => productOf(ctx, i.mid)))].map(m =>
+    noteLines(memoOf(m, chg))
+  );
+  return lines.filter(l => !hasSlot(l) && own.filter(o => o.includes(l)).length > 1);
+}
+/** 물질별 비고에서 위에 이미 적은 줄을 뺀다 */
+function ownText(ctx, items, i) {
+  const text = memoOf(productOf(ctx, i.mid), isChange(i));
+  if (!writesNoteOnce(ctx)) return text;
+  const written = commonLines(ctx, items, isChange(i));
+  return noteLines(text)
+    .filter(l => hasSlot(l) || !written.includes(l))
+    .join('\n');
+}
 /** 공통 비고: 견적서에 후발등록과 변경등록이 섞이면 구분 제목을 붙인다. 공통 비고를 쓰는 쪽이 하나뿐이어도 어느 쪽의 문구인지 알 수 있게 */
 function commonNotes(ctx, all) {
   const items = all.filter(i => followsCommon(ctx, i)),
     isMixed = all.some(isChange) && !all.every(isChange);
-  const kinds = [false, true].filter(c => items.some(i => isChange(i) === c));
-  return kinds
+  return [false, true]
+    .filter(c => commonLines(ctx, all, c).length || items.some(i => isChange(i) === c))
     .map(c => {
       const mats = [...new Set(items.filter(i => isChange(i) === c).map(i => productOf(ctx, i.mid)))];
       const heading = isMixed ? '<p class="nt">[' + (c ? '변경등록' : '후발등록') + ']</p>' : '';
-      return heading + linesOf(c ? ctx.QSET.notes_chg : ctx.QSET.notes, mats);
+      return heading + linesOf(commonLines(ctx, all, c).join('\n'), mats);
     })
     .join('');
 }
@@ -62,7 +86,7 @@ function productNotes(ctx, items) {
         key = m.id + (isChange(i) ? 'c' : 'n');
       if (seen.has(key)) return;
       seen.add(key);
-      const body = linesOf(memoOf(m, isChange(i)), [m]);
+      const body = linesOf(ownText(ctx, items, i), [m]);
       if (!body) return;
       const both = items.some(x => x.mid === i.mid && isChange(x) !== isChange(i)); // 같은 물질의 후발·변경이 함께 있으면 구분을 붙임
       const name =
