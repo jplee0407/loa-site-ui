@@ -13,6 +13,7 @@ const env = {
   VITE_BASE: '/',
   VITE_DATA_MODE: 'rest',
   VITE_TEST_UI: 'off',
+  VITE_DEV_SITE: 'off',
   LOA_OUT_DIR: OUT
 };
 const out = path.join(app, OUT);

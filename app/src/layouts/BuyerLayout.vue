@@ -9,7 +9,7 @@
     </div>
     <div class="wrap">
       <router-link class="logo" to="/" aria-label="LOAHUB LOA 참조권 구매 홈">
-        <BrandIcon /><span class="brand"><b>LOA</b>HUB</span><span class="svc">LOA 참조권 구매</span>
+        <BrandIcon /><span class="brand"><b>LOA</b>HUB</span><DevMark /><span class="svc">LOA 참조권 구매</span>
       </router-link>
       <nav class="head-menu" aria-label="안내 메뉴">
         <router-link
@@ -115,6 +115,7 @@
 </template>
 <script setup>
 import BrandIcon from '@/components/BrandIcon.vue';
+import DevMark from '@/components/DevMark.vue';
 import { ref, computed, onMounted, watch } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import MockBar from '@/components/MockBar.vue';

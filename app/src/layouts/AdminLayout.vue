@@ -1,6 +1,7 @@
 <template>
   <header class="a-head">
-    <span class="brand"><b>LOA</b>HUB 관리자</span><span class="tagline">LOA 참조권 구매 · 검색엔진 노출 차단</span
+    <span class="brand"><b>LOA</b>HUB 관리자</span><DevMark /><span class="tagline"
+      >LOA 참조권 구매 · 검색엔진 노출 차단</span
     ><span class="sp"></span>
     <router-link
       v-if="user && fx"
@@ -169,6 +170,7 @@ import { useRouter, useRoute } from 'vue-router';
 import { ADMIN_MENU } from '@/router';
 import { api } from '@/api';
 import BrandIcon from '@/components/BrandIcon.vue';
+import DevMark from '@/components/DevMark.vue';
 import MockBar from '@/components/MockBar.vue';
 import NoticePopups from '@/components/NoticePopups.vue';
 import { setBodyClass } from '@/composables/body';

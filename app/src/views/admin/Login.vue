@@ -1,7 +1,9 @@
 <template>
   <div class="a-login">
     <div class="card">
-      <h1 style="font-size: 22px; margin: 0 0 4px"><b style="color: #2563eb">LOA</b>HUB 관리자</h1>
+      <h1 style="display: flex; align-items: center; gap: 10px; font-size: 22px; margin: 0 0 4px">
+        <span><b style="color: #2563eb">LOA</b>HUB 관리자</span><DevMark />
+      </h1>
       <p class="muted" style="margin: 0 0 18px; font-size: 13px">관리자 전용 페이지입니다</p>
       <form v-if="!step2" id="alogin" class="form" style="grid-template-columns: 1fr" @submit.prevent="go()">
         <label for="aid">아이디</label><input id="aid" v-model="id" autocomplete="username" /><label for="apw"
@@ -54,6 +56,7 @@ import { errMsg } from '@/composables/ui';
 import { ref, onMounted, onUnmounted } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { api } from '@/api';
+import DevMark from '@/components/DevMark.vue';
 import MockBar from '@/components/MockBar.vue';
 import InUseConfirm from '@/components/InUseConfirm.vue';
 import TestNote from '@/components/TestNote.vue';
