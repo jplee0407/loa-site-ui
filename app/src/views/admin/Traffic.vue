@@ -1,7 +1,7 @@
 <!-- SCR-A-17 유입 통계 (FR-89). 숫자는 서버가 센다 -->
 <template>
   <h1>유입 통계 <span v-if="report?.is_sample" class="sample" id="traffic-sample">견본 숫자</span></h1>
-  <p class="muted lead">방문자가 처음 어디에서 들어왔는지, 견적과 구매신청으로 얼마나 이어졌는지 봅니다.</p>
+  <p class="muted lead">방문자가 어디에서 들어와 견적과 구매신청까지 이어졌는지 봅니다.</p>
   <div class="tabs" role="tablist" id="t-tabs">
     <button type="button" role="tab" :class="{ on: tab === 'sum' }" :aria-selected="tab === 'sum'" @click="tab = 'sum'">
       통계</button

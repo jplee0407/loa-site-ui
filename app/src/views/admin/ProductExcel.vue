@@ -3,7 +3,7 @@
     <h1>엑셀 일괄 등록</h1>
     <button v-if="lead" class="btn" type="button" id="xtpl" @click="downloadForm()">양식 다운로드</button>
   </div>
-  <p v-if="!lead" class="note">엑셀 일괄 등록은 본부장·팀장 권한이 필요한 기능입니다.</p>
+  <p v-if="!lead" class="note">엑셀 일괄 등록은 본부장·팀장만 할 수 있습니다.</p>
   <template v-else>
     <div class="tabs" role="tablist" id="x-tabs">
       <button

@@ -1,8 +1,7 @@
 <template>
   <h1>견적서 양식</h1>
   <p class="muted" style="margin: -8px 0 14px; font-size: 14px">
-    물질별·통합 견적서에 공통으로 들어가는 정보입니다. 표 배치는 2가지로 고정이고, 물질별 안내 문구는 상품 등록의
-    '견적서 비고'에서 넣습니다.
+    모든 견적서에 공통으로 들어가는 내용입니다. 물질별 비고는 상품 등록에서 넣습니다.
   </p>
   <form v-if="s" id="qform" @submit.prevent="save">
     <div class="two">

@@ -1,7 +1,7 @@
 <template>
   <h1>판매자 정보</h1>
   <p class="muted" style="margin: -8px 0 14px; font-size: 14px">
-    견적서·사이트 하단의 회사 정보입니다. 수정은 본부장/팀장만 할 수 있습니다.
+    견적서와 사이트 하단에 나오는 회사 정보입니다. 본부장/팀장만 고칠 수 있습니다.
   </p>
   <form v-if="f" id="sform" @submit.prevent="save">
     <div class="panel" id="team-mail">

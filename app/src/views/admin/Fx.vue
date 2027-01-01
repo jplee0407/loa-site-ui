@@ -2,7 +2,7 @@
 <template>
   <h1>환율 설정</h1>
   <p class="muted" style="margin: -8px 0 14px; font-size: 14px">
-    견적서에는 <b>적용 환율</b>을 씁니다. 이미 발급한 견적서는 바뀌지 않습니다.
+    견적서에는 <b>적용 환율</b>을 쓰며, 발급한 견적서는 바뀌지 않습니다.
   </p>
   <div class="two" id="fx-top">
     <div class="panel" id="fx-cur">

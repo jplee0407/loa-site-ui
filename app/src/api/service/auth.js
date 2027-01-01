@@ -20,11 +20,8 @@ import { getAdminServiceNotice } from './notices';
 import { canLead } from '@/domain/permission';
 const MAX_FAIL = 5;
 // 없는 아이디·틀린 비밀번호·잠긴 계정에 똑같이 보여 준다. 어느 쪽인지 알려 주면 가입한 아이디를 찾아낼 수 있다 (FR-74)
-const LOGIN_FAIL_MSG = '아이디 또는 비밀번호가 일치하지 않거나 잠긴 계정입니다. 5회 잘못 입력하면 계정이 잠기며, ';
-const MEMBER_FAIL_MSG = LOGIN_FAIL_MSG + '[아이디·비밀번호 찾기]에서 임시 비밀번호를 받으면 풀립니다.';
-const ADMIN_FAIL_MSG = LOGIN_FAIL_MSG + '본부장·팀장이 풀 수 있습니다.';
-const CODE_FAIL_MSG =
-  '인증코드가 일치하지 않거나 유효시간이 지났습니다. 5회 잘못 입력하면 계정이 잠기며, 본부장·팀장이 풀 수 있습니다.';
+const LOGIN_FAIL_MSG = '아이디·비밀번호를 확인해 주세요. 5회 틀리면 잠깁니다.';
+const CODE_FAIL_MSG = '인증코드가 틀렸거나 만료되었습니다. 5회 틀리면 잠깁니다.';
 // 회원: 5번 틀리면 잠금(LOCKED) → [비밀번호 찾기]로 임시 비밀번호를 받으면 풀림
 export async function memberLogin({ login_id, password }) {
   login_id = String(login_id || '').trim();
@@ -33,7 +30,7 @@ export async function memberLogin({ login_id, password }) {
   );
   if (!m || m.status_cd === 'LOCKED') {
     await audit('LOGIN_FAIL', 'member:' + login_id, 'FAIL', { type: 'MEMBER', login_id });
-    throw new BizError(MEMBER_FAIL_MSG);
+    throw new BizError(LOGIN_FAIL_MSG);
   }
   if (!(await checkPwd(password, m.pwd_hash))) {
     let locked = false;
@@ -53,7 +50,7 @@ export async function memberLogin({ login_id, password }) {
     if (locked) {
       await mail('ACCOUNT_LOCK', m.email, '[LOAHUB] 계정 잠금 안내', memberLockedMail());
     }
-    throw new BizError(MEMBER_FAIL_MSG);
+    throw new BizError(LOGIN_FAIL_MSG);
   }
   const temp = isTempPwd(m.pwd_hash);
   const s = {
@@ -88,11 +85,11 @@ export async function adminLogin({ login_id, password }) {
   const a = (await rows('tb_admin')).find(r => r.login_id === login_id);
   if (!a || a.status_cd === 'LOCKED') {
     await audit('LOGIN_FAIL', 'admin:' + login_id, 'FAIL', { type: 'ADMIN', login_id });
-    throw new BizError(ADMIN_FAIL_MSG);
+    throw new BizError(LOGIN_FAIL_MSG);
   }
   if (!(await checkPwd(password, a.pwd_hash))) {
     await failAdmin(a);
-    throw new BizError(ADMIN_FAIL_MSG);
+    throw new BizError(LOGIN_FAIL_MSG);
   }
   isTempPwd(a.pwd_hash); // 24시간이 지났으면 여기서 멈춘다
   await requireOpen(a);

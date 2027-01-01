@@ -22,10 +22,10 @@ export const ADMIN_MENU = [
     key: 'base',
     group: '기준정보 관리',
     items: [
-      ['fx', 'SCR-A-14', '환율 설정'],
+      ['seller', 'SCR-A-13', '판매자 정보'],
       ['quote-setting', 'SCR-A-12', '견적서 양식'],
       ['forms', 'SCR-A-08', '참조권 신청서 양식'],
-      ['seller', 'SCR-A-13', '판매자 정보'],
+      ['fx', 'SCR-A-14', '환율 설정'],
       ['substances', 'SCR-A-19', '기존화학물질 등록']
     ]
   },

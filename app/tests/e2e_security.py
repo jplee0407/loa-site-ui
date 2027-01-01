@@ -19,7 +19,7 @@ async def main():
         # 1) 회원 잠금: 5번 틀리면 잠김
         m = ''
         none = await mlogin(pg, 'nobody99', 'wrong-pass1!'); seen = [await mlogin(pg, 'hong01', 'wrong-pass1!') for _ in range(5)]
-        ok('TC-S-01 없는 아이디와 틀린 비밀번호의 안내가 같고, 5회면 잠긴다고 알림', set(seen) == {none} and '5회 잘못 입력하면 계정이 잠기며' in none, (none, seen))
+        ok('TC-S-01 없는 아이디와 틀린 비밀번호의 안내가 같고, 5회면 잠긴다고 알림', set(seen) == {none} and '5회 틀리면 잠깁니다' in none, (none, seen))
         m = await mlogin(pg, 'hong01', 'test1234!'); ok('TC-S-03 잠긴 뒤에는 맞는 비밀번호도 거부, 안내는 같음', m == none and '/login' in pg.url, m)
         mem = (await raw(pg, 'tb_member'))['rows'][0]; ok('TC-S-04 잠금 상태 저장(LOCKED, 실패 5회)', mem['status_cd'] == 'LOCKED' and mem['fail_cnt'] == 5, (mem['status_cd'], mem['fail_cnt']))
         # 2) 비밀번호 찾기(임시 비밀번호)로 잠금 해제

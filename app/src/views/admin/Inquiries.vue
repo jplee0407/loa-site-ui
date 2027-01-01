@@ -1,7 +1,7 @@
 <template>
   <h1>판매문의 이력</h1>
   <p class="muted" style="margin: -8px 0 14px; font-size: 14px">
-    구매자가 금액이 없는 톤수 구간에서 보낸 문의입니다(조회만). 회신은 사이트 밖에서 담당자가 직접 합니다.
+    금액이 없는 톤수 구간의 문의입니다. 회신은 담당자가 직접 합니다.
   </p>
   <div id="g">
     <AgList :cols="cols" :rows="list" pager :filter="flt" :query="{ mine }" row-key="inquiry_id" date-key="reg_dt">

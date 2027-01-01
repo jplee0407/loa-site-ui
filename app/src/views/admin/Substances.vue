@@ -1,9 +1,7 @@
 <!-- 기존화학물질 목록 (SCR-A-19, FR-90): 상품의 CAS·KE 번호를 견주는 기준 목록. 모든 관리자가 바꾸고 이력을 남긴다 -->
 <template>
   <h1>기존화학물질 등록</h1>
-  <p class="muted lead">
-    상품을 등록할 때 CAS·KE 번호가 맞는지 비교하는 기준 목록입니다. 이미 등록된 상품의 값을 자동으로 바꾸지 않습니다.
-  </p>
+  <p class="muted lead">상품의 CAS·KE 번호를 비교하는 기준 목록입니다. 등록된 상품의 값은 바뀌지 않습니다.</p>
   <div class="two">
     <section class="panel" id="sub-now">
       <h2>지금 쓰는 목록</h2>

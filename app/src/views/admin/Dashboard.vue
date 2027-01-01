@@ -3,8 +3,7 @@
   <button class="btn sm" id="qr-open" @click="qrOpen = true">명함 QR 내려받기</button>
   <CardQr v-if="qrOpen" @close="qrOpen = false" />
   <p class="muted" style="margin: -6px 0 12px; font-size: 13.5px">
-    위쪽 숫자는 사이트 전체의 이번 달 건수(지난달 대비)와 최근 12주 추이입니다. 아래는 내가 실무 담당자인
-    구매요청입니다.
+    위는 사이트 전체의 이번 달 건수, 아래는 내가 담당하는 구매요청입니다.
   </p>
   <div v-if="d" class="dash-cards" id="dash-cards">
     <router-link

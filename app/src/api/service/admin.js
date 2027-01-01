@@ -365,7 +365,7 @@ export async function issueMemberTempPassword({ member_id }) {
     },
     'member temp pwd'
   );
-  await mail('TEMP_PWD', m.email, '[LOAHUB] 임시 비밀번호 안내', issuedTempMail(m.login_id, temp), temp);
+  await mail('TEMP_PWD', m.email, '[LOAHUB] 관리자 발급 임시 비밀번호 안내', issuedTempMail(m.login_id, temp), temp);
   await audit('UPDATE', '회원 ' + m.member_id + ' 임시비번발행' + (locked ? ' · 잠금 해제' : ''));
   return { sent: true, email: m.email, unlocked: locked, test_temp: temp };
 }

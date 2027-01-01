@@ -29,7 +29,7 @@
   <ServiceNoticeAdmin v-if="tab === 'svc'" @state="svcState = $event" />
   <template v-else
     ><p class="muted" style="margin: -4px 0 14px; font-size: 14px">
-      공지는 기간 없이 공지사항 게시판에 계속 남습니다. 팝업으로 띄울 때만 팝업 기간(기본 3일)을 정합니다.
+      공지는 게시판에 계속 남습니다. 팝업 기간(기본 3일)은 팝업으로 띄울 때만 정합니다.
     </p>
     <div id="g">
       <AgList :cols="cols" :rows="list" pager row-key="notice_id" date-key="reg_dt">

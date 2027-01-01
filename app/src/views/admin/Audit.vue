@@ -2,9 +2,7 @@
   <!-- 목록 = AG Grid 무료판(components/AgList.vue, 12-21) -->
   <h1>감사로그</h1>
   <p class="muted" style="margin: -8px 0 14px; font-size: 14px">
-    관리자와 회원의 로그인, 메뉴 접근, 주요 행위(등록·수정·삭제·다운로드·업로드·담당자 변경 등), 메일 발송 내역을
-    기록합니다. 회사 정보를 고치면 고친 사람의 소속·이름과 고치기 전후 내용을 함께 남깁니다. 기록은 수정·삭제할 수
-    없습니다.
+    로그인, 메뉴 접근, 등록·수정·삭제, 메일 발송 등을 기록합니다. 기록은 고치거나 지울 수 없습니다.
   </p>
   <div id="g">
     <AgList ref="grid" :cols="cols" :rows="list" pager :filter="flt" :query="query" row-key="log_id" date-key="reg_dt">

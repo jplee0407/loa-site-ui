@@ -1,7 +1,7 @@
 <!-- SCR-A-21 보관정보 삭제 (FR-94): 시스템관리자만. 스위치를 켜면 서버가 뒤에서 지우므로 다른 화면으로 옮겨도 된다 -->
 <template>
   <h1>보관정보 삭제</h1>
-  <p class="note">켜면 보관 기간이 지난 정보를 매일 새벽 3시 30분에 지웁니다. 지운 정보는 되돌릴 수 없습니다.</p>
+  <p class="note">켜면 매일 새벽 3시 30분에 보관 기간이 지난 정보를 지웁니다. 되돌릴 수 없습니다.</p>
   <template v-if="data">
     <div class="rt-list">
       <section v-for="row in data.items" :key="row.item_cd" class="rt-row" :id="'rt-' + row.item_cd">

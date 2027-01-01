@@ -43,7 +43,7 @@ export const memberLockedMail = () =>
   );
 export const issuedTempMail = (id, temp) =>
   text(
-    '임시 비밀번호 안내',
+    '관리자 발급 임시 비밀번호 안내',
     '담당자가 회원님의 임시 비밀번호를 발급했습니다.\n로그인한 뒤 새 비밀번호로 변경해 주세요.',
     '아이디: ' + id,
     '임시 비밀번호: ' + temp,
@@ -88,7 +88,7 @@ export const receiptMail = (name, items, appId) =>
     '구매신청이 접수되었습니다',
     name + ' 님, 참조권 구매를 신청해 주셔서 감사합니다.\n올려 주신 날인본이 정상적으로 접수되었습니다.',
     lines(items),
-    '다음 절차\n1. 영업일 1~2일 이내에 담당자가 메일 또는 전화로 회신드립니다.\n2. 세금계산서를 발행합니다.\n3. 대금을 입금해 주세요.\n4. 협의체 대표자가 승인처리 또는 자료제공동의를 합니다.\n5. 화학물질정보처리시스템에서 등록을 신청해 주세요.',
+    '영업일 1~2일 이내에 담당자가 메일 또는 전화로 회신드립니다.',
     link('로그인 후 신청 내역 보기', '/mypage/' + appId)
   );
 export const ownerMail = (assigned, items, path) =>
