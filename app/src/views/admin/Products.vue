@@ -58,8 +58,10 @@
           <option value="N">비화산협</option></select
         ><select class="field" id="f-t" v-model="team">
           <option value="">담당팀 전체</option>
-          <option v-for="t in TEAMS" :key="t">{{ t }}</option>
-        </select></template
+          <option v-for="t in TEAMS" :key="t">{{ t }}</option></select
+        ><label class="check" style="align-items: center"
+          ><input type="checkbox" class="mine" v-model="mine" /> 내 담당만</label
+        ></template
       >
       <template #c3="{ row }">{{ row.sale_yn === 'Y' ? '판매' : '비판매' }}</template>
       <template #c4="{ row }"
@@ -157,6 +159,7 @@ const list = ref([]),
   c = ref(''),
   stopped = ref(false), // 판매중지한 상품을 볼 때만 true
   team = ref(''),
+  mine = ref(false),
   hist = ref(null),
   admins = ref([]),
   ownerChange = ref(null);
@@ -165,8 +168,10 @@ const flt = r =>
   (!k.value || r.sale_yn === k.value) &&
   (!c.value || (r.sale_yn === 'Y' && r.kcia_yn === c.value)) &&
   r.status_cd === saleStatus.value &&
-  (!team.value || r.owner_dept === team.value);
+  (!team.value || r.owner_dept === team.value) &&
+  (!mine.value || r.owner_admin_id === me.value.id);
 const query = computed(() => ({
+  mine: mine.value,
   is: {
     sale_yn: k.value || (c.value ? 'Y' : ''), // 화산협 구분은 판매 상품에만 있음
     kcia_yn: c.value,
@@ -259,6 +264,11 @@ async function excel() {
 }
 </script>
 <style scoped>
+#g :deep(.gq) {
+  flex: 1 1 120px; /* 1400 화면에서도 기간과 같은 줄에 */
+  min-width: 0;
+  max-width: 220px;
+}
 .p-sale {
   margin: -6px 0 8px;
   font-size: 13.5px;

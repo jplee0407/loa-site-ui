@@ -81,6 +81,7 @@ async def members(p):
 
 async def products(p):
     await open_list(p, 'products'); n = int((await p.inner_text('#g .prange')).split('/')[-1].replace(',', '')); ok('상품 목록', n >= 7, n)
+    got, d = await after(p, p.check('.mine')); ok('상품: 내 담당', d['total'] < n and all(r['owner_admin_id'] == 1 for r in d['rows']), d['rows'][:1]); await after(p, p.uncheck('.mine'))
     got, d = await after(p, p.click('#p-stopped')); ok('상품: 판매중지만 따로 보기', all(r['status_cd'] == 'STOPPED' for r in d['rows']), d['total']); n_all = n + d['total']; got, d = await after(p, p.click('#p-stopped')); ok('상품: 판매중만', d['total'] == n and all(r['status_cd'] == 'ON_SALE' for r in d['rows']), d['total'])
     for sel, value, col, want in (('#f-k', 'N', 3, '비판매'),):
         got, d = await after(p, p.select_option(sel, value)); ok(f'상품: {sel}={value}', all(r[col].startswith(want) for r in got), [r[col] for r in got]); await after(p, p.select_option(sel, ''))

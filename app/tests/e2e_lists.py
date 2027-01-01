@@ -308,6 +308,12 @@ async def main():
                 exp = sum(1 for r in r0 if r[0] and set(r[ci].split()) & own_cas.get(nm, set()))
                 await pg.check('.mine'); await W(pg, 400); _, r1 = await grid(); n1 = len([r for r in r1 if r[0]]); await pg.uncheck('.mine'); await W(pg, 400); _, r2 = await grid()
                 res[path].append((uid, len(r0), n1, exp, len(r2)))
+        own_rows = []  # 상품 목록 [내 담당만]: 처음에는 꺼짐, 켜면 담당자 칸이 나인 줄만
+        for uid, nm in (('kim', '김담당'), ('lee', '이담당')):
+            await admin_login(pg, uid); await pg.goto(U + 'admin/products'); await W(pg, 1200); names = lambda: pg.eval_on_selector_all('#g .ag-row .owner-sel', 'e => e.map(x => x.selectedOptions[0].text)')
+            off, every = not await pg.is_checked('.mine'), await names(); await pg.check('.mine'); await W(pg, 400); own = await names(); await pg.uncheck('.mine'); await W(pg, 400)
+            own_rows.append(off and len(own) > 0 and own == [n for n in every if n == nm] and await names() == every)
+        ok('TC-S-11 상품 목록: 내 담당만(처음에는 꺼짐, 김담당·이담당 각각), 풀면 원래대로', own_rows == [True, True], own_rows)
         for tc, path in (('TC-S-05 견적서 발급이력', 'quotes'), ('TC-S-06 문의 이력', 'inquiries')):
             v = res[path]; ok(tc + ': 내 담당만 = 내 담당 물질의 줄 수(김담당·이담당 각각, 적어도 한 명은 1건 이상), 풀면 원래대로', all(n1 == e and a == b for _, a, n1, e, b in v) and any(n1 > 0 for _, _, n1, _, _ in v), v)
         await admin_login(pg, 'lead')

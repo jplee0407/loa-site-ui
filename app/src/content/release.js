@@ -7,6 +7,11 @@
 /** @type {{ver: string, date: string, items: string[]}[]} */
 export const RELEASES = [
   {
+    ver: '0.98.12',
+    date: '2027-01-01',
+    items: ['상품 목록에서도 [내 담당만]을 체크해 내가 실무 담당자인 상품만 볼 수 있습니다.']
+  },
+  {
     ver: '0.98.11',
     date: '2027-01-01',
     items: [
