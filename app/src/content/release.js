@@ -6,6 +6,14 @@
 /** @type {{ver: string, date: string, items: string[]}[]} */
 export const RELEASES = [
   {
+    ver: '0.98.1',
+    date: '2027-01-01',
+    items: [
+      '환율 수신 실패와 백업 실패 메일을 admin 계정에 등록된 메일로만 보냅니다.',
+      '보내지 못한 메일이 있으면 admin 계정에 등록된 메일로 하루 한 번 알립니다.'
+    ]
+  },
+  {
     ver: '0.96.3',
     date: '2027-01-01',
     items: [

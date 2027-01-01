@@ -159,7 +159,16 @@ export async function audit(action, target, result = 'OK', actor, extra = {}) {
 }
 // 메일 기록: 인증코드·임시 비밀번호는 기록에 남기지 않는다(본문에서 가림). 실제 메일에만 들어간다. secret = 가릴 값
 // 시스템 메일(인증코드·계정 안내): 요청자 = 'LOAHUB 시스템'. 그 밖(문의·업로드·취소·담당자 지정)은 메일을 일으킨 로그인 사용자 (FR-50, 12-20)
-export const SYSTEM_MAIL = ['AUTH_CODE', 'ACCOUNT_LOCK', 'FIND_ID', 'RESET_PWD', 'TEMP_PWD', 'FX_FAIL', 'BACKUP_FAIL'];
+export const SYSTEM_MAIL = [
+  'AUTH_CODE',
+  'ACCOUNT_LOCK',
+  'FIND_ID',
+  'RESET_PWD',
+  'TEMP_PWD',
+  'FX_FAIL',
+  'BACKUP_FAIL',
+  'MAIL_FAIL'
+];
 // 메일 본문에 넣는 바로 가기 주소 (2026-12-21). 운영: 서비스 주소(VITE_SITE_URL, 예: https://loahub.net) 기준, 테스트: 지금 연 사이트 주소 기준
 // 운영 서버(Spring/Node)는 설정값 loa.site-url 로 같은 주소를 만든다
 export function siteLink(path) {
