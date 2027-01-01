@@ -6,6 +6,11 @@
 /** @type {{ver: string, date: string, items: string[]}[]} */
 export const RELEASES = [
   {
+    ver: '0.98.5',
+    date: '2027-01-01',
+    items: ['개인정보처리방침의 회원 가입 수집 항목에 사업자등록증 파일을 더했습니다.']
+  },
+  {
     ver: '0.98.4',
     date: '2027-01-01',
     items: [
