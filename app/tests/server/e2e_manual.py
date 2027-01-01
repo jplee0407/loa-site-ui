@@ -49,9 +49,9 @@ async def documents(p, no):
 
 
 async def history(p, no, company):
-    await p.click('#mq-back'); await tab(p, 'quote', '#mq-quo ' + LINE); await p.fill('#mq-find', company); await p.click('#mq-go'); await p.wait_for_timeout(900)
-    none = await p.locator('#mq-quo ' + LINE).count(); await p.fill('#mq-find', '없는회사이름'); await p.click('#mq-go'); await p.wait_for_timeout(900); ok('없는 이름으로 찾으면 비어 있음', none and not await p.locator('#mq-quo ' + LINE).count())
-    await p.fill('#mq-find', company); await p.click('#mq-go'); await p.wait_for_timeout(900); row = await text(p, '#mq-quo ' + LINE + ' >> nth=0'); ok('견적서 이력에서 업체명으로 찾기(줄 발급과 통합 2건)', await p.locator('#mq-quo ' + LINE).count() == 2 and no in row and '외 1건' in row and '신청서 보기' in row, row)
+    await p.click('#mq-back'); await tab(p, 'quote', '#mq-quo ' + LINE); await p.fill('#mq-find', company); await p.wait_for_timeout(900)
+    none = await p.locator('#mq-quo ' + LINE).count(); await p.fill('#mq-find', '없는회사이름'); await p.wait_for_timeout(900); ok('없는 이름으로 찾으면 비어 있음', none and not await p.locator('#mq-quo ' + LINE).count())
+    await p.fill('#mq-find', company); await p.wait_for_timeout(900); row = await text(p, '#mq-quo ' + LINE + ' >> nth=0'); ok('견적서 이력에서 업체명으로 찾기(줄 발급과 통합 2건)', await p.locator('#mq-quo ' + LINE).count() == 2 and no in row and '외 1건' in row and '신청서 보기' in row, row)
     await p.click(f'#mq-quo .qno:has-text("{no}")'); await p.wait_for_selector('.modal .qdoc'); ok('이력에서 견적서 보기', await p.locator('.modal .qdoc').count() == 1); await p.locator('.modal footer .btn.ghost').click()
     name, data = await saved(p, '#mq-xls'); ws = openpyxl.load_workbook(io.BytesIO(data)).active; ok('엑셀은 물질마다 한 줄', ws.max_row == 4, ws.max_row)
     await p.click('#mq-quo .btn:has-text("신청서 보기")'); await p.wait_for_selector('#mq-app ' + LINE); await p.wait_for_timeout(700)

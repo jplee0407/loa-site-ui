@@ -333,7 +333,7 @@ async def manual(c, pg):
     await pg.click('#mq-back'); await pg.wait_for_selector('#mq-items tbody tr'); await W(pg, 400); ok('TC-A18-23 신청서를 만든 줄은 [신청서 보기]', await pg.locator('#mq-items [data-apply]:has-text("신청서 보기")').count() == 2)
     await tab('quote', '#mq-quo tr:has(.qno)'); row = await pg.inner_text('#mq-quo tr:has(.qno) >> nth=0'); await shot('quotes')
     ok('TC-A18-12 견적서 이력 한 줄, 최근 3개월', no in row and '수기시험화학' in row and '외 1건' in row and '신청서 보기' in row and '김' in row and await pg.input_value('#mq-list input[type=date] >> nth=0') != '', row)
-    await pg.fill('#mq-find', '없는회사'); await pg.click('#mq-go'); await W(pg, 500); none = await pg.locator('#mq-quo tr:has(.qno)').count(); await pg.fill('#mq-find', '108-88-3'); await pg.click('#mq-go'); await W(pg, 500)
+    await pg.fill('#mq-find', '없는회사'); await W(pg, 500); none = await pg.locator('#mq-quo tr:has(.qno)').count(); await pg.fill('#mq-find', '108-88-3'); await W(pg, 500)
     ok('TC-A18-13 이력 찾기', none == 0 and await pg.locator('#mq-quo tr:has(.qno)').count() == 1)
     name, data = await saved('#mq-xls'); ws = openpyxl.load_workbook(io.BytesIO(data)).active
     ok('TC-A18-14 이력 엑셀은 물질마다 한 줄', ws.max_row == 3 and sum(ws.cell(r, 8).value for r in (2, 3)) == issued_total, [name, ws.max_row])
@@ -364,7 +364,11 @@ async def try_login(v, uid, path='admin/login'):
 # ── 관리자 사이트 중지 안내 (FR-80, 12-31)
 async def admin_stop(c, pg):
     asked = []; pg.on('dialog', lambda d: asked.append(d.message))
-    await admin_login(pg, 'lead'); await pg.goto(U + 'admin/notices?tab=svc'); await pg.wait_for_selector('#svc-t-admin'); await pg.fill('#svc-s', dt(100)); await pg.fill('#svc-e', dt(200)); buyer = [await pg.input_value('#svc-s'), await pg.input_value('#svc-e')]
+    await admin_login(pg, 'lead'); await pg.goto(U + 'admin/notices?tab=svc'); await pg.wait_for_selector('#svc-t-admin'); await pg.fill('#svc-s', dt(100)); await pg.fill('#svc-e', dt(200)); await pg.press('#svc-e', 'Tab'); buyer = [await pg.input_value('#svc-s'), await pg.input_value('#svc-e')]
+    await pg.click('#svc-s'); await pg.wait_for_selector('.dtp-box'); day = await pg.get_attribute('.dtp-days button:not(.out) >> nth=14', 'data-day'); await pg.click(f'[data-day="{day}"]')
+    await pg.click('.dtp-half >> text=오후'); await pg.click('[data-part=hour] button:text-is("2")'); await pg.click('[data-part=minute] button:text-is("30")'); before = await pg.input_value('#svc-s'); await pg.click('.modal .btn.ghost >> text=취소'); kept = await pg.input_value('#svc-s')
+    await pg.click('#svc-s'); await pg.click(f'[data-day="{day}"]'); await pg.click('.dtp-half >> text=오후'); await pg.click('[data-part=hour] button:text-is("2")'); await pg.click('[data-part=minute] button:text-is("30")'); await pg.click('[data-pick]')
+    ok('TC-A7-S15 날짜와 시간 고르기: [취소]는 그대로, [확인]을 눌러야 들어감', before == kept == buyer[0] and await pg.input_value('#svc-s') == day + ' 14:30', [before, kept, await pg.input_value('#svc-s')]); await pg.fill('#svc-s', buyer[0])
     await pg.click('#svc-t-admin'); await pg.click('#svc-same'); same = [await pg.input_value('#svc-s'), await pg.input_value('#svc-e')]
     ok('TC-A7-S8 [구매자 사이트와 같은 시간으로]', same == buyer, same)
     await pg.select_option('#svc-kind', 'URGENT'); await pg.click('#svc-preset'); await pg.check('#svc-on'); await pg.click('#svc-save'); await W(pg, 900)
@@ -379,7 +383,7 @@ async def admin_stop(c, pg):
     await v.click('#am-retry'); await W(v, 600); ok('TC-A1-M2 중지 중에는 [다시 확인]을 눌러도 그대로', '/admin/maintenance' in v.url)
     w = await c.new_page(); await w.goto(U + 'admin'); await W(w, 900); a = w.url; await w.click('#am-login'); await w.wait_for_selector('#alogin'); await w.fill('#aid', 'kim'); await w.fill('#apw', 'wrong-pw'); await w.click('#alogin .btn.primary'); await W(w, 900); wrong = await w.inner_text('#aerr')
     await w.fill('#apw', 'test1234!'); await w.click('#alogin .btn.primary'); await W(w, 900)
-    ok('TC-A1-M3 실무 담당자 로그인: 비밀번호가 틀리면 보통 안내, 맞으면 중지 안내', '/admin/maintenance' in a and '일치하지' in wrong and '/admin/maintenance' in w.url, [a, wrong, w.url])
+    ok('TC-A1-M3 실무 담당자 로그인: 비밀번호가 틀리면 보통 안내, 맞으면 중지 안내', '/admin/maintenance' in a and '확인해 주세요' in wrong and '/admin/maintenance' in w.url, [a, wrong, w.url])
     await w.click('#am-login'); await w.wait_for_selector('#alogin'); await w.fill('#aid', 'lead'); await w.fill('#apw', 'test1234!'); await w.click('#alogin .btn.primary'); await w.wait_for_selector('.tcode'); await w.fill('#acodev', await w.inner_text('.tcode')); await w.click('#acode .btn.primary')
     await w.wait_for_selector('#dash-cards'); ok('TC-A1-M4 본부장/팀장은 안내 화면의 링크로 로그인', True); await w.close()
     await pg.goto(U + 'admin/notices?tab=svc'); await pg.click('#svc-t-admin'); await pg.check('input[name=svc-use][value=N]'); await pg.click('#svc-save'); await W(pg, 900)

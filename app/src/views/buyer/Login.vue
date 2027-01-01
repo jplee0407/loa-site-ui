@@ -10,9 +10,10 @@
           <p id="login-msg" class="err" style="margin: 0">{{ err }}</p>
           <button class="btn primary" type="submit" :disabled="busy">로그인</button>
         </form>
-        <div class="links">
-          <router-link to="/find">아이디·비밀번호 찾기</router-link><router-link to="/signup">회원가입</router-link>
-        </div>
+        <nav class="auth-links" aria-label="로그인 도움">
+          <router-link to="/find">아이디 찾기</router-link><router-link to="/find?tab=pw">비밀번호 찾기</router-link
+          ><router-link to="/signup" class="go">회원가입</router-link>
+        </nav>
         <TestNote>테스트 계정: hong01, test01 / test1234!</TestNote>
       </div>
     </div>

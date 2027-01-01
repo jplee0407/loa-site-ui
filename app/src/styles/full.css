@@ -241,11 +241,32 @@
 .auth .form {
   grid-template-columns: 1fr;
 }
-.auth .links {
+/* 로그인 상자 아래의 작은 링크: 가운데 한 줄, 사이에 세로줄 */
+.auth-links {
   display: flex;
-  justify-content: space-between;
+  justify-content: center;
+  margin-top: 14px;
   font-size: 14px;
-  margin-top: 12px;
+}
+.auth-links > * {
+  padding: 6px 14px;
+  border: 0;
+  background: none;
+  font: inherit;
+  line-height: 1.4;
+  color: #64748b;
+  text-decoration: none;
+  cursor: pointer;
+}
+.auth-links > * + * {
+  background: linear-gradient(#cbd5e1, #cbd5e1) left center / 1px 12px no-repeat;
+}
+.auth-links > *:hover {
+  color: var(--navy);
+}
+.auth-links .go {
+  color: var(--navy);
+  font-weight: 600;
 }
 .check {
   display: flex;

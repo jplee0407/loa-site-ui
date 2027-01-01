@@ -1,19 +1,33 @@
 <!-- 수기 발급 이력 (FR-91): tab이 quote면 견적서 이력, app이면 신청서 이력 -->
 <template>
   <div id="mq-list" class="panel subpanel">
-    <form class="grid-tools" role="search" @submit.prevent="find">
-      <input
+    <div class="grid-tools">
+      <span class="drange" role="group" aria-label="기간 조회"
+        ><span class="dlbl">{{ tab === 'quote' ? '발급일시' : '작성일시' }}</span>
+        <input v-model="search.from" class="field d1" type="date" aria-label="시작일" :max="search.to || null" /><span
+          >~</span
+        ><input v-model="search.to" class="field d2" type="date" aria-label="종료일" :min="search.from || null" />
+        <span class="dq"
+          ><button
+            v-for="[name, period] in PERIODS"
+            :key="name"
+            type="button"
+            :class="{ on: search.from === period.from && search.to === period.to }"
+            @click="Object.assign(search, period)"
+          >
+            {{ name }}
+          </button></span
+        ></span
+      ><span class="spacer"></span
+      ><input
         id="mq-find"
-        v-model="typed.q"
-        class="field mq-word"
+        v-model="search.q"
+        class="field gq mq-word"
+        type="search"
         placeholder="업체명 · 물질명 · CAS · 번호"
         aria-label="업체명, 물질명, CAS, 번호로 찾기"
-      />
-      <input v-model="typed.from" class="field" type="date" aria-label="시작일" :max="typed.to || null" /> ~
-      <input v-model="typed.to" class="field" type="date" aria-label="마지막 날" :min="typed.from || null" />
-      <button class="btn sm primary" id="mq-go">조회</button><span class="spacer"></span
-      ><button class="btn sm" id="mq-xls" type="button" @click="excel">엑셀 내려받기</button>
-    </form>
+      /><button class="btn sm" id="mq-xls" type="button" @click="excel">엑셀 내려받기</button>
+    </div>
     <MockGrid
       v-if="tab === 'quote'"
       id="mq-quo"
@@ -100,7 +114,7 @@
   />
 </template>
 <script setup>
-import { computed, reactive, ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import MockGrid from '@/components/MockGrid.vue';
 import QuoteModal from '@/components/QuoteModal.vue';
 import { api } from '@/api';
@@ -108,13 +122,20 @@ import { saveManualApplication, saveManualQuote } from '@/composables/manualDocs
 import { run } from '@/composables/ui';
 import { downloadXlsx } from '@/composables/xlsx';
 import { num, ymdhm } from '@/domain/format';
-import { findHistory, quoteParts } from '@/domain/manualQuote';
+import { recentDays } from '@/composables/dateRange';
+import { findHistory, quoteParts, recentMonths } from '@/domain/manualQuote';
 import { bandText, regFullNm } from '@/domain/order';
 
 const tab = defineModel('tab', { type: String, required: true }),
-  search = defineModel('search', { type: Object, required: true }); // 조회한 조건 { q, from, to }
+  search = defineModel('search', { type: Object, required: true }); // 찾는 조건 { q, from, to }. 바꾸면 바로 찾는다
 defineEmits(['open']);
 
+const PERIODS = [
+  ['오늘', recentDays(1)],
+  ['7일', recentDays(7)],
+  ['3개월', recentMonths(3)],
+  ['전체', { from: '', to: '' }]
+];
 const band = i => bandText({ reg: i.reg_cd, from: i.from_band_no, band: i.band_no });
 const won = v => num(v) + '원';
 /** 물질마다 다를 수 있는 값: 첫 물질의 값에 '외'를 붙인다 */
@@ -151,7 +172,6 @@ const quotes = ref([]),
   applications = ref([]),
   grid = ref(null),
   shown = ref(null);
-const typed = reactive({ ...search.value });
 /** 서버 목록은 서버가 조건대로 찾아 보낸다 */
 const found = (rows, dateKey, wordsOf) =>
   Array.isArray(rows) ? findHistory(rows, search.value, r => r[dateKey], wordsOf) : rows;
@@ -167,13 +187,8 @@ async function load() {
   else applications.value = await run(() => api.listManualApplications());
 }
 watch(tab, load, { immediate: true });
-/** 서버 목록은 조건이 바뀌면 스스로 다시 읽는다 */
-function find() {
-  search.value = { ...typed };
-}
 function showApplications(quoteNo) {
-  Object.assign(typed, { q: quoteNo, from: '', to: '' });
-  find();
+  Object.assign(search.value, { q: quoteNo, from: '', to: '' });
   tab.value = 'app';
 }
 async function view(quoteNo) {

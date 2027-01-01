@@ -34,18 +34,19 @@
         </div>
         <p class="err" id="acerr">{{ err }}</p>
         <button class="btn primary" :disabled="busy">인증하고 로그인</button>
-        <div class="btns" style="justify-content: space-between">
-          <button class="link sm-link" type="button" @click="go()">코드 다시 받기</button
-          ><button class="link sm-link" type="button" @click="reset">처음으로</button>
+        <div class="auth-links">
+          <button type="button" @click="go()">코드 다시 받기</button
+          ><button type="button" @click="reset">처음으로</button>
         </div>
         <TestNote v-if="step2.test_code"
           >메일은 실제로 보내지 않습니다. 인증코드: <b class="tcode">{{ step2.test_code }}</b> (시스템 관리 > 시스템
           메일 이력에도 기록)</TestNote
         >
       </form>
-      <p id="afind" style="text-align: right; margin: 12px 0 0; font-size: 14px">
-        <router-link to="/admin/find" style="color: #2563eb">아이디·비밀번호 찾기</router-link>
-      </p>
+      <nav v-if="!step2" id="afind" class="auth-links" aria-label="로그인 도움">
+        <router-link to="/admin/find">아이디 찾기</router-link
+        ><router-link to="/admin/find?tab=pw">비밀번호 찾기</router-link>
+      </nav>
     </div>
   </div>
   <InUseConfirm v-if="inUse" :message="inUse" @close="inUse = ''" @ok="step2 ? verify(true) : go(true)" />
@@ -127,8 +128,3 @@ function reset() {
 onMounted(() => setBodyClass('c-blue'));
 onUnmounted(() => clearInterval(t));
 </script>
-<style scoped>
-.sm-link {
-  font-size: 13px;
-}
-</style>

@@ -5,17 +5,16 @@
       {{ item.period }} 정보 <b>{{ num(row.target_cnt) }}건</b>을 지우고, 그 뒤로는 끌 때까지 매일 새벽 3시 30분에 계속
       지웁니다.
     </p>
+    <p class="muted">지우는 정보: {{ item.text }}</p>
     <fieldset class="to-when">
       <legend>언제 지울까요?</legend>
       <label><input v-model="when" type="radio" value="NOW" id="to-now" /> 지금 바로</label>
       <label><input v-model="when" type="radio" value="LATER" id="to-later" /> 시간 예약</label>
-      <input
+      <DateTimePick
         v-if="when === 'LATER'"
         v-model="startDt"
-        class="field"
         id="to-dt"
-        type="datetime-local"
-        aria-label="지우기 시작할 날짜와 시간"
+        label="지우기 시작할 날짜와 시간"
         :min="localDt(new Date()).slice(0, 16)"
       />
     </fieldset>
@@ -35,6 +34,7 @@
 </template>
 <script setup>
 import { computed, ref } from 'vue';
+import DateTimePick from '@/components/DateTimePick.vue';
 import Modal from '@/components/Modal.vue';
 import { localDt, localYmd, num } from '@/domain/format';
 import { RETENTION_ITEMS } from '@/domain/retention';
@@ -63,8 +63,5 @@ function tomorrowDawn() {
   padding: 10px 14px;
   border: 1px solid var(--line);
   border-radius: 8px;
-}
-.to-when .field {
-  width: 210px;
 }
 </style>

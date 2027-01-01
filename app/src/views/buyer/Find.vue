@@ -41,11 +41,12 @@
 </template>
 <script setup>
 import { ref, reactive } from 'vue';
+import { useRoute } from 'vue-router';
 import Modal from '@/components/Modal.vue';
 import TestNote from '@/components/TestNote.vue';
 import { api } from '@/api';
 import { run } from '@/composables/ui';
-const tab = ref('id'),
+const tab = ref(useRoute().query.tab === 'pw' ? 'pw' : 'id'),
   a = reactive({ name: '', email: '' }),
   b = reactive({ id: '', email: '' }),
   done = ref(null);

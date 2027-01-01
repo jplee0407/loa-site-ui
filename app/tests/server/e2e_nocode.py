@@ -12,7 +12,7 @@ async def main():
     errors = []
     async with async_playwright() as pw:
         b = await pw.chromium.launch(); first, second = await new_page(b, errors), await new_page(b, errors)
-        await type_password(first, 'wrong'); await until_true(first, "() => !!document.querySelector('#aerr')?.innerText", None); ok('틀린 비밀번호는 안내', '일치하지 않' in await text(first, '#aerr'))
+        await type_password(first, 'wrong'); await until_true(first, "() => !!document.querySelector('#aerr')?.innerText", None); ok('틀린 비밀번호는 안내', '확인해 주세요' in await text(first, '#aerr'))
         await type_password(first); await first.wait_for_timeout(1200)
         if await first.locator('#in-use-ok').count(): await first.click('#in-use-ok')
         await first.wait_for_selector('#anav'); ok('비밀번호만으로 들어감', not await first.locator('#acode').count())

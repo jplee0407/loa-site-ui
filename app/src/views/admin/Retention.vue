@@ -7,10 +7,10 @@
       <section v-for="row in data.items" :key="row.item_cd" class="rt-row" :id="'rt-' + row.item_cd">
         <div>
           <h2>{{ ITEMS[row.item_cd].name }}</h2>
-          <p>{{ ITEMS[row.item_cd].text }}</p>
+          <p>{{ ITEMS[row.item_cd].short }}</p>
         </div>
         <div class="rt-cnt">
-          <b>{{ num(row.target_cnt) }}건</b><small>지금 지워야 할 대상</small>
+          <small>지울 대상</small><b>{{ num(row.target_cnt) }}건</b>
         </div>
         <button
           type="button"
@@ -145,21 +145,21 @@ onDeactivated(() => {
 <style scoped>
 .rt-list {
   display: grid;
-  gap: 12px;
-  margin: 14px 0 26px;
+  gap: 6px;
+  margin: 10px 0 20px;
 }
 .rt-row {
   display: grid;
   grid-template-columns: 1fr 150px 190px;
   align-items: center;
-  padding: 14px 20px;
+  padding: 7px 18px;
   border: 1px solid var(--line);
   border-radius: 10px;
   background: #fff;
 }
-.rt-row h2 {
-  margin: 0 0 4px;
-  font-size: 16px;
+.rt-list .rt-row h2 {
+  margin: 0;
+  font-size: 15px;
 }
 .rt-row p {
   margin: 0;
@@ -170,9 +170,8 @@ onDeactivated(() => {
   text-align: center;
 }
 .rt-cnt b {
-  display: block;
-  font-size: 22px;
-  line-height: 1.25;
+  margin-left: 8px;
+  font-size: 17px;
 }
 .rt-cnt small {
   font-size: 12px;

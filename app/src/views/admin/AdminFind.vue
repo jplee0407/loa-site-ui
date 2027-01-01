@@ -30,22 +30,21 @@
       <p class="muted" style="font-size: 12px; margin-top: 12px">
         메일이 보이지 않으면 스팸함도 확인해 주세요. 이메일 주소가 바뀌었다면 본부장·팀장에게 요청해 주세요.
       </p>
-      <p style="text-align: right; margin: 8px 0 0; font-size: 14px">
-        <router-link to="/admin/login" style="color: #2563eb">로그인으로</router-link>
-      </p>
+      <nav class="auth-links"><router-link to="/admin/login">로그인으로</router-link></nav>
     </div>
   </div>
   <MockBar />
 </template>
 <script setup>
 import { ref, reactive, onMounted } from 'vue';
+import { useRoute } from 'vue-router';
 import DevMark from '@/components/DevMark.vue';
 import MockBar from '@/components/MockBar.vue';
 import TestNote from '@/components/TestNote.vue';
 import { api } from '@/api';
 import { run } from '@/composables/ui';
 import { setBodyClass } from '@/composables/body';
-const tab = ref('id'),
+const tab = ref(useRoute().query.tab === 'pw' ? 'pw' : 'id'),
   a = reactive({ n: '', e: '' }),
   b = reactive({ id: '', e: '' }),
   msg = ref(''),

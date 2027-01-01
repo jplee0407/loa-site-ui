@@ -14,7 +14,7 @@
           <p v-if="err" id="np-err" class="err" role="alert">{{ err }}</p>
           <button class="btn primary" type="submit" :disabled="busy">변경하고 시작하기</button>
         </form>
-        <div class="links"><a id="np-out" href="#" @click.prevent="signOut">로그아웃</a></div>
+        <div class="auth-links"><a id="np-out" href="#" @click.prevent="signOut">로그아웃</a></div>
       </div>
     </div>
   </section>

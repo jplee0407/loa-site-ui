@@ -64,14 +64,14 @@
         <label class="req">중지 시간</label>
         <div>
           <div class="inline">
-            <input class="field" type="datetime-local" id="svc-s" v-model="f.start_dt" /><span>~</span
-            ><input class="field" type="datetime-local" id="svc-e" v-model="f.end_dt" /><button
-              v-if="isAdmin"
-              class="btn sm ghost"
-              type="button"
-              id="svc-same"
-              @click="sameTime"
-            >
+            <DateTimePick id="svc-s" v-model="f.start_dt" label="중지 시작 시각" /><span>~</span
+            ><DateTimePick
+              id="svc-e"
+              v-model="f.end_dt"
+              label="중지 끝 시각"
+              placeholder="작업이 끝나는 대로"
+              clearable
+            /><button v-if="isAdmin" class="btn sm ghost" type="button" id="svc-same" @click="sameTime">
               구매자 사이트와 같은 시간으로
             </button>
           </div>
@@ -132,6 +132,7 @@
 </template>
 <script setup>
 import { ref, reactive, computed, onMounted } from 'vue';
+import DateTimePick from '@/components/DateTimePick.vue';
 import ServiceNoticeCard from '@/components/ServiceNoticeCard.vue';
 import { api } from '@/api';
 import { run } from '@/composables/ui';
