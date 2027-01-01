@@ -89,7 +89,7 @@
 
 ## 4\~7. 테스트 버전 개발 기록
 
-테스트 버전 개발은 2026-12-18에 시작해 구매자·관리자 화면을 모두 만들었습니다. 버전별 내용은 아래 표와 [status.md](status.md) 5장(v0.77부터), 요구사항이 바뀐 과정은 [README](../README.md), 결정은 [decisions.md](decisions.md), 테스트 결과는 [dev/test-cases.md](dev/test-cases.md)에 있습니다.
+테스트 버전 개발은 2026-12-18에 시작해 구매자·관리자 화면을 모두 만들었습니다. 버전별 내용은 아래 표와 [status.md](status.md) 5장(v0.77부터), 요구사항이 바뀐 과정은 [changes.md](changes.md), 결정은 [decisions.md](decisions.md), 테스트 결과는 [dev/test-cases.md](dev/test-cases.md)에 있습니다.
 
 | 태그 | 앱 | 데이터 | 내용 |
 |---|---|---|---|
