@@ -34,7 +34,7 @@
       title="내 정보 보기·변경"
       style="font-size: 13px; color: inherit"
       @click="markRestore()"
-      >{{ user.name }} ({{ user.role === 'LEAD' ? '본부장/팀장' : '실무 담당자' }}) · 내 정보</router-link
+      >{{ user.name }} ({{ ROLE_NM[user.role] }}) · 내 정보</router-link
     >
     <a href="#" @click.prevent="out">로그아웃</a>
   </header>
@@ -45,7 +45,7 @@
     ><span v-else
       >{{ periodText(svcBand) }} 동안 관리자 사이트를 이용하실 수 없습니다. 작업하던 내용은 미리 저장해 주세요.</span
     >
-    <router-link v-if="user && user.role === 'LEAD'" to="/admin/notices?tab=svc">안내 설정</router-link>
+    <router-link v-if="user && canLead(user.role)" to="/admin/notices?tab=svc">안내 설정</router-link>
   </div>
   <div class="a-body">
     <nav class="a-nav" :class="{ mini: mini || narrow, narrow }" id="anav" aria-label="관리자 메뉴">
@@ -188,6 +188,7 @@ import {
 } from '@/composables/adminTabs';
 import { dropCache } from '@/api';
 import { startOpening } from '@/composables/busyCursor';
+import { canLead, ROLE_NM } from '@/domain/permission';
 const ICON = {
   help: '<path d="M5 4.5h9.5A2.5 2.5 0 0 1 17 7v13H7.5A2.5 2.5 0 0 1 5 17.5v-13Z"/><path d="M17 7h2v13h-2M8.5 9h5M8.5 12.5h5"/>',
   home: '<path d="M4 13h6V4H4v9Zm0 7h6v-4H4v4Zm10 0h6v-9h-6v9Zm0-16v4h6V4h-6Z"/>',

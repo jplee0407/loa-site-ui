@@ -8,6 +8,7 @@ import {
   requireCurrentPassword,
   emailJustChanged,
   isEmail,
+  requireSystem,
   requireAdmin,
   requireForPassword,
   requireNotTemp,
@@ -41,7 +42,7 @@ import { loadDocData } from './context';
 import { FORM_CDS, calcDoc, orderOfSt } from '@/domain/docs-v2';
 import { isNonCarcinogenic } from '@/domain/docs';
 import { bandText, regNm, regFullNm, usesText } from '@/domain/order';
-import { canEditPrice, DENY } from '@/domain/permission';
+import { canEditPrice, canLead, DENY } from '@/domain/permission';
 import { priceOrderErrors } from '@/domain/priceOrder';
 import { loadFx } from './fx';
 import { BANDS, REQ_ST_NM as ST } from '@/domain/format';
@@ -344,7 +345,7 @@ export async function issueMemberTempPassword({ member_id }) {
   const m = (await rows('tb_member')).find(x => x.member_id === +member_id);
   if (!m) throw new BizError('회원 정보를 찾을 수 없습니다.');
   if (m.status_cd === 'WITHDRAWN') throw new BizError('탈퇴한 회원에게는 임시 비밀번호를 보낼 수 없습니다.');
-  if (s.role !== 'LEAD') {
+  if (!canLead(s.role)) {
     if (await emailJustChanged(m.member_id))
       throw new BizError(
         '이메일을 바꾼 지 24시간이 지나지 않아 본부장·팀장만 임시 비밀번호를 보낼 수 있습니다.',
@@ -420,8 +421,18 @@ async function requirePersonalEmail(email) {
   if (String(email).trim().toLowerCase() === String(seller.email || '').toLowerCase())
     throw new BizError('대표 이메일은 관리자 계정에 쓸 수 없습니다. 본인만 보는 회사 메일을 입력해 주세요.');
 }
+// 시스템관리자 계정은 시스템관리자만 만들고 고친다 (FR-51)
+function requireSystemFor(...roles) {
+  if (roles.includes('SYSTEM')) requireSystem();
+}
+function requireRoleChange(s, before, role) {
+  requireSystemFor(before.role_cd, role);
+  if (role && role !== before.role_cd && before.admin_id === s.id)
+    throw new BizError('본인의 권한은 바꿀 수 없습니다.');
+}
 export async function saveAdmin(input) {
   const s = requireAdmin(true);
+  requireSystemFor(input.role_cd);
   if (!input.admin_nm || !input.email || !input.login_id) throw new BizError('아이디·이름·이메일을 입력해 주세요.');
   await requirePersonalEmail(input.email);
   const all = await rows('tb_admin');
@@ -429,6 +440,8 @@ export async function saveAdmin(input) {
     throw new BizError('이미 사용 중인 아이디입니다.');
   if (input.password && !pwOk(input.password, input.login_id))
     throw new BizError('비밀번호는 영문·숫자·특수문자를 넣어 8~20자로 입력해 주세요. (공백·아이디 사용 불가)');
+  const before = all.find(a => a.admin_id === +input.admin_id);
+  if (before) requireRoleChange(s, before, input.role_cd);
   const pwd = input.password ? await hashPwd(input.password) : null;
   let id = +input.admin_id || null,
     stChg = null;
@@ -456,7 +469,7 @@ export async function saveAdmin(input) {
         admin_nm: input.admin_nm,
         position_nm: input.position_nm || '',
         dept_nm: input.dept_nm || '',
-        role_cd: input.role_cd || 'STAFF',
+        role_cd: input.role_cd || x.role_cd || 'STAFF',
         tel_no: input.tel_no || '',
         email: input.email
       });
@@ -478,6 +491,7 @@ export async function deleteAdmin({ admin_id }) {
     'tb_admin',
     r => {
       const i = r.findIndex(a => a.admin_id === +admin_id);
+      requireSystemFor(r[i].role_cd);
       nm = r[i].admin_nm;
       r.splice(i, 1);
     },
@@ -493,6 +507,7 @@ export async function unlockAdmin({ admin_id }) {
     'tb_admin',
     r => {
       const x = r.find(a => a.admin_id === +admin_id);
+      requireSystemFor(x.role_cd);
       x.status_cd = 'ACTIVE';
       x.fail_cnt = 0;
       x.upd_dt = now();
@@ -915,7 +930,7 @@ export async function saveProduct(input) {
 }
 // 실무 담당자는 본부장·팀장만 정한다 (FR-36). 실무 담당자가 새로 등록한 물질은 '지정 안 됨'으로 둔다
 function requireOwnerRight(s, section, old, product) {
-  if (!['ALL', 'PRODUCT'].includes(section) || s.role === 'LEAD') return;
+  if (!['ALL', 'PRODUCT'].includes(section) || canLead(s.role)) return;
   if ((+product.owner_admin_id || null) !== ((old && old.owner_admin_id) || null))
     throw new BizError(DENY.LEAD.msg, 'FORBIDDEN');
 }
@@ -1063,7 +1078,7 @@ const rateOrNone = () => loadFx().catch(() => ({}));
 /** 높은 톤수가 낮은 톤수보다 싸면 저장하지 않는다 (FR-43). 실무 담당자는 고칠 수 있는 정부생산자료만 본다 */
 async function requirePriceOrder(s, prices) {
   const sent = Object.fromEntries(prices.map(p => [p.item_cd, { ...p, price_amt: amountOf(p) }])),
-    wrong = priceOrderErrors(sent, await rateOrNone()).filter(x => s.role === 'LEAD' || x.kind === 'G');
+    wrong = priceOrderErrors(sent, await rateOrNone()).filter(x => canLead(s.role) || x.kind === 'G');
   if (wrong.length) throw new BizError('톤수가 높은 구간의 가격이 더 쌉니다. ' + wrong.map(x => x.msg).join(' '));
 }
 /** 바뀐 금액만 고치고, 바뀐 것마다 가격 변동 이력을 남긴다 */

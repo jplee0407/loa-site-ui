@@ -1,12 +1,13 @@
 import { ref, onMounted } from 'vue';
 import { api } from '@/api';
+import { canLead } from '@/domain/permission';
 import { REQ_ST_NM } from '@/domain/format';
 export function useAdmin() {
   const me = ref(null);
   const lead = ref(false);
   onMounted(async () => {
     me.value = await api.me();
-    lead.value = !!me.value && me.value.role === 'LEAD';
+    lead.value = !!me.value && canLead(me.value.role);
   });
   return { me, lead };
 }

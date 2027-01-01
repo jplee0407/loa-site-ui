@@ -17,6 +17,7 @@ import {
 import { memberLockedMail, adminCodeMail, adminLockedMail } from './mailText';
 import { findCompany } from './company';
 import { getAdminServiceNotice } from './notices';
+import { canLead } from '@/domain/permission';
 const MAX_FAIL = 5;
 // 없는 아이디·틀린 비밀번호·잠긴 계정에 똑같이 보여 준다. 어느 쪽인지 알려 주면 가입한 아이디를 찾아낼 수 있다 (FR-74)
 const LOGIN_FAIL_MSG = '아이디 또는 비밀번호가 일치하지 않거나 잠긴 계정입니다. 5회 잘못 입력하면 계정이 잠기며, ';
@@ -80,7 +81,7 @@ export async function memberLogin({ login_id, password }) {
 }
 /** 관리자 사이트 중지 시간에는 본부장/팀장만 로그인한다 (FR-80) */
 async function requireOpen(admin) {
-  if (admin.role_cd !== 'LEAD' && (await getAdminServiceNotice()).state === 'ACTIVE')
+  if (!canLead(admin.role_cd) && (await getAdminServiceNotice()).state === 'ACTIVE')
     throw new BizError('지금은 서비스 점검 중입니다. 잠시 후 다시 이용해 주세요.', 'SERVICE_STOP');
 }
 export async function adminLogin({ login_id, password }) {

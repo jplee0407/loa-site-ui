@@ -65,6 +65,9 @@ export function requireMember() {
 export function requireAdmin(lead) {
   return need(lead ? 'LEAD' : 'ADMIN');
 }
+export function requireSystem() {
+  return need('SYSTEM');
+}
 // 비밀번호: PBKDF2-HMAC-SHA256 단방향 (docs/dev/security.md). 예전 형식은 로그인 성공 때 새 형식으로 바꾼다(needsRehash)
 export const hashPwd = pwd => hashPassword(pwd);
 export const checkPwd = (pwd, stored) => verifyPassword(pwd, String(stored || '').split(TEMP_MARK)[0]);

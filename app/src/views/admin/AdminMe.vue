@@ -11,7 +11,7 @@
         <dt>아이디</dt>
         <dd>{{ me.login_id }}</dd>
         <dt>권한</dt>
-        <dd>{{ me.role_cd === 'LEAD' ? '본부장/팀장' : '실무 담당자' }}</dd>
+        <dd>{{ ROLE_NM[me.role_cd] }}</dd>
         <dt>상태</dt>
         <dd>{{ me.status_cd === 'ACTIVE' ? '사용' : '잠금' }}</dd>
         <dt>최초 등록일</dt>
@@ -82,6 +82,7 @@ import { toast, errMsg } from '@/composables/ui';
 import { useDirty } from '@/composables/adminTabs';
 import { ymdhm } from '@/domain/format';
 import { TEAMS } from '@/domain/teams';
+import { ROLE_NM } from '@/domain/permission';
 const me = ref(null),
   busy = ref(false),
   err = ref(''),

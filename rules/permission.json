@@ -9,6 +9,11 @@
         "type": "MEMBER",
         "id": 7
       },
+      "system": {
+        "type": "ADMIN",
+        "id": 9,
+        "role": "SYSTEM"
+      },
       "lead": {
         "type": "ADMIN",
         "id": 1,
@@ -186,6 +191,90 @@
         "edit": null
       },
       "out": false
+    },
+    {
+      "fn": "accessCheck",
+      "name": "본부장·팀장 기능: 시스템관리자 허용",
+      "in": {
+        "who": "system",
+        "need": "LEAD"
+      },
+      "out": null
+    },
+    {
+      "fn": "accessCheck",
+      "name": "관리자 기능: 시스템관리자 허용",
+      "in": {
+        "who": "system",
+        "need": "ADMIN"
+      },
+      "out": null
+    },
+    {
+      "fn": "accessCheck",
+      "name": "시스템 관리: 시스템관리자 허용",
+      "in": {
+        "who": "system",
+        "need": "SYSTEM"
+      },
+      "out": null
+    },
+    {
+      "fn": "accessCheck",
+      "name": "시스템 관리: 본부장 거절",
+      "in": {
+        "who": "lead",
+        "need": "SYSTEM"
+      },
+      "out": {
+        "code": "FORBIDDEN",
+        "msg": "시스템관리자 권한이 필요한 기능입니다."
+      }
+    },
+    {
+      "fn": "accessCheck",
+      "name": "시스템 관리: 실무 담당자 거절",
+      "in": {
+        "who": "staff",
+        "need": "SYSTEM"
+      },
+      "out": {
+        "code": "FORBIDDEN",
+        "msg": "시스템관리자 권한이 필요한 기능입니다."
+      }
+    },
+    {
+      "fn": "accessCheck",
+      "name": "시스템 관리: 비로그인은 로그인 필요",
+      "in": {
+        "who": "guest",
+        "need": "SYSTEM"
+      },
+      "out": {
+        "code": "AUTH",
+        "msg": "관리자 로그인 후 이용해 주세요."
+      }
+    },
+    {
+      "fn": "accessCheck",
+      "name": "시스템 관리: 회원은 로그인 필요",
+      "in": {
+        "who": "member7",
+        "need": "SYSTEM"
+      },
+      "out": {
+        "code": "AUTH",
+        "msg": "관리자 로그인 후 이용해 주세요."
+      }
+    },
+    {
+      "fn": "canEditPrice",
+      "name": "가격 입력: SYSTEM · 항목 권한 LEAD",
+      "in": {
+        "role": "SYSTEM",
+        "edit": "LEAD"
+      },
+      "out": true
     }
   ]
 }

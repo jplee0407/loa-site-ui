@@ -20,6 +20,7 @@ import {
   rowOut,
   save
 } from './reportSheet';
+import { ROLE_NM } from '@/domain/permission';
 /** 상품 수정 ①·②의 순서 */
 const ORDER = [
   'name_ko',
@@ -221,7 +222,7 @@ async function referenceSheet(wb, items, admins) {
   ws.getCell(1, 1).font = { name: FONT, size: 13, bold: true, color: { argb: NAVY } };
   plainHeader(3, ['담당자', '이름', '권한', '상태']);
   people.forEach((a, i) => {
-    const role = a.role_cd === 'LEAD' ? '본부장/팀장' : '실무 담당자';
+    const role = ROLE_NM[a.role_cd];
     rowOut(ws.getRow(4 + i), [adminLabel(a), a.admin_nm, role, a.status_cd === 'LOCKED' ? '잠김' : '사용'], []);
   });
   const itemsAt = 6 + people.length;

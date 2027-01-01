@@ -33,6 +33,7 @@ import { api, fileUrl } from '@/api';
 import { run } from '@/composables/ui';
 import { downloadFile } from '@/composables/file';
 import { ymdhm } from '@/domain/format';
+import { canLead } from '@/domain/permission';
 // 변경과 변경 없음을 나눠 세기 전의 이력(same_cnt 없음)은 두 칸 모두 '-'
 const COLS = [
   { key: 'reg_dt', label: '등록일시' },
@@ -49,7 +50,7 @@ const COLS = [
 const list = ref([]),
   admins = ref([]),
   admin = ref('');
-const names = computed(() => [...new Set(admins.value.filter(a => a.role_cd === 'LEAD').map(a => a.admin_nm))]);
+const names = computed(() => [...new Set(admins.value.filter(a => canLead(a.role_cd)).map(a => a.admin_nm))]);
 const open = row => run(() => downloadFile(fileUrl(row), row.file_nm));
 async function load() {
   [list.value, admins.value] = await Promise.all([api.listImports(), api.listAdmins()]);

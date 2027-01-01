@@ -11,6 +11,7 @@ import { auth } from '@/composables/session';
 import { recordVisit } from '@/composables/visit';
 import { onAdminRoute, clearTabs, rememberScroll, restoredScroll } from '@/composables/adminTabs';
 import { TEST_PAGES } from './testPages';
+import { canLead } from '@/domain/permission';
 const Todo = () => import('@/views/Todo.vue');
 // 화면 ID는 요구사항 분석서 7장(SCR-xx)과 같다
 export const ADMIN_MENU = [
@@ -314,7 +315,7 @@ async function adminStopped(to, inAdmin) {
   if (to.name === 'a-maintenance' || to.name === 'a-find' || (to.name === 'a-login' && to.query.lead)) return false;
   if ((await loadAdminNotice()).state !== 'ACTIVE') return false;
   const user = inAdmin || to.name === 'a-new-pw' ? await signedInUser() : null;
-  return !user || user.role !== 'LEAD';
+  return !user || !canLead(user.role);
 }
 async function checkAdmin(to) {
   const s = await signedInUser();

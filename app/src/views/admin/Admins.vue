@@ -8,7 +8,7 @@
           계정 추가
         </button></template
       >
-      <template #c4="{ row }">{{ row.role_cd === 'LEAD' ? '본부장/팀장' : '실무 담당자' }}</template>
+      <template #c4="{ row }">{{ ROLE_NM[row.role_cd] }}</template>
       <template #c7="{ row }"
         ><span
           v-if="row.status_cd === 'LOCKED'"
@@ -111,6 +111,7 @@ import { run } from '@/composables/ui';
 import { useAdmin } from '@/composables/admin';
 import { ymdhm } from '@/domain/format';
 import { TEAMS } from '@/domain/teams';
+import { ROLE_NM } from '@/domain/permission';
 const { lead } = useAdmin();
 // 예전에 적은 부서도 그대로 저장할 수 있게 목록에 함께 보여 준다
 const teams = computed(() => [...new Set([...TEAMS, orig.value.dept_nm].filter(Boolean))]);
@@ -119,7 +120,7 @@ const cols = [
   { key: 'admin_nm', label: '이름' },
   { key: 'position_nm', label: '직책' },
   { key: 'dept_nm', label: '부서' },
-  { key: 'role_cd', label: '권한', v: r => (r.role_cd === 'LEAD' ? '본부장/팀장' : '실무 담당자') },
+  { key: 'role_cd', label: '권한', v: r => ROLE_NM[r.role_cd] },
   { key: 'tel_no', label: '회사 전화번호' },
   { key: 'email', label: '이메일' },
   { key: 'status_cd', label: '상태', v: r => (r.status_cd === 'LOCKED' ? '잠금' : '사용') },

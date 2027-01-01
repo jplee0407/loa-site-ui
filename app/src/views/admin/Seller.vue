@@ -106,13 +106,14 @@ import { run, toast } from '@/composables/ui';
 import { ymdhm } from '@/domain/format';
 import { readFile } from '@/composables/file';
 import { keepTeamMail } from '@/composables/teamMail';
+import { canLead } from '@/domain/permission';
 const f = ref(null),
   hist = ref([]),
   lead = ref(false),
   busy = ref(false);
 async function load() {
   const me = await api.me();
-  lead.value = me && me.role === 'LEAD';
+  lead.value = !!me && canLead(me.role);
   f.value = keepTeamMail(await api.getSeller());
   hist.value = await api.getSellerHist();
 }

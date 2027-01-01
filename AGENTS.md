@@ -86,5 +86,5 @@ python tests/run_all.py --only buyer,admin   # 화면 테스트는 영향 범위
 - 새 MD는 위 표 어디에도 맞지 않을 때만 만들고, 만들면 이 표에 한 줄 더한다.
 
 ## 7. 테스트 계정 (비밀번호 모두 `test1234!`)
-회원 `hong01`(hong@example.com), `test01`(다른 회사, test01@example.com) · 관리자 `lead`(본부장/팀장) · `head`,`kim`,`lee`(실무 담당자) · `park`(잠긴 계정).
+회원 `hong01`(hong@example.com), `test01`(다른 회사, test01@example.com) · 관리자 `sysadmin`(시스템관리자, 서버에만) · `lead`(본부장/팀장) · `head`,`kim`,`lee`(실무 담당자) · `park`(잠긴 계정).
 인증코드·임시 비밀번호는 메일 대신 화면에 표시된다. 새 비밀번호는 영문·숫자·특수문자 8~20자.
