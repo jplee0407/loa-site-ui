@@ -108,6 +108,8 @@
 | listOwnerWorks | GET /admin/owner-history/{hist_id}/works?kind=QUOTE·INQUIRY·ORDER | 그 기간의 목록 | FR-36 | ● |
 | getProductOwner | GET /admin/products/{product_id}/owner | 담당자 변경 확인 창(물질, 지금 담당자, 구매요청 수) | FR-36 | ● |
 | listMails | GET /admin/mails?group=BIZ\|SYS&status=SENT\|FAIL | tb_mail_log. 12-21: group = BIZ(업무메일 이력, SCR-A-09) / SYS(시스템 메일, SCR-A-09-1), 없으면 전체 | FR-50 | ● |
+| getRetention | GET /admin/retention → `{items: [{item_cd, on, target_cnt, last_check_dt, start_dt}], runs: 최근 30건}` | tb_retention, tb_retention_run(서버 DB에만 있음) | FR-94. 시스템관리자만 | ● (서버) |
+| switchRetention | POST /admin/retention/{item}/switch `{on, start_dt}` → 같은 답. start_dt가 없으면 지금 바로 | tb_retention, tb_audit_log | FR-94. 시스템관리자만 | ● (서버) |
 | listAudit | GET /admin/audit (엑셀은 화면에 걸러진 목록으로 만듦) | tb_audit_log | FR-55 | ● |
 ## 테스트 범위 밖 (API 연동)
 

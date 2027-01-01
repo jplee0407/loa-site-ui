@@ -17,6 +17,7 @@ import * as manualCustomers from './service/manualCustomers';
 import * as guide from './service/guide';
 import * as favorites from './service/favorites';
 import * as alphaText from './service/alphaText';
+import * as retention from './service/retention';
 import * as traffic from './service/traffic';
 import * as ownerHistory from './service/ownerHistory';
 import * as productOwnerChange from './service/productOwnerChange';
@@ -36,6 +37,7 @@ export const TEST_SERVICE = {
   ...substances,
   ...manual,
   ...manualCustomers,
+  ...retention,
   ...traffic,
   ...guide,
   ...favorites,

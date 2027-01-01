@@ -100,6 +100,8 @@ export const ROUTES = {
   getAdminServiceNotice: ['GET', '/auth/admin/service-notice'], // 관리자 사이트의 안내: 로그인 화면도 읽는다
   listGuideReads: ['GET', '/admin/guide-reads'], // 관리자 매뉴얼에서 읽은 장 (FR-93)
   markGuideRead: ['PUT', '/admin/guide-reads'],
+  getRetention: ['GET', '/admin/retention'], // 보관정보 삭제 (FR-94): 시스템관리자
+  switchRetention: ['POST', '/admin/retention/{item}/switch'],
   saveServiceNotice: ['PUT', '/admin/service-notice'], // 본부장/팀장
   listNoticesAdmin: ['GET', '/admin/notices'],
   listAdminPopups: ['GET', '/admin/notices/popups'], // 관리자 사이트 팝업

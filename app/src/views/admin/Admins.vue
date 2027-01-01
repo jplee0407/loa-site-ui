@@ -22,16 +22,16 @@
       }}</template>
       <template #c10="{ row }"
         ><div class="btns" style="gap: 4px; margin: 0">
-          <button class="btn sm" :data-ed="row.login_id" :disabled="!lead" @click="edit(row)">수정</button
+          <button class="btn sm" :data-ed="row.login_id" :disabled="!canEdit(row)" @click="edit(row)">수정</button
           ><button
             v-if="row.status_cd === 'LOCKED'"
             class="btn sm"
             :data-unlock="row.login_id"
-            :disabled="!lead"
+            :disabled="!canEdit(row)"
             @click="unlock(row)"
           >
             잠금 해제</button
-          ><button class="btn sm danger" :data-delac="row.login_id" :disabled="!lead" @click="delRow = row">
+          ><button class="btn sm danger" :data-delac="row.login_id" :disabled="!canEdit(row)" @click="delRow = row">
             삭제
           </button>
         </div></template
@@ -51,7 +51,8 @@
         <option value="">선택 안 함</option>
         <option v-for="t in teams" :key="t">{{ t }}</option></select
       ><label>권한</label
-      ><select id="ad-role" v-model="f.role_cd">
+      ><select id="ad-role" v-model="f.role_cd" :disabled="!!f.admin_id && f.admin_id === me?.id">
+        <option v-if="system || f.role_cd === 'SYSTEM'" value="SYSTEM">시스템관리자</option>
         <option value="LEAD">본부장/팀장</option>
         <option value="STAFF">실무 담당자</option></select
       ><label :class="{ req: !f.admin_id }">{{ f.admin_id ? '비밀번호 재설정' : '초기 비밀번호' }}</label
@@ -112,7 +113,10 @@ import { useAdmin } from '@/composables/admin';
 import { ymdhm } from '@/domain/format';
 import { TEAMS } from '@/domain/teams';
 import { ROLE_NM } from '@/domain/permission';
-const { lead } = useAdmin();
+const { me, lead } = useAdmin();
+const system = computed(() => me.value?.role === 'SYSTEM');
+// 시스템관리자 계정은 시스템관리자만 고친다 (FR-51)
+const canEdit = row => lead.value && (system.value || row.role_cd !== 'SYSTEM');
 // 예전에 적은 부서도 그대로 저장할 수 있게 목록에 함께 보여 준다
 const teams = computed(() => [...new Set([...TEAMS, orig.value.dept_nm].filter(Boolean))]);
 const cols = [

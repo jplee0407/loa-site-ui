@@ -190,6 +190,7 @@ import { dropCache } from '@/api';
 import { startOpening } from '@/composables/busyCursor';
 import { canLead, ROLE_NM } from '@/domain/permission';
 const ICON = {
+  sys: '<circle cx="12" cy="12" r="3.2"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>',
   help: '<path d="M5 4.5h9.5A2.5 2.5 0 0 1 17 7v13H7.5A2.5 2.5 0 0 1 5 17.5v-13Z"/><path d="M17 7h2v13h-2M8.5 9h5M8.5 12.5h5"/>',
   home: '<path d="M4 13h6V4H4v9Zm0 7h6v-4H4v4Zm10 0h6v-9h-6v9Zm0-16v4h6V4h-6Z"/>',
   buy: '<path d="M3 4h2l2.2 10.2a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.2L20 8H6.2"/><circle cx="9.5" cy="19.5" r="1.3"/><circle cx="17" cy="19.5" r="1.3"/>',
@@ -203,7 +204,7 @@ const svcBand = computed(() => (['NOTICE', 'ACTIVE'].includes(adminNotice.data?.
 const user = ref(null),
   router = useRouter(),
   route = useRoute();
-const menus = ADMIN_MENU;
+const menus = computed(() => ADMIN_MENU.filter(g => !g.system || user.value?.role === 'SYSTEM'));
 // 맨 위 환율 표시 (FR-75): 현재 적용 환율(마우스를 올리면 살 때 환율)·고시일, 갱신 안 됨(주황)·미입력(빨강)
 const fx = ref(null);
 const fxStopped = computed(() => !!fx.value?.feed && !fx.value.feed.on); // 관리자가 은행 환율 가져오기를 중단함

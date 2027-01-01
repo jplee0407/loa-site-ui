@@ -59,6 +59,7 @@ export const ADMIN_MENU = [
       ['sys-mails', 'SCR-A-09-1', '시스템 메일']
     ]
   }, // 12-21: 시스템 메일 따로
+  { key: 'sys', group: '시스템 관리', system: true, items: [['retention', 'SCR-A-21', '보관정보 삭제']] }, // 시스템관리자에게만 보인다 (FR-94)
   { key: 'help', group: '관리자 매뉴얼', link: true, items: [['guide', 'SCR-A-20', '관리자 매뉴얼']] }
 ];
 const V = {
@@ -82,12 +83,18 @@ const V = {
   admins: 'Admins',
   audit: 'Audit',
   traffic: 'Traffic',
+  retention: 'Retention',
   guide: 'AdminGuide'
 };
 const views = import.meta.glob('@/views/admin/*.vue');
 const view = n => views['/src/views/admin/' + n + '.vue'];
-const adminChildren = ADMIN_MENU.flatMap(g => g.items)
-  .map(([path, id, title]) => ({ path, name: 'a-' + path, meta: { id, title }, component: view(V[path]) || Todo }))
+const adminChildren = ADMIN_MENU.flatMap(g => g.items.map(item => [...item, !!g.system]))
+  .map(([path, id, title, system]) => ({
+    path,
+    name: 'a-' + path,
+    meta: { id, title, system },
+    component: view(V[path]) || Todo
+  }))
   .concat([
     {
       path: 'requests/:id',
@@ -320,6 +327,7 @@ async function adminStopped(to, inAdmin) {
 async function checkAdmin(to) {
   const s = await signedInUser();
   if (!s || s.type !== 'ADMIN') return { name: 'a-login', query: { next: to.fullPath } };
+  if (to.meta.system && s.role !== 'SYSTEM') return { path: '/admin' };
   return newPasswordStep(to, s, 'a-new-pw', '/admin');
 }
 useBusyCursor(router);

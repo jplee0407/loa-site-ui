@@ -241,6 +241,7 @@ python tests/e2e_preprod.py     # 운영 전 확인 항목(동시 저장·읽기
 | TC-A7-S8~S14, TC-A1-M1~M5 | FR-80 | 관리자 사이트 중지 안내 | 예고 띠, 실무 담당자만 막힘, 본부장·팀장 로그인 링크, 구매자 사이트는 그대로, 풀면 가려던 화면, 감사로그에 사이트 이름 | 통과 |
 | TC-A7-N1~N2, TC-A15-POP~POP2, TC-P6-ADM | FR-08, FR-48 | 관리자에게만 보이는 공지와 팝업 | 로그인하면 팝업(줄바꿈, 첨부), 오늘 하루 보지 않기, 구매자에게는 없음 | 통과 |
 | TC-A20-01~07 | FR-93 | 관리자 매뉴얼과 버전 | NEW는 관리자마다, 모든 장에 구매자 영향, 찾기, 화면 열기, 버전 기록 | 통과 |
+| TC-A21-01~13 | FR-94 | 보관정보 삭제 | 시스템관리자에게만 메뉴, 처음에는 모두 꺼짐, 시간 예약과 취소, 지금 바로 지우기, 예약과 결과 표, 다른 화면에서 돌아오면 갱신. 지우는 범위는 서버 시험 `RetentionTest`, 화면 시험 `tests/server/e2e_retention.py` | 통과 (2027-01-01, 13개) |
 | TC-A2-OW1~3 | FR-36 | 물질의 실무 담당자 변경 | 새 담당자(지정)·원래 담당자(변경)에게 메일, 본문 '원래 → 새'(구매업체 없음), 바로 가기 링크(/admin/products/번호), 들어온 구매요청도 새 담당자에게 | 자동 e2e_ops (12-25 고침) |
 | TC-A2-OW4~6 | FR-36 | 상품 목록에서 담당자 변경, 구매요청 목록·상세 보기 | 확인 창(물질, 원래 → 새, 건수), 취소하면 그대로, 바꾸면 물질과 모든 구매요청·메일 2통. 구매요청에서는 이름만 보임 | 통과 (자동 e2e_ops) |
 | TC-A4-2-T1~T22 | FR-40, FR-42 | 상품 일괄 등록 | 양식(화면과 같은 순서, 접힌 가이드, 비고 칸 없음, 고르기 목록, 머리글), 검증 결과(건수, 엑셀 줄·칸·사유)와 검증 항목 20개, 파일 없이 누른 안내가 사라짐, 읽을 수 없는 파일, 변경과 변경 없음 나눔, 건수를 누르면 그 항목만, 오류·주의가 있으면 등록 막음, 색칠된 엑셀(걸린 칸만, 예전 색 지움, '검증 결과' 시트, 실제 엑셀에서 열리는 구조), 고쳐서 다시 올리기, "맞음"과 값이 또 바뀐 경우, 변경 전·후, 등록 이력 | 통과 (12-26, 자동 e2e_ops. 단위는 productImport.test.js·importReview.test.js, 규칙은 rules/product-import.json, 이력·원본 암호화·권한은 서버 ProductAdminTest) |
@@ -401,6 +402,12 @@ python tests/server/e2e_states.py http://localhost:5183/loa-site-ui/app/        
 - 연결 시험을 두 줄로 나누려면 임시 서버를 DB 구역마다 하나씩 켠다(2027-01-01). 개발 화면은 하나만 켜지므로(Vite가 막음) 다른 서버에는 `/api`만 그 서버로 넘기는 중계를 앞에 둔다. 접수완료로 바꿀 때 구매건 번호 칸은 `tb_application.app_id`다.
 - 다른 시험과 함께 돌리면 느려져 시간 초과로 멈출 수 있다. 실패하면 그 시험만 따로 다시 돌려 본 뒤에 원인을 찾는다. 앞 시험이 멈추면 뒤 시험도 자료가 모자라 실패한다(12-31).
 **빈 임시 구역으로 관리자 연결 시험하기**(2027-01-01): 자료가 없으면 구매요청·견적·회원 항목이 실패한다. ① `e2e_buyer.py`를 두 번 돌려 날인본을 올렸다가 취소한 구매건을 2개 만든다 ② 그 가운데 하나를 임시 구역에서만 `status_cd='RECEIVED', cancel_dt=null`로 바꾼다(정산 보고서가 접수완료와 취소를 하나씩 본다) ③ `hong01`로 한 번 로그인한다 ④ `e2e_admin.py`. 서버의 속도 시험(`speedTest`)은 화면 시험과 함께 돌리면 1초를 넘어 실패할 수 있으니 따로 돌린다.
+
+**보관정보 삭제 연결 시험**(2027-01-01, FR-94): 시험 자료가 든 임시 구역(`--spring.flyway.locations`를 뺌)에 지울 대상을 넣고 `e2e_retention.py`를 돌린다.
+```sql
+INSERT INTO tb_auth_code (purpose_cd, target_email, target_email_bidx, auth_code, expire_dt, reg_dt) SELECT 'SIGNUP', '', '', '000000', now(), now() - interval '31 days' FROM generate_series(1, 300);
+INSERT INTO tb_mail_log (mail_kind_cd, req_type_cd, to_addr, subject, body, reg_dt, send_status_cd) SELECT 'AUTH_CODE', 'MEMBER', '', '시험', '', now() - interval '2 years', 'SENT' FROM generate_series(1, 20);
+```
 
 **새 서버를 처음 여는 순서 시험하기**(12-27, FR-49·51): 빈 DB 구역으로 임시 서버(8081)를 켜고 `e2e_fresh.py`를 돌린다. 1분 안에 다시 돌리면 비밀번호 찾기가 제한에 걸린다. **개발서버 조건**은 `--spring.flyway.locations`를 빼면 된다(시험 자료와 `lead` 등이 함께 들어감).
 ```powershell
