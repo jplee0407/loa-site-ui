@@ -26,6 +26,7 @@
 
 | 파일 | 규칙 | 원본 |
 |---|---|---|
+| application-form.json | 견적서 조건별 견적 금액과 구매신청서(구매 동의사항, [별지 2], α 안내 등) | domain/order.js, domain/applicationBody.js |
 | pricing.json | 견적 금액 계산(후발등록·변경등록)·판매 톤수 | domain/order.js, domain/pricing.js(판매 톤수) |
 | quote-valid.json | 견적 유효기간 마지막 날 | domain/quoteValid.js |
 | numbering.json | 견적번호·신청서 문서번호 | domain/numbering.js |

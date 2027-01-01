@@ -20,6 +20,7 @@ import { formatTel, formatMobile } from './tel';
 import { checkInquiry } from './inquiry';
 import { importChanges, importErrors, importWarnings } from './productImport';
 import { substanceBook, substanceErrors, substanceWarnings } from './substance';
+import { applicationForm } from './applicationCase.testkit';
 
 const DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../rules');
 
@@ -29,6 +30,7 @@ const bookOf = (i, f) =>
     f.list.map(([ke_no, name_en, cas_no]) => ({ ke_no, name_en, cas_no }))
   );
 const RUN = {
+  applicationForm: (i, f) => applicationForm(i, f),
   substanceErrors: (i, f) => substanceErrors(i, bookOf(i, f)),
   substanceWarnings: (i, f) => substanceWarnings(i, bookOf(i, f)),
   canEditPrice: i => canEditPrice(i.role, i.edit),
