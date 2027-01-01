@@ -6,7 +6,7 @@ const articleCount = (html, cls) => html.split(`class="${cls}"`).length - 1;
 
 describe('약관 원본은 하나 (FR-11)', () => {
   it.each([
-    ['이용약관', termsPage, termsArticles, 25],
+    ['이용약관', termsPage, termsArticles, 18],
     ['개인정보처리방침', privacyPage, privacyArticles, 15]
   ])('%s: 가입 화면의 조항이 전문과 글자까지 같다', (_name, page, articles, count) => {
     expect(articleCount(page, 'lg-art')).toBe(count);

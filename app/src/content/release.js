@@ -7,6 +7,11 @@
 /** @type {{ver: string, date: string, items: string[]}[]} */
 export const RELEASES = [
   {
+    ver: '0.98.9',
+    date: '2027-01-01',
+    items: ['이용약관을 기업 간 참조권 판매와 구매신청서의 내용에 맞춰 새로 썼습니다.']
+  },
+  {
     ver: '0.98.8',
     date: '2027-01-01',
     items: [
