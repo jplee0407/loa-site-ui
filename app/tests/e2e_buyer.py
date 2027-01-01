@@ -20,7 +20,7 @@ async def main():
         await pg.goto(U + 'notices'); await W(pg); n = len(await pg.query_selector_all('#ngrid tbody tr')); ok('TC-P-06 공지 목록(비회원 9건)', n == 9, n)
         await pg.click('#ngrid tbody tr >> nth=0 >> a'); await W(pg); ok('TC-P-06-1 공지 상세', await pg.query_selector('#art h2') is not None and '이전글' in await pg.inner_text('#pager'))
         # 회원가입
-        await pg.goto(U + 'signup'); await W(pg); await pg.click('.step:not([style*="none"]) .btn.primary'); ok('TC-M2 약관 미동의 차단', '동의' in await pg.inner_text('.step >> nth=0'))
+        await pg.goto(U + 'signup'); await W(pg); fl = [(await x.inner_text(), (await x.get_attribute('href')).split('/')[-1], await x.get_attribute('target')) for x in await pg.locator('.full-text-link').all()]; ok('FR-11 전문 보기 단추: 새 창으로 약관·처리방침', fl == [('전문 보기', 'terms', '_blank'), ('전문 보기', 'privacy', '_blank')], fl); await pg.click('.step:not([style*="none"]) .btn.primary'); ok('TC-M2 약관 미동의 차단', '동의' in await pg.inner_text('.step >> nth=0'))
         await pg.check('#agree-all'); await pg.click('.step >> nth=0 >> .btn.primary'); await W(pg, 300)
         await pg.click('#bizno'); await pg.keyboard.type('1112233332'); bz = await pg.input_value('#bizno')
         ok('TC-M2-11 사업자등록번호는 숫자만 쳐도 111-22-33332 (하이픈 자동)', bz == '111-22-33332', bz)
@@ -214,7 +214,7 @@ async def main():
         if os.environ.get('SHOT_DIR'): await pg.screenshot(path=os.path.join(os.environ['SHOT_DIR'], 'shot_quote_expired.png'))
         ok('TC-M7-23 유효기간이 지난 견적은 만료 표시, 열면 다시 발급 안내', '만료' in vd and '유효기간' in bn and '다시 발급' in bn, [vd, bn[:60]])
         await pg.locator('.modal:has(.qdoc) footer .btn.ghost').click(); await W(pg, 300)
-        await pg.click('.seg button >> nth=0'); await W(pg, 300); await pg.click('#buy tbody tr >> nth=0 >> a'); await W(pg, 1200); await pg.click('#cancel'); await W(pg, 300); await pg.click('.modal [data-ok]'); await W(pg, 1500)
+        await pg.click('.seg button >> nth=0'); await W(pg, 300); await pg.click('#buy tbody tr >> nth=0 >> a'); await W(pg, 1200); await pg.click('#cancel'); await W(pg, 300); cq = await pg.inner_text('.modal'); ok('FR-28 접수한 신청의 취소 창: 세금계산서 발행 뒤에는 담당자에게', '세금계산서를 발행한 뒤' in cq and '담당자에게 연락' in cq, cq); await pg.click('.modal [data-ok]'); await W(pg, 1500)
         ok('TC-M7-02 구매신청 취소', '취소' in await pg.inner_text('#pinfo'))
         dt = await dates('#pinfo dl > :nth-child(-n+2)'); ok('TC-M7-29 구매건 자세히 보기: 맨 위에 신청일과 시간(FR-27)', dt[0] == '신청일' and DT.match(dt[1]), dt)
         await pg.goto(U + 'myinfo'); await W(pg, 900); await pg.fill('#mi-phone', '010-9999-8888'); await pg.click('form.save .btn.primary >> nth=0'); await W(pg, 800); await pg.fill('#mc-url', 'www.test.co.kr'); await pg.click('#mc-save'); await W(pg, 900)

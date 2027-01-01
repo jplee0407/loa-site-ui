@@ -22,7 +22,7 @@
             <label class="check"
               ><input type="checkbox" class="agree-c" v-model="a1" :class="{ invalid: tried[0] && !a1 }" />
               <span><b>이용약관 동의</b> <em class="must">(필수)</em></span></label
-            ><router-link to="/terms" target="_blank">전문 보기</router-link>
+            ><FullTextLink to="/terms" name="이용약관" />
           </div>
           <div class="terms-box legal-box" tabindex="0" aria-label="이용약관 내용" v-html="termsArticles"></div>
         </div>
@@ -31,7 +31,7 @@
             <label class="check"
               ><input type="checkbox" class="agree-c" v-model="a2" :class="{ invalid: tried[0] && !a2 }" />
               <span><b>개인정보 수집·이용 동의</b> <em class="must">(필수)</em></span></label
-            ><router-link to="/privacy" target="_blank">개인정보처리방침</router-link>
+            ><FullTextLink to="/privacy" name="개인정보처리방침" />
           </div>
           <div
             class="terms-box legal-box"
@@ -335,6 +335,7 @@
 import { errMsg } from '@/composables/ui';
 import { ref, reactive, computed, onMounted, onUnmounted } from 'vue';
 import { termsArticles, privacyArticles } from '@/content/legal';
+import FullTextLink from '@/components/FullTextLink.vue';
 import PwRules from '@/components/PwRules.vue';
 import { bizNoWithCheck } from '@/domain/bizno';
 import { randomInt } from '@/domain/random';

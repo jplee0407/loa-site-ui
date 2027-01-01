@@ -1018,10 +1018,6 @@ body.admin {
   gap: 12px;
   font-size: 14px;
 }
-.agree-h a {
-  font-size: 13px;
-  color: var(--navy);
-}
 .must {
   font-style: normal;
   color: #e11d48;
