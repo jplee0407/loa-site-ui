@@ -28,6 +28,8 @@
 | 난수 | 인증코드·임시 비밀번호·솔트는 보안 난수(`crypto.getRandomValues`). `Math.random` 금지 | `secure/crypto.js` |
 | 메일 기록 | 인증코드·임시 비밀번호는 기록에서 `******`로 가림 (실제 메일에만 들어감) | `service/common.js` `mail()` |
 | 파일 | 용도별 허용 종류, 10MB, 파일 앞부분(매직 넘버)으로 실제 종류 확인, 저장 이름은 서버가 정함, 보기는 권한 확인 | `service/files.js` |
+| 요청 크기와 속도 | 두 웹서버(Apache)가 15MB까지, 회사에서만 여는 관리자 주소는 140MB까지 받고 너무 느린 전송은 끊는다. 주소별 한도는 앱이 다시 본다(2027-01-01) | 서버 `ops/container`, `auth/BodyLimitFilter` |
+| 시험 설정 차단 | 운영 주소를 시험 설정으로 켜거나 공개된 시험 키로 운영을 켜면 앱이 멈춘다(2027-01-01) | 서버 `common/StartupGuard` |
 | 운영 통신 | **HTTPS** (HTTP→HTTPS 이동, HSTS, 보안 쿠키, TLS 1.2 이상) | 운영 설정 (9장) |
 
 ## 2. 테스트 단계의 한계 (꼭 알아 둘 것)
