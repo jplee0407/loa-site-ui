@@ -24,7 +24,7 @@
               <span><b>이용약관 동의</b> <em class="must">(필수)</em></span></label
             ><router-link to="/terms" target="_blank">전문 보기</router-link>
           </div>
-          <div class="terms-box legal-box" tabindex="0" aria-label="이용약관 내용" v-html="T1"></div>
+          <div class="terms-box legal-box" tabindex="0" aria-label="이용약관 내용" v-html="termsArticles"></div>
         </div>
         <div class="agree">
           <div class="agree-h">
@@ -33,7 +33,12 @@
               <span><b>개인정보 수집·이용 동의</b> <em class="must">(필수)</em></span></label
             ><router-link to="/privacy" target="_blank">개인정보처리방침</router-link>
           </div>
-          <div class="terms-box legal-box" tabindex="0" aria-label="개인정보 수집·이용 동의 내용" v-html="T2"></div>
+          <div
+            class="terms-box legal-box"
+            tabindex="0"
+            aria-label="개인정보 수집·이용 동의 내용"
+            v-html="privacyArticles"
+          ></div>
         </div>
         <p class="muted" style="font-size: 13px">두 항목 모두 동의해야 가입할 수 있습니다.</p>
         <p class="err">{{ err[0] }}</p>
@@ -329,8 +334,7 @@
 <script setup>
 import { errMsg } from '@/composables/ui';
 import { ref, reactive, computed, onMounted, onUnmounted } from 'vue';
-import T1 from '@/views/static/signup-terms.html?raw';
-import T2 from '@/views/static/signup-privacy.html?raw';
+import { termsArticles, privacyArticles } from '@/content/legal';
 import PwRules from '@/components/PwRules.vue';
 import { bizNoWithCheck } from '@/domain/bizno';
 import { randomInt } from '@/domain/random';

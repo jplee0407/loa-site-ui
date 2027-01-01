@@ -2,10 +2,9 @@
 <script setup>
 import { computed } from 'vue';
 import { useRoute } from 'vue-router';
-import terms from '@/views/static/terms.html?raw';
-import privacy from '@/views/static/privacy.html?raw';
+import { termsPage, privacyPage } from '@/content/legal';
 const route = useRoute();
-const html = computed(() => (route.meta.page === 'privacy' ? privacy : terms));
+const html = computed(() => (route.meta.page === 'privacy' ? privacyPage : termsPage));
 function anchor(e) {
   const a = e.target.closest('a[href^="#"]');
   if (!a || a.getAttribute('href').startsWith('#/')) return;

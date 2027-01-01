@@ -6,6 +6,11 @@
 /** @type {{ver: string, date: string, items: string[]}[]} */
 export const RELEASES = [
   {
+    ver: '0.98.2',
+    date: '2027-01-01',
+    items: ['회원가입 화면의 이용약관과 개인정보 문구가 사이트 아래쪽의 이용약관, 개인정보처리방침과 똑같이 나옵니다.']
+  },
+  {
     ver: '0.98.1',
     date: '2027-01-01',
     items: [
