@@ -1,5 +1,5 @@
 <template>
-  <h1>판매자 정보 관리</h1>
+  <h1>판매자 정보</h1>
   <p class="muted" style="margin: -8px 0 14px; font-size: 14px">
     견적서·사이트 하단의 회사 정보입니다. 수정은 본부장/팀장만 할 수 있습니다.
   </p>
@@ -11,7 +11,7 @@
         ><input id="s-email" v-model="f.email" type="email" :disabled="!lead" />
       </div>
       <ul class="muted tm-help">
-        <li>문의(문의 이력), 날인본 접수, 구매신청 취소 메일을 이 주소로 받습니다.</li>
+        <li>문의(판매문의 이력), 날인본 접수, 구매신청 취소 메일을 이 주소로 받습니다.</li>
         <li>고객이 받는 모든 메일의 문의처와 사이트 하단에도 표시됩니다.</li>
         <li>담당자들이 함께 보는 메일을 입력해 주세요. 관리자 계정에 등록된 개인 메일은 쓸 수 없습니다.</li>
       </ul>

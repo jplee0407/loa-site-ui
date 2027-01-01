@@ -1,5 +1,5 @@
 <template>
-  <h1>견적서 양식 관리</h1>
+  <h1>견적서 양식</h1>
   <p class="muted" style="margin: -8px 0 14px; font-size: 14px">
     물질별·통합 견적서에 공통으로 들어가는 정보입니다. 표 배치는 2가지로 고정이고, 물질별 안내 문구는 상품 등록의
     '견적서 비고'에서 넣습니다.
@@ -9,12 +9,10 @@
       <div class="panel">
         <h2>
           공급자 정보
-          <router-link class="btn sm ghost" to="/admin/seller" style="float: right"
-            >판매자 정보 관리에서 수정</router-link
-          >
+          <router-link class="btn sm ghost" to="/admin/seller" style="float: right">판매자 정보에서 수정</router-link>
         </h2>
         <p class="muted" style="font-size: 13px; margin: 0 0 8px">
-          견적서 공급자 정보와 하단 회사 정보는 판매자 정보 관리(SCR-A-13)에 등록한 값을 그대로 씁니다.
+          견적서 공급자 정보와 하단 회사 정보는 판매자 정보(SCR-A-13)에 등록한 값을 그대로 씁니다.
         </p>
         <div id="q-seller">
           <table v-if="seller" class="kvt">

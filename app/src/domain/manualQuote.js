@@ -1,4 +1,4 @@
-// 견적 및 신청서 수기 발급 규칙 (FR-91, SCR-A-18). 운영 서버의 manual 폴더도 같은 규칙
+// 견적·신청서 수기발급 규칙 (FR-91, SCR-A-18). 운영 서버의 manual 폴더도 같은 규칙
 import { bizNoCheck, BIZNO_MSG } from './bizno';
 import { byFound } from './search';
 import { localYmd } from './format';

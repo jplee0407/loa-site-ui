@@ -1,5 +1,5 @@
 <template>
-  <h1>관리자 계정 관리</h1>
+  <h1>관리자 계정</h1>
   <p v-if="!lead" class="note" id="lead-note">계정 추가·수정·삭제·잠금 해제는 본부장·팀장 권한이 필요한 기능입니다.</p>
   <div id="g">
     <AgList :cols="cols" :rows="list" pager row-key="admin_id" :date-key="[{ key: 'reg_dt' }, { key: 'upd_dt' }]">

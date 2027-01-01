@@ -2836,6 +2836,12 @@ html {
     padding: 6px 14px 0;
   }
 }
+/* 시스템 관리와 매뉴얼은 업무 메뉴와 줄로 나눈다 */
+.a-nav:not(.mini) .a-foot {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
 /* 메뉴 맨 위 '대시보드'(하위 메뉴 없는 단일 링크) */
 .a-grp.a-one .a-top {
   text-decoration: none;

@@ -1,5 +1,5 @@
 <template>
-  <h1>참조권 구매신청서 양식 관리</h1>
+  <h1>참조권 신청서 양식</h1>
   <div class="tabs" id="fregs">
     <button
       v-for="g in REGS"
@@ -265,7 +265,7 @@
       <h2>
         [별지 2] 공통 문구
         <small class="muted"
-          >개별 상품등록 ④에서 '공통 따름'인 물질에 들어갑니다 · 물질마다 다르면 개별 상품등록 ④에서 직접 입력</small
+          >개별 상품 등록 ④에서 '공통 따름'인 물질에 들어갑니다 · 물질마다 다르면 개별 상품 등록 ④에서 직접 입력</small
         >
       </h2>
       <div class="form" style="grid-template-columns: 150px 1fr">
@@ -340,7 +340,7 @@
 </template>
 <script setup>
 import FileLink from '@/components/FileLink.vue';
-// 참조권 구매신청서 양식 관리 (SCR-A-08, FR-49). 본문은 문단 단위 편집 + 실시간 A4 미리보기. 원본 docx는 보관만(자동으로 읽지 않음)
+// 참조권 신청서 양식 (SCR-A-08, FR-49). 본문은 문단 단위 편집 + 실시간 A4 미리보기. 원본 docx는 보관만(자동으로 읽지 않음)
 import AlphaEditor from '@/components/AlphaEditor.vue';
 import { FORM_CDS } from '@/domain/docs-v2';
 import { ref, reactive, computed, watch, nextTick, onMounted, onUnmounted, onActivated } from 'vue';

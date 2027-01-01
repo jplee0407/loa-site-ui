@@ -1,5 +1,5 @@
 <template>
-  <h1>공지 관리</h1>
+  <h1>공지사항</h1>
   <div class="tabs" role="tablist" id="n-tabs">
     <button
       type="button"

@@ -46,7 +46,7 @@ async def main():
         await pg.goto(U + 'admin/requests'); await W(pg, 600); n = len(await pg.query_selector_all('#g .ag-row'))
         ok('TC-A-02 구매요청 목록 표시', n >= 1, n)
         await pg.goto(U + 'admin/products'); await W(pg, 900); ok('TC-A-02 STAFF 담당자 변경 불가', await pg.locator('#g .ag-row .owner-sel').count() >= 1 and await pg.is_disabled('#g .ag-row .owner-sel >> nth=0'))
-        # 환율 관리 (FR-75): 맨 위 표시, 실무 담당자도 입력, 이력에 입력자
+        # 환율 설정 (FR-75): 맨 위 표시, 실무 담당자도 입력, 이력에 입력자
         ok('TC-A-14 맨 위 환율 표시', '환율 ' in await pg.inner_text('#fx-chip') and 'USD' in await pg.inner_text('#fx-chip'), await pg.inner_text('#fx-chip'))
         await pg.click('#fx-chip'); await W(pg); await pg.fill('#fx-in-usd', '1388.5'); await pg.fill('#fx-in-eur', '1450'); await pg.fill('#fx-in-src', '한국수출입은행'); await pg.fill('#fx-memo', '자동 시험'); await pg.click('#fx-save'); await W(pg, 1500)
         h0 = await pg.eval_on_selector('#fx-hist .ag-row >> nth=0', ROW_JS)
@@ -55,7 +55,7 @@ async def main():
         await pg.goto(U + 'admin/seller'); await W(pg); ok('TC-A-13 STAFF 판매자 정보 저장 불가', await pg.is_disabled('#sform .btn.primary'))
         await pg.goto(U + 'admin/admins'); await W(pg); ok('TC-A-10 STAFF 계정 추가 불가', await pg.is_disabled('#new') and await pg.query_selector('#lead-note') is not None)
         await pg.goto(U + 'admin/inquiries'); await W(pg); ok('TC-A-05 문의 이력', '71-43-2' in await pg.inner_text('#g'))
-        await pg.goto(U + 'admin/quotes'); await W(pg); ok('TC-A-03 견적발급 이력', 'Q-' in await pg.inner_text('#g'))
+        await pg.goto(U + 'admin/quotes'); await W(pg); ok('TC-A-03 견적서 발급이력', 'Q-' in await pg.inner_text('#g'))
 
         # ── 본부장/팀장(LEAD) 권한
         await pg.goto(U + 'admin/products/1'); await W(pg, 1200); ok('TC-A-02-2 실무 담당자는 상품의 담당자를 바꿀 수 없음', await pg.is_disabled('#p-owner') and '본부장·팀장만' in await pg.inner_text('#owner-hint'))
@@ -195,9 +195,9 @@ async def main():
         await pg.set_viewport_size({'width': 900, 'height': 800}); await pg.goto(U + 'admin/products'); await W(pg)
         nw = await pg.evaluate("document.getElementById('anav').getBoundingClientRect()")
         ok('좁은 창: 메뉴가 왼쪽 아이콘 막대', nw['width'] < 80 and nw['x'] == 0 and nw['height'] > 300, nw)
-        await pg.click('#anav .a-grp:not(.a-one) >> nth=0 >> .a-top'); await W(pg, 300)
+        await pg.click('#anav .a-grp:has-text("판매 관리") .a-top'); await W(pg, 300)
         ok('좁은 창: 아이콘을 누르면 메뉴 펼침', await pg.locator('#anav .a-grp.fly .a-sub a').first.is_visible())
-        await pg.click('#anav .a-grp.fly .a-sub a >> text=견적발급 이력'); await W(pg)
+        await pg.click('#anav .a-grp.fly .a-sub a >> text=견적서 발급이력'); await W(pg)
         ok('좁은 창: 펼친 메뉴로 이동·닫힘', '/admin/quotes' in pg.url and await pg.locator('#anav .a-grp.fly').count() == 0, pg.url)
         ok('좁은 창: 가로 넘침 없음', await pg.evaluate("document.documentElement.scrollWidth") <= 900)
         await pg.set_viewport_size({'width': 1400, 'height': 900})

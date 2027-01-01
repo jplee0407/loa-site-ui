@@ -125,7 +125,7 @@
               />
             </div>
             <span class="hint"
-              >견적서에 이름·전화·이메일이 표시됩니다. 전화와 이메일은 [관리자 계정 관리]에서 고칩니다.</span
+              >견적서에 이름·전화·이메일이 표시됩니다. 전화와 이메일은 [관리자 계정]에서 고칩니다.</span
             >
           </div>
         </div>
@@ -313,7 +313,7 @@
             field="a-notes"
             title="[별지 2] 비고 항목 · 후발등록"
             :common="(base.notes || []).join('\n')"
-            common-from="공통 문구 · 신청서 양식 관리에서 고칩니다 (여기서는 수정할 수 없음)"
+            common-from="공통 문구 · 참조권 신청서 양식에서 고칩니다 (여기서는 수정할 수 없음)"
             hidden-text="이 상품 신청서에는 비고 항목을 넣지 않습니다."
             help="한 줄에 한 항목, 번호도 직접 입력 (예: 1. …)"
           />
@@ -323,7 +323,7 @@
             field="a-notes-chg"
             title="[별지 2] 비고 항목 · 변경등록"
             :common="(baseChg.notes || []).join('\n')"
-            common-from="공통 문구 · 신청서 양식 관리에서 고칩니다 (여기서는 수정할 수 없음)"
+            common-from="공통 문구 · 참조권 신청서 양식에서 고칩니다 (여기서는 수정할 수 없음)"
             hidden-text="이 상품 신청서에는 비고 항목을 넣지 않습니다."
             help="한 줄에 한 항목, 번호도 직접 입력 (예: 1. …)"
           />
@@ -353,7 +353,7 @@
           >
         </div>
         <p class="muted" style="font-size: 12px; margin: 8px 0 0">
-          약관·별지 1·별지 3과 '공통 따름'에 들어가는 [별지 2] 공통 문구(비고)는 '참조권 신청서 양식관리'에서 고칩니다.
+          약관·별지 1·별지 3과 '공통 따름'에 들어가는 [별지 2] 공통 문구(비고)는 '참조권 신청서 양식'에서 고칩니다.
         </p>
       </section>
       <div class="btns end savebar">
@@ -543,7 +543,7 @@ const alphaHint = computed(() => {
   if (p.alpha_yn === 'N') return '이 상품 신청서에는 α 안내 박스를 넣지 않습니다.';
   if (p.simple_yn === 'Y') return '간소화 등록 물질이라 α 안내 박스를 넣지 않습니다.';
   if (!alphaText.value.length) return '② 가격에 노출평가 금액이 없어 α 안내 박스를 넣지 않습니다.';
-  const amount = '금액은 ② 가격에서 자동으로 들어갑니다(후발등록 기준). 문구는 신청서 양식 관리에서 고칩니다.';
+  const amount = '금액은 ② 가격에서 자동으로 들어갑니다(후발등록 기준). 문구는 참조권 신청서 양식에서 고칩니다.';
   return notesNow.value.includes('(α)')
     ? amount
     : '후발등록 비고에 (α)가 없어 후발등록 신청서에는 나오지 않습니다. ' + amount;

@@ -133,7 +133,7 @@
 | getMyAdmin | GET /admin/me | 관리자 내 정보 조회 · SCR-A-16 | ● |
 | getMyInfo | GET /me | 회원 내 정보. 사업자등록증 번호(biz_file_id)는 본인이 올린 것일 때만, 등록일(biz_file_reg_dt)은 늘 · FR-10, FR-13 | ● |
 | getPriceItems | GET /price-items | 가격 항목 목록 · FR-62 | ● |
-| listNoticesAdmin | GET /admin/notices | 공지 관리 목록 · FR-48 | ● |
+| listNoticesAdmin | GET /admin/notices | 공지사항 목록 · FR-48 | ● |
 | getServiceNotice | GET /service-notice | 서비스 중지 안내(누구나): 설정 + state(OFF/WAIT/NOTICE/ACTIVE/ENDED), 수정자 제외 · FR-80 | ● |
 | getAdminServiceNotice | GET /auth/admin/service-notice | 관리자 사이트의 중지 안내(로그인 화면도 읽으므로 누구나) · FR-80 | ● |
 | saveServiceNotice | PUT /admin/service-notice | 서비스 중지 안내 저장(본부장/팀장). site_cd = BUYER 또는 ADMIN, 감사로그 · FR-80 | ● |

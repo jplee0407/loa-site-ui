@@ -92,20 +92,20 @@ async def main():
         # 상품 목록 탭이 이미 있는데 화면 안 링크로 오면 새로 읽음(저장 직후 최신 내용) — 목록 링크가 없으면 주소 이동으로 확인
         ok('TC-A-00-05 화면 안 링크로 오면 새로 읽음', await pg.input_value('#f-k') == '')
         # 7개 넘기기: 가장 먼저 연 탭(대시보드)이 닫힘
-        for t in ['견적발급 이력', '문의 이력', '공지 관리', '환율 관리', '감사로그']: await menu(pg, t)
+        for t in ['견적서 발급이력', '판매문의 이력', '공지사항', '환율 설정', '감사로그']: await menu(pg, t)
         tabs = await pg.evaluate(TABS)
         ok('TC-A-00-06 탭은 7개까지, 넘으면 가장 먼저 연 탭 자동 닫기 + 안내', len(tabs) == 7 and 'dashboard' not in tabs and tabs[-1] == 'audit', tabs)
         # 저장하지 않은 내용이 있는 탭은 자동으로 닫지 않음 · 탭 전환은 확인 없이
-        await menu(pg, '참조권 신청서 양식관리'); await W(pg, 1200)
+        await menu(pg, '참조권 신청서 양식'); await W(pg, 1200)
         await pg.fill('.fe-text >> nth=0', '탭 시험 문단'); await W(pg, 300); first = await pg.input_value('.fe-text >> nth=0')
         n0 = len(dialogs)
         await pg.click('#atabs .a-tab-go >> text=감사로그'); await W(pg, 600)
         ok('TC-A-00-07 저장 안 한 양식에서 탭을 옮겨도 확인 창 없음', len(dialogs) == n0 and '/admin/audit' in pg.url, dialogs[n0:])
         await pg.keyboard.press('Control+z'); await W(pg, 200)
-        for t in ['회원 목록', '판매자 정보 관리', '업무메일 이력', '관리자 계정 관리', '견적서 양식 관리', '엑셀 일괄 등록', '개별 상품등록']: await menu(pg, t)
+        for t in ['회원 목록', '판매자 정보', '업무메일 이력', '관리자 계정', '견적서 양식', '엑셀 일괄 등록', '개별 상품 등록']: await menu(pg, t)
         tabs = await pg.evaluate(TABS)
         ok('TC-A-00-08 저장 안 한 탭(양식관리)은 자동으로 닫지 않음', len(tabs) == 7 and 'forms' in tabs, tabs)
-        await pg.click('#atabs .a-tab-go >> text=참조권 신청서 양식관리') if await pg.locator('#atabs .a-tab-go >> text=참조권 신청서 양식관리').count() else await menu(pg, '참조권 신청서 양식관리')
+        await pg.click('#atabs .a-tab-go >> text=참조권 신청서 양식') if await pg.locator('#atabs .a-tab-go >> text=참조권 신청서 양식').count() else await menu(pg, '참조권 신청서 양식')
         await W(pg, 600)
         ok('TC-A-00-09 다른 탭의 Ctrl+Z가 양식을 되돌리지 않음 · 입력 내용 유지', await pg.input_value('.fe-text >> nth=0') == first == '탭 시험 문단', first)
         n0 = len(dialogs); await pg.click('#arefresh'); await W(pg, 500)
@@ -119,9 +119,9 @@ async def main():
         before = await pg.evaluate(TABS); n0 = len(dialogs); await pg.reload(); await W(pg, 1500)
         ok('TC-A-00-13 브라우저 새로 고침: 숨은 탭의 저장 안 한 내용도 확인, 새로 고친 뒤 탭 줄 유지', 'beforeunload' in dialogs[n0:] and await pg.evaluate(TABS) == before, before)
         # 좁은 창: 탭 줄 가로 스크롤, 화면 가로 넘침 없음
-        await pg.set_viewport_size({'width': 900, 'height': 800}); await W(pg, 400)
+        await pg.set_viewport_size({'width': 700, 'height': 800}); await W(pg, 400)
         sw = await pg.evaluate("[document.documentElement.scrollWidth, document.querySelector('.a-tabs-in').scrollWidth > document.querySelector('.a-tabs-in').clientWidth]")
-        ok('TC-A-00-14 좁은 창: 탭 줄만 가로로 밀어 봄(화면 넘침 없음)', sw[0] <= 900 and sw[1], sw)
+        ok('TC-A-00-14 좁은 창: 탭 줄만 가로로 밀어 봄(화면 넘침 없음)', sw[0] <= 700 and sw[1], sw)
         await pg.set_viewport_size({'width': 1400, 'height': 900})
         # 로그아웃하면 탭 비움
         await pg.click('.a-head a >> text=로그아웃'); await W(pg, 800)

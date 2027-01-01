@@ -122,7 +122,7 @@ python tests/tools/check_pc.py after before  # 고친 뒤 다시 찍어 전과 �
 ### 2-3. 견적서·신청서 문서를 고칠 때
 1. 견적서 본문은 `app/src/domain/quoteBody.js`, 신청서 본문은 `applicationBody.js`, 견적서 위·아래는 `quoteFrame.js`, 쪽 나누기는 `quotePaginate.js`, 모양은 `app/src/styles/full.css`를 고친다. 지금은 발급 문서도 지금 코드로 다시 그리므로 고치면 이미 발급한 테스트 문서도 바뀐다. 운영을 시작한 뒤에는 문서 버전 `v`를 올린다(`docs/dev/data-model.md`).
    - 모양을 바꾸지 않는 정리라면 고치기 전후의 HTML과 PDF를 비교해 똑같은지 확인한다.
-2. 견적서는 **구매자(견적 카트)와 관리자(견적발급 이력 재출력)** 양쪽에서, **화면 미리보기와 PDF** 둘 다 확인한다. 신청서도 미리보기와 PDF를 둘 다 확인한다.
+2. 견적서는 **구매자(견적 카트)와 관리자(견적서 발급이력 재출력)** 양쪽에서, **화면 미리보기와 PDF** 둘 다 확인한다. 신청서도 미리보기와 PDF를 둘 다 확인한다.
 
 ### 2-4. 데이터 구조를 바꿀 때
 `db/schema.sql`, `data/*.json`, 데이터 저장소(`../loa-site-data`)를 같이 고치고 `npm run check:schema`로 확인한다. `docs/dev/data-model.md`도 맞춘다.
@@ -134,7 +134,7 @@ python tests/tools/check_pc.py after before  # 고친 뒤 다시 찍어 전과 �
 - 메일: 테스트 사이트는 보내지 않고 `tb_mail_log`에 기록하고 인증코드를 화면에 표시한다. 서버는 실제로 보낸다(`loa.mail.mode`: 기록만·시험·운영). **문구는 두 곳에 있다**: 테스트 사이트 `api/service/mailText.js`, 서버 `mail/AccountMails`·`ApplicationMail`·`InquiryService`·`ProductOwnerMail`. 고칠 때 함께 고친다.
 - **공휴일 목록**: 서버 `src/main/resources/holidays.txt`. 해마다 6~7월에 다음 해 달력자료가 나오면 더한다(2027년까지 넣음). 그해 목록이 없으면 서버가 켜질 때 기록에 경고가 남는다.
 - `index.html`의 아이콘 주소는 `/favicon.svg`처럼 적는다. `%BASE_URL%`을 붙이면 노트북 개발 화면에서 앞 주소가 두 번 붙어 안 나온다(12-25).
-- 외부 API(주소 검색·환율·메일)는 테스트 사이트의 테스트 범위에서 제외한다. 주소는 예시 목록, 환율은 관리자가 환율 관리에서 입력한 값(`tb_fx_rate`)을 쓴다.
+- 외부 API(주소 검색·환율·메일)는 테스트 사이트의 테스트 범위에서 제외한다. 주소는 예시 목록, 환율은 관리자가 환율 설정에서 입력한 값(`tb_fx_rate`)을 쓴다.
 
 ## 3. 알려진 주의점
 - 목록 부품에 넘기는 `rows`는 테스트 방식에서는 배열, 서버 연결에서는 `pagedRows` 손잡이다. 화면에서 `list.value.filter`처럼 배열로 다루지 않는다. 위쪽 조건은 `:filter`(배열)와 `:query`(서버)에 **둘 다** 적고, 전체 줄이 필요하면 목록의 `allRows()`를 쓴다. `key`와 서버 칸 이름이 다르면 칸 정의에 `srv`를 적는다.

@@ -37,7 +37,7 @@ async def main():
         await pg.goto(U + 'search?q=71-43-2'); await W(pg); await pg.click('#results tbody tr >> nth=0 >> .btn'); await W(pg, 900); await pg.click('.modal [data-act=ask]'); await W(pg, 300); await pg.click('.modal [data-act=ask-send]'); await saved(pg, 1200)
         await admin_login(pg, 'lead')
 
-        # 4. 메일 이력 (12-21): 업무메일 이력(구매·견적 맨 아래) / 시스템 메일(보안, 감사로그 아래)로 나눔
+        # 4. 메일 이력 (12-21): 업무메일 이력(판매 관리) / 시스템 메일 이력(시스템 관리)로 나눔
         await pg.goto(U + 'admin/mails'); await W(pg, 1200)
         rows = await pg.eval_on_selector_all('#g .ag-row', ROWS_JS)
         ok('TC-A9-01 업무메일 이력: 업무 메일만(인증코드 없음)', rows and all('인증코드' not in r for r in rows) and any('문의' in r for r in rows) and await pg.inner_text('h1') == '업무메일 이력', rows[:2])
@@ -45,7 +45,7 @@ async def main():
         await pg.goto(U + 'admin/sys-mails'); await W(pg, 1200); srows = await pg.eval_on_selector_all('#g .ag-row', ROWS_JS)
         ok('TC-A9-03 시스템 메일 화면: 인증코드, 요청자 LOAHUB 시스템, 업무 메일 없음', srows and all('LOAHUB 시스템' in r for r in srows) and any('인증코드' in r for r in srows) and not any('문의' in r.split('\t')[2] for r in srows), srows[:1])
         menus = await pg.evaluate("[...document.querySelectorAll('#anav .a-grp')].map(g => [g.querySelector('.a-lbl').innerText.trim(), [...g.querySelectorAll('.a-sub a')].map(a => a.innerText.trim())])")
-        mm = dict(menus); ok('TC-A9-04 메뉴: 구매·견적 맨 아래 업무메일 이력, 보안 감사로그 아래 시스템 메일, 회원·운영에서 수신메일 조회 없음', mm['구매·견적'][-1] == '업무메일 이력' and mm['보안'] == ['감사로그', '시스템 메일'] and '수신메일 조회' not in sum(mm.values(), []), menus)
+        mm = dict(menus); ok('TC-A9-04 메뉴: 판매 관리는 업무 순서이고 맨 아래 업무메일 이력, 시스템 관리에 시스템 메일 이력(보관정보 삭제는 시스템관리자만)', list(mm) == ['대시보드', '기준정보 관리', '상품 관리', '판매 관리', '고객 관리', '시스템 관리', '관리자 매뉴얼'] and mm['판매 관리'] == ['판매문의 이력', '견적서 발급이력', '신청서 접수이력', '견적·신청서 수기발급', '업무메일 이력'] and mm['시스템 관리'] == ['관리자 계정', '시스템 메일 이력', '감사로그'], menus)
         await pg.goto(U + 'admin/mails'); await W(pg, 1000)
         # 3. 긴 물질명: 목록은 한 줄(…), 메일 제목 물질명 30자 + CAS, 보기 창은 줄바꿈(가로 넘침 없음)
         subj = await pg.inner_text('#g .ag-row:has-text("문의") >> nth=0 >> .mail-subj')
@@ -157,7 +157,7 @@ async def main():
         ok('TC-A15-W1 PDF를 내려받으면 대시보드 날인본 대기 1', d1['UPLOAD_WAIT'] == 1 and d1['CANCELED'] == 0, d1)
         await pg.goto(U + 'admin/requests'); await W(pg, 900); await pg.select_option('#f-st', 'UPLOAD_WAIT'); await W(pg, 300)
         r = await pg.eval_on_selector('#g .ag-row >> nth=0', ROW_JS)
-        ok('TC-A2-W 구매요청 관리에도 날인본 대기(업로드일 -)', '날인본 대기' in r and r.startswith('-\t'), r.replace('\t', ' | '))
+        ok('TC-A2-W 신청서 접수이력에도 날인본 대기(업로드일 -)', '날인본 대기' in r and r.startswith('-\t'), r.replace('\t', ' | '))
         hd = await pg.eval_on_selector_all('#g .ag-header-row-column .ag-header-cell', HEADS_JS); await pg.click('#g .dq button >> text=7일'); await W(pg, 300)
         wait_in = await pg.locator('#g .ag-row:has-text("날인본 대기")').count()
         top = await pg.evaluate("(() => { const b = document.querySelector('#xls'); return !!b && b.innerText.trim() === '정산 보고서' && !!b.closest('#g .grid-tools') && b.previousElementSibling.classList.contains('gq'); })()")
@@ -242,7 +242,7 @@ async def main():
         await pg.goto(U + 'admin/requests'); await W(pg, 1000); h2 = await H(); gl = await pg.eval_on_selector('#req-guide', 'e => e.getBoundingClientRect().height < 26')
         ok('TC-A2-C 구매요청 칸 순서·안내 한 줄', h2 == ['업로드일', '구매업체', 'CAS', '물질명', '등록 구분·톤수·용도', '금액', '상태', '실무 담당자', '문서번호'] and gl, h2)
         await pg.goto(U + 'admin/quotes'); await W(pg, 1000); h3 = await H()
-        ok('TC-A3-C 견적발급 이력 칸 순서(견적번호는 맨 끝)', h3 == ['발행일', '업체명', '담당자', 'CAS', '물질명', '등록 구분·톤수·용도', '금액', '견적번호'], h3)
+        ok('TC-A3-C 견적서 발급이력 칸 순서(견적번호는 맨 끝)', h3 == ['발행일', '업체명', '담당자', 'CAS', '물질명', '등록 구분·톤수·용도', '금액', '견적번호'], h3)
         await pg.goto(U + 'admin/products'); await W(pg, 1000); h4 = await H()
         ok('TC-A4-C 상품 목록 칸 순서, 최초 등록일은 화면에 없음', h4 == ['CAS No.', '물질명', 'KE 번호', '판매 구분', '실무 담당자', '담당팀', '최대 톤수', '최종 수정일', '가격 이력', ''] and await pg.eval_on_selector_all('#g .drange .dk option', 'e => e.map(x => x.innerText)') == ['최종 수정일', '최초 등록일'], h4)
         await pg.goto(U + 'admin/products/2'); await W(pg, 1200); await pg.locator('#prices input[data-item]').first.fill('7,000,000'); await pg.click('[data-sec=가격]'); await saved(pg, 1200)
@@ -295,7 +295,7 @@ async def main():
         ok('TC-S-03 구매요청: 내 담당만 = 실무 담당자 칸이 나인 줄 수(김담당·이담당 각각, 적어도 한 명은 1건 이상)', all(a == o and m == e for _, a, m, e, o in mine_res) and any(m > 0 for _, _, m, _, _ in mine_res), mine_res)
         await admin_login(pg, 'lead')
         qcas = await first_cell('admin/quotes', 'CAS')
-        await srch('TC-S-04 견적발급 이력: CAS 번호 검색', 'admin/quotes', lambda: pg.fill('#f-cas', qcas), 'CAS', lambda v: qcas in v, lambda: pg.fill('#f-cas', ''), need=bool(qcas))
+        await srch('TC-S-04 견적서 발급이력: CAS 번호 검색', 'admin/quotes', lambda: pg.fill('#f-cas', qcas), 'CAS', lambda v: qcas in v, lambda: pg.fill('#f-cas', ''), need=bool(qcas))
         # 견적발급·문의 [내 담당만]: 담당자 = 물질(상품)의 담당자. 상품 목록에서 담당자별 CAS를 읽어 기대 건수를 셈. 이담당 물질(67-56-1)로 문의 1건을 더 만듦
         await pg.goto(U + 'admin/products'); await W(pg, 1200); own_cas = {}; pr = await pg.eval_on_selector_all('#g .ag-row', "e => e.map(r => [r.querySelector('.owner-sel').selectedOptions[0].text, r.querySelector('.ag-cell[col-id=c0]').innerText.trim()])")
         for nm, cas_no in pr: own_cas.setdefault(nm, set()).add(cas_no)
@@ -308,7 +308,7 @@ async def main():
                 exp = sum(1 for r in r0 if r[0] and set(r[ci].split()) & own_cas.get(nm, set()))
                 await pg.check('.mine'); await W(pg, 400); _, r1 = await grid(); n1 = len([r for r in r1 if r[0]]); await pg.uncheck('.mine'); await W(pg, 400); _, r2 = await grid()
                 res[path].append((uid, len(r0), n1, exp, len(r2)))
-        for tc, path in (('TC-S-05 견적발급 이력', 'quotes'), ('TC-S-06 문의 이력', 'inquiries')):
+        for tc, path in (('TC-S-05 견적서 발급이력', 'quotes'), ('TC-S-06 문의 이력', 'inquiries')):
             v = res[path]; ok(tc + ': 내 담당만 = 내 담당 물질의 줄 수(김담당·이담당 각각, 적어도 한 명은 1건 이상), 풀면 원래대로', all(n1 == e and a == b for _, a, n1, e, b in v) and any(n1 > 0 for _, _, n1, _, _ in v), v)
         await admin_login(pg, 'lead')
         await pg.goto(U + 'admin/mails'); await W(pg, 1000); mk = await pg.eval_on_selector('#f-k', 'e => [...e.options].filter(o => o.value).map(o => [o.value, o.text])[0] || ["", ""]')

@@ -1,4 +1,4 @@
-// 견적 및 신청서 수기 발급 (FR-91, SCR-A-18). 테스트 사이트용이며 서버는 manual 폴더가 같은 일을 한다
+// 견적·신청서 수기발급 (FR-91, SCR-A-18). 테스트 사이트용이며 서버는 manual 폴더가 같은 일을 한다
 // 상품 가격만 읽고, 회원·견적 이력·구매요청·정산에는 아무것도 남기지 않는다
 import { rows, mutate, now } from '../store/db';
 import { BizError, audit, requireAdmin } from './common';

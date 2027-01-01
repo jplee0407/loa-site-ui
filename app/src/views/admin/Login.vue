@@ -39,8 +39,8 @@
           ><button class="link sm-link" type="button" @click="reset">처음으로</button>
         </div>
         <TestNote v-if="step2.test_code"
-          >메일은 실제로 보내지 않습니다. 인증코드: <b class="tcode">{{ step2.test_code }}</b> (관리자 보안 > 시스템
-          메일에도 기록)</TestNote
+          >메일은 실제로 보내지 않습니다. 인증코드: <b class="tcode">{{ step2.test_code }}</b> (시스템 관리 > 시스템
+          메일 이력에도 기록)</TestNote
         >
       </form>
       <p id="afind" style="text-align: right; margin: 12px 0 0; font-size: 14px">

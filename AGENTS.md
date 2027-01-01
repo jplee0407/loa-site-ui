@@ -61,7 +61,7 @@ python tests/run_all.py --only buyer,admin   # 화면 테스트는 영향 범위
 - 휴대폰·PDF 점검(`tests/tools`)은 **샘플만**. 사용자가 **"full test"**라고 하면 `--full`과 `run_all.py` 전체를 모두 돌린다.
 - 화면 테스트 **전체**(`run_all.py`, 약 17분)는 사용자가 요청할 때나 공통 부품·저장소·라우터를 고쳤을 때(묻고 나서).
 - main에 push하면 GitHub Actions가 모양·코드(ESLint)·schema·형태·단위 검사 → 빌드 → 배포(2~3분). 배포 뒤 사용자에게 **Ctrl+F5** 안내.
-- 버전 태그는 `vX.Y-YYYY-MM-DD`, 앱·데이터·서버(`loa-site-api`) 세 저장소에 같은 이름. 번호는 묻지 않고 다음 번호로 붙인다(목록: `docs/status.md`).
+- 버전 태그는 `vX.Y-YYYY-MM-DD`, 앱·데이터·서버(`loa-site-api`) 세 저장소에 같은 이름. 번호는 묻지 않고 다음 번호로 붙인다(목록: `docs/status.md`). **개발서버에 올리기 전에는 v1.0을 쓰지 않는다**(v0.99 다음은 v0.100).
 
 ## 6. 문서 규칙 — 언제 읽고, 언제 고치나
 | 문서 | 담는 것 | 언제 읽나 | 언제 고치나 |
@@ -77,7 +77,7 @@ python tests/run_all.py --only buyer,admin   # 화면 테스트는 영향 범위
 | `docs/dev/test-cases.md` | 테스트 케이스·결과 | 테스트를 더할 때 | 테스트를 더하거나 전체 결과가 나올 때 |
 | `docs/dev/data-model.md`, `security.md`, `seo.md`, `api-spec.md` | 데이터·보안·검색·API | 그 분야를 고칠 때 | 그 분야가 바뀔 때. 보안 방식을 바꾸면 `security.md` 10장의 표 2개도 |
 | 서버 저장소 `docs/api.md`, `docs/db.md`, `README.md` 3장 | 서버 주소·권한 전체, DB 표·칸 전체, 서버 폴더 | 서버를 고칠 때 | **주소·표·폴더를 바꾸는 같은 작업에서**. 안 고치면 서버 시험 `ReferenceDocTest`가 실패(고치는 법은 문서 맨 위) |
-| `app/src/content/adminGuide/`(관리자 매뉴얼), `content/release.js`(버전) | 관리자 사용법과 구매자 화면에 미치는 영향, 버전 기록 | 관리자 화면을 고칠 때 | 화면·단추·권한·금액 규칙·문서가 바뀌는 **같은 작업에서**. 사용자가 느끼는 변화를 배포하면 버전도 한 줄 |
+| `app/src/content/adminGuide/`(관리자 매뉴얼), `content/release.js`(버전) | 관리자 사용법과 구매자 화면에 미치는 영향, 버전 기록 | 관리자 화면을 고칠 때 | 매뉴얼은 **개발서버에 반영하기 직전에 한꺼번에**(그 시점의 사양만, 그 전 이력은 표시하지 않음. 할 일은 todo 나30). 새 메뉴는 짧은 장만 먼저 넣는다. 버전은 사용자가 느끼는 변화를 배포할 때마다 한 줄 |
 | 서버 저장소 `docs/deploy.md`, `operations.md`, `handover.md`, `requests.md`, `privacy-draft.md`, `terms-draft.md` | 배포, 운영, 계정·키 담당자, 담당자 요청문, 처리방침과 이용약관 초안(비공개) | 서버를 준비·배포할 때 | 설정 값(환경변수)·서버 구성·담당자가 바뀔 때 |
 | `docs/dev-plan.md` | 기술 스택과 용도(1-1), 이관 계획 | 백엔드 작업 때 | 계획이 바뀔 때 |
 | `rules/*.json` | 업무 규칙 시험 값 | 규칙 함수를 고칠 때 | 규칙이 바뀔 때 함께 |

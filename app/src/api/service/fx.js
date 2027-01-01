@@ -1,4 +1,4 @@
-// 환율 관리 (FR-75, CFG-12): 저장된 최신 환율을 견적·금액 표시에 씀. 입력·자동 갱신은 새 행(이력)
+// 환율 설정 (FR-75, CFG-12): 저장된 최신 환율을 견적·금액 표시에 씀. 입력·자동 갱신은 새 행(이력)
 // 운영: 서버 작업이 영업일 11:10·11:40·13:00·15:00에 환율 API → src_cd 'API', src_nm = API 연동 은행명(tb_fx_bank)인 행 추가 (docs/dev-plan.md 8-2)
 import { rows, mutate, now } from '../store/db';
 import { BizError, requireAdmin, audit } from './common';
@@ -49,7 +49,7 @@ async function withNames(list) {
     reg_admin_nm: r.reg_admin_id ? (ad.find(a => a.admin_id === r.reg_admin_id) || {}).admin_nm || '' : ''
   }));
 }
-// 관리자 맨 위 표시·환율 관리 화면: 현재 값과 상태
+// 관리자 맨 위 표시·환율 설정 화면: 현재 값과 상태
 export async function getFxCurrent() {
   requireAdmin();
   const r = latest(await rows('tb_fx_rate'));

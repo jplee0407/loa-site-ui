@@ -14,52 +14,60 @@ import { TEST_PAGES } from './testPages';
 import { canLead } from '@/domain/permission';
 const Todo = () => import('@/views/Todo.vue');
 // 화면 ID는 요구사항 분석서 7장(SCR-xx)과 같다
+// 순서는 준비(기준정보, 상품) → 판매 업무 → 고객, 맨 아래에 시스템과 매뉴얼 (2027-01-01 상무)
+// 항목의 네 번째 값이 true면 시스템관리자에게만 보인다 (FR-94)
 export const ADMIN_MENU = [
   { key: 'home', group: '대시보드', link: true, items: [['dashboard', 'SCR-A-15', '대시보드']] }, // 로그인 후 첫 화면 (FR-76)
   {
-    key: 'buy',
-    group: '구매·견적',
+    key: 'base',
+    group: '기준정보 관리',
     items: [
-      ['requests', 'SCR-A-02', '구매요청 관리'],
-      ['quotes', 'SCR-A-03', '견적발급 이력'],
-      ['manual-quotes', 'SCR-A-18', '견적 및 신청서 수기 발급'],
-      ['inquiries', 'SCR-A-05', '문의 이력'],
-      ['mails', 'SCR-A-09', '업무메일 이력']
+      ['fx', 'SCR-A-14', '환율 설정'],
+      ['quote-setting', 'SCR-A-12', '견적서 양식'],
+      ['forms', 'SCR-A-08', '참조권 신청서 양식'],
+      ['seller', 'SCR-A-13', '판매자 정보'],
+      ['substances', 'SCR-A-19', '기존화학물질 등록']
     ]
-  }, // 12-21: 수신메일 조회 → 업무메일 이력(맨 아래)
+  },
   {
     key: 'prod',
-    group: '상품',
+    group: '상품 관리',
     items: [
       ['products', 'SCR-A-04', '상품 목록'],
-      ['product-new', 'SCR-A-04-1', '개별 상품등록'],
-      ['product-excel', 'SCR-A-04-2', '엑셀 일괄 등록'],
-      ['substances', 'SCR-A-19', '기존화학물질 목록']
+      ['product-new', 'SCR-A-04-1', '개별 상품 등록'],
+      ['product-excel', 'SCR-A-04-2', '엑셀 일괄 등록']
+    ]
+  },
+  {
+    key: 'buy',
+    group: '판매 관리',
+    items: [
+      ['inquiries', 'SCR-A-05', '판매문의 이력'],
+      ['quotes', 'SCR-A-03', '견적서 발급이력'],
+      ['requests', 'SCR-A-02', '신청서 접수이력'],
+      ['manual-quotes', 'SCR-A-18', '견적·신청서 수기발급'],
+      ['mails', 'SCR-A-09', '업무메일 이력']
     ]
   },
   {
     key: 'ops',
-    group: '회원·운영',
+    group: '고객 관리',
     items: [
       ['members', 'SCR-A-06', '회원 목록'],
-      ['notices', 'SCR-A-07', '공지 관리'],
-      ['forms', 'SCR-A-08', '참조권 신청서 양식관리'],
-      ['quote-setting', 'SCR-A-12', '견적서 양식 관리'],
-      ['fx', 'SCR-A-14', '환율 관리'],
-      ['seller', 'SCR-A-13', '판매자 정보 관리'],
-      ['admins', 'SCR-A-10', '관리자 계정 관리'],
+      ['notices', 'SCR-A-07', '공지사항'],
       ['traffic', 'SCR-A-17', '유입 통계']
     ]
   },
   {
-    key: 'sec',
-    group: '보안',
+    key: 'sys',
+    group: '시스템 관리',
     items: [
+      ['admins', 'SCR-A-10', '관리자 계정'],
+      ['sys-mails', 'SCR-A-09-1', '시스템 메일 이력'],
       ['audit', 'SCR-A-11', '감사로그'],
-      ['sys-mails', 'SCR-A-09-1', '시스템 메일']
+      ['retention', 'SCR-A-21', '보관정보 삭제', true]
     ]
-  }, // 12-21: 시스템 메일 따로
-  { key: 'sys', group: '시스템 관리', system: true, items: [['retention', 'SCR-A-21', '보관정보 삭제']] }, // 시스템관리자에게만 보인다 (FR-94)
+  },
   { key: 'help', group: '관리자 매뉴얼', link: true, items: [['guide', 'SCR-A-20', '관리자 매뉴얼']] }
 ];
 const V = {
@@ -88,7 +96,7 @@ const V = {
 };
 const views = import.meta.glob('@/views/admin/*.vue');
 const view = n => views['/src/views/admin/' + n + '.vue'];
-const adminChildren = ADMIN_MENU.flatMap(g => g.items.map(item => [...item, !!g.system]))
+const adminChildren = ADMIN_MENU.flatMap(g => g.items)
   .map(([path, id, title, system]) => ({
     path,
     name: 'a-' + path,

@@ -1,8 +1,7 @@
 <template>
   <h1>내 정보</h1>
   <p class="muted" style="margin: -8px 0 14px; font-size: 14px">
-    로그인한 관리자 본인의 정보를 확인하고 고칩니다. 아이디·권한·계정 상태는 본부장/팀장이 [관리자 계정 관리]에서
-    바꿉니다.
+    로그인한 관리자 본인의 정보를 확인하고 고칩니다. 아이디·권한·계정 상태는 본부장/팀장이 [관리자 계정]에서 바꿉니다.
   </p>
   <div v-if="me" class="two">
     <div class="panel">

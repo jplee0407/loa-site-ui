@@ -1,4 +1,4 @@
-# 견적 및 신청서 수기 발급 (FR-91, SCR-A-18)을 서버에 연결해 끝까지: 발급 → 견적서 PDF → 신청서 확인·PDF → 이력·엑셀 (2026-12-29)
+# 견적·신청서 수기발급 (FR-91, SCR-A-18)을 서버에 연결해 끝까지: 발급 → 견적서 PDF → 신청서 확인·PDF → 이력·엑셀 (2026-12-29)
 from common import *
 import io, openpyxl
 from playwright.async_api import async_playwright
@@ -61,7 +61,7 @@ async def history(p, no, company):
 
 
 async def issued_list(p, no, company):
-    await p.goto(U + 'admin/quotes'); await p.wait_for_selector('#g'); await p.wait_for_timeout(1200); ok('견적발급 이력에 수기 견적서는 없음', no not in await text(p, '#g') and await p.locator('#f-how').count() == 0)
+    await p.goto(U + 'admin/quotes'); await p.wait_for_selector('#g'); await p.wait_for_timeout(1200); ok('견적서 발급이력에 수기 견적서는 없음', no not in await text(p, '#g') and await p.locator('#f-how').count() == 0)
     await p.goto(U + 'admin'); await p.wait_for_selector('#dp-quote'); part = [int(x) for x in re.findall(r'\d+', await text(p, '#dp-quote'))]; total = int((await text(p, '#dc-quote .dc-month')).replace(',', ''))
     ok('대시보드 견적이력: 합계 = 시스템 + 수기', len(part) == 2 and sum(part) == total and part[1] > 0 and await p.locator('#dp-buy').count() == 0, [part, total])
 

@@ -200,7 +200,7 @@ export async function getDashboard() {
 }
 const countBy = (list, key) =>
   list.reduce((counts, row) => ({ ...counts, [key(row)]: (counts[key(row)] || 0) + 1 }), {});
-// ---- 견적발급 이력 (FR-38, FR-39)
+// ---- 견적서 발급이력 (FR-38, FR-39)
 export async function listQuotesAdmin() {
   requireAdmin();
   const [Q, QI, P] = await Promise.all(['tb_quote', 'tb_quote_item', 'tb_product'].map(rows)),
@@ -1349,7 +1349,7 @@ export async function adminDocData() {
   return loadDocData({});
 }
 
-// ---- 관리자 내 정보 (SCR-A-16, 2026-12-20): 본인 정보 보기·고치기, 비밀번호 변경. 아이디·권한·상태는 바꿀 수 없음(관리자 계정 관리에서)
+// ---- 관리자 내 정보 (SCR-A-16, 2026-12-20): 본인 정보 보기·고치기, 비밀번호 변경. 아이디·권한·상태는 바꿀 수 없음(관리자 계정에서)
 export async function getMyAdmin() {
   const s = requireAdmin();
   const a = (await rows('tb_admin')).find(x => x.admin_id === s.id);

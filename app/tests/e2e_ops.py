@@ -18,7 +18,7 @@ def dt(minutes): return (datetime.datetime.now() + datetime.timedelta(minutes=mi
 
 
 async def service_stop(c, pg):
-    # ── 1. 서비스 중지 안내 (공지 관리 > 서비스 중지 안내 탭)
+    # ── 1. 서비스 중지 안내 (공지사항 > 서비스 중지 안내 탭)
     await admin_login(pg, 'kim'); await pg.goto(U + 'admin/notices?tab=svc'); await W(pg, 1200)
     ok('TC-A7-S1 실무 담당자는 서비스 중지 안내를 볼 수만 있음(저장 잠김)', await pg.is_disabled('#svc-save') and '본부장/팀장만' in await pg.inner_text('.svc-adm'))
     await admin_login(pg, 'lead'); await pg.goto(U + 'admin/notices'); await W(pg, 1000); await pg.click('#tab-svc'); await W(pg, 800)
@@ -49,7 +49,7 @@ async def service_stop(c, pg):
     await v.close()
     await pg.goto(U + 'admin/dashboard'); await W(pg, 1000); ok('TC-P8-04 중지 중 관리자 화면 그대로 사용', '/admin/dashboard' in pg.url and await pg.locator('#dash-mine').count() > 0, pg.url)
     await pg.goto(U + 'admin/notices?tab=svc'); await W(pg, 1000)
-    tag = await pg.inner_text('#n-tabs'); ok('TC-A7-S6 공지 관리 탭에 \'중지 중\' 표시', '중지 중' in tag, tag)
+    tag = await pg.inner_text('#n-tabs'); ok('TC-A7-S6 공지사항 탭에 \'중지 중\' 표시', '중지 중' in tag, tag)
     await pg.fill('#svc-s', dt(-60)); await pg.fill('#svc-e', dt(-1)); await pg.click('#svc-save'); await W(pg, 1000); await w.click('#svc-retry'); await W(w, 1500)
     ok('TC-P8-08 끝 시각이 지나면 저절로 풀리고, [다시 확인]을 누르면 가려던 화면으로', w.url.split('?')[0].endswith('/notices'), w.url); await w.close()
     # 사용 안 함 → 바로 원래 화면
@@ -131,7 +131,7 @@ async def substances(c, pg):
     ok('TC-A19-04 바꾸기 전 확인: 수, 절반 넘게 없어짐, 목록과 다른 상품', '전체 4종 (추가 2 · 삭제 10 · 내용 바뀜 1)' in text and 'CAS 번호가 없는 물질 1종' in text and '절반 넘게' in text and '다른 것 1개' in text and '니켈' in wrongs and 'KE-99999' in wrongs, wrongs)
     await pg.click('#sub-save'); await pg.wait_for_selector('#sub-history tbody tr:nth-child(2)', timeout=10000); await W(pg, 300); top = await pg.inner_text('#sub-history tbody tr')
     ok('TC-A19-05 바꾸면 이력에 파일, 수, 사람이 남음', all(x in top for x in ('새 목록.xlsx', '추가 2 · 삭제 10 · 내용 바뀜 1', '김담당')) and '4' in await pg.inner_text('#sub-now .count') and await pg.locator('#sub-preview').count() == 0, top)
-    # 개별 상품등록: 빈칸 채움, 앞서 채운 값은 CAS를 고치면 바뀜, 어긋나면 저장 안 됨
+    # 개별 상품 등록: 빈칸 채움, 앞서 채운 값은 CAS를 고치면 바뀜, 어긋나면 저장 안 됨
     await pg.goto(U + 'admin/product-new'); await pg.wait_for_selector('#p-cas'); val = lambda i: pg.input_value(i)
     await pg.fill('#p-name', '목록시험'); await pg.fill('#p-cas', '64175'); await pg.locator('#p-cas').blur(); await W(pg, 500); first = [await val('#p-ke'), await val('#p-en')]
     await pg.fill('#p-cas', '67-64-1'); await pg.locator('#p-cas').blur(); await W(pg, 500); second = [await val('#p-ke'), await val('#p-en'), await pg.inner_text('#p-listed')]
@@ -283,7 +283,7 @@ async def traffic(c, pg):
 
 
 async def manual(c, pg):
-    # 견적 및 신청서 수기 발급 (FR-91, SCR-A-18): 고객사 저장 → 검색 → 고객사별 카트 → 견적서 → 신청서, 이력. 실무 담당자도 쓴다
+    # 견적·신청서 수기발급 (FR-91, SCR-A-18): 고객사 저장 → 검색 → 고객사별 카트 → 견적서 → 신청서, 이력. 실무 담당자도 쓴다
     asked = []; pg.on('dialog', lambda d: asked.append(d.message)); await admin_login(pg, 'kim'); shots = os.environ.get('MQ_SHOTS'); folder = tempfile.mkdtemp()
     async def shot(name):
         if shots: await W(pg, 400); await pg.screenshot(path=os.path.join(shots, name + '.png'), full_page=True)
@@ -301,7 +301,7 @@ async def manual(c, pg):
     line = lambda word: pg.locator(f'#mq-items tbody tr:has-text("{word}")').first
     untouched = ['tb_quote', 'tb_cart_item', 'tb_application', 'tb_member', 'tb_company']; before = [await stored(n) for n in untouched]
     await pg.goto(U + 'admin/manual-quotes'); await pg.wait_for_selector('#mq-form'); await W(pg, 500)
-    ok('TC-A18-01 메뉴 이름과 탭 4개', '견적 및 신청서 수기 발급' in await pg.inner_text('nav, aside') and (await pg.inner_text('.mq-tabs')).split('\n') == ['견적 발급', '견적 카트', '견적서 이력', '신청서 이력'], await pg.inner_text('.mq-tabs'))
+    ok('TC-A18-01 메뉴 이름과 탭 4개', '견적·신청서 수기발급' in await pg.inner_text('nav, aside') and (await pg.inner_text('.mq-tabs')).split('\n') == ['견적 발급', '견적 카트', '견적서 이력', '신청서 이력'], await pg.inner_text('.mq-tabs'))
     await find('니켈'); ok('TC-A18-02 회사정보를 저장하기 전에는 상세를 열지 않는다', await pg.locator('.modal').count() == 0 and '먼저 저장' in await pg.inner_text('body'))
     await pg.click('#mq-save'); ok('TC-A18-05 회사 정보가 비면 저장하지 않는다', await pg.inner_text('#mq-error') != '' and await stored('tb_manual_customer') == 0)
     await fill('수기시험화학(주)'); await pg.click('#mq-save'); await W(pg, 700)
@@ -338,7 +338,7 @@ async def manual(c, pg):
     name, data = await saved('#mq-xls'); ws = openpyxl.load_workbook(io.BytesIO(data)).active
     ok('TC-A18-14 이력 엑셀은 물질마다 한 줄', ws.max_row == 3 and sum(ws.cell(r, 8).value for r in (2, 3)) == issued_total, [name, ws.max_row])
     await pg.goto(U + 'admin/quotes'); await pg.wait_for_selector('#g'); await W(pg, 900)
-    ok('TC-A3-HOW 견적발급 이력에는 수기 견적서가 없다', no not in await pg.inner_text('#g') and await pg.locator('#f-how').count() == 0)
+    ok('TC-A3-HOW 견적서 발급이력에는 수기 견적서가 없다', no not in await pg.inner_text('#g') and await pg.locator('#f-how').count() == 0)
     await pg.goto(U + 'admin'); await pg.wait_for_selector('#dp-quote'); ok('TC-A15-HOW 대시보드 견적이력은 시스템과 수기로 나뉘고 구매이력에는 수기가 없다', (await pg.inner_text('#dp-quote')).split() == ['시스템', '0', '수기', '1'] and await pg.inner_text('#dc-buy .dc-month') == '0', await pg.inner_text('#dash-cards'))
     await pg.goto(U + 'admin/manual-quotes'); await tab('quote', '#mq-quo tr:has(.qno)')
     await pg.click('#mq-quo .btn:has-text("신청서 보기")'); await pg.wait_for_selector('#mq-app tr:has(.qno)'); await W(pg, 500); await shot('apps')

@@ -117,7 +117,7 @@ async def staff(b):
     await pg.fill('#uses-ind', '2'); await pg.fill('#uses-con', '1'); await W(pg, 400); await pg.check('input[name=o-exp]'); c = await amts(pg)
     ok('TC-ORD-26 간소화 물질: 소비자 용도 없으면 위해성 -, 있으면 유해성 파트 + 신규 1개(발암) 금액+추가금액', a['RISK'] == '-' and dis and c['RISK'] == '1,300,000' and int(c['EXP'].replace(',', '')) + int(c['CU'].replace(',', '')) == 4500000, [a, c]); await pg.check('input[name=o-doc]')
     await pg.click('.modal [data-act=add]'); await W(pg, 900); await pg.goto(U + 'cart'); await W(pg, 1200); await pg.click('[data-quote-one]'); await W(pg, 1800); await close(pg)
-    await admin(pg, 'lead'); await pg.goto(U + 'admin/quotes'); await pg.wait_for_selector('#g .ag-row'); await W(pg, 300); rs = await pg.eval_on_selector_all('#g .ag-row', ROWS_JS); ok('TC-ORD-27 견적발급 이력에 등록 구분·용도', any('후발등록' in x and '산업적(전문적) 2개 · 전문가/소비자 1개' in x for x in rs), rs[:1])
+    await admin(pg, 'lead'); await pg.goto(U + 'admin/quotes'); await pg.wait_for_selector('#g .ag-row'); await W(pg, 300); rs = await pg.eval_on_selector_all('#g .ag-row', ROWS_JS); ok('TC-ORD-27 견적서 발급이력에 등록 구분·용도', any('후발등록' in x and '산업적(전문적) 2개 · 전문가/소비자 1개' in x for x in rs), rs[:1])
     await pg.goto(U + 'admin/quote-setting'); await W(pg, 1200); await pg.fill('#q-stc-MEDIUM', '30000'); await pg.fill('#q-notes-chg', '※ 변경공통-자동 {{별지26호 단가}}원'); await pg.click('#qform .btn.primary'); await W(pg, 1200)
     await member(pg); await detail(pg, '108-88-3'); await pg.check('input[name=reg][value=CHG]'); await pg.check('input[name=chg][value=ADD]'); await W(pg, 300); a = await amts(pg); await pg.click('.modal [data-act=add]'); await W(pg, 900)
     if await pg.locator('[data-dup=add]').count(): await pg.click('[data-dup=add]'); await W(pg, 900)

@@ -1,10 +1,10 @@
 <template>
-  <h1>{{ SYS ? '시스템 메일' : '업무메일 이력' }}</h1>
+  <h1>{{ SYS ? '시스템 메일 이력' : '업무메일 이력' }}</h1>
   <p class="muted" style="margin: -8px 0 12px; font-size: 14px" id="mail-help">
     {{
       SYS
-        ? 'LOAHUB 시스템이 보낸 인증코드·계정 잠금·아이디 찾기·비밀번호 재설정·임시비번발행·환율 수신 실패·백업 실패·메일 발송 실패 메일입니다. 업무 메일은 구매·견적 > 업무메일 이력에서 봅니다.'
-        : '구매자 문의·날인본 업로드·접수 안내·취소·담당자 지정 때 보낸 업무 메일입니다. 인증코드 같은 시스템 메일은 보안 > 시스템 메일에서 봅니다.'
+        ? 'LOAHUB 시스템이 보낸 인증코드·계정 잠금·아이디 찾기·비밀번호 재설정·임시비번발행·환율 수신 실패·백업 실패·메일 발송 실패 메일입니다. 업무 메일은 판매 관리 > 업무메일 이력에서 봅니다.'
+        : '구매자 문의·날인본 업로드·접수 안내·취소·담당자 지정 때 보낸 업무 메일입니다. 인증코드 같은 시스템 메일은 시스템 관리 > 시스템 메일 이력에서 봅니다.'
     }}
   </p>
   <div id="g">
@@ -67,7 +67,7 @@
         </dd>
       </dl>
       <p v-if="failed && v.mail_kind_cd === 'FX_FAIL'" class="muted mv-guide">
-        이 메일은 다시 보내지 않습니다. 회원·운영 > 환율 관리에서 지금 환율을 확인해 주세요.
+        이 메일은 다시 보내지 않습니다. 기준정보 관리 > 환율 설정에서 지금 환율을 확인해 주세요.
       </p>
       <p v-else-if="failed && v.mail_kind_cd === 'BACKUP_FAIL'" class="muted mv-guide">
         이 메일은 다시 보내지 않습니다. IT부문에 서버의 백업 상태를 확인해 달라고 알려 주세요.
@@ -93,7 +93,7 @@ import { escHtml } from '@/domain/format';
 // 본문의 주소(http/https)는 눌러서 열 수 있게. 먼저 escHtml 로 글자를 안전하게 바꾼 뒤 주소만 링크로 (NFR 보안)
 const linkify = t =>
   escHtml(t).replace(/https?:\/\/[^\s<]+/g, u => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
-// 메일 이력 (FR-50). 2026-12-21: 두 화면으로 나눔 — /admin/mails = 업무메일 이력(SCR-A-09, 구매·견적 메뉴), /admin/sys-mails = 시스템 메일(SCR-A-09-1, 보안 메뉴)
+// 메일 이력 (FR-50). 2026-12-21: 두 화면으로 나눔 — /admin/mails = 업무메일 이력(SCR-A-09, 판매 관리 메뉴), /admin/sys-mails = 시스템 메일(SCR-A-09-1, 시스템 관리 메뉴)
 // 2026-12-20: 요청자 칸, 공통 기간 조회, 긴 제목 한 줄
 import { ref, computed, onMounted } from 'vue';
 import { useRoute } from 'vue-router';

@@ -1,5 +1,5 @@
 <template>
-  <h1>문의 이력</h1>
+  <h1>판매문의 이력</h1>
   <p class="muted" style="margin: -8px 0 14px; font-size: 14px">
     구매자가 금액이 없는 톤수 구간에서 보낸 문의입니다(조회만). 회신은 사이트 밖에서 담당자가 직접 합니다.
   </p>

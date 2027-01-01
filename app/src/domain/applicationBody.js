@@ -393,7 +393,7 @@ export function fullApp(env, m, st, no, hl, vo) {
         formTable(env, m, st, fk, true) +
         '</div>' +
         noteBlock(env, m, st, fk, hl),
-      '자동 생성 · [별지 2] 비용 표(상품 가격) + 각주·비고·α(아래 [별지 2] 공통 문구 또는 개별 상품등록 ④)'
+      '자동 생성 · [별지 2] 비용 표(상품 가격) + 각주·비고·α(아래 [별지 2] 공통 문구 또는 개별 상품 등록 ④)'
     ) +
     '<div class="pbreak"></div>' +
     sec(F.b3, 'b3') +

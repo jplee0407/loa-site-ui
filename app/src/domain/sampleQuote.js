@@ -1,5 +1,5 @@
 // 견적서 미리보기: 저장하기 전의 내용으로 예시 견적서를 만든다. 발급하지 않으므로 번호와 이력이 없다
-// 견적서 양식 관리(FR-64)는 예시 물질로, 상품 수정(FR-68)은 그 상품으로. 등록 구분과 화산협 여부는 고른 것을 따른다
+// 견적서 양식(FR-64)는 예시 물질로, 상품 수정(FR-68)은 그 상품으로. 등록 구분과 화산협 여부는 고른 것을 따른다
 import { calcDoc, orderProduct, pricesOf } from './docShared';
 import { localYmd, SIZE_NM } from './format';
 import { availableOrder } from './quoteChange';
@@ -47,7 +47,7 @@ const commonNoteOnly = m => ({
   memo_chg_mode: 'INHERIT',
   keco_note: ''
 });
-/** 견적서 양식 관리의 예시 견적서 @param {any} data 문서 자료 @param {any} qset 입력 중인 설정 @param {boolean} combined
+/** 견적서 양식의 예시 견적서 @param {any} data 문서 자료 @param {any} qset 입력 중인 설정 @param {boolean} combined
  * @param {{kcia: boolean, reg: string}} pick @returns {any} 견적서 자료. 예시로 쓸 물질이 없으면 null */
 export function sampleQuote(data, qset, combined, pick) {
   const products = sampleProducts(data.products, combined, pick).map(commonNoteOnly),

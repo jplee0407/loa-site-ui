@@ -16,7 +16,7 @@ export async function searchSubstances({ q = '', size = 50 } = {}) {
   return { rows: found.slice(0, size), total: found.length };
 }
 
-/** 개별 상품등록 화면이 KE 번호와 영문명을 채우고 견줄 때 쓴다 */
+/** 개별 상품 등록 화면이 KE 번호와 영문명을 채우고 견줄 때 쓴다 */
 export async function matchSubstance({ cas_no, ke_no } = {}) {
   requireAdmin();
   const list = await rows('tb_substance'),

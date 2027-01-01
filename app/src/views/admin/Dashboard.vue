@@ -139,9 +139,9 @@ const split = key => [
   { nm: '수기', cls: 'man', s: d.value[key + '_manual'] }
 ];
 const CARDS = [
-  { key: 'quote', label: '견적이력', menu: '견적발급 이력', to: '/admin/quotes', byHow: true },
-  { key: 'buy', label: '구매이력', menu: '구매요청 관리', to: '/admin/requests' },
-  { key: 'inquiry', label: '문의이력', menu: '문의 이력', to: '/admin/inquiries' }
+  { key: 'quote', label: '견적이력', menu: '견적서 발급이력', to: '/admin/quotes', byHow: true },
+  { key: 'buy', label: '구매이력', menu: '신청서 접수이력', to: '/admin/requests' },
+  { key: 'inquiry', label: '문의이력', menu: '판매문의 이력', to: '/admin/inquiries' }
 ];
 const cards = computed(() =>
   d.value ? CARDS.map(c => ({ ...c, s: d.value[c.key], parts: c.byHow ? split(c.key) : null })) : []

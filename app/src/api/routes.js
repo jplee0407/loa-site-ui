@@ -129,7 +129,7 @@ export const ROUTES = {
   listSubstanceChanges: ['GET', '/admin/substances/changes'],
   previewSubstances: ['POST', '/admin/substances/preview'],
   replaceSubstances: ['POST', '/admin/substances'],
-  getManualProduct: ['GET', '/admin/manual/products/{product_id}'], // 견적 및 신청서 수기 발급 (FR-91)
+  getManualProduct: ['GET', '/admin/manual/products/{product_id}'], // 견적·신청서 수기발급 (FR-91)
   previewManualAmount: ['POST', '/admin/manual/products/{product_id}/amount/{size}'],
   listManualCustomers: ['GET', '/admin/manual/customers'],
   saveManualCustomer: ['POST', '/admin/manual/customers'],

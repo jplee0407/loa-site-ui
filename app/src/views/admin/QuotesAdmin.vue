@@ -1,5 +1,5 @@
 <template>
-  <h1>견적발급 이력</h1>
+  <h1>견적서 발급이력</h1>
   <div id="g">
     <AgList
       :cols="cols"
