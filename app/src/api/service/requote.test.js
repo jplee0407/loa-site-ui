@@ -37,11 +37,23 @@ beforeEach(async () => {
 });
 describe('신청서 조건을 바꾸면 견적서를 다시 받음 (FR-24)', () => {
   it('견적서와 조건이 다르면 저장을 막고, 같으면 저장', async () => {
+    const { cart_item_id } = await addCart(ONE_USE);
     await issueQuote({ kind: 'SINGLE', items: [ONE_USE] });
-    await expect(saveApplication(application(THREE_USES))).rejects.toMatchObject({ code: 'QUOTE_DIFF' });
+    await expect(saveApplication({ ...application(THREE_USES), cart_item_id })).rejects.toMatchObject({
+      code: 'QUOTE_DIFF'
+    });
     expect(store.tb_application).toHaveLength(0);
-    await saveApplication(application(ONE_USE));
+    await saveApplication({ ...application(ONE_USE), cart_item_id });
     expect(store.tb_application).toHaveLength(1);
+  });
+  it('카트 번호 없이는 새 신청서를 만들지 않음', async () => {
+    await issueQuote({ kind: 'SINGLE', items: [ONE_USE] });
+    await expect(saveApplication(application(ONE_USE))).rejects.toThrow('견적 카트에서');
+  });
+  it('소비자 용도가 있으면 그 수를 꼭 받음', async () => {
+    const noCount = { ...THREE_USES, cu: true };
+    await expect(addCart(noCount)).rejects.toThrow('용도 수');
+    await expect(issueQuote({ kind: 'SINGLE', items: [noCount] })).rejects.toThrow('용도 수');
   });
   it('다시 받으면 새 번호로 발급하고 카트 줄을 맞춤. 청구 금액은 정부수입인지를 넣은 견적서 금액', async () => {
     const { cart_item_id } = await addCart(ONE_USE);
@@ -67,19 +79,23 @@ describe('신청서 조건을 바꾸면 견적서를 다시 받음 (FR-24)', () 
     expect(store.tb_cart_item[0].opt_risk_yn).toBe('N');
   });
   it('정부수입인지만 바꿔도 견적서를 다시 받아야 저장', async () => {
+    const { cart_item_id } = await addCart(ONE_USE);
     await issueQuote({ kind: 'SINGLE', items: [ONE_USE] });
     const noStamp = { ...ONE_USE, opt: { ...ONE_USE.opt, stamp: false } };
-    await expect(saveApplication(application(noStamp))).rejects.toMatchObject({ code: 'QUOTE_DIFF' });
+    await expect(saveApplication({ ...application(noStamp), cart_item_id })).rejects.toMatchObject({
+      code: 'QUOTE_DIFF'
+    });
     const { snapshot } = await reissueQuote(noStamp);
-    const { app_id } = await saveApplication(application(noStamp));
+    const { app_id } = await saveApplication({ ...application(noStamp), cart_item_id });
     const { quote, amount_krw, opt } = await getApplication({ app_id });
     expect(opt.stamp).toBe(false);
     expect(quote.bill_krw).toBe(snapshot.items[0].krw);
     expect(quote.bill_krw).toBe(amount_krw);
   });
   it('정부수입인지를 저장하지 않던 예전 신청서도 PDF를 받을 수 있음', async () => {
+    const { cart_item_id } = await addCart(ONE_USE);
     await issueQuote({ kind: 'SINGLE', items: [ONE_USE] });
-    const { app_id } = await saveApplication(application(ONE_USE));
+    const { app_id } = await saveApplication({ ...application(ONE_USE), cart_item_id });
     const { stamp, ...old } = JSON.parse(store.tb_application[0].opt_json);
     expect(stamp).toBe(true);
     store.tb_application[0].opt_json = JSON.stringify(old);
@@ -92,8 +108,9 @@ describe('신청서 조건을 바꾸면 견적서를 다시 받음 (FR-24)', () 
     expect(store.tb_quote).toHaveLength(1);
   });
   it('예전에 다른 조건으로 저장한 신청서는 PDF 발급을 막음', async () => {
+    const { cart_item_id } = await addCart(ONE_USE);
     await issueQuote({ kind: 'SINGLE', items: [ONE_USE] });
-    const { app_id } = await saveApplication(application(ONE_USE));
+    const { app_id } = await saveApplication({ ...application(ONE_USE), cart_item_id });
     store.tb_application[0].use_cnt = 3;
     await expect(issueApplicationDoc({ app_id })).rejects.toMatchObject({ code: 'QUOTE_DIFF' });
     expect((await getApplication({ app_id })).quote.bill_krw).toBeGreaterThan(0);

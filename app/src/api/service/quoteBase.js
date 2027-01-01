@@ -40,6 +40,12 @@ export function requireOrder(prod, prices, o) {
   if (bad) throw new BizError(bad.msg, bad.code === 'INQUIRY' ? 'INQUIRY_BAND' : undefined);
   return availableOrder(prod, prices, o); // 고를 수 없는 선택 항목은 뺌 (금액 없음, 10톤 미만 노출평가 등)
 }
+/** 새로 담거나 발급하는 조건: 소비자 용도 수가 없는 것은 12-29 전의 자료뿐이고 금액이 다르게 계산되므로 받지 않는다 */
+export function requireNewOrder(prod, prices, o) {
+  if (o.cu && o.con == null)
+    throw new BizError('전문가/소비자 용도 수가 없는 예전 조건입니다. 물질을 다시 담아 용도 수를 입력해 주세요.');
+  return requireOrder(prod, prices, o);
+}
 /** 물질마다 금액을 여기서 한 번 계산해 줄마다 저장한다(다시 볼 때 새로 계산하지 않음, NFR-09) */
 export async function quoteLines(data, items) {
   const PR = await rows('tb_product_price');
@@ -47,7 +53,7 @@ export async function quoteLines(data, items) {
   for (const i of items) {
     const p = await product(i.product_id);
     if (p.status_cd !== 'ON_SALE' || p.sale_yn !== 'Y') throw new BizError('현재 판매하지 않는 물질입니다.');
-    const o = requireOrder(p, priceMap(PR, p.product_id), orderOf(i));
+    const o = requireNewOrder(p, priceMap(PR, p.product_id), orderOf(i));
     const m = data.products.find(x => x.id === p.product_id);
     lines.push({ mid: p.product_id, ...o, ...calcDoc(data, m, o) });
   }

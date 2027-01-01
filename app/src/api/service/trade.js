@@ -13,6 +13,7 @@ import {
   product,
   quoteLines,
   quoteSnapshot,
+  requireNewOrder,
   requireOrder,
   requireSamePrice,
   savedOrder
@@ -68,9 +69,10 @@ async function usableQuoteNo(member_id, { product_id, order, reg_dt }) {
 }
 /** 카트에서 새로 쓰는 신청서는 그 줄을 담은 뒤에 받은 견적서만 쓴다. 전에 받은 것은 지난 구매의 견적서 (FR-16) */
 async function requireQuoteAfterAdded(member_id, { app_id, cart_item_id }, issue_dt) {
-  if (app_id || !cart_item_id || openApp(await rows('tb_application'), member_id, cart_item_id)) return;
+  if (app_id || openApp(await rows('tb_application'), member_id, cart_item_id)) return;
   const line = (await rows('tb_cart_item')).find(c => c.cart_item_id === cart_item_id && c.member_id === member_id);
-  if (line && issue_dt < line.reg_dt)
+  if (!line) throw new BizError('견적 카트에서 신청서를 작성할 물질을 다시 선택해 주세요.');
+  if (issue_dt < line.reg_dt)
     throw new BizError(
       '카트에 담은 뒤에 받은 견적서가 없습니다. 견적 카트에서 견적서를 먼저 받아 주세요.',
       'QUOTE_NONE'
@@ -101,7 +103,7 @@ export async function addCart({ product_id, confirm = false, ...input }) {
   const p = await product(product_id);
   if (!confirm) await requireNotDuplicated(s.id, p.product_id);
   if (p.status_cd !== 'ON_SALE' || p.sale_yn !== 'Y') throw new BizError('현재 판매하지 않는 물질입니다.');
-  const o = requireOrder(p, priceMap(await rows('tb_product_price'), p.product_id), orderOf(input));
+  const o = requireNewOrder(p, priceMap(await rows('tb_product_price'), p.product_id), orderOf(input));
   let id;
   await mutate(
     'tb_cart_item',

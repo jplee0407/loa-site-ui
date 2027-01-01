@@ -2,7 +2,7 @@
 import { rows, mutate, now } from '../store/db';
 import { BizError, audit, requireAdmin, yn } from './common';
 import { loadDocData } from './context';
-import { orderCols, orderFromRow, orderOf, product, requireOrder } from './quoteBase';
+import { orderCols, orderFromRow, orderOf, product, requireNewOrder } from './quoteBase';
 import { mockMe } from '@/domain/docs';
 import { calcDoc, orderProduct, pricesOf } from '@/domain/docs-v2';
 import { companyError, feeSizeOf } from '@/domain/manualQuote';
@@ -147,7 +147,7 @@ export async function addManualCart({ customer_id, product_id, ...input }) {
   await customerCompany(customer_id);
   const p = await product(product_id);
   if (p.status_cd !== 'ON_SALE' || p.sale_yn !== 'Y') throw new BizError('현재 판매하지 않는 물질입니다.');
-  const o = requireOrder(p, priceMap(await rows('tb_product_price'), p.product_id), orderOf(input));
+  const o = requireNewOrder(p, priceMap(await rows('tb_product_price'), p.product_id), orderOf(input));
   const cart_item_id = await mutate(
     'tb_manual_cart_item',
     (r, nextId) => {

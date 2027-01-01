@@ -5,6 +5,9 @@ test('이 사이트 안의 주소만 받는다', () => {
   for (const bad of [
     '//evil.example',
     '/\\evil.example',
+    '/\t/evil.example',
+    '/\n/evil.example',
+    '/a\n',
     'https://evil.example',
     'javascript:alert(1)',
     '',
