@@ -1,7 +1,9 @@
 <template>
   <div class="a-login">
     <div class="card">
-      <h1 style="font-size: 22px; margin: 0 0 4px"><b style="color: #2563eb">LOA</b>HUB 관리자</h1>
+      <h1 style="display: flex; align-items: center; gap: 10px; font-size: 22px; margin: 0 0 4px">
+        <span><b style="color: #2563eb">LOA</b>HUB 관리자</span><DevMark />
+      </h1>
       <p class="muted" style="margin: 0 0 18px; font-size: 13px">관리자 전용 페이지입니다</p>
       <div class="tabs">
         <button :class="{ on: tab === 'id' }" type="button" @click="tab = 'id'">아이디 찾기</button
@@ -37,6 +39,7 @@
 </template>
 <script setup>
 import { ref, reactive, onMounted } from 'vue';
+import DevMark from '@/components/DevMark.vue';
 import MockBar from '@/components/MockBar.vue';
 import TestNote from '@/components/TestNote.vue';
 import { api } from '@/api';

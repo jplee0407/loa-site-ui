@@ -93,6 +93,7 @@ npm run build:prod      # 결과: app/dist-prod/ (Git에 올리지 않음). 테�
 ```
 - 테스트 서비스, 공개된 테스트 키, [데이터 연결] 화면, 안내 상자를 뺀다. 파일을 바꿔 끼우는 목록은 `scripts/no-test-code.mjs`, 대신 들어가는 빈 파일은 `src/prod/noTestCode.js`.
 - `<TestNote>`는 숨기는 것이 아니라 빌드할 때 글자까지 지운다. 그래서 **테스트 계정 같은 안내는 반드시 `<TestNote>` 안에** 쓴다.
+- **개발서버용**은 `node scripts/build-prod.mjs --dev`(결과 `app/dist-dev/`). 운영용과 같은 방법과 검사로 만들고 "개발" 표시와 검색 차단만 다르다(NFR-11).
 - 마지막에 `scripts/check-prod.mjs`가 만든 파일을 훑는다. 금지한 글자가 하나라도 있으면 `dist-prod/`를 지우고 실패한다. 화면이 `api/service`, `api/store`, `api/secure`를 직접 불러와도 실패한다. 함께 쓸 함수는 `src/domain/`에 둔다.
 - 운영용 파일을 노트북 서버에 연결해 시험하는 방법은 `docs/dev/test-cases.md`의 '서버에 연결한 화면 시험'.
 - **고정 기다림 대신 `settle`**(12-25): 화면 내용이 0.3초 동안 바뀌지 않으면 바로 다음으로, 늦어도 정한 시간까지만 기다린다(`tests/conf.py`). `e2e_lists.py`에 적용(4분 19초 → 2분 44초). **저장·삭제 뒤에는 쓰지 않는다**(화면이 멈춰도 뒤에서 자료를 쓰는 중이라 가끔 실패함. `saved`로 정해진 시간을 기다림). 로그인처럼 화면이 멈춘 채 계산하는 곳은 `wait_for_selector`로 결과를 직접 기다린다. 다른 묶음을 바꿀 때는 바꾸기 전 출력을 저장해 두고 비교한다.

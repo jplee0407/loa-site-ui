@@ -14,7 +14,7 @@ const CSP = ["default-src 'self'", "script-src 'self'", "style-src 'self' 'unsaf
   "connect-src 'self'" + (SITE_URL ? '' : ' https://api.github.com https://raw.githubusercontent.com'), "object-src 'self' blob:", "frame-src 'self' blob:", "base-uri 'none'", "form-action 'self'"].join('; ');
 const cspHtml = () => ({ name: 'loa-csp', apply: 'build', transformIndexHtml: html => html.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<meta http-equiv="Content-Security-Policy" content="' + CSP + '">') });
 const seoHtml = () => { let base = '/'; return { name: 'loa-seo-html', configResolved: c => { base = c.base; },
-  transformIndexHtml: html => { html = html.replaceAll('%BASE%', base); return SITE_URL ? html : html.replace('</title>', '</title>\n<meta name="robots" content="noindex,nofollow">'); } }; };
+  transformIndexHtml: html => { html = html.replaceAll('%BASE%', base); return SITE_URL && process.env.VITE_DEV_SITE !== 'on' ? html : html.replace('</title>', '</title>\n<meta name="robots" content="noindex,nofollow">'); } }; };
 export default defineConfig({
   base: process.env.VITE_BASE || '/loa-site-ui/app/',
   // 운영 빌드(npm run build:prod)에서는 테스트 서비스·키·안내 상자를 뺀다

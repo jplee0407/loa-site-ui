@@ -1,7 +1,9 @@
 <template>
   <div class="a-login">
     <div class="card">
-      <h1 style="font-size: 22px; margin: 0 0 4px"><b style="color: #2563eb">LOA</b>HUB 관리자</h1>
+      <h1 style="display: flex; align-items: center; gap: 10px; font-size: 22px; margin: 0 0 4px">
+        <span><b style="color: #2563eb">LOA</b>HUB 관리자</span><DevMark />
+      </h1>
       <p class="np-lead">임시 비밀번호로 로그인했습니다.</p>
       <p class="muted np-sub">새 비밀번호를 정하면 바로 이용할 수 있습니다.</p>
       <form id="newpw" class="form" style="grid-template-columns: 1fr" @submit.prevent="submit">
@@ -21,6 +23,7 @@
 <script setup>
 // SCR-A-01-3 임시 비밀번호로 로그인하면 이 화면부터 나온다 (FR-58)
 import { onMounted } from 'vue';
+import DevMark from '@/components/DevMark.vue';
 import MockBar from '@/components/MockBar.vue';
 import PwRules from '@/components/PwRules.vue';
 import { useNewPassword } from '@/composables/newPassword';

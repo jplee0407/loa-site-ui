@@ -7,7 +7,7 @@ import vue from 'eslint-plugin-vue';
 import globals from 'globals';
 
 export default [
-  { ignores: ['dist/**', 'dist-prod/**', 'dist-fresh/**', 'public/**', 'node_modules/**'] },
+  { ignores: ['dist/**', 'dist-prod/**', 'dist-fresh/**', 'dist-dev/**', 'public/**', 'node_modules/**'] },
   js.configs.recommended,
   ...vue.configs['flat/essential'],
   {

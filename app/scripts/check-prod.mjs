@@ -34,10 +34,9 @@ const FORBIDDEN = [
     '데이터 저장소 주소',
     [DATA_REPO.repo, DATA_REPO.owner, 'api.github.com', 'raw.githubusercontent.com', 'github_pat_', 'loa.ghtoken']
   ],
-  [
-    '테스트 화면',
-    ['데이터 연결', '시험용 개발서버', '테스트 버전', '시험용 번호', 'test-note', '노트북 서버', '../full/']
-  ]
+  ['테스트 화면', ['데이터 연결', '테스트 버전', '시험용 번호', 'test-note', '노트북 서버', '../full/']],
+  // 개발서버용 파일에는 "개발" 표시만 허용한다
+  ...(process.argv.includes('--dev') ? [] : [['개발서버 표시', ['시험용 개발서버']]])
 ].map(([kind, words]) => [kind, [...new Set(words.filter(w => w && !SAMPLE_NAMES.includes(w)).map(String))]]);
 
 if (!fs.existsSync(path.join(out, 'index.html'))) {
