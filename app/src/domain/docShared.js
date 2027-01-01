@@ -29,8 +29,11 @@ export const writesNoteOnce = ctx => ctx.v >= NOTE_ONCE_VERSION;
 /** 이 문서 버전부터 톤수 상향의 차액을 마이너스와 0원까지 그대로 적는다 (12-31) */
 export const SIGNED_UPGRADE_VERSION = 8;
 export const floorsUpgrade = ctx => ctx.v < SIGNED_UPGRADE_VERSION;
+/** 이 문서 버전부터 신청서 [별지 2]에서 받지 않는 위해성 자료의 비용을 '-'로 적는다: 소비자 용도가 없는 간소화 물질, 가격이 없는 유해성 파트 (2027-01-02) */
+export const NO_RISK_DASH_VERSION = 9;
+export const dashesUnsoldRisk = ctx => ctx.v >= NO_RISK_DASH_VERSION;
 /** 새로 발급하는 문서의 버전. 모양이나 금액 규칙을 바꾸면 올려서, 그 전에 발급한 문서를 그때 모양대로 그린다 */
-export const DOC_VERSION = SIGNED_UPGRADE_VERSION;
+export const DOC_VERSION = NO_RISK_DASH_VERSION;
 
 /** 문서용 상품(mockProduct)의 가격 → 금액 계산용 */
 export function pricesOf(m) {

@@ -3,6 +3,24 @@ import { createDocs } from './docs-render';
 import { withKeco, withGovernmentNote } from './docs-v2';
 import { DOC_VERSION } from './docShared';
 
+describe("[별지 2]에서 받지 않는 위해성 자료는 '-' (FR-67, 문서 버전 9부터)", () => {
+  const RISK = { t1: [100, 'KRW'], risk: [600, 'KRW'], exp: [300, 'KRW'] };
+  const costs = (v, m, st = {}) => {
+    const rows = createDocs(context(v)).costRows(m, { reg: 'NEW', band: 1, uses: 1, cu: 'X', opt: {}, ...st });
+    return Object.fromEntries(rows.filter(r => ['risk', 'exp'].includes(r.k)).map(r => [r.k, r.c]));
+  };
+  const simple = kcia => product(kcia, { simple: true, price: RISK });
+  it('간소화 물질은 전문가/소비자 용도가 있을 때만 비용을 적는다', () => {
+    expect(costs(9, simple(true))).toEqual({ risk: '-', exp: '-' });
+    expect(costs(9, simple(false))).toEqual({ risk: '-' });
+    expect(costs(9, simple(true), { uses: 2, con: 1, cu: 'O' })).toEqual({ risk: '600', exp: 'α' });
+  });
+  it('이미 발급한 신청서(버전 8)는 예전 모양 그대로', () => {
+    expect(costs(8, simple(true))).toEqual({ risk: '600', exp: 'α' });
+    expect(costs(8, product(false))).toEqual({ risk: 'α' });
+  });
+});
+
 describe('비고에 환경공단 안내 넣기', () => {
   it("'위해성에 관한 자료' 비고 바로 앞에 넣고 뒤 번호를 민다", () => {
     const r = withGovernmentNote([

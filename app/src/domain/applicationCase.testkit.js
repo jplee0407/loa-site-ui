@@ -11,9 +11,9 @@ const NOTES = {
 const BUYER = { co: '예시회사', addr: '서울', ceo: '김대표', date: '2027-01-02', no: '' };
 const textOf = html => html.replace(/<[^>]+>/g, '').trim();
 
-function docsFor(material, fixtures) {
+function docsFor(material, fixtures, version) {
   return createDocs({
-    v: DOC_VERSION,
+    v: version,
     products: [material],
     FX: fixtures.fx,
     QSET: { stm: fixtures.stamp.new, stcm: fixtures.stamp.change },
@@ -37,12 +37,13 @@ function textParts(html) {
     party: /^.약당사자(가 ?아닌)?/.exec(buyer)[0].replace('가아닌', '가 아닌')
   };
 }
-export function applicationForm(input, fixtures) {
+/** @param {number} [version] 문서 버전. 적지 않으면 지금 발급하는 버전 */
+export function applicationForm(input, fixtures, version = DOC_VERSION) {
   const { product, industrial, consumer, opt: chosen, party, ...rest } = input;
   const material = { id: 1, en: 'Example', cas: '50-00-0', qm: {}, ...fixtures.products[product] };
   const opt = Object.fromEntries(['risk', 'exp', 'cu', 'doc', 'f26', 'stamp'].map(k => [k, chosen.includes(k)]));
   const order = { from: null, ...rest, uses: industrial + consumer, con: consumer, opt };
-  const docs = docsFor(material, fixtures),
+  const docs = docsFor(material, fixtures, version),
     state = { ...order, cu: consumer ? 'O' : 'X', b: BUYER, ...(party && { party }) },
     quote = docs.calcOrder(material, { ...order, cu: consumer > 0 });
   return {

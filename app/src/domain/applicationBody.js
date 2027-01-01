@@ -2,7 +2,7 @@
 // 현업 원본(화산협·티오이십일, 후발·변경 4종)의 표·문구 구조를 따른다 — 임의로 바꾸지 않는다
 import { esc, num, fitW, nobr, fill } from './docText';
 import { ALPHA_PRICE_VERSION, alphaLines, commonAlphaLines, hasExposurePrice, ownAlphaLines } from './alphaBox';
-import { expItem, riskDue, testUpgradePart } from './order';
+import { expItem, hasConsumer, riskDue, testUpgradePart } from './order';
 import {
   TON_LONG,
   TON_SHORT,
@@ -18,6 +18,7 @@ import {
   withGovernmentNote,
   governmentNote,
   splitsUses,
+  dashesUnsoldRisk,
   followsOriginal,
   usesAutoNotes,
   usesCommonAlpha
@@ -38,7 +39,8 @@ function formBase(ctx, m, st, fk, cost) {
     cost,
     original: followsOriginal(ctx),
     zeroAsDash: splitsUses(ctx),
-    noExposure: lacksExposure(ctx, m, order),
+    noExposure: lacksExposure(ctx, m, order) || skipsRiskData(ctx, m, order),
+    noRisk: skipsRiskData(ctx, m, order) || (dashesUnsoldRisk(ctx) && !Number((prices.RISK || {}).price_amt)),
     kc,
     up,
     chg: fk.length === 3,
@@ -51,6 +53,8 @@ function formBase(ctx, m, st, fk, cost) {
 /** 화산협 표의 노출시나리오 줄을 '-'로 적는지: 팔지 않는 항목은 줄을 빼지 않고 '-'로 적는다 (12-28) */
 const lacksExposure = (ctx, m, order) =>
   usesAutoNotes(ctx) && !!m.kcia && !hasExposurePrice(pricesOf(m), order, !!m.simple, !splitsUses(ctx));
+/** 위해성 자료를 받지 않는 물질인지: 간소화 물질이고 전문가/소비자 용도가 없음 (12-23 현업 답, 문서 버전 9부터) */
+const skipsRiskData = (ctx, m, order) => dashesUnsoldRisk(ctx) && !!m.simple && !hasConsumer(order);
 const agree = (yes, none = '-') => (yes ? 'O' : none);
 /** 후발등록: 톤수 구간마다 한 줄 */
 const tonRows = b =>
@@ -106,8 +110,9 @@ function riskTon({ kc, chg, cost, up }) {
 }
 function riskRow(b) {
   const due = riskDue(orderProduct(b.m), b.order) && (b.order.opt || {}).risk !== false;
-  const cost = b.chg ? (due ? b.amt('RISK') : '-') : b.kc ? b.amt('RISK') : 'α';
-  return { k: 'risk', g: 0, n: riskName(b), t: riskTon(b), a: agree(due), c: cost };
+  const price = b.chg || b.kc ? b.amt('RISK') : 'α',
+    isShown = !b.noRisk && (due || !b.chg); // 변경등록은 받는 때에만 금액을 적는다
+  return { k: 'risk', g: 0, n: riskName(b), t: riskTon(b), a: agree(due), c: isShown ? price : '-' };
 }
 /** 컨설팅 수수료 줄: 행정비용, 서류 작성, 노출시나리오(화산협만) */
 function consultingRows(b) {

@@ -13,12 +13,13 @@
     "build:prod": "node scripts/build-prod.mjs",
     "prerender": "python scripts/prerender.py",
     "preview": "vite preview",
-    "test": "vitest run",
+    "test": "vitest run src",
+    "test:cases": "vitest run tests/cases",
     "check:schema": "node scripts/check-schema.mjs",
     "check:types": "tsc -p tsconfig.check.json",
     "lint": "eslint .",
-    "format": "prettier --write \"src/**/*.{js,vue,css}\" \"scripts/**/*.mjs\"",
-    "check:format": "prettier --check \"src/**/*.{js,vue,css}\" \"scripts/**/*.mjs\""
+    "format": "prettier --write \"src/**/*.{js,vue,css}\" \"scripts/**/*.mjs\" \"tests/**/*.js\"",
+    "check:format": "prettier --check \"src/**/*.{js,vue,css}\" \"scripts/**/*.mjs\" \"tests/**/*.js\""
   },
   "dependencies": {
     "@ag-grid-community/locale": "37.0.0",
