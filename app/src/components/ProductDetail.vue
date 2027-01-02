@@ -22,7 +22,7 @@
     <p v-if="remake" class="note rm-note">
       조건을 바꾸고 [새 견적서 발급]을 누르면 새 번호로 발급되고, 신청서도 새 견적서를 따릅니다.
     </p>
-    <div class="pd-head">
+    <div class="pd-head" :class="{ stacked: !sale }">
       <b class="nm1" style="--nmw: 100%" :title="d.name_ko + (d.name_en ? ' · ' + d.name_en : '')"
         >{{ d.name_ko }} <small class="muted">{{ d.name_en }}</small></b
       >
@@ -1216,5 +1216,19 @@ async function add(confirm) {
     padding-top: 2px;
     padding-bottom: 2px;
   }
+}
+/* 비판매 물질의 좁은 창: 물질명을 윗줄에 두고 길면 줄을 바꿔 모두 보여 준다 (2027-01-03) */
+.pd-head.stacked {
+  display: block;
+}
+.pd-head.stacked > b {
+  max-width: 100%;
+  margin-bottom: 4px;
+  overflow: visible;
+  white-space: normal;
+}
+.pd-head.stacked .pd-kv {
+  justify-content: flex-start;
+  margin: 0;
 }
 </style>
