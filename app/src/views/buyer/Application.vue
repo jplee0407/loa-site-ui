@@ -779,6 +779,9 @@ async function download() {
   color: #334155;
   font-weight: 700;
 }
+.basis dd b.nm1 {
+  margin-right: 6px;
+}
 .reg-nm {
   color: #1e3a8a;
 }
