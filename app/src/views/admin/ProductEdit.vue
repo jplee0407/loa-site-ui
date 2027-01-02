@@ -390,11 +390,13 @@
       ><button class="btn primary" data-apdf @click="prevPdf">PDF 다운로드 (구매자 양식과 동일)</button></template
     ></Modal
   >
-  <Modal v-if="delAsk" title="상품 삭제" @close="delAsk = false"
+  <Modal v-if="delAsk" title="상품 삭제" compact @close="delAsk = false"
     ><p>
-      <span class="nm1" style="--nmw: 60%" :title="p.name_ko">{{ p.name_ko }}</span> (CAS {{ p.cas_no }})을(를)
-      삭제할까요? 이미 발급된 견적·구매 기록은 남습니다.
+      <span class="nm1" style="--nmw: 60%" :title="p.name_ko">{{ p.name_ko }}</span>
+      <span class="muted"> CAS No. {{ p.cas_no }}</span>
     </p>
+    <p>이 상품을 삭제할까요?</p>
+    <p class="cm-sub">발급한 견적과 구매 기록은 남습니다.</p>
     <template #foot
       ><button class="btn ghost" @click="delAsk = false">취소</button
       ><button class="btn danger" data-ok @click="del">삭제</button></template

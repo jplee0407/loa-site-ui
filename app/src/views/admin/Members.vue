@@ -226,11 +226,11 @@
       ><button class="btn primary" id="me-save" :disabled="busy" @click="save">저장</button></template
     ></Modal
   >
-  <Modal v-if="tempAsk && ed" title="임시 비밀번호를 보낼까요?" @close="tempAsk = false"
+  <Modal v-if="tempAsk && ed" title="임시 비밀번호를 보낼까요?" compact @close="tempAsk = false"
     ><p>
-      <b>{{ ed.login_id }}</b> 회원의 지금 비밀번호는 더 이상 쓸 수 없게 되고, 임시 비밀번호가 <b>{{ savedMail }}</b> 로
-      갑니다.
+      <b>{{ ed.login_id }}</b> 회원의 임시 비밀번호를 <b>{{ savedMail }}</b> 로 보냅니다.
     </p>
+    <p class="cm-sub">지금 비밀번호는 쓸 수 없게 됩니다.</p>
     <template #foot
       ><button class="btn ghost" @click="tempAsk = false">취소</button
       ><button class="btn primary" id="me-temp-ok-btn" :disabled="busy" @click="sendTemp">메일 발송</button></template

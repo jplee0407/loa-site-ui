@@ -1,9 +1,9 @@
-<!-- 물질 상세 (SCR-P-02-1 로그인 안내 / SCR-M-04 상세) — 목업 detail() 과 같은 구성 -->
+<!-- 견적 조건 선택. 비판매 물질은 물질 상세 (SCR-P-02-1 로그인 안내 / SCR-M-04 상세) — 목업 detail() 과 같은 구성 -->
 <template>
-  <Modal v-if="d && d.locked" title="로그인 후 볼 수 있습니다" @close="$emit('close')">
+  <Modal v-if="d && d.locked" title="로그인 후 볼 수 있습니다" compact @close="$emit('close')">
     <div class="center-msg">
       <div class="big">🔒</div>
-      <p>물질 상세 정보와 금액은 회원만 볼 수 있습니다.<br />로그인하거나 회원가입을 해 주세요.</p>
+      <p>견적 조건과 금액은 회원에게만 보여 드립니다.</p>
     </div>
     <template #foot
       ><router-link class="btn ghost" to="/signup">회원가입</router-link
@@ -14,7 +14,7 @@
   </Modal>
   <Modal
     v-else-if="d && !added && !ask && !dup"
-    :title="remake ? '견적서 재작성' : '물질 상세'"
+    :title="remake ? '견적서 재작성' : sale ? '견적 조건 선택' : '물질 상세'"
     :wide="sale"
     :stick="sale"
     @close="$emit('close')"

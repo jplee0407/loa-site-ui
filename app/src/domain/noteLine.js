@@ -1,6 +1,6 @@
 // 견적서 [비고]의 한 줄 (FR-85). 글자는 입력한 그대로 두고, 줄 앞의 기호와 글의 자리만 나눈다
 import { esc } from './docText';
-import { alignsNotes, hasRateIcon } from './docShared';
+import { alignsNotes, hasRateIcon, PLAIN_RATE_VERSION } from './docShared';
 
 /** 줄 앞에 적은 기호와 번호: ※ * - • ① 1. 1) (1) 가. 숫자나 글의 일부(1.5배, -5%)는 기호로 보지 않는다 */
 const MARK =
@@ -24,5 +24,11 @@ const COIN =
 /** 적용 환율 줄. 프로그램이 넣는 줄이라 관리자가 입력한 ※와 다르게 표시한다 @param {any} ctx @param {string} text */
 export const rateLine = (ctx, text) =>
   hasRateIcon(ctx)
-    ? '<p class="nl fxnote"><span class="mk coin">' + COIN + '</span>' + esc(text) + '</p>'
+    ? '<p class="nl fxnote' +
+      (ctx.v >= PLAIN_RATE_VERSION ? ' plain' : '') +
+      '"><span class="mk coin">' +
+      COIN +
+      '</span>' +
+      esc(text) +
+      '</p>'
     : noteLine(ctx, '※ ' + text, 'fxnote');

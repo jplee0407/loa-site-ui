@@ -92,11 +92,11 @@
       ><button class="btn primary" id="ad-save" @click="save">{{ f.admin_id ? '저장' : '추가' }}</button></template
     ></Modal
   >
-  <Modal v-if="delRow" title="관리자 계정 삭제" @close="delRow = null"
+  <Modal v-if="delRow" title="관리자 계정 삭제" compact @close="delRow = null"
     ><p>
-      <b>{{ delRow.admin_nm }}</b> 계정을 삭제할까요? 로그인할 수 없게 되며, 담당 물질·구매요청은 다른 담당자를 지정해야
-      합니다.
+      <b>{{ delRow.admin_nm }}</b> 계정을 삭제할까요?
     </p>
+    <p class="cm-sub">로그인할 수 없게 됩니다. 담당 물질과 구매요청은 다른 담당자를 지정해 주세요.</p>
     <template #foot
       ><button class="btn ghost" @click="delRow = null">취소</button
       ><button class="btn danger" data-ok @click="del">삭제</button></template

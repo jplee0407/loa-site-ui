@@ -44,7 +44,7 @@ async def main():
         await patch(pg, 'tb_product_price', "t.rows.find(r => r.product_id === 1 && r.item_cd === 'OP').price_amt = 11300000")
         await pg.check('#chk-all'); await pg.click('[data-quote=all]'); await W(pg, 1500)
         pc = await pg.inner_text('#price-changed') if await pg.query_selector('#price-changed') else ''
-        ok('TC-M5-15 화면 연 뒤 가격 변경: 발급 멈추고 이전 → 바뀐 금액 표시', '가격' in pc and '14,300,000' in pc and '14,800,000' in pc and await pg.query_selector('.modal .qdoc') is None, pc.replace('\n', ' ')[:160])
+        ok('TC-M5-15 화면 연 뒤 가격 변경: 발급 멈추고 이전 → 바뀐 금액 표시', '바뀐 금액으로 견적서를 발급' in pc and '14,300,000' in pc and '14,800,000' in pc and await pg.query_selector('.modal .qdoc') is None, pc.replace('\n', ' ')[:160])
         await pg.click('#price-accept'); await W(pg, 2200)
         qd = await pg.inner_text('.modal .qdoc') if await pg.query_selector('.modal .qdoc') else ''
         ok('TC-M5-15 확인하면 바뀐 금액으로 발급, 목록 금액도 갱신', '14,800,000' in qd and '14,800,000' in await pg.inner_text('#cart tbody tr >> nth=0'))
@@ -64,6 +64,7 @@ async def main():
         await pg.goto(U + 'search?q=108-88-3'); await W(pg); await pg.click('#results tbody tr >> nth=0 >> .btn'); await W(pg, 900); await pg.click('.modal [data-act=add]'); await W(pg, 900)
         await pg.goto(U + 'cart'); await W(pg, 1200); await pg.click('[data-quote=all]'); await W(pg, 2200)
         n = await pg.inner_text('.modal .qnotes'); ok('TC-M5-17 외화 상품: 적용 환율은 비고 맨 끝 한 줄, 세금계산서 발행일 재계산 문구 없음 (FR-85)', n.strip().split('\n')[-1].startswith('적용 환율(') and '세금계산서 발행일' not in n, n.replace('\n', ' / ')[-160:])
+        ok('TC-M5-33 적용 환율 줄은 다른 비고와 같은 보통 굵기', await pg.eval_on_selector('.modal .qnotes .fxnote', 'e => getComputedStyle(e).fontWeight') == '400')
         q2 = await pg.inner_text('.modal .q2tab'); ok('TC-M5-20 통합 견적서는 원화만 (FR-85)', '원 포함' not in q2 and '€' not in q2 and '1. 참조권 비용' in q2, q2[:80])
         ok('TC-M5-19 견적서 환율 줄 = 출처와 적용 환율(FR-75·85)', '적용 환율(한국수출입은행): USD 1,400원, EUR 1,500원' in n, n[-90:])
         await pg.locator('.modal:has(.qdoc) footer .btn.ghost').click(); await W(pg, 300)

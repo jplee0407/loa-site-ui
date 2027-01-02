@@ -53,8 +53,10 @@ export const alignsNotes = ctx => ctx.v >= ALIGNED_NOTE_VERSION;
 /** 이 문서 버전부터 견적서의 적용 환율 줄 앞에 ※ 대신 달러 그림을 둔다 (2027-01-03) */
 export const RATE_ICON_VERSION = 16;
 export const hasRateIcon = ctx => ctx.v >= RATE_ICON_VERSION;
+/** 이 문서 버전부터 적용 환율 줄을 다른 비고와 같은 보통 굵기로 적는다 (2027-01-03) */
+export const PLAIN_RATE_VERSION = 17;
 /** 새로 발급하는 문서의 버전. 모양이나 금액 규칙을 바꾸면 올려서, 그 전에 발급한 문서를 그때 모양대로 그린다 */
-export const DOC_VERSION = RATE_ICON_VERSION;
+export const DOC_VERSION = PLAIN_RATE_VERSION;
 
 /** 문서용 상품(mockProduct)의 가격 → 금액 계산용 */
 export function pricesOf(m) {

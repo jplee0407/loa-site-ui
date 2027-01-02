@@ -3653,6 +3653,10 @@ textarea.locked {
   color: #0f172a;
   font-weight: 600;
 }
+.qdoc.qn.v2 .aligned .fxnote.plain {
+  color: inherit;
+  font-weight: 400;
+}
 .qdoc.qn.v2 .aligned .coin svg {
   display: inline-block;
   vertical-align: -2.5px;
@@ -3660,15 +3664,15 @@ textarea.locked {
 .qdoc.qn.v2 .aligned h4 + p {
   margin-top: 0;
 }
-/* 카트에 담을 때 나오는 창 2개(담았습니다, 이미 담은 물질입니다): 글자와 간격을 같게 */
-.modal.compact header {
+/* 작은 창의 표준 (2027-01-03): 제목 16, 버튼 13.5. 안내만 하는 창은 compact로 본문 13, 꼭 볼 한 줄 15, 작은 설명 12 */
+.modal:not(.wide, .tight) header {
   padding: 13px 20px 11px;
 }
-.modal.compact header h2 {
+.modal:not(.wide) header h2 {
   font-size: 16px;
   letter-spacing: -0.2px;
 }
-.modal.compact header .x {
+.modal:not(.wide) header .x {
   font-size: 20px;
 }
 .modal.compact .mbody {
@@ -3679,12 +3683,61 @@ textarea.locked {
 .modal.compact small {
   font-size: 12px;
 }
-.modal.compact footer {
+.modal:not(.wide, .tight) footer {
   padding: 10px 20px 12px;
 }
-.modal.compact footer .btn {
+.modal:not(.wide) footer .btn {
   padding: 7px 16px;
   font-size: 13.5px;
+}
+/* 창 안의 문단 간격. 부품마다 따로 정한 간격이 있으면 그것을 따르도록 :where로 낮춘다 */
+:where(.modal.compact .mbody) p {
+  margin: 0 0 6px;
+}
+:where(.modal.compact .mbody) p:last-child {
+  margin-bottom: 0;
+}
+:where(.modal.compact .mbody) .grid + p {
+  margin-top: 8px;
+}
+.cm-key {
+  font-size: 15px;
+  font-weight: 700;
+}
+.cm-sub {
+  color: var(--muted);
+  font-size: 12px;
+}
+.modal.compact .center-msg {
+  padding: 2px 0;
+}
+.modal.compact .center-msg .big {
+  margin-bottom: 4px;
+  font-size: 28px;
+  line-height: 1.3;
+}
+.modal.compact .grid {
+  font-size: 13px;
+}
+.modal.compact .after-steps {
+  margin-top: 12px;
+}
+.modal.compact .after-steps :is(dl, summary, li) {
+  font-size: 13px;
+}
+@media (max-width: 560px) {
+  .modal.compact .grid {
+    width: 100%;
+    min-width: 0;
+    font-size: 12.5px;
+  }
+  .modal.compact .grid :is(th, td) {
+    padding: 8px 6px;
+    white-space: normal;
+  }
+  .modal.compact .grid td.right {
+    white-space: nowrap;
+  }
 }
 .cm-name {
   display: flex;

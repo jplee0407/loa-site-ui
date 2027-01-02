@@ -38,6 +38,8 @@ describe('견적서 비고의 한 줄', () => {
   it('적용 환율 줄은 달러 그림으로, 예전 견적서는 ※로 시작한다', () => {
     expect(rateLine(now, '적용 환율')).toContain('<svg');
     expect(shown(rateLine(now, '적용 환율'))).toBe('적용 환율');
+    expect(rateLine(now, '적용 환율')).toContain('fxnote plain');
+    expect(rateLine({ v: 16 }, '적용 환율')).not.toContain('plain');
     expect(shown(rateLine({ v: 15 }, '적용 환율'))).toBe('※ 적용 환율');
     expect(rateLine(old, '적용 환율')).toBe('<p class="nl fxnote">※ 적용 환율</p>');
   });

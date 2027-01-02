@@ -261,12 +261,12 @@
       </button></template
     ></Modal
   >
-  <Modal v-if="dlDone" title="신청서 업로드 안내" @close="dlDone = null"
+  <Modal v-if="dlDone" title="신청서 업로드 안내" compact @close="dlDone = null"
     ><div class="next-todo" id="next-todo">
-      <p class="nt-lead">스캔한 날인본을 올려 주세요.</p>
+      <p class="nt-lead">날인한 신청서를 스캔해 올려 주세요.</p>
       <div class="nt-main">
         <small>올리는 곳 (로그인 후)</small>
-        <p class="nt-path">
+        <p class="nt-path cm-key">
           <b>[마이페이지]</b><span aria-hidden="true">›</span><b>구매 이력</b><span aria-hidden="true">›</span
           ><b class="nt-btn">[날인본 업로드]</b>
         </p>
@@ -274,9 +274,9 @@
           문서번호 <b>{{ dlDone }}</b>
         </p>
       </div>
-      <small class="muted">날인한 신청서와 문서번호가 같은 건에 올려 주세요.</small>
+      <small class="muted">문서번호가 같은 건에 올려 주세요.</small>
       <p class="upnow">
-        날인본이 이미 준비되었다면
+        날인본이 준비되었다면
         <a
           href="#"
           data-act="upnow"
@@ -795,10 +795,10 @@ async function download() {
   font-size: 13.5px;
 }
 .nt-lead {
-  margin: 0 0 12px;
+  margin: 0 0 8px;
 }
 .nt-main {
-  padding: 16px;
+  padding: 12px;
   border: 2px solid var(--navy);
   border-radius: 10px;
   background: #fff;
@@ -810,15 +810,13 @@ async function download() {
   justify-content: center;
   align-items: center;
   gap: 4px 10px;
-  margin: 6px 0;
-  font-size: 18px;
+  margin: 4px 0;
 }
 .nt-btn {
   color: #1d4ed8;
 }
 .nt-doc {
   margin: 0;
-  font-size: 15px;
 }
 .nt-main + small {
   display: block;
@@ -1055,8 +1053,6 @@ async function download() {
   background: var(--tint);
   border-radius: 8px;
   padding: 12px 14px;
-  margin-top: 10px;
-  font-size: 14px;
 }
 .next-todo ol {
   margin: 6px 0 6px;
@@ -1070,8 +1066,7 @@ async function download() {
   color: #64748b;
 }
 .next-todo .upnow {
-  margin: 8px 0 0;
-  font-size: 13px;
+  margin: 6px 0 0;
   color: #64748b;
 }
 </style>

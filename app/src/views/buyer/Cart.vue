@@ -130,13 +130,13 @@
     </div>
   </section>
   <PriceChanged v-if="changed" :changes="changed.list" @close="cancelChange" @accept="acceptChange" />
-  <Modal v-if="delAsk" title="견적 카트에서 삭제" @close="delAsk = null"
+  <Modal v-if="delAsk" title="견적 카트에서 삭제" compact @close="delAsk = null"
     ><div id="cart-del">
       <p>
         <b class="nm1" style="--nmw: 60%" :title="delAsk.product.name_ko">{{ delAsk.product.name_ko }}</b>
         <span class="muted"> CAS No. {{ delAsk.product.cas_no }} · {{ bandText(delAsk.order) }}</span>
       </p>
-      <p>견적 카트에서 정말 삭제할까요?</p>
+      <p>이 물질을 카트에서 삭제할까요?</p>
     </div>
     <template #foot
       ><button class="btn ghost" @click="delAsk = null">취소</button

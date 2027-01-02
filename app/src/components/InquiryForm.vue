@@ -34,7 +34,7 @@
       </button></template
     >
   </Modal>
-  <Modal v-else title="문의가 접수되었습니다" @close="$emit('close')"
+  <Modal v-else title="문의가 접수되었습니다" compact @close="$emit('close')"
     ><div class="center-msg">
       <div class="big">✉️</div>
       <p>
@@ -45,9 +45,7 @@
         >
       </p>
       <p>담당자가 연락드리겠습니다.</p>
-      <p class="muted" style="font-size: 13px">
-        문의 내용은 K-REACH 대표 메일로 전달되었으며, 마이페이지 [문의 목록]에서 다시 볼 수 있습니다.
-      </p>
+      <p class="cm-sub">마이페이지 [문의 목록]에서 다시 볼 수 있습니다.</p>
     </div>
     <template #foot><button class="btn primary" @click="$emit('close')">확인</button></template></Modal
   >

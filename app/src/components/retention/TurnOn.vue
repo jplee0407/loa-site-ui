@@ -1,11 +1,10 @@
 <!-- 보관정보 삭제를 켤 때: 지금 바로 지울지, 시간을 예약할지 고른다 (FR-94) -->
 <template>
-  <Modal :title="item.name + ' 삭제를 켤까요?'" @close="$emit('close')"
+  <Modal :title="item.name + ' 삭제를 켤까요?'" compact @close="$emit('close')"
     ><p>
-      {{ item.period }} 정보 <b>{{ num(row.target_cnt) }}건</b>을 지우고, 그 뒤로는 끌 때까지 매일 새벽 3시 30분에 계속
-      지웁니다.
+      {{ item.period }} 정보 <b>{{ num(row.target_cnt) }}건</b>을 지우고, 끌 때까지 매일 새벽 3시 30분에 지웁니다.
     </p>
-    <p class="muted">지우는 정보: {{ item.text }}</p>
+    <p class="cm-sub">지우는 정보: {{ item.text }}</p>
     <fieldset class="to-when">
       <legend>언제 지울까요?</legend>
       <label><input v-model="when" type="radio" value="NOW" id="to-now" /> 지금 바로</label>

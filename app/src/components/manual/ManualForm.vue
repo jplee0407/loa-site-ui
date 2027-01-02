@@ -62,7 +62,7 @@
             <td>{{ p.sale_yn === 'Y' ? hazardText(p) : '-' }}</td>
             <td class="right">
               <button v-if="p.sale_yn === 'Y'" class="btn sm primary" type="button" @click="open(p.product_id)">
-                상세 보기</button
+                견적 조건 선택</button
               ><span v-else class="muted">판매하지 않음</span>
             </td>
           </tr>

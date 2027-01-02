@@ -85,6 +85,7 @@ async def main():
         ok('신규 회원 로그인', '시험자' in await pg.inner_text('.head-nav'))
         await pg.goto(U + 'search?q=7440-02-0'); await W(pg); await pg.click('#results tbody tr >> nth=0 >> .btn'); await W(pg, 900)
         ok('대기업 수입인지 20만원', '200,000' in await pg.inner_text('.modal [data-item=STAMP]'))
+        ok('FR-03 판매 물질의 버튼과 창 제목은 견적 조건 선택', await pg.inner_text('.modal header h2') == '견적 조건 선택' and '견적 조건 선택' in await pg.inner_text('#results tbody'))
         await pg.click('.modal [data-act=add]'); await W(pg, 900); ok('TC-M5-01 카트 담기', '담았습니다' in await pg.inner_text('.modal'))
         # 같은 물질을 다시 담으면 확인 창 (FR-14): 취소하면 안 담기고, [추가로 담기]면 담김
         await pg.goto(U + 'search?q=7440-02-0'); await W(pg); await pg.click('#results tbody tr >> nth=0 >> .btn'); await W(pg, 900); await pg.click('.modal [data-act=add]'); await W(pg, 900)
@@ -93,7 +94,7 @@ async def main():
         await pg.click('.modal [data-act=add]'); await W(pg, 900); await pg.click('[data-dup=add]'); await W(pg, 900); ok('견적 카트 중복: 추가로 담기', '담았습니다' in await pg.inner_text('.modal'))
         await pg.goto(U + 'cart'); await W(pg, 1200); nk = await pg.locator('#cart tbody tr:has-text("7440-02-0")').count(); ok('견적 카트 중복: 2줄', nk == 2, nk); na = await pg.locator('#cart tbody .chk').count(); nc = await pg.locator('#cart tbody .chk:checked').count(); ok('TC-M5-31 이어서 담은 물질은 모두 선택', na == nc >= 2, (na, nc))
         await pg.locator('#cart tbody tr:has-text("7440-02-0") >> nth=0 >> button.del').click(); dq = await pg.inner_text('#cart-del'); await pg.locator('.modal footer .btn.ghost').click(); await W(pg, 300)  # 뒤 시험을 위해 하나 지움
-        ok('TC-M5-32 삭제(×)는 먼저 묻고, 취소하면 그대로', '정말 삭제할까요' in dq and '신청은 취소되지' not in dq and await pg.locator('#cart tbody tr:has-text("7440-02-0")').count() == 2, dq)
+        ok('TC-M5-32 삭제(×)는 먼저 묻고, 취소하면 그대로', '카트에서 삭제할까요' in dq and '신청은 취소되지' not in dq and await pg.locator('#cart tbody tr:has-text("7440-02-0")').count() == 2, dq)
         await pg.locator('#cart tbody tr:has-text("7440-02-0") >> nth=0 >> button.del').click(); await pg.click('#cart-del-ok'); await W(pg, 1200)
         ok('견적 카트 중복: 하나 지우면 1줄', await pg.locator('#cart tbody tr:has-text("7440-02-0")').count() == 1)
 
@@ -168,7 +169,7 @@ async def main():
         fn3 = (await d.value).suggested_filename; ok('신청서: 고친 뒤 받으면 v2 (앞부분 같음)', fn3 == fn.replace('-v1.pdf', '-v2.pdf'), fn3); await W(pg, 800)
         nt = await pg.inner_text('#next-todo')
         if os.environ.get('SHOT_DIR'): await pg.screenshot(path=os.path.join(os.environ['SHOT_DIR'], 'shot_pdf_done.png'))
-        ok('TC-M6-30 PDF 내려받은 뒤: 바로 올리기 대신 다음 할 일(마이페이지 구매 이력에서 [날인본 업로드])과 올릴 위치 안내 (FR-27)', all(t in nt for t in ('스캔한 날인본', '마이페이지', '구매 이력', '[날인본 업로드]', '지금 올리기')) and '품의' not in nt and await pg.locator('.modal footer a.btn.primary:has-text("마이페이지")').count() == 1, nt.replace('\n', ' ')[:200])
+        ok('TC-M6-30 PDF 내려받은 뒤: 바로 올리기 대신 다음 할 일(마이페이지 구매 이력에서 [날인본 업로드])과 올릴 위치 안내 (FR-27)', all(t in nt for t in ('스캔해 올려 주세요', '마이페이지', '구매 이력', '[날인본 업로드]', '지금 올리기')) and '품의' not in nt and await pg.locator('.modal footer a.btn.primary:has-text("마이페이지")').count() == 1, nt.replace('\n', ' ')[:200])
         await W(pg, 600); ub = await pg.inner_text('#up-badge') if await pg.locator('#up-badge').count() else ''
         ok('TC-M6-31 머리글 [마이페이지] 옆 업로드 대기 표시 (FR-27)', ub.startswith('업로드 대기'), ub)
         await pg.click('[data-act=upnow]'); await W(pg, 500)
@@ -214,7 +215,7 @@ async def main():
         if os.environ.get('SHOT_DIR'): await pg.screenshot(path=os.path.join(os.environ['SHOT_DIR'], 'shot_quote_expired.png'))
         ok('TC-M7-23 유효기간이 지난 견적은 만료 표시, 열면 다시 발급 안내', '만료' in vd and '유효기간' in bn and '다시 발급' in bn, [vd, bn[:60]])
         await pg.locator('.modal:has(.qdoc) footer .btn.ghost').click(); await W(pg, 300)
-        await pg.click('.seg button >> nth=0'); await W(pg, 300); await pg.click('#buy tbody tr >> nth=0 >> a'); await W(pg, 1200); await pg.click('#cancel'); await W(pg, 300); cq = await pg.inner_text('.modal'); ok('FR-28 접수한 신청의 취소 창: 세금계산서 발행 뒤에는 담당자에게', '세금계산서를 발행한 뒤' in cq and '담당자에게 연락' in cq, cq); await pg.click('.modal [data-ok]'); await W(pg, 1500)
+        await pg.click('.seg button >> nth=0'); await W(pg, 300); await pg.click('#buy tbody tr >> nth=0 >> a'); await W(pg, 1200); await pg.click('#cancel'); await W(pg, 300); cq = await pg.inner_text('.modal'); ok('FR-28 접수한 신청의 취소 창: 세금계산서 발행 뒤에는 담당자에게', '세금계산서를 발행했다면' in cq and '담당자에게 연락' in cq, cq); await pg.click('.modal [data-ok]'); await W(pg, 1500)
         ok('TC-M7-02 구매신청 취소', '취소' in await pg.inner_text('#pinfo'))
         dt = await dates('#pinfo dl > :nth-child(-n+2)'); ok('TC-M7-29 구매건 자세히 보기: 맨 위에 신청일과 시간(FR-27)', dt[0] == '신청일' and DT.match(dt[1]), dt)
         await pg.goto(U + 'myinfo'); await W(pg, 900); await pg.fill('#mi-phone', '010-9999-8888'); await pg.click('form.save .btn.primary >> nth=0'); await W(pg, 800); await pg.fill('#mc-ctel', '02-888-1234'); await pg.click('#mc-save'); await W(pg, 900)

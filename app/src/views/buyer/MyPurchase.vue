@@ -93,12 +93,12 @@
     </div>
   </section>
   <UploadDone v-if="done" :amount="a ? a.quote.bill_krw : null" @close="done = false" />
-  <Modal v-if="cancelAsk" title="구매신청을 취소할까요?" @close="cancelAsk = false"
+  <Modal v-if="cancelAsk" title="구매신청을 취소할까요?" compact @close="cancelAsk = false"
     ><template v-if="curUp"
-      ><p>담당자에게 취소 메일이 가며, 다시 작성하면 새 구매건이 됩니다.</p>
-      <p>세금계산서를 발행한 뒤에는 취소를 누르지 말고 담당자에게 연락해 주세요.</p></template
+      ><p>담당자에게 취소 메일이 갑니다. 다시 작성하면 새 구매건이 됩니다.</p>
+      <p>세금계산서를 발행했다면 취소하지 말고 담당자에게 연락해 주세요.</p></template
     >
-    <p v-else>접수 전이라 담당자에게는 알리지 않으며, 다시 작성하면 새 구매건이 됩니다.</p>
+    <p v-else>담당자에게는 알리지 않습니다. 다시 작성하면 새 구매건이 됩니다.</p>
     <template #foot
       ><button class="btn ghost" @click="cancelAsk = false">아니요</button
       ><button class="btn danger" data-ok @click="cancel">취소하기</button></template

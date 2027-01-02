@@ -236,13 +236,13 @@
       >
     </div>
   </div>
-  <Modal v-if="asking" title="은행 환율 가져오기를 중단할까요?" @close="asking = false">
-    <p>다시 시작할 때까지 자동 갱신과 [지금 환율 가져오기]가 모두 멈추고, 지금 환율을 계속 씁니다.</p>
+  <Modal v-if="asking" title="은행 환율 가져오기를 중단할까요?" compact @close="asking = false">
+    <p>다시 시작할 때까지 아래 환율을 계속 씁니다.</p>
     <p v-if="!cur.none">
       <b>USD {{ num(cur.usd_applied) }}원 · EUR {{ num(cur.eur_applied) }}원</b> (적용 환율)
     </p>
     <template #foot
-      ><button type="button" class="btn" @click="asking = false">취소</button
+      ><button type="button" class="btn ghost" @click="asking = false">취소</button
       ><button type="button" class="btn primary" id="fx-feed-ok" :disabled="busy" @click="switchFeed(false)">
         중단
       </button></template

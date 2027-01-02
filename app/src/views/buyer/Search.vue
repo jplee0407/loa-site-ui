@@ -40,7 +40,8 @@
               row.cas_invalid ? 'CAS 번호를 확인해 주세요' : '검색 결과 없음'
             }}</span
             ><template v-else
-              ><button class="btn sm primary" @click="open(row)">상세 보기</button
+              ><button class="btn sm primary open-btn" @click="open(row)">
+                {{ row.sale_yn === 'Y' ? '견적 조건 선택' : '상세 보기' }}</button
               ><button
                 v-if="isMember && row.cas_no"
                 type="button"
@@ -141,6 +142,9 @@ function open(p) {
 watch(() => route.query.q, load, { immediate: true });
 </script>
 <style scoped>
+.open-btn {
+  min-width: 94px; /* 문구가 달라도 별표의 자리를 맞춘다 */
+}
 .fav-star {
   margin-left: 6px;
   padding: 0 6px;

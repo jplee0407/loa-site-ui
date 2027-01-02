@@ -96,12 +96,15 @@
     </div>
   </section>
   <PriceChanged v-if="changed" :changes="changed.list" @close="cancelChange" @accept="acceptChange" />
-  <Modal v-if="asking" title="견적 카트에서 삭제" @close="asking = null"
-    ><p id="mq-del">
-      <b class="nm1" style="--nmw: 100%" :title="asking.product.name_ko">{{ asking.product.name_ko }}</b>
-      <span class="muted">{{ bandText(asking.order) }}</span><br />이 고객사의 카트에서 삭제할까요? 이미 발급한 견적서는
-      이력에 남습니다.
-    </p>
+  <Modal v-if="asking" title="견적 카트에서 삭제" compact @close="asking = null"
+    ><div id="mq-del">
+      <p>
+        <b class="nm1" style="--nmw: 100%" :title="asking.product.name_ko">{{ asking.product.name_ko }}</b>
+        <span class="muted"> · {{ bandText(asking.order) }}</span>
+      </p>
+      <p>이 고객사의 카트에서 삭제할까요?</p>
+      <p class="cm-sub">발급한 견적서는 이력에 남습니다.</p>
+    </div>
     <template #foot
       ><button class="btn ghost" @click="asking = null">취소</button
       ><button class="btn danger" id="mq-del-ok" @click="remove">카트에서 삭제</button></template

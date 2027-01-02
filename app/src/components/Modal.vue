@@ -18,6 +18,6 @@
   ></Teleport>
 </template>
 <script setup>
-defineProps({ title: String, wide: Boolean, a4: Boolean, stick: Boolean, tight: Boolean, compact: Boolean }); // stick: 아래 버튼 줄을 늘 보이게, tight: 위아래 여백을 줄임, compact: 글자와 간격을 줄임(카트에 담을 때의 창)
+defineProps({ title: String, wide: Boolean, a4: Boolean, stick: Boolean, tight: Boolean, compact: Boolean }); // stick: 아래 버튼 줄을 늘 보이게, tight: 위아래 여백을 줄임, compact: 묻거나 알리기만 하는 창(본문 13px). 입력칸이 있는 창에는 쓰지 않음
 defineEmits(['close']);
 </script>

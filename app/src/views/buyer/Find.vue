@@ -26,13 +26,10 @@
       </div>
     </div>
   </section>
-  <Modal v-if="done" title="메일을 보냈습니다" @close="done = null"
-    ><p>
-      입력하신 이메일로 {{ done.kind === 'id' ? '아이디를' : '임시 비밀번호를' }} 보내 드렸습니다. 메일이 보이지 않으면
-      스팸함도 확인해 주세요.<template v-if="done.kind === 'pw'">
-        로그인 후 [내 정보]에서 비밀번호를 변경해 주세요.</template
-      >
-    </p>
+  <Modal v-if="done" title="메일을 보냈습니다" compact @close="done = null"
+    ><p>입력하신 이메일로 {{ done.kind === 'id' ? '아이디를' : '임시 비밀번호를' }} 보냈습니다.</p>
+    <p v-if="done.kind === 'pw'">로그인한 뒤 [내 정보]에서 비밀번호를 바꿔 주세요.</p>
+    <p class="cm-sub">메일이 없으면 스팸함을 확인해 주세요.</p>
     <TestNote v-if="done.test" plain
       >메일 내용: <b class="tcode">{{ done.test }}</b></TestNote
     >
