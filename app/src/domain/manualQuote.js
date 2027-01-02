@@ -1,4 +1,5 @@
 // 견적·신청서 수기발급 규칙 (FR-91, SCR-A-18). 운영 서버의 manual 폴더도 같은 규칙
+import { hazardText, simpleText } from './order';
 import { bizNoCheck, BIZNO_MSG } from './bizno';
 import { byFound } from './search';
 import { localYmd } from './format';
@@ -69,3 +70,11 @@ export function recentMonths(months, today = new Date()) {
   start.setMonth(start.getMonth() - months);
   return { from: localYmd(start), to: localYmd(today) };
 }
+
+const yn = flag => (flag ? 'Y' : 'N');
+/** 견적서를 발급한 때의 발암 여부와 간소화 여부. 예전 견적서에는 비발암 값이 없어 발암 여부만으로 정한다
+ * @param {{carc?: boolean, noncarc?: boolean, simple?: boolean}} product 견적서에 저장한 물질 */
+export const quotedTraits = ({ carc, noncarc, simple }) => ({
+  hazard: hazardText({ carc_yn: yn(carc), noncarc_yn: noncarc == null ? undefined : yn(noncarc) }),
+  simple: simpleText({ simple_yn: yn(simple) })
+});

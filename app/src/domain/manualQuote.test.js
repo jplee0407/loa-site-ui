@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { companyError, feeSizeOf, findHistory, quoteParts } from './manualQuote';
+import { companyError, feeSizeOf, findHistory, quoteParts, quotedTraits } from './manualQuote';
 
 const company = {
   size: 'MIDSIZE',
@@ -51,3 +51,13 @@ test('이력 찾기: 기간은 양쪽 날을 포함하고 일부 글자로 찾�
   expect(found(['수기화학', 'M-1'], '2026-12-05', { ...query, q: 'm-1' })).toBe(true);
   expect(found(['수기화학'], '2026-12-05', { ...query, q: '톨루엔' })).toBe(false);
 });
+
+test.each([
+  [{ carc: false, noncarc: true, simple: false }, '비발암', '비대상'],
+  [{ carc: true, noncarc: false, simple: true }, '발암', '대상'],
+  [{ carc: true, noncarc: true, simple: false }, '비발암+발암', '비대상'],
+  [{ carc: false, simple: false }, '비발암', '비대상'], // 비발암 값이 없는 예전 견적서
+  [{ carc: true, simple: true }, '발암', '대상']
+])('견적서를 발급한 때의 발암 여부와 간소화 여부 %j', (product, hazard, simple) =>
+  expect(quotedTraits(product)).toEqual({ hazard, simple })
+);

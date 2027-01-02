@@ -121,7 +121,7 @@ import { api } from '@/api';
 import { saveManualApplication, saveManualQuote } from '@/composables/manualDocs';
 import { errMsg, run, toast } from '@/composables/ui';
 import { localYmd, ymdhm } from '@/domain/format';
-import { manualSizeNm, quoteParts } from '@/domain/manualQuote';
+import { manualSizeNm, quotedTraits, quoteParts } from '@/domain/manualQuote';
 
 const props = defineProps({ quoteNo: { type: String, required: true }, startEditing: Boolean });
 const emit = defineEmits(['back', 'dirty']);
@@ -137,8 +137,10 @@ const parts = computed(() => quoteParts(info.value.snapshot)),
   partName = computed(() => (info.value.quote.kind_cd === 'COMBINED' ? '통합 1부' : '1부'));
 const items = computed(() =>
   info.value.items.map((x, i) => {
-    const line = info.value.snapshot.items[i];
-    return { name_ko: x.name_ko, cas_no: x.cas_no, order: line, krw: line.krw };
+    const { items: lines, products } = info.value.snapshot,
+      line = lines[i],
+      traits = quotedTraits(products.find(p => p.id === line.mid));
+    return { name_ko: x.name_ko, cas_no: x.cas_no, ...traits, order: line, krw: line.krw };
   })
 );
 const hasChange = computed(() => items.value.some(x => x.order.reg !== 'NEW')), // 변경등록이 있는지

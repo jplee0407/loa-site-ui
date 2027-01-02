@@ -1,5 +1,5 @@
 # 운영 기능 (2026-12-21 4차): 서비스 중지 안내(FR-80)·실무 담당자 변경 메일(원래·새 담당자)·상품 일괄 등록 양식(작성 가이드 접기)·메일 칸 순서·상품 엑셀 버튼 (로컬 데이터 모드)
-import asyncio, re, sys, io, os, tempfile, datetime, openpyxl, zipfile
+import asyncio, json, re, sys, io, os, tempfile, datetime, openpyxl, zipfile
 from playwright.async_api import async_playwright
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from conf import target, ROW_JS, ROWS_JS, HEADS_JS, save_app, pdf_down, run_parts
 U = target()  # 대상 주소: 명령 뒤 주소 > APP_URL > localhost:4173 (conf.py)
@@ -345,6 +345,11 @@ async def manual(c, pg):
     ok('TC-A18-15 신청서 이력은 물질마다 마지막 버전', await pg.locator('#mq-app tr:has(.qno)').count() == 2 and await pg.locator('#mq-app .btn:has-text("신청서 다운로드")').count() == 2)
     await pg.locator('#mq-app .btn:has-text("고치기")').first.click(); await pg.wait_for_selector('#mq-ok')
     ok('TC-A18-16 [고치기]는 지난번에 적은 값으로 연다', await pg.input_value('#mq-addr') == '부산시 시험구 2' and await pg.input_value('#mq-ceo') == '이대표' and await pg.input_value('#mq-party') == 'PARTY')
+    async def traits(): await pg.goto(U + 'admin/manual-quotes'); await tab('app', '#mq-app tr:has(.qno)'); await pg.locator('#mq-app .btn:has-text("고치기")').first.click(); await pg.wait_for_selector('#mq-quoted tbody tr'); return [(await r.locator('td').all_inner_texts())[1:3] for r in await pg.locator('#mq-quoted tbody tr').all()]
+    seed = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../data/tb_product.json'), encoding='utf-8'))
+    first = await traits(); heads = await pg.locator('#mq-quoted thead th').all_inner_texts(); product = await pg.evaluate("seed => { const k = 'loadb:tb_product', old = localStorage.getItem(k), t = JSON.parse(old) || seed; t.rows.forEach(p => { p.carc_yn = p.simple_yn = 'Y'; p.noncarc_yn = 'N' }); localStorage.setItem(k, JSON.stringify(t)); return old }", seed)
+    after = await traits(); await pg.evaluate("old => old ? localStorage.setItem('loadb:tb_product', old) : localStorage.removeItem('loadb:tb_product')", product); await traits()
+    ok('TC-A18-31 견적서 표에 물질마다 발암·간소화 여부, 상품을 바꿔도 발급한 때의 값', heads[1:3] == ['발암 여부', '간소화 여부'] and first == after == [['비발암', '비대상']] * 2, [heads, first, after])
     await pg.click('#mq-back'); await W(pg, 400)
     await pg.evaluate("() => { const k = 'loadb:tb_manual_quote', t = JSON.parse(localStorage.getItem(k)); t.rows[0].valid_until = '2026-01-02'; localStorage.setItem(k, JSON.stringify(t)); }")
     await pg.goto(U + 'admin/manual-quotes'); await tab('quote', '#mq-quo tr:has(.qno)'); row = await pg.inner_text('#mq-quo tr:has(.qno) >> nth=0'); await tab('app', '#mq-app tr:has(.qno)')
