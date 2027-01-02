@@ -50,8 +50,11 @@ export const hasShortFoot = ctx => ctx.v >= SHORT_FOOT_VERSION;
 /** 이 문서 버전부터 견적서 비고의 글 시작 자리를 맞춘다. 문구와 순서는 그대로다 (2027-01-03) */
 export const ALIGNED_NOTE_VERSION = 15;
 export const alignsNotes = ctx => ctx.v >= ALIGNED_NOTE_VERSION;
+/** 이 문서 버전부터 견적서의 적용 환율 줄 앞에 ※ 대신 달러 그림을 둔다 (2027-01-03) */
+export const RATE_ICON_VERSION = 16;
+export const hasRateIcon = ctx => ctx.v >= RATE_ICON_VERSION;
 /** 새로 발급하는 문서의 버전. 모양이나 금액 규칙을 바꾸면 올려서, 그 전에 발급한 문서를 그때 모양대로 그린다 */
-export const DOC_VERSION = ALIGNED_NOTE_VERSION;
+export const DOC_VERSION = RATE_ICON_VERSION;
 
 /** 문서용 상품(mockProduct)의 가격 → 금액 계산용 */
 export function pricesOf(m) {

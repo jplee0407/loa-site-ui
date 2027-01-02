@@ -2,7 +2,7 @@
 import { BANDS } from './format';
 import { esc, num, fitW } from './docText';
 import { noteLines } from './noteSimilar';
-import { noteLine } from './noteLine';
+import { noteLine, rateLine } from './noteLine';
 import { quoteHead, quoteFoot } from './quoteFrame';
 import {
   bandText,
@@ -140,7 +140,7 @@ function governmentNotes(ctx, items) {
 }
 function notes(ctx, items, foreign) {
   const f = ctx.FX || {},
-    rate = '※ 적용 환율(' + (f.src || '한국수출입은행') + '): USD ' + num(f.USD) + '원, EUR ' + num(f.EUR) + '원';
+    rate = '적용 환율(' + (f.src || '한국수출입은행') + '): USD ' + num(f.USD) + '원, EUR ' + num(f.EUR) + '원';
   return (
     '<div class="qnotes' +
     (alignsNotes(ctx) ? ' aligned' : '') +
@@ -148,7 +148,7 @@ function notes(ctx, items, foreign) {
     commonNotes(ctx, items) +
     productNotes(ctx, items) +
     governmentNotes(ctx, items) +
-    (foreign ? noteLine(ctx, rate, 'fxnote') : '') +
+    (foreign ? rateLine(ctx, rate) : '') +
     '</div>'
   );
 }

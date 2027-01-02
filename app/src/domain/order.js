@@ -20,6 +20,16 @@ export const USE_KIND_NM = { SAME: '용도 변경없음', ADD: '용도 신규추
 /** 견적서 묶음 이름 (순서 고정, FR-85) */
 export const ORDER_GROUPS = { 1: '참조권 비용', 2: '행정수수료', 3: '컨설팅 비용' };
 
+/** 금액 표에 보여 줄 줄: 금액이 있는 줄과, 고르지 않았지만 고를 수 있는 줄(off)
+ * @param {any[]} lines @param {any[]} all 모두 골랐을 때의 줄 */
+export const shownLines = (lines, all) =>
+  lines
+    .map(l => {
+      const other = l.krw == null && all.find(x => x.item_cd === l.item_cd && x.krw != null);
+      return other ? { ...other, off: true } : l;
+    })
+    .filter(l => l.krw != null);
+
 /** 견적서 금액 줄의 이름. 가격 설정·가격 이력(priceGroups.js)도 같은 이름을 쓴다 (FR-43, FR-85) */
 export const LINE_NM = {
   REF: '협의체 참조권',

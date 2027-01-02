@@ -50,6 +50,7 @@ npm run format; npm run lint; npm test; npm run test:cases; npm run check:types;
 npx vite preview --port 4173          # 다른 창에 띄워 둔 채로
 python tests/run_all.py --only buyer,admin   # 화면 테스트는 영향 범위 묶음만
 ```
+- **시험 기준을 먼저 고친다**(2027-01-03 상무): 코드나 화면을 고치면 시험을 돌리기 전에, 바뀐 문구·칸·규칙을 `app/tests`, `app/src/**/*.test.js`, `rules/`, 서버 시험에서 찾아 새 기준으로 고친다. **정해진 변경만** 반영하고, 그 밖의 실패는 기준을 고치지 말고 원인을 찾는다.
 - **시험 범위는 수정 크기에 맞춘다**(12-25 상무). 작은 수정은 모아서 한 번에 시험한다. 금액·권한·보안 시험은 줄이지 않는다. 통과를 본 뒤에 커밋·push한다.
 
 - **필수 시험 `npm run test:cases`(2027-01-02 상무)**: 나올 수 있는 모든 조건의 견적서와 구매신청서(금액, 표시, 비고)를 규칙과 비교한다. **소스를 고치면 크기와 관계없이 늘 돌린다**(서버만 고쳐도). 규칙이 바뀌면 정답(`app/tests/cases/expected*.js`)을 먼저 고친다. 시험을 통과시키려고 정답을 앱에 맞추지 않는다.

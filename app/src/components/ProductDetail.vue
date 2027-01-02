@@ -215,7 +215,9 @@
         </p>
         <p v-else-if="amt && amt.error" class="err" id="order-err" role="alert">{{ amt.error.msg }}</p>
         <template v-else-if="amt">
-          <div id="brk"><OrderLines :lines="amt.lines" :krw="amt.krw" :all="visibleAll" flash /></div>
+          <div id="brk" :style="{ '--rows': tableRows }">
+            <OrderLines :lines="amt.lines" :krw="amt.krw" :all="visibleAll" flash />
+          </div>
           <dl v-if="remake" class="rm-cmp" id="rm-cmp">
             <div>
               <dt>
@@ -234,14 +236,6 @@
           </dl>
           <p v-if="delta && !remake" class="delta" :class="{ down: delta < 0 }" id="delta" role="status">
             {{ deltaTxt }}
-          </p>
-          <p class="muted pd-note">
-            노출평가와 별지 26호는 산업적(전문적) 용도 수를, 추가금액은 전문가/소비자 용도 수를 곱한
-            금액입니다.<template v-if="reg === 'ADD'">
-              용도 추가는 새 용도를 평가하는 금액으로 계산하며, 서류만 필요한 경우에는 담당자가 연락드려
-              조정합니다.</template
-            >
-            <template v-if="amt.foreign"> 외화 항목은 적용 환율로 계산한 원화 금액입니다.</template>
           </p>
         </template>
       </aside>
@@ -339,6 +333,7 @@ import {
   hazardText,
   optText,
   regFullNm,
+  shownLines,
   simpleText,
   USE_KIND_NM,
   usesText,
@@ -366,6 +361,11 @@ const d = ref(null),
   isReady = ref(false),
   amt = ref(null),
   delta = ref(0); // 방금 바꾼 조건으로 늘거나 준 금액
+/** 금액 표의 줄 수(머리글, 묶음 이름, 합계까지). 표를 아래로 늘릴 때 한 줄이 너무 넓어지지 않게 한다 */
+const tableRows = computed(() => {
+  const lines = shownLines(amt.value.lines, visibleAll.value);
+  return 2 + lines.length + new Set(lines.map(l => l.grp)).size;
+});
 const sale = computed(() => !!d.value && d.value.sale_yn === 'Y');
 // 등록 구분 (FR-83): 후발등록 / 변경등록(톤수 상향·용도 추가)
 const reg = computed(() => (sale.value && kind.value === 'CHG' ? chg.value : 'NEW'));
@@ -739,10 +739,6 @@ async function add(confirm) {
   position: sticky;
   top: 12px;
 }
-.pd-note {
-  font-size: 12px;
-  margin: 10px 0 0;
-}
 .sub-t {
   margin: 10px 0 6px;
   font-size: 13px;
@@ -1008,6 +1004,26 @@ async function add(confirm) {
 }
 .foot-sum {
   display: none;
+}
+/* PC: 금액 상자의 아래 끝을 왼쪽에 맞추고 표의 줄 높이를 넓혀 채운다 (2027-01-03) */
+@media screen and (min-width: 801px) {
+  .pd-cols {
+    align-items: stretch;
+  }
+  .pd-sum {
+    display: flex;
+    flex-direction: column;
+    position: static;
+  }
+  #brk {
+    display: flex;
+    flex: 1 1 auto;
+    max-height: calc(var(--rows) * 46px);
+  }
+  #brk :deep(table) {
+    flex: 1;
+    height: 100%;
+  }
 }
 @media screen and (max-width: 800px) {
   .pd-cols {

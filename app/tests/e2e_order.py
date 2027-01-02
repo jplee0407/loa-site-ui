@@ -55,8 +55,8 @@ async def buyer(b):
     a = await amts(pg); ok('TC-ORD-07 용도 추가: 참조권 -, 용도 추가 금액', a['REF'] == '-' and a['RISK'] == '-' and a['EXP'] == '3,000,000', a); await pg.click('.modal [data-act=add]'); await W(pg, 900)
     # 통합 견적서
     await pg.goto(U + 'cart'); await W(pg, 1200); await pg.click('[data-quote=all]'); await W(pg, 2000); q = await pg.inner_text('.modal .qdoc'); reg = await pg.eval_on_selector_all('.modal .q2tab tbody tr', 'e => e.map(r => r.cells[1].innerText.split("\\n")[0])')
-    ok('TC-ORD-08 통합 견적서: 후발등록 먼저, 묶음 순서 1·2·3, 변경등록 비고 소제목', reg == ['후발등록', '변경등록', '변경등록'] and q.find('1. 참조권') < q.find('2. 행정') < q.find('3. 컨설팅') and 0 < q.find('[변경등록]') < q.find('※ 적용 환율('), reg)
-    ok('TC-ORD-111 통합 견적서: 등록 구분·톤수만, 환경공단 안내는 환율 줄 앞에 물질 이름과 함께', '용도 1' not in q and 0 < q.find('[한국환경공단 자료]') < q.find('한국환경공단에 업체 단위') < q.find('※ 적용 환율('), q[q.find('[비고]'):][:200].replace('\n', ' '))
+    ok('TC-ORD-08 통합 견적서: 후발등록 먼저, 묶음 순서 1·2·3, 변경등록 비고 소제목', reg == ['후발등록', '변경등록', '변경등록'] and q.find('1. 참조권') < q.find('2. 행정') < q.find('3. 컨설팅') and 0 < q.find('[변경등록]') < q.find('적용 환율('), reg)
+    ok('TC-ORD-111 통합 견적서: 등록 구분·톤수만, 환경공단 안내는 환율 줄 앞에 물질 이름과 함께', '용도 1' not in q and 0 < q.find('[한국환경공단 자료]') < q.find('한국환경공단에 업체 단위') < q.find('적용 환율('), q[q.find('[비고]'):][:200].replace('\n', ' '))
     ok('TC-ORD-84 통합 견적서 위쪽에 기업 구분', '중소기업(중기업)' in await pg.inner_text('.modal .qcond'))
     ok('TC-ORD-09 구매자 문서에 비판매·α 표현 없음', '비판매' not in q and 'α' not in q); await close(pg)
     # 변경등록 신청서

@@ -64,6 +64,6 @@ export function expectedQuoteNotes({ common, items: chosen, rate }) {
       ...(items.length > 1 ? ['<[한국환경공단 자료] ' + who.join(', ') + '>'] : []),
       ...lines
     ]),
-    ...(rate ? ['※ 적용 환율(시험은행): USD 1,400원, EUR 1,500원'] : [])
+    ...(rate ? ['적용 환율(시험은행): USD 1,400원, EUR 1,500원'] : [])
   ];
 }

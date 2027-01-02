@@ -3653,6 +3653,10 @@ textarea.locked {
   color: #0f172a;
   font-weight: 600;
 }
+.qdoc.qn.v2 .aligned .coin svg {
+  display: inline-block;
+  vertical-align: -2.5px;
+}
 .qdoc.qn.v2 .aligned h4 + p {
   margin-top: 0;
 }

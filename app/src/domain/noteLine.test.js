@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { noteLine, splitMark } from './noteLine';
+import { noteLine, rateLine, splitMark } from './noteLine';
 import { DOC_VERSION } from './docShared';
 
 const now = { v: DOC_VERSION },
@@ -34,6 +34,12 @@ describe('견적서 비고의 한 줄', () => {
       expect(shown(noteLine(old, line))).toBe(line);
     }
     expect(noteLine(now, '기호 없음')).toBe('<p class="nl">기호 없음</p>');
+  });
+  it('적용 환율 줄은 달러 그림으로, 예전 견적서는 ※로 시작한다', () => {
+    expect(rateLine(now, '적용 환율')).toContain('<svg');
+    expect(shown(rateLine(now, '적용 환율'))).toBe('적용 환율');
+    expect(shown(rateLine({ v: 15 }, '적용 환율'))).toBe('※ 적용 환율');
+    expect(rateLine(old, '적용 환율')).toBe('<p class="nl fxnote">※ 적용 환율</p>');
   });
   it('태그로 적은 글은 글자로만 보인다', () => expect(noteLine(now, '* <b>x</b>')).not.toContain('<b>'));
   it('예전 견적서의 줄은 그대로 그린다', () => expect(noteLine(old, '※ 가')).toBe('<p class="nl">※ 가</p>'));
