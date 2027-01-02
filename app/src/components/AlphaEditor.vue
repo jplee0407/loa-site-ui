@@ -3,7 +3,7 @@
   <div class="panel" id="f-alpha">
     <h2>α(노출 시나리오) 안내 박스 <small class="muted">양식 4종 공통</small></h2>
     <p class="muted" style="margin: -4px 0 12px; font-size: 13px">
-      비고에 (α)가 포함된 문장의 하단에 들어갑니다. 상품에 표시한 비발암·발암에 따라 아래 문구 가운데 하나가 나옵니다.
+      비고의 (α) 문장 아래에 들어갑니다. 문구는 물질의 비발암·발암 표시를 따릅니다.
     </p>
     <div class="ae-kinds" role="radiogroup" aria-label="문구 종류">
       <label v-for="[k, name] in ALPHA_KINDS" :key="k"
@@ -27,9 +27,7 @@
           aria-label="α 안내 문구"
         ></textarea>
         <p v-if="wrong.length" class="err" id="alpha-err">{{ wrong[0] }} 자리는 이 문구에 쓸 수 없습니다.</p>
-        <p v-else class="hint">
-          한 줄에 한 문장. { } 자리에는 물질마다 등록한 가격이 들어가고, 가격이 0이면 -로 나옵니다.
-        </p>
+        <p v-else class="hint">한 줄에 한 문장 · { } 자리에는 물질의 가격이 들어감(0원은 -)</p>
       </div>
       <div>
         <p class="ae-pv">나오는 모양 <small class="muted">금액은 예시</small></p>
@@ -37,7 +35,7 @@
       </div>
     </div>
     <div class="btns end">
-      <span v-if="dirty" class="muted" style="font-size: 13px">저장하지 않은 변경이 있습니다</span
+      <span v-if="dirty" class="muted" style="font-size: 13px">저장하지 않은 변경</span
       ><button type="button" class="btn" id="alpha-reset" @click="texts[kind] = DEFAULT_ALPHA_TEXTS[kind].join('\n')">
         처음 문구로</button
       ><button

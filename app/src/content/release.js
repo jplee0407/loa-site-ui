@@ -7,6 +7,11 @@
 /** @type {{ver: string, date: string, items: string[]}[]} */
 export const RELEASES = [
   {
+    ver: '0.98.23',
+    date: '2027-01-02',
+    items: ['참조권 신청서 양식 화면의 안내 문구를 모두 짧게 줄였습니다.']
+  },
+  {
     ver: '0.98.22',
     date: '2027-01-02',
     items: ['참조권 신청서 양식 화면의 원본 파일 안내를 짧게 줄였습니다.']

@@ -92,8 +92,7 @@
       <h2>
         본문
         <small class="muted"
-          >문단을 고치면 오른쪽 미리보기에 바로 반영됩니다. <span v-pre>{{ 업체명 }}</span> 같은 자리표시는 구매자
-          정보로 바뀝니다</small
+          ><span v-pre>{{ 업체명 }}</span> 같은 자리에는 구매자 정보가 들어갑니다</small
         >
       </h2>
       <div class="fe-bar">
@@ -116,10 +115,7 @@
           >저장하지 않은 변경</span
         >
       </div>
-      <p class="fe-help">
-        문단 사이의 <b>＋</b>를 누르면 그 자리에 새 문단이 들어갑니다. 왼쪽 <b>⋮⋮</b>를 끌어 순서를 바꿉니다. Word에서
-        여러 줄을 복사해 붙이면 줄마다 문단으로 나눠 넣습니다(표는 넣지 않음).
-      </p>
+      <p class="fe-help"><b>＋</b> 새 문단 · <b>⋮⋮</b> 끌어서 순서 바꾸기 · 표는 붙여 넣을 수 없음</p>
       <div class="fe-wrap">
         <div class="fe-edit" id="f-body">
           <section v-for="sec in SECS" :key="sec[0]" class="fe-sec" :data-sec="sec[0]">
@@ -239,17 +235,14 @@
               @keydown.enter="toAuto(AUTO[sec[0]].n)"
             >
               <div class="fe-auto-t">
-                🔒 자동 생성 — {{ AUTO[sec[0]].t }} <small>(여기서 고치지 않음 · 누르면 미리보기로 이동)</small>
+                🔒 자동 생성 — {{ AUTO[sec[0]].t }} <small>고칠 수 없음 · 누르면 미리보기로 이동</small>
               </div>
-              <p class="muted" style="margin: 6px 0 0; font-size: 12.5px">
-                오른쪽 미리보기의 이 부분은 예시로 만든 내용입니다. 실제 신청서에는 물질과 회원의 정보가 들어갑니다.
-              </p>
             </div>
           </section>
         </div>
         <div class="fe-prev">
           <div class="fe-prev-h">
-            미리보기 <small class="muted">예시로 만든 내용 · A4 · 문단을 누르면 왼쪽으로 이동</small>
+            미리보기 <small class="muted">예시 내용 · 문단을 누르면 편집할 곳으로 이동</small>
           </div>
           <div class="fe-scroll" ref="scrollBox">
             <div class="fe-paper" id="f-live" :style="{ zoom }" @click="prevClick" v-html="live"></div>
@@ -261,26 +254,18 @@
     <div class="panel" id="f-common">
       <h2>
         [별지 2] 공통 문구
-        <small class="muted"
-          >개별 상품 등록 ④에서 '공통 따름'인 물질에 들어갑니다 · 물질마다 다르면 개별 상품 등록 ④에서 직접 입력</small
-        >
+        <small class="muted">'공통 따름'인 물질에만 들어갑니다 · 물질별 문구는 개별 상품 등록 ④에서 입력</small>
       </h2>
       <div class="form" style="grid-template-columns: 150px 1fr">
         <label>비고 항목</label>
         <div>
-          <textarea
-            class="field"
-            id="c-notes"
-            v-model="common.notes"
-            rows="6"
-            placeholder="한 줄에 한 항목, 번호도 직접 입력 (예: 1. …)"
-          ></textarea
+          <textarea class="field" id="c-notes" v-model="common.notes" rows="6" placeholder="예: 1. …"></textarea
           ><span class="hint">한 줄에 한 항목, 번호도 직접 입력</span>
         </div>
       </div>
     </div>
     <div class="btns end fe-save">
-      <span v-if="dirty" class="muted" style="font-size: 13px">저장하지 않은 변경이 있습니다</span
+      <span v-if="dirty" class="muted" style="font-size: 13px">저장하지 않은 변경</span
       ><PreviewCase id="f-case" v-model="bigCase" /><button
         class="btn"
         type="button"
@@ -297,9 +282,7 @@
     <div class="panel">
       <h2>
         구매자 입력 항목
-        <small class="muted"
-          >구매자가 신청서 화면에서 채울 칸과 자동으로 채울 값 (안내용 · 이 화면에서 고치지 않습니다)</small
-        >
+        <small class="muted">참고용 · 고칠 수 없음</small>
         <button
           class="btn sm"
           type="button"
@@ -319,7 +302,7 @@
       </div>
     </div>
     <div class="panel">
-      <h2>버전 이력 <small class="muted">이미 발급한 신청서는 발급 당시 버전을 유지</small></h2>
+      <h2>버전 이력 <small class="muted">발급한 신청서는 당시 버전 그대로</small></h2>
       <ul class="timeline" id="f-hist">
         <li v-for="v in F.versions" :key="v.version_no">
           v{{ v.version_no }} · {{ ymd(v.reg_dt) }} · {{ v.reg_admin_nm || '기본 양식' }}
