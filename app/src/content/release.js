@@ -7,6 +7,11 @@
 /** @type {{ver: string, date: string, items: string[]}[]} */
 export const RELEASES = [
   {
+    ver: '0.98.32',
+    date: '2027-01-03',
+    items: ['[문의하기] 버튼과 창 제목을 모두 [구매 문의]로 통일했습니다.']
+  },
+  {
     ver: '0.98.31',
     date: '2027-01-03',
     items: ['검색 결과에서 판매하지 않는 물질의 버튼이 [문의하기]로 바뀌었습니다.']

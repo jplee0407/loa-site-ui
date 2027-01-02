@@ -126,13 +126,13 @@ export function orderError(product, prices, o) {
   }
   const st = bandState(product, prices, o.band);
   if (st === 'INQUIRY')
-    return { code: 'INQUIRY', msg: BANDS[o.band] + ' 구간은 별도 문의로 진행합니다. [문의하기]를 이용해 주세요.' };
+    return { code: 'INQUIRY', msg: BANDS[o.band] + ' 구간은 별도 문의로 진행합니다. [구매 문의]를 이용해 주세요.' };
   if (st === 'OFF') return bad('선택하신 톤수 구간은 판매하지 않습니다.');
   // 톤수 상향은 두 구간의 가격 차이를 받으므로 기등록 구간의 가격도 있어야 한다
   if (o.reg === 'UP' && !has(prices, 'T' + from))
     return {
       code: 'INQUIRY',
-      msg: '기등록 톤수구간의 금액이 없어 별도 문의로 진행합니다. [문의하기]를 이용해 주세요.'
+      msg: '기등록 톤수구간의 금액이 없어 별도 문의로 진행합니다. [구매 문의]를 이용해 주세요.'
     };
   return null;
 }

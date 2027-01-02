@@ -83,7 +83,7 @@
           <template #c7="{ row }"
             ><div class="flow">
               <button v-if="bulk(row)" class="btn sm" type="button" :data-ask="row.cart_item_id" @click="asking = row">
-                문의하기</button
+                구매 문의</button
               ><template v-else
                 ><button
                   v-if="row.quote_no"

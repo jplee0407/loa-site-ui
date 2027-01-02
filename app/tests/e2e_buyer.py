@@ -99,7 +99,7 @@ async def main():
         ok('견적 카트 중복: 하나 지우면 1줄', await pg.locator('#cart tbody tr:has-text("7440-02-0")').count() == 1)
 
         await pg.goto(U + 'search?q=108-88-3'); await W(pg); await pg.click('#results tbody tr >> nth=0 >> .btn'); await W(pg, 900); await pg.click('.modal [data-act=add]'); await W(pg, 900)
-        await pg.goto(U + 'search?q=71-43-2'); await W(pg); ok('FR-03 비판매 물질의 버튼은 문의하기', await pg.inner_text('#results tbody tr >> nth=0 >> .btn') == '문의하기'); await pg.click('#results tbody tr >> nth=0 >> .btn'); await W(pg, 900); await pg.click('.modal [data-act=ask]'); await W(pg, 300); await pg.click('.modal [data-act=ask-send]'); await W(pg, 900); ok('TC-M9-01 비판매 문의', '접수되었습니다' in await pg.inner_text('.modal'))
+        await pg.goto(U + 'search?q=71-43-2'); await W(pg); ok('FR-03 비판매 물질의 버튼은 구매 문의', await pg.inner_text('#results tbody tr >> nth=0 >> .btn') == '구매 문의'); await pg.click('#results tbody tr >> nth=0 >> .btn'); await W(pg, 900); h1 = await pg.inner_text('.modal header h2'); await pg.click('.modal [data-act=ask]'); await W(pg, 300); ok('FR-19 비판매 물질의 창 제목은 모두 구매 문의', [h1, await pg.inner_text('.modal header h2')] == ['구매 문의', '구매 문의'], h1); await pg.click('.modal [data-act=ask-send]'); await W(pg, 900); ok('TC-M9-01 비판매 문의', '접수되었습니다' in await pg.inner_text('.modal'))
         await pg.goto(U + 'myinquiries'); await W(pg, 1200); ih = [h.rstrip('▲▼↕ ').strip() for h in await pg.eval_on_selector_all('#inq thead th', 'e => e.map(x => x.textContent)')]
         ir = await pg.eval_on_selector_all('#inq tbody tr', 'e => e.map(r => [...r.cells].map(c => c.innerText.trim()))')
         DT = re.compile(r'^\d{4}-\d\d-\d\d \d\d:\d\d$')

@@ -1,6 +1,6 @@
-<!-- 문의하기 (SCR-M-04-1, FR-19·20): 톤수는 누른 자리에 따라 정해져 있고 내용만 입력(선택). 물질 상세와 견적 카트가 같이 씀 -->
+<!-- 구매 문의 (SCR-M-04-1, FR-19·20): 톤수는 누른 자리에 따라 정해져 있고 내용만 입력(선택). 물질 상세와 견적 카트가 같이 씀 -->
 <template>
-  <Modal v-if="!sent" title="문의하기" @close="$emit('close')">
+  <Modal v-if="!sent" title="구매 문의" @close="$emit('close')">
     <form id="inq-form" @submit.prevent="send">
       <dl class="kv" id="inq-info">
         <dt>물질</dt>

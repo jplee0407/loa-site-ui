@@ -1,4 +1,4 @@
-<!-- 견적 조건 선택. 비판매 물질은 물질 상세 (SCR-P-02-1 로그인 안내 / SCR-M-04 상세) — 목업 detail() 과 같은 구성 -->
+<!-- 견적 조건 선택. 비판매 물질은 구매 문의 (SCR-P-02-1 로그인 안내 / SCR-M-04 상세) — 목업 detail() 과 같은 구성 -->
 <template>
   <Modal v-if="d && d.locked" title="로그인 후 볼 수 있습니다" compact @close="$emit('close')">
     <div class="center-msg">
@@ -14,7 +14,7 @@
   </Modal>
   <Modal
     v-else-if="d && !added && !ask && !dup"
-    :title="remake ? '견적서 재작성' : sale ? '견적 조건 선택' : '물질 상세'"
+    :title="remake ? '견적서 재작성' : sale ? '견적 조건 선택' : '구매 문의'"
     :wide="sale"
     :stick="sale"
     @close="$emit('close')"
@@ -51,15 +51,15 @@
         </template>
       </dl>
     </div>
-    <!-- 문의로만 진행하는 물질: 톤수마다 [문의하기] (FR-19) -->
+    <!-- 문의로만 진행하는 물질: 톤수마다 [구매 문의] (FR-19) -->
     <template v-if="!sale">
-      <p class="note">이 물질은 문의로 진행합니다. 필요한 톤수의 [문의하기]를 누르면 담당자가 연락드립니다.</p>
+      <p class="note">이 물질은 문의로 진행합니다. 필요한 톤수의 [구매 문의]를 누르면 담당자가 연락드립니다.</p>
       <p class="sec">등록 톤수 <small class="muted">(톤/년)</small></p>
       <div class="tons" id="tons">
         <div v-for="b in bandList" :key="b.band" class="ask-row">
           <span>{{ BANDS[b.band] }}</span>
           <button class="btn sm" type="button" data-act="ask" :data-band="b.band" @click="ask = { band: b.band }">
-            문의하기
+            구매 문의
           </button>
         </div>
       </div>
@@ -106,7 +106,7 @@
                       :data-band="b.band"
                       @click="ask = b.ask"
                     >
-                      문의하기
+                      구매 문의
                     </button>
                   </div>
                   <label v-else :class="{ off: b.off }"
@@ -211,7 +211,7 @@
       <aside class="pd-sum" aria-label="금액">
         <h3>금액</h3>
         <p v-if="band == null || (reg === 'UP' && from == null)" class="note" id="no-band">
-          고를 수 있는 톤수 구간이 없습니다. 필요한 구간의 [문의하기]를 이용해 주세요.
+          고를 수 있는 톤수 구간이 없습니다. 필요한 구간의 [구매 문의]를 이용해 주세요.
         </p>
         <p v-else-if="amt && amt.error" class="err" id="order-err" role="alert">{{ amt.error.msg }}</p>
         <template v-else-if="amt">
@@ -378,7 +378,7 @@ const fromList = computed(() => {
   return bandList.value.filter(b => b.band < top);
 });
 const tooLow = b => reg.value === 'UP' && from.value != null && b.band <= from.value; // 톤수 상향은 기존보다 큰 구간만
-// 톤수 고르는 칸: 가격이 없는 구간은 고르는 대신 그 줄에 [문의하기] (FR-16, FR-19)
+// 톤수 고르는 칸: 가격이 없는 구간은 고르는 대신 그 줄에 [구매 문의] (FR-16, FR-19)
 const tonLists = computed(() => {
   const up = reg.value === 'UP';
   const target = {

@@ -29,8 +29,8 @@ async def main():
         # ── 1,000톤 이상: 상세
         await detail(pg, '7440-02-0'); t = await pg.inner_text('.tons')
         ok('TC-INQ-01 상세: 1,000톤 이상은 금액 대신 별도 문의', '별도 문의' in t.split('1,000톤 이상')[-1] and '원' not in t.split('1,000톤 이상')[-1], t.replace('\n', ' '))
-        ok('TC-INQ-02 가격 없는 구간: 고르는 칸 대신 그 줄에 [문의하기], 화면 아래에는 [문의하기] 없음', await pg.locator('#tons input[value="3"]').count() == 0 and await pg.locator('#tons [data-act=ask][data-band="3"]').count() == 1 and await pg.locator('.modal footer [data-act=ask]').count() == 0); await shot(pg, '1-detail-bulk')
-        await detail(pg, '108-88-3'); ok('TC-INQ-19 모든 구간에 가격이 있으면 [문의하기] 없음', await pg.locator('.modal [data-act=ask]').count() == 0)
+        ok('TC-INQ-02 가격 없는 구간: 고르는 칸 대신 그 줄에 [구매 문의], 화면 아래에는 [구매 문의] 없음', await pg.locator('#tons input[value="3"]').count() == 0 and await pg.locator('#tons [data-act=ask][data-band="3"]').count() == 1 and await pg.locator('.modal footer [data-act=ask]').count() == 0); await shot(pg, '1-detail-bulk')
+        await detail(pg, '108-88-3'); ok('TC-INQ-19 모든 구간에 가격이 있으면 [구매 문의] 없음', await pg.locator('.modal [data-act=ask]').count() == 0)
         for _ in range(2):
             await detail(pg, '7440-02-0'); await pg.click('.modal [data-act=add]'); await W(pg, 900)
             if await pg.locator('[data-dup=add]').count(): await pg.click('[data-dup=add]'); await W(pg, 900)
@@ -39,7 +39,7 @@ async def main():
         # ── 1,000톤 이상: 카트
         await pg.goto(U + 'cart'); await W(pg, 1200); await shot(pg, '2-cart')
         big = pg.locator('#cart tbody tr:has-text("1,000톤 이상")'); bt = await big.inner_text()
-        ok('TC-INQ-03 카트 줄: 별도 문의·[문의하기], 견적서·신청서 버튼과 선택 칸 없음', '별도 문의' in bt and '원' not in bt and await big.locator('[data-ask]').count() == 1 and await big.locator('[data-quote-one], a.btn, .chk').count() == 0, bt.replace('\t', ' | ').replace('\n', ' '))
+        ok('TC-INQ-03 카트 줄: 별도 문의·[구매 문의], 견적서·신청서 버튼과 선택 칸 없음', '별도 문의' in bt and '원' not in bt and await big.locator('[data-ask]').count() == 1 and await big.locator('[data-quote-one], a.btn, .chk').count() == 0, bt.replace('\t', ' | ').replace('\n', ' '))
         ok('TC-INQ-04 전체 선택은 견적 가능한 줄만', await pg.is_checked('#chk-all') and await pg.locator('#cart tbody .chk:checked').count() == 1)
         await pg.click('[data-quote=all]'); await W(pg, 1800); q = await pg.inner_text('.modal .qdoc')
         ok('TC-INQ-05 통합 견적서에 1,000톤 이상 줄은 빠짐', '1~10톤' in q and '1,000톤 이상' not in q.split('[비고]')[0]); await pg.locator('.modal footer .btn.ghost').click(); await W(pg, 300)

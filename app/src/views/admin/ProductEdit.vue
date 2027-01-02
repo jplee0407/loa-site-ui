@@ -201,7 +201,7 @@
           <div class="pe-low">
             <ul class="pe-help">
               <li>금액이 없거나 0이면 '-'로 보입니다.</li>
-              <li>시험자료 참조권이 '-'인 톤수는 구매자가 고를 수 없고 [문의하기]가 나옵니다.</li>
+              <li>시험자료 참조권이 '-'인 톤수는 구매자가 고를 수 없고 [구매 문의]가 나옵니다.</li>
             </ul>
             <h3 class="pe-g pg-top">{{ STAMP_TOP }}</h3>
             <div class="pg" id="stamp-ro">

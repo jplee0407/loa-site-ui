@@ -83,7 +83,7 @@ async def lists(p):
     await p.click('#ngrid tbody a >> nth=0'); ok('공지 상세', await wait(p, '#art', '공지') or await p.locator('#art h2').count())
     await p.goto(U + 'notices/999999'); ok('없는 공지 안내', await wait(p, 'main', '공개가 종료된 공지'))
     await p.goto(U + 'search?q=71-43-2'); await p.click('#results tbody tr >> nth=0 >> .btn'); await p.click('.modal [data-act=ask]'); await p.click('.modal [data-act=ask-send]')
-    ok('문의하기', await wait(p, '.modal', '접수되었습니다'))
+    ok('구매 문의', await wait(p, '.modal', '접수되었습니다'))
     await p.goto(U + 'myinquiries'); await p.click('#inq [data-inq]'); ok('보낸 문의 메일', await wait(p, '#inq-mail', '71-43-2'))
     await p.goto(U + 'myinfo'); await p.wait_for_selector('main input'); ok('내 정보', '서버시험(주)' in await p.eval_on_selector_all('main input', 'e => e.map(x => x.value)'))
     await p.fill('#mi-email', 'moved' + str(random.randint(100000, 999999)) + '@example.com'); await p.click('form.save .btn.primary >> nth=0'); ok('이메일 변경: 현재 비밀번호 필요', await wait(p, 'body', '현재 비밀번호를 입력해'))
