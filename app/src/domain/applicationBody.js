@@ -1,7 +1,14 @@
 // 참조권 구매신청서 본문 (FR-83~87). env = { ctx 문서 자료, resolveApp 상품별 문구 고르기 }
 // 현업 원본(화산협·티오이십일, 후발·변경 4종)의 표·문구 구조를 따른다 — 임의로 바꾸지 않는다
 import { esc, num, fitW, nobr, fill } from './docText';
-import { ALPHA_PRICE_VERSION, alphaLines, commonAlphaLines, hasExposurePrice, ownAlphaLines } from './alphaBox';
+import {
+  ALPHA_PRICE_VERSION,
+  alphaLines,
+  commonAlphaLines,
+  hasAlphaMark,
+  hasExposurePrice,
+  ownAlphaLines
+} from './alphaBox';
 import { expItem, hasConsumer, riskDue, testUpgradePart } from './order';
 import {
   TON_LONG,
@@ -19,6 +26,7 @@ import {
   governmentNote,
   splitsUses,
   dashesUnsoldRisk,
+  readsAlphaLookalikes,
   followsOriginal,
   usesAutoNotes,
   usesCommonAlpha
@@ -276,7 +284,8 @@ function alphaBox(ctx, m, order, alpha, hl) {
 /** 비고 목록. α 상자는 (α)를 적은 비고 바로 아래, 없으면 넣지 않는다. 문서 버전 5까지는 없으면 맨 끝에 넣었다 */
 function noteList(ctx, list, box, cls) {
   const own = splitsUses(ctx),
-    at = list.findIndex(t => t.includes('(α)') || (!own && followsOriginal(ctx) && t.includes('별도의 비용이 발생')));
+    isMarked = t => (readsAlphaLookalikes(ctx) ? hasAlphaMark(t) : t.includes('(α)')),
+    at = list.findIndex(t => isMarked(t) || (!own && followsOriginal(ctx) && t.includes('별도의 비용이 발생')));
   return (
     list.map((t, i) => '<p class="' + pCls(t) + cls + '">' + esc(t) + '</p>' + (i === at ? box : '')).join('') +
     (at < 0 && !own ? box : '')

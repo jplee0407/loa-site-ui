@@ -7,6 +7,13 @@
 /** @type {{ver: string, date: string, items: string[]}[]} */
 export const RELEASES = [
   {
+    ver: '0.98.14',
+    date: '2027-01-02',
+    items: [
+      '신청서 비고의 (α)가 모양이 비슷한 다른 글자(ɑ)로 적혀 있어도 비발암·발암 안내 박스가 나옵니다. 새로 만드는 신청서부터 적용됩니다.'
+    ]
+  },
+  {
     ver: '0.98.13',
     date: '2027-01-02',
     items: [

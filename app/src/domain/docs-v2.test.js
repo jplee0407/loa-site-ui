@@ -108,6 +108,14 @@ describe('구매신청서: 물질마다 정한 대로 (문서 버전 6, 12-30)',
     expect(html).toMatch(/별도의 비용\(α\)이 발생한다\.<\/p><table class="abox[^>]*><tr><td><div>상자nc /);
     expect(application(6, product(true, { noncarc: true, carc: true, app: OWN }))).toContain('상자ncc ');
   });
+  it('버전 10부터 (α)를 모양이 비슷한 글자로 적어도 α 상자를 넣는다. 그 전 문서는 그대로', () => {
+    const withMark = mark =>
+      product(true, { noncarc: true, app: { ...OWN, notes: { m: 'cus', list: ['1. 가', '2. 별도의 비용' + mark] } } });
+    for (const mark of ['(α)', '(\u0251)', '( α )', '（α）', '(\u{1d6fc})'])
+      expect(application(10, withMark(mark)), mark).toMatch(/2\. 별도의 비용[^<]*<\/p><table class="abox/);
+    for (const mark of ['', 'α', '(a)']) expect(application(10, withMark(mark)), mark).not.toContain('abox');
+    expect(application(9, withMark('(\u0251)'))).not.toContain('abox');
+  });
   it('각주는 물질에 적은 것만 표 바로 아래, 변경등록은 변경등록 비고', () => {
     const html = application(6, product(true, { app: OWN }));
     expect(html).toContain('foot2">이 물질만의 각주');

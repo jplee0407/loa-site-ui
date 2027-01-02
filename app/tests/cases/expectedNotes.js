@@ -20,7 +20,7 @@ export function expectedFormNotes({ common, product, reg }) {
     lines = [...(at < 0 ? lines : lines.slice(0, at)), ...added, ...pushed];
   }
   const showsBox = product.hasExposurePrice && !product.simple && !product.alphaOff,
-    at = lines.findIndex(l => l.includes('(α)'));
+    at = lines.findIndex(l => l.includes('(α)') || l.includes('(ɑ)')); // 둘째는 모양이 비슷한 다른 글자
   return showsBox && at >= 0
     ? [...lines.slice(0, at + 1), '[α ' + product.hazard + ']', ...lines.slice(at + 1)]
     : lines;

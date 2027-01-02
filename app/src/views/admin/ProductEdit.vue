@@ -438,7 +438,7 @@ import PreviewCase from '@/components/PreviewCase.vue';
 import QuoteModal from '@/components/QuoteModal.vue';
 import QuoteNoteBox from '@/components/QuoteNoteBox.vue';
 import NoteModeBox from '@/components/NoteModeBox.vue';
-import { ALPHA_KINDS, alphaKindOf, commonAlphaLines } from '@/domain/alphaBox';
+import { ALPHA_KINDS, alphaKindOf, commonAlphaLines, hasAlphaMark } from '@/domain/alphaBox';
 import { pricesOf, KECO_NOTE } from '@/domain/docShared';
 import AlphaPreview from '@/components/AlphaPreview.vue';
 import { canEditPrice } from '@/domain/permission';
@@ -544,7 +544,7 @@ const alphaHint = computed(() => {
   if (p.simple_yn === 'Y') return '간소화 등록 물질이라 α 안내 박스를 넣지 않습니다.';
   if (!alphaText.value.length) return '② 가격에 노출평가 금액이 없어 α 안내 박스를 넣지 않습니다.';
   const amount = '금액은 ② 가격에서 자동으로 들어갑니다(후발등록 기준). 문구는 참조권 신청서 양식에서 고칩니다.';
-  return notesNow.value.includes('(α)')
+  return hasAlphaMark(notesNow.value)
     ? amount
     : '후발등록 비고에 (α)가 없어 후발등록 신청서에는 나오지 않습니다. ' + amount;
 });

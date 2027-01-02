@@ -35,12 +35,12 @@ function compare(cases, actual, expected) {
 }
 const GOVERNMENT = [null, '우리 물질 안내\n* 둘째 줄', ''];
 
-const riskLine = alpha => '2. ‘위해성에 관한 자료’ 비용에는 별도의 비용' + (alpha ? '(α)' : '') + '이 발생한다.';
+const riskLine = alpha => '2. ‘위해성에 관한 자료’ 비용에는 별도의 비용' + alpha + '이 발생한다.';
 const FORM_CASES = mix({
   kcia: [true, false],
   reg: ['NEW', 'UP', 'ADD'],
   mode: ['inh', 'cus', 'hide'],
-  noteHasAlpha: [true, false],
+  noteAlpha: ['(α)', '(ɑ)', ''], // 둘째는 모양이 거의 같은 다른 글자(U+0251). 원본 양식에 섞여 있다
   hasRiskLine: [true, false],
   alphaOff: [false, true],
   simple: [false, true],
@@ -52,7 +52,7 @@ const FORM_CASES = mix({
 /** 비고에 위해성 자료 줄이 없는 물질도 있다 */
 const noteSet = (name, c) => [
   '1. ' + name + '이다.',
-  ...(c.hasRiskLine ? [riskLine(c.noteHasAlpha)] : ['2. 다른 비고' + (c.noteHasAlpha ? '(α)' : '') + '이다.']),
+  ...(c.hasRiskLine ? [riskLine(c.noteAlpha)] : ['2. 다른 비고' + c.noteAlpha + '이다.']),
   '3. ' + name + ' 끝'
 ];
 const FORM_NAME = { kc: '화산협 후발', kcc: '화산협 변경', to: '티오이십일 후발', toc: '티오이십일 변경' };
@@ -209,7 +209,7 @@ const formAnswer = c =>
 const quoteAnswer = c => expectedQuoteNotes({ common: COMMON, ...c });
 describe('비고의 모든 조건', () => {
   it('신청서 [별지 2] 비고: 공통·직접·숨김, 환경공단 안내, α 안내 상자', () => {
-    expect(FORM_CASES.length).toBe(10368);
+    expect(FORM_CASES.length).toBe(15552);
     compare(FORM_CASES, formNotes, formAnswer);
   }, 60000);
   it('개별 견적서 [비고]: 공통 → 물질 문구 → 환경공단 → 환율', () => {

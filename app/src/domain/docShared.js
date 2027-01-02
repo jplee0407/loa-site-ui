@@ -32,8 +32,11 @@ export const floorsUpgrade = ctx => ctx.v < SIGNED_UPGRADE_VERSION;
 /** 이 문서 버전부터 신청서 [별지 2]에서 받지 않는 위해성 자료의 비용을 '-'로 적는다: 소비자 용도가 없는 간소화 물질, 가격이 없는 유해성 파트 (2027-01-02) */
 export const NO_RISK_DASH_VERSION = 9;
 export const dashesUnsoldRisk = ctx => ctx.v >= NO_RISK_DASH_VERSION;
+/** 이 문서 버전부터 비고의 (α)를 모양이 비슷한 다른 글자(발음기호 ɑ 등)로 적어도 α 상자를 넣는다 (2027-01-02) */
+export const ALPHA_LOOKALIKE_VERSION = 10;
+export const readsAlphaLookalikes = ctx => ctx.v >= ALPHA_LOOKALIKE_VERSION;
 /** 새로 발급하는 문서의 버전. 모양이나 금액 규칙을 바꾸면 올려서, 그 전에 발급한 문서를 그때 모양대로 그린다 */
-export const DOC_VERSION = NO_RISK_DASH_VERSION;
+export const DOC_VERSION = ALPHA_LOOKALIKE_VERSION;
 
 /** 문서용 상품(mockProduct)의 가격 → 금액 계산용 */
 export function pricesOf(m) {

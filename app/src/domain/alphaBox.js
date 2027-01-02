@@ -4,6 +4,10 @@ import { expBase } from './order';
 
 /** 이 문서 버전부터 α 안내에 등록 가격을 넣는다. 그 전에 발급한 신청서는 발급한 때의 문구 그대로 그린다 */
 export const ALPHA_PRICE_VERSION = 3;
+/** 비고의 (α) 표시. 그리스 문자 α 말고도 눈으로 구분되지 않는 발음기호 ɑ(U+0251), 수학 기호 알파, 전각 괄호를 함께 알아본다 */
+const ALPHA_MARK = /[(（]\s*[\u03b1\u0251\u237a\u{1d6c2}\u{1d6fc}\u{1d736}]\s*[)）]/u;
+/** @param {string} text @returns {boolean} */
+export const hasAlphaMark = text => ALPHA_MARK.test(text);
 const FIXED_AMOUNT = /[\d,]+만원/g; // 원본 문구에 적힌 금액
 const SYMBOL = { EUR: '€ ', USD: '$ ' };
 
