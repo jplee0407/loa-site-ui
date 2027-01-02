@@ -7,6 +7,11 @@
 /** @type {{ver: string, date: string, items: string[]}[]} */
 export const RELEASES = [
   {
+    ver: '0.98.17',
+    date: '2027-01-02',
+    items: ['신청서 작성 화면의 구매 동의사항 제목을 크게 가운데에 놓았습니다.']
+  },
+  {
     ver: '0.98.16',
     date: '2027-01-02',
     items: [

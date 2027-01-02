@@ -61,7 +61,9 @@
               ><span class="nm1" style="--nmw: 40%" :title="m.en">{{ m.en }}</span> · CAS No. {{ m.cas }}</small
             >
           </h2>
-          <h3 class="step-h">구매 동의사항 <small class="muted">구매신청서에 표시되는 항목 · 확인용</small></h3>
+          <h3 class="step-h agree-title">
+            구매 동의사항 <small class="muted">구매신청서에 표시되는 항목 · 확인용</small>
+          </h3>
           <p class="agree-help">구매 항목, 톤수, 용도를 바꾸려면 <b>[견적서 재작성]</b>을 눌러 주세요.</p>
           <table class="sheet" id="agree">
             <thead>
@@ -801,6 +803,15 @@ async function download() {
 .step-h small {
   font-size: 13px;
   font-weight: 400;
+}
+.step-h.agree-title {
+  flex-direction: column;
+  gap: 0;
+  margin: 14px 0 10px;
+  color: #1e3a8a;
+  font-size: 24px;
+  font-weight: 800;
+  text-align: center;
 }
 #qb-remake {
   margin-left: auto;
