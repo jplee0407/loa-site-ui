@@ -1,4 +1,4 @@
-// 견적서의 회사명 줄 (FR-17, 2027-01-02): 회사명 | 대표전화. 홈페이지와 '전화'라는 글자는 적지 않는다
+// 견적서의 회사명 줄과 하단 상자 (FR-17, 2027-01-02). 회사명 | 대표전화: 홈페이지와 '전화'라는 글자는 적지 않는다
 import { expect, it } from 'vitest';
 import { DOC_VERSION } from '../../src/domain/docShared';
 import { quoteDoc } from '../../src/domain/quoteBody';
@@ -41,4 +41,43 @@ it('이미 발급한 견적서(문서 버전 12까지)는 홈페이지와 전화
     company: ['예시화학(주)|www.buyer.example', '판매회사|www.seller.example'],
     bizNo: ['123-45-67890|전화 02-000-0000', '220-81-62517|전화 -']
   });
+});
+
+/** 하단 상자의 글 */
+function foot(version = DOC_VERSION, count = 1) {
+  const QSET = { email: 'help@seller.example' };
+  const ctx = {
+    v: version,
+    issued: '2027-01-02 21:24',
+    products: [product],
+    ITEMS: [],
+    ME: {},
+    SELLER: {},
+    FX: {},
+    QSET
+  };
+  const html = quoteDoc(ctx, Array(count).fill(order), 'Q-20270102-001', count > 1 ? '통합' : '물질별');
+  const box = /<div class="qfoot">([^]*?)<span class="logo">/.exec(html)[1];
+  return box
+    .replace(/<\/div>|<br>/g, '/')
+    .replace(/<\/span>/g, ' ')
+    .replace(/<[^>]+>/g, '')
+    .replace(/\s+/g, ' ')
+    .split('/')
+    .map(line => line.trim())
+    .filter(Boolean);
+}
+it('하단 상자: 안내 한 줄, 견적번호·발급일시·문의 한 줄(개별·통합)', () => {
+  for (const count of [1, 2])
+    expect(foot(DOC_VERSION, count)).toEqual([
+      'LOAHUB 참조권 구매사이트에서 발급한 견적서입니다.',
+      '견적번호 Q-20270102-001 발급일시 2027-01-02 21:24 문의 help@seller.example'
+    ]);
+});
+it('이미 발급한 견적서(문서 버전 13까지)의 하단 상자는 예전 세 줄 그대로', () => {
+  expect(foot(13)).toEqual([
+    '본 견적서는 LOAHUB 참조권 구매사이트에서 발급한 문서입니다.',
+    '견적번호 Q-20270102-001 · 발급일시 2027-01-02 21:24',
+    '문의 help@seller.example (K-REACH 대표 메일)'
+  ]);
 });

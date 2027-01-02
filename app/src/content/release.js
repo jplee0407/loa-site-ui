@@ -7,6 +7,11 @@
 /** @type {{ver: string, date: string, items: string[]}[]} */
 export const RELEASES = [
   {
+    ver: '0.98.26',
+    date: '2027-01-02',
+    items: ['견적서 아래 상자의 글을 두 줄로 줄여 읽기 쉽게 했습니다.']
+  },
+  {
     ver: '0.98.25',
     date: '2027-01-02',
     items: ['견적서의 회사명 옆에 홈페이지 대신 대표전화가 나옵니다. 홈페이지는 더 이상 입력받지 않습니다.']

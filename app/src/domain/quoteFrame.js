@@ -2,13 +2,13 @@
 import { quoteValidUntil } from './quoteValid';
 import { localYmd } from './format';
 import { esc, num, textWidth } from './docText';
-import { showsCompanyTel } from './docShared';
+import { hasShortFoot, showsCompanyTel } from './docShared';
 
 // 고정 문구 (FR-17)
 const SLOGAN = '“사람을 먼저 생각하고, 기술에 도전하는 기업”';
 const TAG = 'Chemical Management Expert Group, TO21';
 const SITE = 'LOAHUB 참조권 구매사이트';
-const MAIL_NM = 'K-REACH 대표 메일';
+const MAIL_NM = 'K-REACH 대표 메일'; // 문서 버전 13까지
 const SEP = '<span class="sep">|</span>';
 const GAP = '<td class="gap"></td>';
 // 담당자 줄: 칸 너비와 글자 크기(px). full.css 의 .qparty td.who 와 같아야 한다
@@ -156,19 +156,34 @@ export function quoteHead(ctx, no, total, manager, showSize = false) {
     '</em>원 (VAT 별도)</div><div class="unit">(단위: 원)</div></div></div>'
   );
 }
+const footItem = (name, value) =>
+  '<span class="nw"><span class="fk">' + name + '</span><span class="fv">' + value + '</span></span>';
+/** 하단 상자의 글: 안내 한 줄, 견적번호·발급일시·문의 한 줄 (FR-17) */
+const footText = (ctx, no) =>
+  '<div><div class="fh">' +
+  SITE +
+  '에서 발급한 견적서입니다.</div><div class="fi">' +
+  footItem('견적번호', esc(no)) +
+  footItem('발급일시', esc(issuedAt(ctx))) +
+  footItem('문의', dash(ctx.QSET.email)) +
+  '</div></div>';
+/** 문서 버전 13까지의 글 */
+const oldFootText = (ctx, no) =>
+  '<div>본 견적서는 <b>' +
+  SITE +
+  '</b>에서 발급한 문서입니다.<br><span class="nw">견적번호 ' +
+  esc(no) +
+  '</span><span class="sep">·</span><span class="nw">발급일시 ' +
+  esc(issuedAt(ctx)) +
+  '</span><br><span class="nw">문의 ' +
+  dash(ctx.QSET.email) +
+  ' (' +
+  MAIL_NM +
+  ')</span></div>';
 export function quoteFoot(ctx, no) {
   return (
-    '<div class="keep qfootw"><div class="qfoot"><div>본 견적서는 <b>' +
-    SITE +
-    '</b>에서 발급한 문서입니다.<br><span class="nw">견적번호 ' +
-    esc(no) +
-    '</span><span class="sep">·</span><span class="nw">발급일시 ' +
-    esc(issuedAt(ctx)) +
-    '</span><br><span class="nw">문의 ' +
-    dash(ctx.QSET.email) +
-    ' (' +
-    MAIL_NM +
-    ')</span></div>' +
+    '<div class="keep qfootw"><div class="qfoot">' +
+    (hasShortFoot(ctx) ? footText(ctx, no) : oldFootText(ctx, no)) +
     logoImg(ctx) +
     '</div><p class="qtag">' +
     TAG +

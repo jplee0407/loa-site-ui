@@ -3203,6 +3203,24 @@ body.svc-body-bg {
   padding: 4px 14px;
   line-height: 1.5;
 }
+.qdoc.qn .qfoot .fh {
+  margin-bottom: 3px;
+  color: #1e3a8a;
+  font-size: 13px;
+  font-weight: 700;
+}
+.qdoc.qn .qfoot .fi {
+  display: flex;
+  gap: 20px;
+}
+.qdoc.qn .qfoot .fk {
+  margin-right: 7px;
+  color: #64748b;
+}
+.qdoc.qn .qfoot .fv {
+  color: #0f172a;
+  font-weight: 600;
+}
 /* 신청서 글꼴은 원본과 같게(12-24 상무): 본문 HY신명조, 제목 한컴바탕.
    크롬은 HY신명조를 'HYSinMyeongJo Medium'(띄어쓰기)으로만 찾으므로 이 이름을 지우지 않는다 */
 .a4doc.v2 {

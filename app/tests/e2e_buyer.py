@@ -133,7 +133,7 @@ async def main():
         ok('TC-M5-07 공급자 주소 2줄(주소1·주소2)', '서초대로350,2층' in party and '(서초동,동아빌라트2타운)' in party)
         nts = await pg.inner_text('.modal .qnotes')
         ok('TC-M5-08 비고 순서: 공통 비고 → 상품 견적서 비고 → 환율', 0 <= nts.find('부가세는 별도') < nts.find('협의체의 공동등록') < nts.find('한국수출입은행'), nts[:200])
-        ok('TC-M5-09 고정 문구(슬로건·발급 사이트·하단 문구)', all(t in qtxt for t in ('사람을 먼저 생각하고', 'LOAHUB 참조권 구매사이트', 'K-REACH 대표 메일', 'Chemical Management Expert Group, TO21')))
+        ok('TC-M5-09 고정 문구(슬로건·발급 사이트·하단 문구)', all(t in qtxt for t in ('사람을 먼저 생각하고', 'LOAHUB 참조권 구매사이트에서 발급한 견적서입니다.', 'Chemical Management Expert Group, TO21')))
         async with pg.expect_download(timeout=90000) as d: await pg.click('.modal footer .btn.primary')
         qf = (await d.value).suggested_filename; ok('견적서 PDF 파일 이름(견적서_회사명_CAS_번호)', __import__('re').search(r'^견적서_[^_]*화학\(주\)_\d+-\d+-\d_Q-\d{8}-\d{3}\.pdf$', qf) is not None, qf)
         pages = len(__import__('re').findall(rb'/Type */Page\b', open(await (await d.value).path(), 'rb').read())); ok('견적서 PDF가 1쪽(맨 뒤에 빈 쪽이 붙지 않음)', pages == 1, pages)
