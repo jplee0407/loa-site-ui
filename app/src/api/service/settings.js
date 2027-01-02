@@ -13,7 +13,6 @@ const SELLER_LABEL = {
   tel_no: '대표 전화',
   fax_no: '팩스',
   email: '대표 이메일',
-  homepage_url: '홈페이지',
   logo_file_id: '로고',
   seal_file_id: '직인'
 };

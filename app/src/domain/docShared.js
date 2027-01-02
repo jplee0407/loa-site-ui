@@ -41,8 +41,11 @@ export const showsTraits = ctx => ctx.v >= QUOTE_TRAITS_VERSION;
 /** 이 문서 버전부터 개별 견적서의 항목 앞에 번호(1.1 형식)를 적는다 (2027-01-02) */
 export const ITEM_NUMBER_VERSION = 12;
 export const showsItemNumbers = ctx => ctx.v >= ITEM_NUMBER_VERSION;
+/** 이 문서 버전부터 견적서의 회사명 옆에 홈페이지 대신 대표전화를 적는다 (2027-01-02) */
+export const COMPANY_TEL_VERSION = 13;
+export const showsCompanyTel = ctx => ctx.v >= COMPANY_TEL_VERSION;
 /** 새로 발급하는 문서의 버전. 모양이나 금액 규칙을 바꾸면 올려서, 그 전에 발급한 문서를 그때 모양대로 그린다 */
-export const DOC_VERSION = ITEM_NUMBER_VERSION;
+export const DOC_VERSION = COMPANY_TEL_VERSION;
 
 /** 문서용 상품(mockProduct)의 가격 → 금액 계산용 */
 export function pricesOf(m) {

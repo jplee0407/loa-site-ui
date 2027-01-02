@@ -106,8 +106,6 @@
               </dd>
               <dt>회사 대표전화</dt>
               <dd>{{ chk.company.company_tel_no || '-' }}</dd>
-              <dt>회사 홈페이지</dt>
-              <dd>{{ chk.company.homepage_url || '-' }}</dd>
               <dt>사업자등록증</dt>
               <dd>{{ chk.biz_file ? '등록됨 (' + chk.biz_file.reg_dt.slice(0, 10) + ')' : '없음' }}</dd>
             </dl>
@@ -202,9 +200,7 @@
               <b>선택 입력</b> · 견적서의 공급받는자 칸에 들어가며, 비워 두면 '-'로 표시됩니다.
             </div>
             <label for="ctel">회사 대표전화</label
-            ><input v-tel id="ctel" v-model="f.company_tel_no" placeholder="02-000-0000" /><label for="curl"
-              >회사 홈페이지</label
-            ><input id="curl" v-model="f.homepage_url" placeholder="www.company.co.kr"
+            ><input v-tel id="ctel" v-model="f.company_tel_no" placeholder="02-000-0000"
           /></template>
         </div>
         <p class="err">{{ err[1] }}</p>
@@ -364,7 +360,6 @@ const f = reactive({
   addr1: '',
   addr2: '',
   company_tel_no: '',
-  homepage_url: '',
   login_id: '',
   member_nm: '',
   position_nm: '',

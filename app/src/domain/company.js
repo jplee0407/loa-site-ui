@@ -10,8 +10,7 @@ export const COMPANY_LABEL = {
   zip_cd: '우편번호',
   addr1: '주소1',
   addr2: '주소2',
-  company_tel_no: '회사 대표전화',
-  homepage_url: '회사 홈페이지'
+  company_tel_no: '회사 대표전화'
 };
 export const COMPANY_KEYS = Object.keys(COMPANY_LABEL);
 /** 비워 둘 수 없는 항목 */

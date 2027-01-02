@@ -183,8 +183,7 @@
         </div>
         <AddrPreview :zip="ed.zip_cd" :road="ed.addr1" :detail="ed.addr2" :ref-text="ed.addr_ref" />
       </div>
-      <label>회사 대표전화</label><input v-tel id="me-ctel" v-model="ed.company_tel_no" /><label>회사 홈페이지</label
-      ><input id="me-url" v-model="ed.homepage_url" /> <label>사업자등록증</label>
+      <label>회사 대표전화</label><input v-tel id="me-ctel" v-model="ed.company_tel_no" /> <label>사업자등록증</label>
       <div>
         <div style="margin-bottom: 6px; font-size: 13px">
           <template v-if="ed.biz_file"

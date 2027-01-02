@@ -111,7 +111,6 @@ export function mockQset(seller, setting, fees) {
     tel: seller.tel_no,
     fax: seller.fax_no,
     email: seller.email,
-    url: seller.homepage_url,
     term: setting.service_term,
     pay: setting.payment_terms,
     valid: validPeriodInForce(setting, localYmd(new Date())), // 화산협 물질
@@ -140,7 +139,6 @@ export function mockMe(m) {
         addr: [m.addr1, m.addr2].filter(Boolean).join(' '),
         phone: m.phone_no,
         title: m.position_nm || '',
-        url: m.homepage_url || '',
         tel: m.company_tel_no || '',
         email: m.email,
         id: m.login_id

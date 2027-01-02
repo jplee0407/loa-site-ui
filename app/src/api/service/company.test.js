@@ -40,7 +40,6 @@ const company = (biz_no, company_nm) => ({
   addr1: '서울',
   addr2: '',
   company_tel_no: '',
-  homepage_url: '',
   biz_file_id: 1,
   upd_dt: '2026-12-20T10:00:00',
   upd_type_cd: 'MEMBER',

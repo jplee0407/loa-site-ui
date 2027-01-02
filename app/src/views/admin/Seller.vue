@@ -36,8 +36,7 @@
             :disabled="!lead"
           /><label class="req">대표 전화</label><input v-tel id="s-tel" v-model="f.tel_no" :disabled="!lead" /><label
             >팩스</label
-          ><input id="s-fax" v-model="f.fax_no" :disabled="!lead" /><label>홈페이지</label
-          ><input id="s-url" v-model="f.homepage_url" :disabled="!lead" />
+          ><input id="s-fax" v-model="f.fax_no" :disabled="!lead" />
         </div>
       </div>
       <div class="panel">

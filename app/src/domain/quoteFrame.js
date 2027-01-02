@@ -2,6 +2,7 @@
 import { quoteValidUntil } from './quoteValid';
 import { localYmd } from './format';
 import { esc, num, textWidth } from './docText';
+import { showsCompanyTel } from './docShared';
 
 // 고정 문구 (FR-17)
 const SLOGAN = '“사람을 먼저 생각하고, 기술에 도전하는 기업”';
@@ -55,6 +56,14 @@ function personLine(name, tel, email) {
     '</span></div></div>'
   );
 }
+/** 회사명 줄: 회사명 | 대표전화. 한 줄에 안 들어가면 전화를 다음 줄에 쓴다 (FR-17) */
+function companyLine(name, tel) {
+  const { width, namePx, textPx, sepWidth } = PERSON;
+  const fits = textWidth(name || '-', namePx, true) + sepWidth + textWidth(tel || '-', textPx) <= width;
+  return '<b>' + dash(name) + '</b>' + (fits ? SEP : '<br>') + nowrap(dash(tel));
+}
+// 문서 버전 12까지의 모양: 회사명 | 홈페이지, 사업자번호 | 전화
+const companyAndHomepage = (name, url) => '<b>' + dash(name) + '</b>' + SEP + dash(url);
 const bizNoAndTel = o => nowrap(dash(o.bizno)) + SEP + nowrap('전화 ' + dash(o.tel));
 
 const whoCells = (left, right) =>
@@ -83,17 +92,19 @@ function partyTable(ctx, manager) {
     [sellerAddr1, sellerAddr2] = addressLines(seller);
   const buyerNm = [buyer.name || '-', buyer.title].filter(Boolean).join(' '),
     managerNm = manager.name + (manager.title && !manager.name.includes(manager.title) ? ' ' + manager.title : '');
-  const company = (nm, url) => '<b>' + dash(nm) + '</b>' + SEP + dash(url);
+  const telByName = showsCompanyTel(ctx),
+    company = (name, o) => (telByName ? companyLine(name, o.tel) : companyAndHomepage(name, o.url)),
+    bizNo = o => (telByName ? nowrap(dash(o.bizno)) : bizNoAndTel(o));
   const sealed = dash(seller.ceo) + '<span class="in">(인)' + sealImg(ctx) + '</span>';
   return (
     '<table class="qparty"><colgroup><col style="width:12%"><col style="width:35%"><col style="width:6%"><col style="width:12%"><col style="width:35%"></colgroup>' +
     '<tr class="hd"><th colspan="2"><span class="tt">공급받는자</span><span class="ts">(구매자)</span></th><th class="gap"></th><th colspan="2"><span class="tt">공급자</span><span class="ts">(판매자)</span></th></tr>' +
     '<tr>' +
-    whoCells(company(buyer.company, buyer.url), company(seller.co, seller.url)) +
+    whoCells(company(buyer.company, buyer), company(seller.co, seller)) +
     '</tr><tr class="co">' +
     whoCells(personLine(buyerNm, buyer.phone, buyer.email), personLine(managerNm, manager.tel, manager.email)) +
     '</tr><tr>' +
-    kvCells('사업자번호', bizNoAndTel(buyer), bizNoAndTel(seller)) +
+    kvCells('사업자번호', bizNo(buyer), bizNo(seller)) +
     '</tr><tr>' +
     kvCells('대표자', dash(buyer.ceo), sealed, 'sealcell') +
     '</tr><tr>' +

@@ -26,7 +26,7 @@ async def main():
         ok('TC-M2-11 사업자등록번호는 숫자만 쳐도 111-22-33332 (하이픈 자동)', bz == '111-22-33332', bz)
         await pg.fill('#bizno', '111-22-33332'); await pg.click('.step >> nth=1 >> .btn.primary'); await W(pg, 300); ok('TC-M2-04 가입 확인 전 진행 차단', '가입 확인' in await pg.inner_text('.step >> nth=1 >> .err'))
         await pg.click('#biz-check'); await W(pg, 500); ok('TC-M2-04 처음 가입하는 회사', '처음 가입' in await pg.inner_text('#biz-msg') and await pg.is_visible('#company'))
-        order = await pg.evaluate("() => { const f = [...document.querySelectorAll('.step')[1].querySelectorAll('input,select')].map(e => e.id); return [f.indexOf('bizno'), f.indexOf('bizfile'), f.indexOf('company'), f.indexOf('addr2'), f.indexOf('ctel'), f.indexOf('curl')]; }")
+        order = await pg.evaluate("() => { const f = [...document.querySelectorAll('.step')[1].querySelectorAll('input,select')].map(e => e.id); return [f.indexOf('bizno'), f.indexOf('bizfile'), f.indexOf('company'), f.indexOf('addr2'), f.indexOf('ctel')]; }")
         ok('TC-M2-06 입력 순서: 사업자번호 → 사업자등록증 → 필수 → 선택', order == sorted(order) and -1 not in order and await pg.is_visible('.step >> nth=1 >> .optsep'), order)
         await pg.fill('#company', '테스트화학(주)'); await pg.fill('#ceo', '이대표'); await pg.select_option('#csize', 'LARGE')
         await pg.click('#addr-btn'); await W(pg, 300); await pg.click('#aq .btn'); await pg.click('#ares li >> nth=0 >> button'); await W(pg, 200); ok('TC-M2-07 주소 검색: 참고항목은 상세주소 옆에 따로 표시', await pg.input_value('#addr1') == '서울특별시 서초구 서초대로 350' and '(서초동, 동아빌라트)' in await pg.inner_text('#addr-ref')); await pg.fill('#addr2', '5층'); av = await pg.inner_text('.addr-full'); ok('TC-M2-13 상세주소를 입력하면 완성된 주소 표시', '서울특별시 서초구 서초대로 350 5층 (서초동, 동아빌라트)' in av and '행정안전부' not in await pg.inner_text('main'), av); await pg.fill('#ctel', '02-111-2222')  # 홈페이지는 비워 둠 → 견적서 '-'
@@ -67,14 +67,14 @@ async def main():
         await pg.goto(U + ''); await W(pg, 300); await pg.goto(U + 'signup'); await W(pg); await pg.check('#agree-all'); await pg.click('.step >> nth=0 >> .btn.primary'); await W(pg, 300)
         await pg.fill('#bizno', '123-45-67890'); await pg.click('#biz-check'); await W(pg, 600); await pg.check('#biz-edit'); await W(pg, 300)
         ok('TC-M2-08 직접 수정 선택: 기존 값이 채워진 입력 칸·모든 담당자 적용 안내', await pg.input_value('#company') == '예시화학(주)' and await pg.input_value('#ceo') == '김대표' and '모든 담당자에게 적용' in await pg.inner_text('#biz-exist'))
-        await pg.fill('#ceo', '박대표'); await pg.fill('#curl', 'www.example-new.com')
+        await pg.fill('#ceo', '박대표'); await pg.fill('#ctel', '02-777-1234')
         await pg.set_input_files('#bizfile', {'name': 'biz-new.png', 'mimeType': 'image/png', 'buffer': b'\x89PNG test'})
         await pg.click('.step >> nth=1 >> .btn.primary'); await W(pg, 300)
         await pg.fill('#uid', 'same03'); await pg.click('#idcheck'); await W(pg, 500); await pg.fill('#pw1', 'testpass12!'); await pg.fill('#pw2', 'testpass12!'); await pg.fill('#mname', '세번째'); await pg.fill('#phone', '010-5555-6666'); await pg.fill('#email', 'same03@example.com')
         await pg.click('#code-send'); await W(pg, 800); code3 = (await pg.inner_text('#ecode-test .tcode')).strip(); await pg.fill('#ecode', code3); await pg.click('#code-ok'); await W(pg, 500); await pg.click('.step >> nth=2 >> .btn.primary'); await W(pg, 1500)
         mm = {m['login_id']: m for m in json.loads(await pg.evaluate("localStorage.getItem('loadb:tb_member')"))['rows']}
         co1 = await company(pg, '123-45-67890'); same = [m for m in mm.values() if m['biz_no'] == '123-45-67890']
-        ok('TC-M2-08 고친 내용이 그 회사의 하나뿐인 정보에 반영, 회원은 모두 같은 회사', len(same) >= 3 and co1['ceo_nm'] == '박대표' and co1['homepage_url'] == 'www.example-new.com' and co1['biz_file_id'] != co0['biz_file_id'] and co1['upd_login_id'] == 'same03', co1)
+        ok('TC-M2-08 고친 내용이 그 회사의 하나뿐인 정보에 반영, 회원은 모두 같은 회사', len(same) >= 3 and co1['ceo_nm'] == '박대표' and co1['company_tel_no'] == '02-777-1234' and co1['homepage_url'] == co0['homepage_url'] and co1['biz_file_id'] != co0['biz_file_id'] and co1['upd_login_id'] == 'same03', co1)
         lg = [l for l in json.loads(await pg.evaluate("localStorage.getItem('loadb:tb_audit_log')"))['rows'] if l['target'] == '회사 정보 123-45-67890'][-1]
         ok('TC-M2-13 감사로그: 전후 내용·소속회사, 이름은 암호화 저장', '대표자: 김대표 → 박대표' in lg['detail'] and '사업자등록증: ' in lg['detail'] and lg['actor_company_nm'] == '예시화학(주)' and str(lg['actor_nm']).startswith('enc:') and lg['actor_id'] == 'same03', lg)
         await pg.goto(U + ''); await W(pg, 300); await pg.goto(U + 'signup'); await W(pg); await pg.check('#agree-all'); await pg.click('.step >> nth=0 >> .btn.primary'); await W(pg, 300)
@@ -129,7 +129,7 @@ async def main():
         await pg.check('#chk-all'); await pg.click('[data-quote=all]'); await W(pg, 2000); ok('TC-M5-03 통합 견적서', await pg.query_selector('.modal .qdoc.q2') is not None)
         qtxt = await pg.inner_text('.modal .qdoc'); ok('견적서 판매자·담당자', '119-81-34254' in qtxt and '최팀장' in qtxt)
         party = (await pg.inner_text('.modal .qparty')).replace(' ', '')
-        ok('TC-M5-06 공급받는자 선택 항목(직책·대표전화, 빈 홈페이지는 -)', '시험자대리' in party and '02-111-2222' in party and '테스트화학(주)|-' in party, party[:160])
+        ok('TC-M5-06 공급받는자 선택 항목(직책, 회사명 옆 대표전화, 홈페이지 없음)', '시험자대리' in party and '테스트화학(주)|02-111-2222' in party and '전화' not in party and 'www.' not in party, party[:160])
         ok('TC-M5-07 공급자 주소 2줄(주소1·주소2)', '서초대로350,2층' in party and '(서초동,동아빌라트2타운)' in party)
         nts = await pg.inner_text('.modal .qnotes')
         ok('TC-M5-08 비고 순서: 공통 비고 → 상품 견적서 비고 → 환율', 0 <= nts.find('부가세는 별도') < nts.find('협의체의 공동등록') < nts.find('한국수출입은행'), nts[:200])
@@ -217,8 +217,8 @@ async def main():
         await pg.click('.seg button >> nth=0'); await W(pg, 300); await pg.click('#buy tbody tr >> nth=0 >> a'); await W(pg, 1200); await pg.click('#cancel'); await W(pg, 300); cq = await pg.inner_text('.modal'); ok('FR-28 접수한 신청의 취소 창: 세금계산서 발행 뒤에는 담당자에게', '세금계산서를 발행한 뒤' in cq and '담당자에게 연락' in cq, cq); await pg.click('.modal [data-ok]'); await W(pg, 1500)
         ok('TC-M7-02 구매신청 취소', '취소' in await pg.inner_text('#pinfo'))
         dt = await dates('#pinfo dl > :nth-child(-n+2)'); ok('TC-M7-29 구매건 자세히 보기: 맨 위에 신청일과 시간(FR-27)', dt[0] == '신청일' and DT.match(dt[1]), dt)
-        await pg.goto(U + 'myinfo'); await W(pg, 900); await pg.fill('#mi-phone', '010-9999-8888'); await pg.click('form.save .btn.primary >> nth=0'); await W(pg, 800); await pg.fill('#mc-url', 'www.test.co.kr'); await pg.click('#mc-save'); await W(pg, 900)
-        await pg.goto(U + ''); await W(pg, 300); await pg.goto(U + 'myinfo'); await W(pg, 900); ok('TC-M8-02 내 정보 선택 항목 저장', await pg.input_value('#mc-url') == 'www.test.co.kr' and await pg.input_value('#mi-pos') == '대리')
+        await pg.goto(U + 'myinfo'); await W(pg, 900); await pg.fill('#mi-phone', '010-9999-8888'); await pg.click('form.save .btn.primary >> nth=0'); await W(pg, 800); await pg.fill('#mc-ctel', '02-888-1234'); await pg.click('#mc-save'); await W(pg, 900)
+        await pg.goto(U + ''); await W(pg, 300); await pg.goto(U + 'myinfo'); await W(pg, 900); ok('TC-M8-02 내 정보 선택 항목 저장', await pg.input_value('#mc-ctel') == '02-888-1234' and await pg.input_value('#mi-pos') == '대리')
         await pg.fill('#pw0', 'testpass12!'); await pg.fill('#pw1', 'newpass34#'); await pg.fill('#pw2', 'newpass34#'); await pg.click('#pwform .btn.primary'); await W(pg, 900); ok('TC-M8 비밀번호 변경', not (await pg.inner_text('#pwerr')).strip())
         mails = json.loads(await pg.evaluate("localStorage.getItem('loadb:tb_mail_log')"))['rows']; kinds = {m['mail_kind_cd'] for m in mails}
         ok('메일 기록(문의·업로드·취소·인증)', {'INQUIRY', 'UPLOAD', 'CANCEL', 'AUTH_CODE'} <= kinds, kinds)

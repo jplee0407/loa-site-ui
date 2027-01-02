@@ -91,9 +91,7 @@
             <AddrPreview :zip="co.zip_cd" :road="co.addr1" :detail="co.addr2" :ref-text="co.addr_ref" />
           </div>
           <label for="mc-ctel">회사 대표전화</label
-          ><input v-tel id="mc-ctel" v-model="co.company_tel_no" placeholder="선택" /><label for="mc-url"
-            >회사 홈페이지</label
-          ><input id="mc-url" v-model="co.homepage_url" placeholder="선택" />
+          ><input v-tel id="mc-ctel" v-model="co.company_tel_no" placeholder="선택" />
           <label :class="{ req: needFile }" for="mc-file">사업자등록증</label>
           <div>
             <p style="margin: 0 0 6px">
