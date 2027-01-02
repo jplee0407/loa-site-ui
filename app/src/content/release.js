@@ -7,6 +7,13 @@
 /** @type {{ver: string, date: string, items: string[]}[]} */
 export const RELEASES = [
   {
+    ver: '0.98.15',
+    date: '2027-01-02',
+    items: [
+      '개별 견적서의 대상 물질 오른쪽에 발암 여부, 등록 구분 오른쪽에 간소화 여부를 적습니다. 등록 조건은 기업 종류를 먼저 적습니다. 새로 발급하는 견적서부터 적용됩니다.'
+    ]
+  },
+  {
     ver: '0.98.14',
     date: '2027-01-02',
     items: [

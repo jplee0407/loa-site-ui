@@ -3,7 +3,17 @@ import { BANDS } from './format';
 import { esc, num, fitW } from './docText';
 import { noteLines } from './noteSimilar';
 import { quoteHead, quoteFoot } from './quoteFrame';
-import { bandText, regFullNm, regNm, cuText, consumerUses, useKindText, ORDER_GROUPS } from './order';
+import {
+  bandText,
+  regFullNm,
+  regNm,
+  cuText,
+  consumerUses,
+  useKindText,
+  hazardText,
+  simpleText,
+  ORDER_GROUPS
+} from './order';
 import {
   calcDoc,
   productOf,
@@ -12,6 +22,7 @@ import {
   hasGovernmentPrice,
   governmentNote,
   splitsUses,
+  showsTraits,
   usesCommonAlpha
 } from './docShared';
 
@@ -155,10 +166,39 @@ function usesText(ctx, o) {
     '개'
   );
 }
-const cond = (ctx, o) =>
-  (o.reg === 'ADD' ? '추가할 ' : useKindText(o) && useKindText(o) + ' · ') +
-  usesText(ctx, o) +
-  (ctx.ME.size ? ' · ' + esc(ctx.ME.size) : '');
+function cond(ctx, o) {
+  const uses = (o.reg === 'ADD' ? '추가할 ' : useKindText(o) && useKindText(o) + ' · ') + usesText(ctx, o),
+    size = ctx.ME.size ? [esc(ctx.ME.size)] : [];
+  return (showsTraits(ctx) ? [...size, uses] : [uses, ...size]).join(' · ');
+}
+/** 상자 오른쪽의 칸(발암 여부, 간소화 여부). 예전 견적서에는 없다 */
+const traitCell = (ctx, name, value) => (showsTraits(ctx) ? '<th>' + name + '</th><td>' + value + '</td>' : '');
+/** 개별 견적서의 가격 표 위 상자 */
+function conditionBox(ctx, it, m) {
+  const yn = flag => (flag ? 'Y' : 'N'),
+    wide = showsTraits(ctx);
+  return (
+    (wide
+      ? '<table class="cbox cbox4"><colgroup><col style="width:15%"><col style="width:53%"><col style="width:14%"><col style="width:18%"></colgroup>'
+      : '<table class="cbox">') +
+    '<tr><th>대상 물질</th><td><b>' +
+    esc(fitW(m.en || m.name, 430, 12, true)) +
+    '</b> (CAS No. ' +
+    esc(m.cas) +
+    ')</td>' +
+    traitCell(ctx, '발암 여부', hazardText({ carc_yn: yn(m.carc), noncarc_yn: yn(m.noncarc) })) +
+    '</tr><tr><th>등록 구분</th><td><b>' +
+    regFullNm(it.reg) +
+    '</b> · ' +
+    bandText(it) +
+    '</td>' +
+    traitCell(ctx, '간소화 여부', simpleText({ simple_yn: yn(m.simple) })) +
+    '</tr><tr><th>등록 조건</th><td' +
+    (wide ? ' colspan="3">' : '>') +
+    cond(ctx, it) +
+    '</td></tr></table>'
+  );
+}
 function quoteOne(ctx, it, no) {
   const m = productOf(ctx, it.mid);
   const rows = [1, 2, 3]
@@ -189,17 +229,7 @@ function quoteOne(ctx, it, no) {
   return (
     '<div class="doc qdoc qn q1 v2">' +
     quoteHead(ctx, no, it.krw, m.qm) +
-    '<table class="cbox"><tr><th>대상 물질</th><td><b>' +
-    esc(fitW(m.en || m.name, 430, 12, true)) +
-    '</b> (CAS No. ' +
-    esc(m.cas) +
-    ')</td></tr><tr><th>등록 구분</th><td><b>' +
-    regFullNm(it.reg) +
-    '</b> · ' +
-    bandText(it) +
-    '</td></tr><tr><th>등록 조건</th><td>' +
-    cond(ctx, it) +
-    '</td></tr></table>' +
+    conditionBox(ctx, it, m) +
     '<table class="qtab q1tab"><colgroup><col style="width:52%"><col style="width:18%"><col style="width:9%"><col style="width:21%"></colgroup><thead><tr><th>구분</th><th>단가(원)</th><th>건수</th><th>금액(원)</th></tr></thead><tbody>' +
     rows +
     '</tbody><tfoot><tr><th colspan="3">총&nbsp;&nbsp;&nbsp;계 (VAT 별도)</th><th class="right">' +

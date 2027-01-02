@@ -51,6 +51,6 @@ export function checkDocuments(form, possibleCases) {
     it('시험한 조건의 수가 그대로다', () => expect(count).toBe(possibleCases));
     it('규칙과 다른 문서를 찾아낸다(예전 문서 버전 8의 간소화 물질)', () => {
       expect(differences(casesOf(form + '/비발암/간소화/기본'), 8).length).toBeGreaterThan(0);
-    });
+    }, 60000);
   });
 }

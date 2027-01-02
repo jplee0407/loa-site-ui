@@ -3131,6 +3131,9 @@ body.svc-body-bg {
   width: 15%;
   background: #f1f5f9;
 }
+.qdoc.v2 .cbox4 {
+  table-layout: fixed;
+}
 .qdoc.qn.v2 .q1tab tbody td {
   padding-top: 1px;
   padding-bottom: 1px;
