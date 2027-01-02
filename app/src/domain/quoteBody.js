@@ -22,6 +22,7 @@ import {
   hasGovernmentPrice,
   governmentNote,
   splitsUses,
+  showsItemNumbers,
   showsTraits,
   usesCommonAlpha
 } from './docShared';
@@ -199,6 +200,9 @@ function conditionBox(ctx, it, m) {
     '</td></tr></table>'
   );
 }
+/** 항목 번호: 묶음 번호와 묶음 안의 순서(1.1). 예전 견적서에는 없다 */
+const itemNumber = (ctx, line, index) =>
+  showsItemNumbers(ctx) ? '<span class="lno">' + line.grp + '.' + (index + 1) + '</span> ' : '';
 function quoteOne(ctx, it, no) {
   const m = productOf(ctx, it.mid);
   const rows = [1, 2, 3]
@@ -212,8 +216,9 @@ function quoteOne(ctx, it, no) {
         it.lines
           .filter(l => l.grp === g)
           .map(
-            l =>
+            (l, i) =>
               '<tr><td class="ind">' +
+              itemNumber(ctx, l, i) +
               esc(l.name) +
               '</td><td class="right">' +
               won(l.unit) +

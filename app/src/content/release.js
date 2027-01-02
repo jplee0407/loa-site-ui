@@ -7,6 +7,11 @@
 /** @type {{ver: string, date: string, items: string[]}[]} */
 export const RELEASES = [
   {
+    ver: '0.98.24',
+    date: '2027-01-02',
+    items: ['개별 견적서의 항목 앞에 번호(1.1, 1.2 …)가 나옵니다. 이미 발급한 견적서는 그대로입니다.']
+  },
+  {
     ver: '0.98.23',
     date: '2027-01-02',
     items: ['참조권 신청서 양식 화면의 안내 문구를 모두 짧게 줄였습니다.']

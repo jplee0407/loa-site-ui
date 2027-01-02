@@ -70,7 +70,7 @@ async def main():
         # 물질별 견적서도 원화만, 8줄 고정 (FR-85)
         await expire_quotes(pg); await pg.goto(U + 'cart'); await W(pg, 1200); await pg.locator('#cart tbody tr:has-text("108-88-3") [data-quote-one]').click(); await W(pg, 2200)
         q1 = await pg.inner_text('.modal .q1tab'); n1 = await pg.locator('.modal .q1tab td.ind').count()
-        ok('TC-M5-21 물질별 견적서: 원화만, 항목 9줄(없으면 -, 소비자 용도 추가금액은 따로)', '€' not in q1 and n1 == 9, n1)
+        ok('TC-M5-21 물질별 견적서: 원화만, 항목 9줄(없으면 -, 소비자 용도 추가금액은 따로), 항목 번호', '€' not in q1 and n1 == 9 and await pg.locator('.modal .q1tab .lno').all_inner_texts() == ['1.1', '1.2', '1.3', '1.4', '2.1', '3.1', '3.2', '3.3', '3.4'], n1)
         await pg.goto(U + 'mypage'); await W(pg, 300)
         # 긴 물질명: 화면·견적서에서 한 줄 + …, 화면은 마우스를 올리면 전체 이름(title)
         LONG = 'Phenol 4,4-(1-methylethylidene)bis-, polymer with 2,2-[(1-methylethylidene)bis(4,1-phenyleneoxymethylene)]bis[oxirane] 반응생성물'

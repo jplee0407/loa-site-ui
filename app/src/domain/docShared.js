@@ -38,8 +38,11 @@ export const readsAlphaLookalikes = ctx => ctx.v >= ALPHA_LOOKALIKE_VERSION;
 /** 이 문서 버전부터 개별 견적서의 상자에 발암 여부와 간소화 여부 칸을 두고, 등록 조건은 기업 종류를 먼저 적는다 (2027-01-02) */
 export const QUOTE_TRAITS_VERSION = 11;
 export const showsTraits = ctx => ctx.v >= QUOTE_TRAITS_VERSION;
+/** 이 문서 버전부터 개별 견적서의 항목 앞에 번호(1.1 형식)를 적는다 (2027-01-02) */
+export const ITEM_NUMBER_VERSION = 12;
+export const showsItemNumbers = ctx => ctx.v >= ITEM_NUMBER_VERSION;
 /** 새로 발급하는 문서의 버전. 모양이나 금액 규칙을 바꾸면 올려서, 그 전에 발급한 문서를 그때 모양대로 그린다 */
-export const DOC_VERSION = QUOTE_TRAITS_VERSION;
+export const DOC_VERSION = ITEM_NUMBER_VERSION;
 
 /** 문서용 상품(mockProduct)의 가격 → 금액 계산용 */
 export function pricesOf(m) {

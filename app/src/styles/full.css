@@ -3139,6 +3139,12 @@ body.svc-body-bg {
   padding-bottom: 1px;
   line-height: 1.5;
 }
+.qdoc.qn .q1tab .lno {
+  display: inline-block;
+  width: 2em;
+  color: #1e3a8a;
+  font-weight: 600;
+}
 .qdoc.qn.v2 .qparty td,
 .qdoc.qn.v2 .qcond td,
 .qdoc.qn.v2 .qcond th {
