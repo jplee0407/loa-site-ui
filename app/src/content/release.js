@@ -7,6 +7,11 @@
 /** @type {{ver: string, date: string, items: string[]}[]} */
 export const RELEASES = [
   {
+    ver: '0.98.22',
+    date: '2027-01-02',
+    items: ['참조권 신청서 양식 화면의 원본 파일 안내를 짧게 줄였습니다.']
+  },
+  {
     ver: '0.98.21',
     date: '2027-01-02',
     items: ['참조권 신청서 양식 화면에서 화산협·티오이십일을 먼저 고르고, 그 아래에서 후발등록·변경등록을 고릅니다.']

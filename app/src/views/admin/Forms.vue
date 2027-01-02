@@ -39,10 +39,7 @@
               style="margin-top: 6px"
               >원본 올리기 (docx)<input type="file" id="f-up" accept=".docx" hidden @change="up('src', $event)"
             /></label>
-            <p class="src-note" id="f-src-note">
-              ℹ 원본 파일은 <b>보관용</b>입니다. 올려도 아래 본문은 바뀌지 않고 <b>버전도 그대로</b>입니다(버전은 본문을
-              저장할 때 올라갑니다). 문구를 고치려면 Word에서 해당 부분을 복사해 본문에 붙여 넣으세요.
-            </p>
+            <p class="src-note" id="f-src-note"><b>보관용</b>입니다. 신청서 문구는 아래 본문에서 고칩니다.</p>
           </dd>
         </dl>
         <details class="src-hist" :open="F.sources.length <= 3">
@@ -900,6 +897,7 @@ watch(
   border-radius: 6px;
   color: #1e3a8a;
   font-size: 12.5px;
+  font-weight: 400;
   line-height: 1.55;
 }
 .src-hist {
