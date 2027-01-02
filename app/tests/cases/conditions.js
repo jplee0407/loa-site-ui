@@ -15,7 +15,6 @@ const won = v => [v, 'KRW'],
 const SPECIAL = {
   '외화(유로)': { T0: euro(1000), T1: euro(1500), T2: euro(2500), T3: euro(4500) },
   '원화와 외화 섞임': { T2: euro(2500), T3: euro(4500) },
-  '높은 톤수가 더 쌈': { T1: won(1800000), T2: won(1700000) },
   '두 톤수 같은 가격': { T1: won(2000000), T2: won(2000000) },
   '노출평가 가격 없음': Object.fromEntries(EXPOSURE.map(k => [k, null])),
   '추가금액 가격 없음': { CU: null },

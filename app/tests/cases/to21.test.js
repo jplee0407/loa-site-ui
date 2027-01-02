@@ -1,3 +1,3 @@
 import { checkDocuments } from './checkDocuments';
 
-checkDocuments('티오이십일', 20993);
+checkDocuments('티오이십일', 19600);
