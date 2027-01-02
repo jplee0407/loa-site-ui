@@ -7,6 +7,11 @@
 /** @type {{ver: string, date: string, items: string[]}[]} */
 export const RELEASES = [
   {
+    ver: '0.98.31',
+    date: '2027-01-03',
+    items: ['검색 결과에서 판매하지 않는 물질의 버튼이 [문의하기]로 바뀌었습니다.']
+  },
+  {
     ver: '0.98.30',
     date: '2027-01-03',
     items: [

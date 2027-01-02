@@ -41,7 +41,7 @@
             }}</span
             ><template v-else
               ><button class="btn sm primary open-btn" @click="open(row)">
-                {{ row.sale_yn === 'Y' ? '견적 조건 선택' : '상세 보기' }}</button
+                {{ row.sale_yn === 'Y' ? '견적 조건 선택' : '문의하기' }}</button
               ><button
                 v-if="isMember && row.cas_no"
                 type="button"
