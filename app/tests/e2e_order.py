@@ -183,7 +183,7 @@ async def fixes2(b):
     ask = low and await pg.locator('#tons input[value="3"]').count() == 0
     if low: await S('bulk'); await pg.click('#tons [data-act=ask][data-band="3"]'); await W(pg, 400); kind = await pg.inner_text('#inq-band'); await pg.click('[data-act=ask-send]'); await W(pg, 1200); sent = '접수되었습니다' in await pg.inner_text('.modal')
     ok('TC-ORD-61 1,000톤 이상: 가격 있으면 담기, 없으면(최대 톤수가 작아도) 문의 접수', hi and ask and kind == '1,000톤 이상' and sent, (hi, low, ask))
-    await detail(pg, '108-88-3'); ok('TC-ORD-62 별지 26호 문구', '(화학물질안전정보(위해성정보) 자료)' in await pg.inner_text('#opts'))
+    await detail(pg, '108-88-3'); ok('TC-ORD-62 별지 26호 문구', '별지 26호 서식 작성 (위해성정보)' in (t := ' '.join((await pg.inner_text('#opts')).split())) and '화학물질안전정보' not in t)
     await pg.check('input[name=band][value="1"]'); await pg.check('input[name=o-exp]'); await W(pg, 500); await pg.click('.modal [data-act=add]'); await W(pg, 900); a = await pg.inner_text('#cart-added'); await S('added')
     ok('TC-ORD-63 담은 뒤 안내: 등록 구분·톤수·용도·선택 항목·금액', all(x in a for x in ('후발등록', '10~100톤', '산업적(전문적) 1개 · 전문가/소비자 0개', '노출평가', '견적금액', '원')), a.replace('\n', ' ')[:120])
     # 견적서 담당자 줄 (FR-17): 이메일은 전화번호와 한 줄, 안 들어가면 다음 줄에 전화번호 첫 숫자에 맞춤
@@ -206,7 +206,7 @@ async def fixes2(b):
     vs = pg.viewport_size; await pg.set_viewport_size({'width': 390, 'height': 844}); await W(pg, 400); w1 = await pg.evaluate(OVER); await S('app-phone'); await pg.click('#qb-remake'); await pg.wait_for_selector('#rm-cmp'); await W(pg, 500); w2 = await pg.evaluate(OVER); await S('remake-phone'); await pg.locator('.modal footer .btn.ghost').click(); await pg.set_viewport_size(vs); await W(pg, 300)
     ok('TC-ORD-95 휴대폰: 신청서와 견적서 재작성 창의 표가 상자나 화면을 넘지 않음', max(w1 + w2) <= 0, (w1, w2))
     await pg.click('#qb-no'); await W(pg, 1500); ok('TC-ORD-66 견적번호를 누르면 화면으로만 보기(PDF 버튼 없음)', await pg.locator('.modal .qdoc').count() == 1 and await pg.locator('.modal footer button:has-text("PDF")').count() == 0); await close(pg)
-    B = "() => [!document.querySelector('#save')?.disabled, !document.querySelector('#pdf').disabled, document.querySelector('#savemsg').innerText.trim()]"
+    B = "() => [!document.querySelector('#save')?.checked, !document.querySelector('#pdf').disabled, document.querySelector('#savemsg').innerText.trim()]"
     b0 = await pg.evaluate(B); await pg.click('#save'); await W(pg, 1100); b1 = await pg.evaluate(B); ok('TC-ORD-67 견적서와 같으면 묻지 않고 저장', await pg.locator('#q-change').count() == 0 and not await pg.is_disabled('#pdf'))
     # 조건은 [견적서 재작성]에서만 바꾼다 (FR-24, 12-29)
     async def table(t): return json.loads(await pg.evaluate("t => localStorage.getItem('loadb:' + t)", t))['rows']
@@ -222,7 +222,14 @@ async def fixes2(b):
     ok('TC-ORD-92 구매건: 기준 견적서 보기·이전 견적번호, 합계는 정부수입인지·부가세를 넣은 청구액', q2 in pv and q1 in pv and '이전 견적서' in pv and bill in pv and q2 in vq, (bill, pv.replace('\n', ' ')[:260]))
     await pg.goto(U + 'application?app=' + str(app['app_id'])); await W(pg, 1600); b2 = await pg.evaluate(B); await S('btn-open')
     await pg.fill('[data-k=no]', '7'); await W(pg, 300); b3 = await pg.evaluate(B); await S('btn-edit'); await pg.click('#save'); await W(pg, 1100); b4 = await pg.evaluate(B); await S('btn-saved')
-    ok('TC-ORD-100 새 신청서는 저장만, 저장한 신청서를 열면 다운로드만(안내 없음), 고치면 저장만, 저장하면 다운로드만과 저장 안내', [x[:2] for x in (b0, b1, b2, b3, b4)] == [[True, False], [False, True], [False, True], [True, False], [False, True]] and b2[2] == '' and '바뀐 내용' in b3[2] and all(x[2].startswith('확인했습니다') for x in (b1, b4)), (b0, b1, b2, b3, b4))
+    ok('TC-ORD-100 새 신청서는 체크 전, 저장한 신청서를 열면 체크된 상태(안내 없음), 고치면 체크가 풀려 다운로드 불가, 체크하면 다운로드와 안내', [x[:2] for x in (b0, b1, b2, b3, b4)] == [[True, False], [False, True], [False, True], [True, False], [False, True]] and b2[2] == '' and '바뀐 내용' in b3[2] and all(x[2].startswith('확인했습니다') for x in (b1, b4)), (b0, b1, b2, b3, b4))
+    # 체크를 풀면 다운로드 불가, 필수 칸이 비면 체크되지 않음, 저장한 뒤 견적서가 바뀌었으면 다시 체크 (FR-24, 2027-01-02)
+    co = await pg.input_value('[data-k=co]'); await pg.click('#save'); await W(pg, 300); off = await pg.evaluate(B); await pg.fill('[data-k=co]', ''); await pg.click('#save'); await W(pg, 500); empty = await pg.evaluate(B); em = await pg.inner_text('#app-msg')
+    await pg.fill('[data-k=co]', co); await pg.click('#save'); await W(pg, 1100); back = await pg.evaluate(B)
+    ok('TC-ORD-136 확인란: 풀면 다운로드 불가, 필수 칸이 비면 체크되지 않고 안내, 채우고 체크하면 다운로드 가능', [x[:2] for x in (off, empty, back)] == [[True, False], [True, False], [False, True]] and '필수 항목 1개' in em, (off, empty, back, em))
+    await pg.evaluate("id => { const k = 'loadb:tb_application', t = JSON.parse(localStorage.getItem(k)); t.rows.find(a => a.app_id === id).quote_no = 'Q-20200101-001'; localStorage.setItem(k, JSON.stringify(t)); }", app['app_id']); await pg.reload(); await W(pg, 1600); nq = await pg.evaluate(B); await pg.click('#save'); await W(pg, 1100); aq = await pg.evaluate(B)
+    tags = await pg.eval_on_selector_all('#agree .ag-tag.must', 'e => e.length'); gray = await pg.eval_on_selector_all('#agree input:checked', "e => [...new Set(e.map(x => getComputedStyle(x).backgroundColor))]")
+    ok('TC-ORD-137 저장한 뒤 견적서를 새로 받았으면 다시 체크해야 함. 체크는 모두 회색, 필수 표시와 추가 선택이 있음', nq[:2] == [True, False] and aq[:2] == [False, True] and tags >= 3 and gray == ['rgb(148, 163, 184)'] and '추가 선택' in await pg.inner_text('#agree') and await pg.locator('#remake-bottom').count() == 1, (nq, aq, tags, gray))
     await pg.fill('[data-k=addr]', '부산시 다른 주소 1'); no = await pg.locator('#co-diff').count() == 0; await pg.fill('[data-k=ceo]', '다른대표'); await W(pg, 200); cd = await pg.inner_text('#co-diff'); await S('codiff'); await save_app(pg); await W(pg, 1100)
     await pg.reload(); await W(pg, 1600); keep = await pg.input_value('[data-k=ceo]'); await pg.goto(U + 'myinfo'); await W(pg, 1000)
     ok('TC-ORD-69 대표이사가 회원 정보와 다르면 안내만(주소는 비교 안 함), 신청서에만 저장', no and '대표이사가' in cd and '내 정보' in cd and keep == '다른대표' and await pg.input_value('#mc-ceo') != '다른대표', cd)

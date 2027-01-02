@@ -10,11 +10,12 @@ export const AGREE_GROUPS = [
 ];
 
 /** 동의 표의 한 줄. control: band 톤수 고르기 / ask 별도 문의 / must 필수 / option 고르기
- * @typedef {{key: string, group: string, name?: string, note?: string, rowspan?: number, band?: number, bandName: string, control: 'band'|'ask'|'must'|'option'}} AgreeRow */
+ * @typedef {{key: string, group: string, name?: string, note?: string, rowspan?: number, band?: number, bandName: string, required: boolean, control: 'band'|'ask'|'must'|'option'}} AgreeRow
+ *   required 꼭 사는 항목이면 '필수', 구매자가 견적할 때 고르는 항목이면 '선택'으로 표시 */
 
 /** 시험자료 참조권 줄: 후발등록은 구간을 고르고, 톤수 상향은 견적서의 구간으로 정해져 있음. 용도 추가는 없음 @returns {AgreeRow[]} */
 function testDataRows(product, prices, order) {
-  const common = { group: 'REFERENCE', name: '시험자료 참조권' };
+  const common = { group: 'REFERENCE', name: '시험자료 참조권', required: true };
   if (order.reg === 'ADD') return [];
   if (order.reg === 'UP') return [{ ...common, key: 'ref', bandName: bandText(order), control: 'must' }];
   const open = BANDS.map((bandName, band) => ({ bandName, band, state: bandState(product, prices, band) })).filter(
@@ -47,20 +48,21 @@ export function agreeRows({ product, prices, order, formKeys, hasAmount }) {
     name,
     note,
     bandName,
+    required: key === 'risk' || (key === 'exp' && product.kcia_yn !== 'Y'), // 비화산협은 노출평가가 필수
     control: 'option'
   });
   /** @returns {AgreeRow} */
-  const must = (key, group, name) => ({ key, group, name, bandName: '-', control: 'must' });
+  const must = (key, group, name) => ({ key, group, name, bandName: '-', required: true, control: 'must' });
   const rows = [
     isNew && formKeys.includes('op') && must('op', 'REFERENCE', '협의체 운영비용'),
     ...testDataRows(product, prices, order),
     riskDue(product, order) && option('risk', 'REFERENCE', risk, '유해성 파트(공통)', '10톤 이상'),
     isNew && formKeys.includes('adm') && must('adm', 'CONSULTING', '참조권 행정비용'),
-    can.doc && option('doc', 'CONSULTING', isNew ? '개별등록서류 작성 대행' : '변경등록 서류 작성 대행', '선택'),
-    can.exp && option('exp', 'CONSULTING', risk, '노출시나리오 작성(선택)', '10톤 이상'),
+    can.doc && option('doc', 'CONSULTING', isNew ? '개별등록서류 작성 대행' : '변경등록 서류 작성 대행', ''),
+    can.exp && option('exp', 'CONSULTING', risk, '노출시나리오 작성', '10톤 이상'),
     isNew && hasAmount('ETC') && must('etc', 'FORM_EXTRA', '별도 시험 비용'),
     hasAmount('STAMP') && option('stamp', 'FORM_EXTRA', '정부수입인지 구매대행', ''),
-    can.f26 && option('f26', 'FORM_EXTRA', '별지 26호 서식 작성', '화학물질안전정보(위해성정보) 자료')
+    can.f26 && option('f26', 'FORM_EXTRA', '별지 26호 서식 작성', '(위해성정보)')
   ];
   const order3 = AGREE_GROUPS.map(g => g.key);
   return /** @type {AgreeRow[]} */ (rows.filter(Boolean)).sort(

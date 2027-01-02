@@ -47,7 +47,8 @@ function view(m, o) {
   return {
     quote,
     cost: Object.fromEntries(costRows.map(r => [r.k, r.c])),
-    group: Object.fromEntries(rows.map(r => [r.key, r.group]))
+    group: Object.fromEntries(rows.map(r => [r.key, r.group])),
+    optional: rows.filter(r => !r.required).map(r => r.key)
   };
 }
 
@@ -70,6 +71,11 @@ describe('구매 동의사항 줄 (FR-24)', () => {
   });
   it('티오이십일은 노출평가가 양식에 없으므로 추가 선택', () => {
     expect(view(material({ kcia: false }), order()).group.exp).toBe('FORM_EXTRA');
+  });
+  it('필수 표시: 구매자가 견적할 때 고르는 항목만 선택. 티오이십일은 노출평가도 필수', () => {
+    const optional = kcia => view(material({ kcia }), order()).optional;
+    expect(optional(true)).toEqual(['doc', 'exp', 'stamp', 'f26']);
+    expect(optional(false)).toEqual(['doc', 'stamp', 'f26']);
   });
   it('변경등록은 운영비용·행정비용을 다시 받지 않으므로 줄이 없음', () => {
     const { group } = view(material(), order({ reg: 'UP', from: 1, band: 2 }));

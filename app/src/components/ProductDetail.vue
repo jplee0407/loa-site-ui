@@ -187,7 +187,7 @@
               v-for="o in g.list"
               :key="o.k"
               class="opt"
-              :class="{ off: !o.can, on: o.can && o.on }"
+              :class="{ off: !o.can, on: o.can && o.on, fixed: o.must }"
               :data-opt="o.k"
               ><input
                 type="checkbox"
@@ -451,7 +451,7 @@ const optGroups = computed(() => {
           !can.value.exp ? expNote : can.value.cu ? '' : '전문가/소비자 용도 수가 1 이상일 때'
         ),
         item('doc', reg.value === 'NEW' ? '개별등록서류 작성 대행' : '변경등록 서류 작성 대행'),
-        item('f26', '별지 26호 서식 작성', '(화학물질안전정보(위해성정보) 자료)')
+        item('f26', '별지 26호 서식 작성', '(위해성정보)')
       ]
     }
   ];
@@ -948,6 +948,11 @@ async function add(confirm) {
 }
 .opt + .opt {
   margin-top: 3px;
+}
+/* 필수 항목: 고칠 수 없으므로 고른 항목(파란색)과 달리 회색 */
+.opt.fixed.on {
+  border-color: #cbd5e1;
+  background: #f8fafc;
 }
 .opt.on {
   border-color: var(--navy);
