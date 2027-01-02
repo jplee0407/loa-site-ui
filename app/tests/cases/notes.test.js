@@ -194,9 +194,9 @@ function quoteNotes({ items, rate }, version = DOC_VERSION) {
     foreign: rate
   }));
   const html = quoteDoc(context, drawn, 'Q-1', items.length > 1 ? '통합' : '물질별'),
-    block = /<div class="qnotes">[^]*?<\/div>/.exec(html)[0];
+    block = /<div class="qnotes[^]*?<\/div>/.exec(html)[0];
   return (block.match(/<p class="n[lt][^]*?<\/p>/g) || []).map(p =>
-    p.includes('class="nt"') ? '<' + textOf(p).replace(/^\[(..등록)\]$/, '$1') + '>' : short(textOf(p))
+    /class="nt\b/.test(p) ? '<' + textOf(p).replace(/^\[(..등록)\]$/, '$1') + '>' : short(textOf(p))
   );
 }
 

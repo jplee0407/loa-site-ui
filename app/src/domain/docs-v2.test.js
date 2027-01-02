@@ -195,7 +195,7 @@ describe('견적서', () => {
     expect(one).toContain('산업적(전문적) 용도 2개 · 전문가/소비자 용도 1개');
     expect(quote(5, [item(1)])).toContain('산업적(전문적) 용도 2개 · 소비자 용도 1개');
     expect(one.indexOf(GUIDE)).toBeGreaterThan(0);
-    expect(one.indexOf(GUIDE)).toBeLessThan(one.indexOf('※ 적용 환율'));
+    expect(one.indexOf(GUIDE)).toBeLessThan(one.indexOf('적용 환율('));
     expect(one).not.toContain('[한국환경공단 자료]');
     expect(quote(DOC_VERSION, [item(1), item(2)])).toContain('[한국환경공단 자료] Nickel (CAS No. ');
     expect(quote(DOC_VERSION, [item(2)])).not.toContain(GUIDE);

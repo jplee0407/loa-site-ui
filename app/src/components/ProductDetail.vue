@@ -276,32 +276,43 @@
   <CartDup v-if="dup" :product="d" :items="dup" :busy="busy" @close="dup = null" @add="add(true)"
     ><button v-if="manual" class="btn" type="button" data-dup="cart" @click="$emit('cart')">카트 보기</button></CartDup
   >
-  <Modal v-if="added" title="견적 카트에 담았습니다" tight @close="$emit('close')"
+  <Modal v-if="added" title="견적 카트에 담았습니다" compact @close="$emit('close')"
     ><div class="added" id="cart-added">
-      <p class="added-nm">
+      <p class="cm-name added-nm">
         <span class="added-ok" aria-hidden="true">✓</span>
         <span
           ><b class="nm1" style="--nmw: 100%" :title="d.name_ko">{{ d.name_ko }}</b
           ><small class="muted">CAS No. {{ d.cas_no }}</small></span
         >
       </p>
-      <dl>
-        <dt>등록 구분</dt>
-        <dd>{{ regFullNm(reg, order.use_kind) }}</dd>
-        <dt>등록 톤수</dt>
-        <dd>{{ bandText(order) }}</dd>
-        <dt>용도</dt>
-        <dd>{{ usesText(order) }}</dd>
-        <dt>선택 항목</dt>
-        <dd>{{ optText(order) === '-' ? '없음' : optText(order) }}</dd>
-        <template v-if="amt && amt.krw != null"
-          ><dt>견적금액</dt>
+      <dl class="cm-box">
+        <div>
+          <dt>등록 구분</dt>
+          <dd>{{ regFullNm(reg, order.use_kind) }}</dd>
+        </div>
+        <div>
+          <dt>등록 톤수</dt>
+          <dd>{{ bandText(order) }}</dd>
+        </div>
+        <div>
+          <dt>용도</dt>
+          <dd>{{ usesText(order) }}</dd>
+        </div>
+        <div>
+          <dt>선택 항목</dt>
+          <dd>{{ optText(order) === '-' ? '없음' : optText(order) }}</dd>
+        </div>
+        <div v-if="amt && amt.krw != null" class="added-sum">
+          <dt>견적금액</dt>
           <dd>
             <b class="added-amt">{{ num(amt.krw) }}원</b> <small class="muted">부가세 별도</small>
-          </dd></template
-        >
+          </dd>
+        </div>
       </dl>
-      <p class="muted added-next">다음 단계: 견적 카트에서 견적서를 받은 뒤 구매신청서를 작성합니다.</p>
+      <p class="cm-tip">
+        <span class="cm-step">다음 단계</span
+        ><span>견적 카트에서 <b>견적서를 받은 뒤</b> 구매신청서를 작성합니다.</span>
+      </p>
     </div>
     <template #foot
       ><button class="btn ghost" @click="$emit('close')">계속 검색</button
@@ -595,46 +606,44 @@ async function add(confirm) {
   margin-bottom: 10px;
 }
 .added-nm {
-  display: flex;
-  gap: 10px;
   align-items: center;
-  margin: 0 0 8px;
 }
 .added-nm > span:last-child {
   display: flex;
-  align-items: baseline;
-  gap: 10px;
-  min-width: 0;
   flex: 1;
-}
-.added-nm b {
+  align-items: baseline;
+  gap: 8px;
   min-width: 0;
-  font-size: 17px;
-}
-.added-nm small {
-  flex: none;
 }
 .added-ok {
+  display: flex;
   flex: none;
-  width: 26px;
-  height: 26px;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
   background: #dcfce7;
   color: #15803d;
+  font-size: 13px;
   font-weight: 800;
-  font-size: 18px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
 }
 .added dl {
+  padding: 9px 12px;
+}
+.added dl > div {
   display: grid;
-  grid-template-columns: 92px 1fr;
-  gap: 3px 12px;
-  margin: 0;
-  padding: 8px 14px;
-  background: var(--tint);
-  border-radius: 10px;
+  grid-template-columns: 76px 1fr;
+  gap: 10px;
+  align-items: baseline;
+}
+.added dl > div + div {
+  margin-top: 4px;
+}
+.added dl > .added-sum {
+  margin-top: 9px;
+  padding-top: 7px;
+  border-top: 1px solid #eef2f7;
 }
 .added dt {
   color: var(--muted);
@@ -644,11 +653,7 @@ async function add(confirm) {
 }
 .added-amt {
   color: var(--navy);
-  font-size: 17px;
-}
-.added-next {
-  font-size: 13px;
-  margin: 8px 0 0;
+  font-size: 16px;
 }
 .sec {
   font-weight: 700;

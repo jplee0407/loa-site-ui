@@ -2,6 +2,7 @@
 import { BANDS } from './format';
 import { esc, num, fitW } from './docText';
 import { noteLines } from './noteSimilar';
+import { joinGroups, noteLine } from './noteLine';
 import { quoteHead, quoteFoot } from './quoteFrame';
 import {
   bandText,
@@ -15,6 +16,7 @@ import {
   ORDER_GROUPS
 } from './order';
 import {
+  alignsNotes,
   calcDoc,
   productOf,
   usesAutoNotes,
@@ -39,12 +41,12 @@ function slot(t, mats) {
     return c === '별지26호단가' ? one('f26') : /^(전문가\/)?소비자용도추가금액$/.test(c) ? one('cu') : a;
   });
 }
-const linesOf = (t, mats) =>
+const linesOf = (ctx, t, mats) =>
   String(t || '')
     .split('\n')
     .map(l => l.trim())
     .filter(Boolean)
-    .map(l => '<p class="nl">' + esc(slot(l, mats)) + '</p>')
+    .map(l => noteLine(ctx, slot(l, mats)))
     .join('');
 const memoOf = (m, chg) => (chg && !m.memo_same ? m.memo_chg : m.memo);
 /** 물질의 비고 방식: INHERIT 공통 비고와 이 물질의 문구(있을 때), CUSTOM 직접 입력한 문구만, HIDE 넣지 않음. 방식을 고르기 전(12-31)의 견적서는 빈 값이고 공통 비고와 물질별 문구를 함께 적는다 */
@@ -82,8 +84,10 @@ function commonNotes(ctx, all) {
     .filter(c => commonLines(ctx, all, c).length || items.some(i => isChange(i) === c))
     .map(c => {
       const mats = [...new Set(items.filter(i => isChange(i) === c).map(i => productOf(ctx, i.mid)))];
-      const heading = isMixed ? '<p class="nt">[' + (c ? '변경등록' : '후발등록') + ']</p>' : '';
-      return heading + linesOf(commonLines(ctx, all, c).join('\n'), mats);
+      const heading = isMixed
+        ? '<p class="nt' + (alignsNotes(ctx) ? ' rt' : '') + '">[' + (c ? '변경등록' : '후발등록') + ']</p>'
+        : '';
+      return heading + linesOf(ctx, commonLines(ctx, all, c).join('\n'), mats);
     })
     .join('');
 }
@@ -98,7 +102,7 @@ function productNotes(ctx, items) {
         key = m.id + (isChange(i) ? 'c' : 'n');
       if (seen.has(key)) return;
       seen.add(key);
-      const body = linesOf(ownText(ctx, items, i), [m]);
+      const body = linesOf(ctx, ownText(ctx, items, i), [m]);
       if (!body) return;
       const both = items.some(x => x.mid === i.mid && isChange(x) !== isChange(i)); // 같은 물질의 후발·변경이 함께 있으면 구분을 붙임
       const name =
@@ -129,27 +133,20 @@ function governmentNotes(ctx, items) {
         .map(m => esc(fitW(m.en || m.name, 440, 12, true)) + ' (CAS No. ' + esc(m.cas) + ')')
         .join(', ');
       const heading = items.length > 1 ? '<p class="nt">[한국환경공단 자료] ' + names + '</p>' : '';
-      const lines = text.split('\n').map((t, k) => '<p class="nl">' + (k ? '' : mark) + esc(t) + '</p>');
+      const lines = text.split('\n').map((t, k) => noteLine(ctx, (k ? '' : mark) + t));
       return heading + lines.join('');
     })
     .join('');
 }
 function notes(ctx, items, foreign) {
-  const f = ctx.FX || {};
+  const f = ctx.FX || {},
+    rate = '※ 적용 환율(' + (f.src || '한국수출입은행') + '): USD ' + num(f.USD) + '원, EUR ' + num(f.EUR) + '원';
   return (
-    '<div class="qnotes"><h4>[비고]</h4>' +
-    commonNotes(ctx, items) +
-    productNotes(ctx, items) +
-    governmentNotes(ctx, items) +
-    (foreign
-      ? '<p class="nl fxnote">※ 적용 환율(' +
-        esc(f.src || '한국수출입은행') +
-        '): USD ' +
-        num(f.USD) +
-        '원, EUR ' +
-        num(f.EUR) +
-        '원</p>'
-      : '') +
+    '<div class="qnotes' +
+    (alignsNotes(ctx) ? ' aligned' : '') +
+    '"><h4>[비고]</h4>' +
+    joinGroups(ctx, [commonNotes(ctx, items), productNotes(ctx, items), governmentNotes(ctx, items)]) +
+    (foreign ? noteLine(ctx, rate, 'fxnote') : '') +
     '</div>'
   );
 }

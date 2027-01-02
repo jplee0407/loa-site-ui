@@ -3610,3 +3610,117 @@ textarea.locked {
 .a-ver-nm b {
   color: var(--navy);
 }
+/* 견적서 [비고] (문서 버전 15부터): 줄 앞의 기호와 상관없이 글의 시작 자리를 맞추고 묶음을 띄운다 */
+.qdoc.qn.v2 .qnotes.aligned {
+  --mark: 16px;
+  padding: 5px 14px 4px;
+  border-color: #cbd5e1;
+  border-radius: 4px;
+}
+.qdoc.qn.v2 .aligned h4 {
+  margin-bottom: 3px;
+  padding-bottom: 2px;
+  border-bottom: 1px solid #e2e8f0;
+  color: #1e3a8a;
+  font-size: 12.5px;
+}
+.qdoc.qn.v2 .aligned .nl {
+  padding-left: var(--mark);
+  text-indent: 0;
+  color: #334155;
+}
+.qdoc.qn.v2 .aligned .mk {
+  display: inline-block;
+  min-width: var(--mark);
+  margin-left: calc(-1 * var(--mark));
+  white-space: pre;
+  color: #1e3a8a;
+  font-weight: 600;
+}
+.qdoc.qn.v2 .aligned .nt {
+  margin: 4px 0 0;
+  color: #0f172a;
+}
+.qdoc.qn.v2 .aligned .rt {
+  color: #1e3a8a;
+}
+.qdoc.qn.v2 .aligned .gs {
+  margin-top: 4px;
+}
+.qdoc.qn.v2 .aligned .fxnote {
+  margin-top: 4px;
+  padding: 1px 8px 1px calc(var(--mark) + 8px);
+  border: 0;
+  border-radius: 3px;
+  background: #f1f5f9;
+  color: #0f172a;
+  font-weight: 600;
+}
+.qdoc.qn.v2 .aligned h4 + p {
+  margin-top: 0;
+}
+/* 카트에 담을 때 나오는 창 2개(담았습니다, 이미 담은 물질입니다): 글자와 간격을 같게 */
+.modal.compact header {
+  padding: 13px 20px 11px;
+}
+.modal.compact header h2 {
+  font-size: 16px;
+  letter-spacing: -0.2px;
+}
+.modal.compact header .x {
+  font-size: 20px;
+}
+.modal.compact .mbody {
+  padding: 14px 20px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.modal.compact small {
+  font-size: 12px;
+}
+.modal.compact footer {
+  padding: 10px 20px 12px;
+}
+.modal.compact footer .btn {
+  padding: 7px 16px;
+  font-size: 13.5px;
+}
+.cm-name {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 9px;
+}
+.cm-name b {
+  min-width: 0;
+  font-size: 15px;
+}
+.cm-name small {
+  flex: none;
+}
+.cm-box {
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.cm-tip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--tint);
+}
+.cm-tip b {
+  color: var(--navy);
+}
+.cm-step {
+  flex: none;
+  padding: 1px 7px;
+  border-radius: 4px;
+  background: var(--navy);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+}

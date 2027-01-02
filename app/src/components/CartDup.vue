@@ -2,23 +2,25 @@
 <template>
   <Modal
     :title="items.some(c => c.done_yn !== 'Y') ? '이미 담은 물질입니다' : '이미 신청한 물질입니다'"
-    tight
+    compact
     @close="$emit('close')"
     ><div id="cart-dup">
-      <p class="dup-nm">
+      <p class="cm-name">
         <b class="nm1" style="--nmw: 100%" :title="product.name_ko">{{ product.name_ko }}</b><small class="muted"
           >CAS No. {{ product.cas_no }}</small
         >
       </p>
-      <ul class="dup-list">
+      <ul class="dup-list cm-box">
         <li v-for="(c, i) in items" :key="i">
           <span class="dup-c"
-            ><b>{{ c.reg_nm }}</b> {{ c.band }}</span
-          ><span v-if="c.done_yn === 'Y'" class="tag ok done">신청 완료</span
-          ><small class="muted">{{ ymd(c.reg_dt) }}</small>
+            ><b>{{ c.reg_nm }}</b> <span class="dup-band">{{ c.band }}</span></span
+          ><span class="dup-when"
+            ><span v-if="c.done_yn === 'Y'" class="tag ok done">신청 완료</span
+            ><small class="muted">{{ ymd(c.reg_dt) }}</small></span
+          >
         </li>
       </ul>
-      <p class="dup-ask">추가로 담을까요?</p>
+      <p class="cm-tip"><b>추가로 담을까요?</b></p>
     </div>
     <template #foot
       ><button class="btn ghost" data-dup="cancel" @click="$emit('close')">취소</button
@@ -38,40 +40,38 @@ defineProps({
 defineEmits(['close', 'add']);
 </script>
 <style scoped>
-.dup-nm {
-  margin: 0 0 6px;
-}
-.dup-nm {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-}
-.dup-nm b {
-  min-width: 0;
-  font-size: 17px;
-}
-.dup-nm small {
-  flex: none;
-}
 .dup-list {
-  margin: 0;
   padding: 0;
   list-style: none;
 }
 .dup-list li {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-top: 4px;
-  padding: 6px 12px;
-  border-radius: 10px;
-  background: var(--tint);
+  justify-content: space-between;
+  gap: 10px;
+  padding: 5px 12px;
 }
-.dup-list small {
-  margin-left: auto;
+.dup-list li + li {
+  border-top: 1px solid #eef2f7;
 }
-.dup-ask {
-  margin: 10px 0 0;
+.dup-c b {
+  margin-right: 4px;
   font-weight: 600;
+}
+.dup-band {
+  color: #475569;
+  white-space: nowrap;
+}
+.dup-when {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.dup-when .tag {
+  padding: 0 7px;
+  font-size: 11px;
 }
 </style>
