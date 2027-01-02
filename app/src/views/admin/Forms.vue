@@ -1,16 +1,5 @@
 <template>
   <h1>참조권 신청서 양식</h1>
-  <div class="tabs" id="fregs">
-    <button
-      v-for="g in REGS"
-      :key="g.t"
-      :class="{ on: isChg === g.chg }"
-      type="button"
-      @click="pickCd((isKc ? 'KCIA' : 'TO21') + (g.chg ? '_CHG' : ''))"
-    >
-      {{ g.t }}
-    </button>
-  </div>
   <div class="seg tabs" id="ftabs">
     <button
       v-for="o in ORGS"
@@ -20,6 +9,17 @@
       @click="pickCd(o.cd + (isChg ? '_CHG' : ''))"
     >
       {{ o.t }}
+    </button>
+  </div>
+  <div class="tabs" id="fregs">
+    <button
+      v-for="g in REGS"
+      :key="g.t"
+      :class="{ on: isChg === g.chg }"
+      type="button"
+      @click="pickCd((isKc ? 'KCIA' : 'TO21') + (g.chg ? '_CHG' : ''))"
+    >
+      {{ g.t }}
     </button>
   </div>
   <template v-if="F">
@@ -449,7 +449,7 @@ function setForm(i) {
   sampleId.value = (list[0] || {}).id || null;
   renderLive();
 }
-// 위 탭 = 등록 구분, 아래 탭 = 화산협·티오이십일 (12-23)
+// 위 버튼 = 화산협·티오이십일, 아래 탭 = 등록 구분 (2027-01-02)
 const REGS = [
   { t: '후발등록', chg: false },
   { t: '변경등록', chg: true }
@@ -887,6 +887,11 @@ watch(
 );
 </script>
 <style scoped>
+#ftabs {
+  display: flex;
+  width: fit-content;
+  margin-bottom: 8px;
+}
 .src-note {
   margin: 8px 0 0;
   padding: 7px 10px;

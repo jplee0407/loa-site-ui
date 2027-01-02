@@ -106,6 +106,9 @@ async def main():
         ok('TC-A-08 양식 새 버전', v1 != v2, v1 + '→' + v2)
         # 양식 편집 (FR-49, 2026-12-20): 중간 끼워 넣기·여러 줄 붙여넣기·표 막기·되돌리기·[별지 2] 공통 문구·원본 보관
         acc = lambda d: asyncio.ensure_future(d.accept()); pg.on('dialog', acc)
+        top = lambda s: pg.eval_on_selector(s, 'e => e.getBoundingClientRect().top'); use = lambda: pg.inner_text('#f-use'); above = await top('#ftabs') < await top('#fregs'); uses = [await use()]
+        for tab in ('#fregs button >> nth=1', '#ftabs button >> nth=1', '#fregs button >> nth=0'): await pg.click(tab); await W(pg, 1000); uses.append(await use())
+        ok('양식: 화산협·티오이십일이 위, 등록 구분이 아래이고 한쪽을 바꿔도 다른 쪽은 그대로', above and uses == ['화산협 물질 · 후발등록', '화산협 물질 · 변경등록', '비화산협 물질 · 변경등록', '비화산협 물질 · 후발등록'], uses)
         await pg.click('#ftabs button >> nth=1'); await W(pg, 1200)   # 티오이십일 양식
         TX = lambda k: pg.eval_on_selector_all(f'[data-sec="{k}"] .fe-text', 'els => els.map(e => e.value)')
         b0 = await TX('b1'); await pg.locator('[data-row="b1:1"]').scroll_into_view_if_needed(); await pg.hover('[data-row="b1:1"]'); await pg.click('[data-row="b1:1"] [data-act=ins-down]'); await W(pg, 300)
