@@ -3610,7 +3610,7 @@ textarea.locked {
 .a-ver-nm b {
   color: var(--navy);
 }
-/* 견적서 [비고] (문서 버전 15부터): 줄 앞의 기호와 상관없이 글의 시작 자리를 맞추고 묶음을 띄운다 */
+/* 견적서 [비고] (문서 버전 15부터): 줄 앞의 기호와 상관없이 글의 시작 자리를 맞춘다 */
 .qdoc.qn.v2 .qnotes.aligned {
   --mark: 16px;
   padding: 5px 14px 4px;
@@ -3643,9 +3643,6 @@ textarea.locked {
 }
 .qdoc.qn.v2 .aligned .rt {
   color: #1e3a8a;
-}
-.qdoc.qn.v2 .aligned .gs {
-  margin-top: 4px;
 }
 .qdoc.qn.v2 .aligned .fxnote {
   margin-top: 4px;

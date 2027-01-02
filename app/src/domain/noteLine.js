@@ -18,10 +18,3 @@ export function noteLine(ctx, line, extraClass = '') {
   const { mark, text } = splitMark(line);
   return open + (mark && '<span class="mk">' + esc(mark) + '</span>') + esc(text) + '</p>';
 }
-/** 비고의 묶음(공통, 물질별, 환경공단)을 잇는다. 소제목 없이 시작하는 묶음은 앞 묶음과 띄운다
- * @param {any} ctx @param {string[]} groups */
-export const joinGroups = (ctx, groups) =>
-  groups
-    .filter(Boolean)
-    .map((html, i) => (i && alignsNotes(ctx) ? html.replace(/^<p class="nl"/, '<p class="nl gs"') : html))
-    .join('');

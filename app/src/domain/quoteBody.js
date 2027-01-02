@@ -2,7 +2,7 @@
 import { BANDS } from './format';
 import { esc, num, fitW } from './docText';
 import { noteLines } from './noteSimilar';
-import { joinGroups, noteLine } from './noteLine';
+import { noteLine } from './noteLine';
 import { quoteHead, quoteFoot } from './quoteFrame';
 import {
   bandText,
@@ -145,7 +145,9 @@ function notes(ctx, items, foreign) {
     '<div class="qnotes' +
     (alignsNotes(ctx) ? ' aligned' : '') +
     '"><h4>[비고]</h4>' +
-    joinGroups(ctx, [commonNotes(ctx, items), productNotes(ctx, items), governmentNotes(ctx, items)]) +
+    commonNotes(ctx, items) +
+    productNotes(ctx, items) +
+    governmentNotes(ctx, items) +
     (foreign ? noteLine(ctx, rate, 'fxnote') : '') +
     '</div>'
   );

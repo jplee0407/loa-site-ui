@@ -47,7 +47,7 @@ export const showsCompanyTel = ctx => ctx.v >= COMPANY_TEL_VERSION;
 /** 이 문서 버전부터 견적서 하단 상자를 안내 한 줄과 정보 한 줄로 적는다 (2027-01-02) */
 export const SHORT_FOOT_VERSION = 14;
 export const hasShortFoot = ctx => ctx.v >= SHORT_FOOT_VERSION;
-/** 이 문서 버전부터 견적서 비고의 글 시작 자리를 맞추고 묶음을 띄운다. 문구와 순서는 그대로다 (2027-01-03) */
+/** 이 문서 버전부터 견적서 비고의 글 시작 자리를 맞춘다. 문구와 순서는 그대로다 (2027-01-03) */
 export const ALIGNED_NOTE_VERSION = 15;
 export const alignsNotes = ctx => ctx.v >= ALIGNED_NOTE_VERSION;
 /** 새로 발급하는 문서의 버전. 모양이나 금액 규칙을 바꾸면 올려서, 그 전에 발급한 문서를 그때 모양대로 그린다 */

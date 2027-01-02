@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { joinGroups, noteLine, splitMark } from './noteLine';
+import { noteLine, splitMark } from './noteLine';
 import { DOC_VERSION } from './docShared';
 
 const now = { v: DOC_VERSION },
@@ -37,10 +37,4 @@ describe('견적서 비고의 한 줄', () => {
   });
   it('태그로 적은 글은 글자로만 보인다', () => expect(noteLine(now, '* <b>x</b>')).not.toContain('<b>'));
   it('예전 견적서의 줄은 그대로 그린다', () => expect(noteLine(old, '※ 가')).toBe('<p class="nl">※ 가</p>'));
-  it('소제목 없는 묶음만 앞 묶음과 띄운다', () => {
-    const a = noteLine(now, '가'),
-      b = '<p class="nt">물질</p>';
-    expect(joinGroups(now, [a, '', a, b])).toBe(a + '<p class="nl gs">가</p>' + b);
-    expect(joinGroups(old, [a, a])).toBe(a + a);
-  });
 });

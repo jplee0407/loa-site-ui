@@ -7,6 +7,11 @@
 /** @type {{ver: string, date: string, items: string[]}[]} */
 export const RELEASES = [
   {
+    ver: '0.98.28',
+    date: '2027-01-03',
+    items: ['개별 견적서 비고의 줄 간격을 모두 같게 했습니다.']
+  },
+  {
     ver: '0.98.27',
     date: '2027-01-03',
     items: [
