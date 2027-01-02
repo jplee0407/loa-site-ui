@@ -193,7 +193,7 @@
         ><input
           type="checkbox"
           id="save"
-          :checked="!dirty"
+          :checked="checked"
           :disabled="!ready || busy || !qok"
           @change="confirm($event.target)"
         />
@@ -219,7 +219,7 @@
           @click="openRemake"
         >
           견적서 재작성</button
-        ><button class="btn primary" id="pdf" :disabled="dirty || needQuote || busy || !qok" @click="openPreview">
+        ><button class="btn primary" id="pdf" :disabled="!checked || needQuote || busy || !qok" @click="openPreview">
           신청서 다운로드
         </button>
       </div>
@@ -227,13 +227,11 @@
         {{
           needQuote
             ? '견적서와 조건이 달라졌습니다. 견적서를 다시 받은 뒤 저장해 주세요.'
-            : dirty
-              ? appId
-                ? '바뀐 내용이 있습니다. 확인란에 다시 체크해야 신청서를 내려받을 수 있습니다.'
-                : '확인란에 체크하면 [신청서 다운로드]를 누를 수 있습니다.'
-              : justSaved
+            : dirty && appId
+              ? '바뀐 내용이 있습니다. 확인란에 다시 체크해야 신청서를 내려받을 수 있습니다.'
+              : checked
                 ? '확인했습니다. [신청서 다운로드]를 눌러 PDF로 받으세요.'
-                : ''
+                : '확인란에 체크하면 [신청서 다운로드]를 누를 수 있습니다.'
         }}
       </p>
       <div class="panel" style="margin-top: 16px">
@@ -464,7 +462,7 @@ const router = useRouter(),
 const msg = ref(''),
   tried = ref(false),
   dirty = ref(true), // 저장할 것이 있음: 고쳤거나 아직 저장한 적이 없음
-  justSaved = ref(false), // 이 화면에서 확인란에 체크해 저장함
+  confirmed = ref(false), // 이 화면에 들어온 뒤 확인란에 체크함. 저장한 신청서도 들어올 때마다 다시 확인한다
   busy = ref(false),
   appId = ref(null),
   cartId = ref(null),
@@ -645,16 +643,16 @@ function check() {
 const agreed = row =>
   row.control === 'must' ||
   (row.control === 'band' ? row.band === st.band : row.control === 'option' && !!nowOrder.value.opt[row.key]);
-/** 확인란: 체크하면 저장하고, 풀면 내려받기를 막는다 (FR-24) */
+const checked = computed(() => confirmed.value && !dirty.value);
+/** 확인란: 체크하면 바뀐 내용을 저장하고(없으면 확인만), 풀면 내려받기를 막는다 (FR-24) */
 async function confirm(box) {
-  if (box.checked) await save();
-  else dirty.value = true;
-  box.checked = !dirty.value; // 필수 칸이 비어 저장하지 못했으면 체크를 되돌린다
+  if (box.checked && dirty.value) await save();
+  else confirmed.value = box.checked;
+  box.checked = checked.value; // 필수 칸이 비어 저장하지 못했으면 체크를 되돌린다
 }
 async function save() {
   if (!check()) return;
   busy.value = true;
-  justSaved.value = false;
   dirty.value = false; // 저장하는 동안 또 고치면 다시 켜진다
   try {
     const r = await run(
@@ -683,7 +681,7 @@ async function save() {
       toast('새 구매건으로 저장했습니다. 취소한 예전 건은 마이페이지에 그대로 남습니다.');
     }
     appId.value = r.app_id;
-    justSaved.value = true;
+    confirmed.value = true;
   } catch (e) {
     dirty.value = true;
     if (String(e.code).startsWith('QUOTE')) await loadData(m.value.id);

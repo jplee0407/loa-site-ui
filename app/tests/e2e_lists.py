@@ -150,7 +150,7 @@ async def main():
         em = await pg.inner_text('.modal'); await pg.click('.modal footer .btn.ghost'); await W(pg, 300)
         ok('TC-M7-NP PDF를 안 받은 건도 [날인본 업로드] 표시, 올리면 "PDF를 먼저 내려받아" 안내', upb == 1 and 'PDF를 먼저 내려받아' in em, em.replace('\n', ' ')[-80:])
         await pg.click('#buy tbody tr >> nth=0 >> a.btn'); await W(pg, 1200); app_url = pg.url
-        await pg.goto(app_url.replace('/mypage/', '/application?app=')); await W(pg, 1500)
+        await pg.goto(app_url.replace('/mypage/', '/application?app=')); await W(pg, 1500); await save_app(pg); await W(pg, 900)
         async with pg.expect_download(timeout=90000) as d: await pdf_down(pg)
         await d.value; await W(pg, 800); await pg.click('.modal footer .btn.ghost'); await W(pg, 300)
         d1 = await dash()
