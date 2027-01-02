@@ -7,6 +7,11 @@
 /** @type {{ver: string, date: string, items: string[]}[]} */
 export const RELEASES = [
   {
+    ver: '0.98.18',
+    date: '2027-01-02',
+    items: ['신청서 작성 화면의 위쪽을 표 하나로 합치고 견적서의 등록 조건(기업 종류, 용도 수)을 함께 보여 줍니다.']
+  },
+  {
     ver: '0.98.17',
     date: '2027-01-02',
     items: ['신청서 작성 화면의 구매 동의사항 제목을 크게 가운데에 놓았습니다.']

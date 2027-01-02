@@ -1,8 +1,9 @@
 // 개별 견적서의 가격 표 위 상자: 나올 수 있는 모든 조건을 정답과 비교한다 (FR-85)
-// 정답은 요구사항만 보고 적었다. 문서를 그리는 함수 말고는 앱 코드를 쓰지 않는다
+// 정답은 요구사항만 보고 적었다. 정답에는 앱 코드를 쓰지 않는다
 import { expect, it } from 'vitest';
 import { DOC_VERSION } from '../../src/domain/docShared';
 import { quoteDoc } from '../../src/domain/quoteBody';
+import { conditionText } from '../../src/domain/order';
 
 globalThis.HTMLCanvasElement.prototype.getContext = () => null;
 const KINDS = [
@@ -83,6 +84,13 @@ const answer = ({ kind, hazard, simple, size, industrial, consumers }) => [
 it('개별 견적서의 상자: 발암 여부, 간소화 여부, 기업 종류가 먼저인 등록 조건', () => {
   expect(CASES.length).toBe(288);
   for (const c of CASES) expect(boxOf(c), JSON.stringify(c)).toEqual(answer(c));
+});
+it('신청서 작성 화면의 등록 조건은 견적서의 등록 조건과 같은 글 (FR-24)', () => {
+  for (const c of CASES) {
+    const { reg, from, use_kind } = c.kind;
+    const order = { reg, from, use_kind, band: 1, uses: c.industrial + c.consumers, con: c.consumers };
+    expect(conditionText(order, c.size), JSON.stringify(c)).toBe(answer(c)[2][1]);
+  }
 });
 it('이미 발급한 견적서(문서 버전 10까지)는 예전 모양 그대로', () => {
   expect(boxOf(CASES[0], 10)).toEqual([

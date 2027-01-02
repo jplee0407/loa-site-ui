@@ -2,15 +2,11 @@
   <section class="page">
     <div class="wrap">
       <h1>참조권 구매신청서 작성 <small>물질마다 한 장</small></h1>
-      <div class="note app-guide">
-        <ul>
-          <li><span class="ag-k">안내</span><b class="ag-strong">구매자 정보만 수정할 수 있습니다.</b></li>
-        </ul>
-      </div>
       <div
         v-if="m && qinfo"
         id="quote-basis"
         class="panel"
+        :class="{ joined: qok }"
         :style="qok ? 'background:#f0f9ff;border-color:#bae6fd' : 'background:#fff7ed;border-color:#fdba74'"
         style="margin-bottom: 12px"
       >
@@ -19,14 +15,13 @@
             <span class="qb-k">금액 기준 견적서</span
             ><button type="button" class="qb-link" id="qb-no" title="견적서를 화면으로 봅니다" @click="viewQuote">
               {{ qinfo.quote_no }}</button
-            ><span class="qb-sep">발급 {{ qinfo.issue_dt.slice(0, 10) }}</span
-            ><span class="qb-sep"
-              >견적유효기간 <b>{{ qinfo.until }}까지</b></span
+            ><span class="qb-until"
+              ><b>{{ qinfo.until }}</b
+              >까지 유효</span
             ><button v-if="!received" type="button" class="btn sm" id="qb-remake" :disabled="busy" @click="openRemake">
               견적서 재작성
             </button>
-          </div>
-          <div class="qb-sub">유효기간 안에는 가격이 바뀌어도 이 견적서 금액으로 신청합니다.</div></template
+          </div></template
         >
         <template v-else
           ><b style="color: #c2410c">{{
@@ -43,27 +38,38 @@
           </div></template
         >
       </div>
-      <div v-if="m" class="regbar" id="reg-bar">
-        <span class="regbar-k">등록 구분</span>
-        <b class="regbar-v" :class="{ chg: st.reg !== 'NEW' }">{{ regFullNm(st.reg, st.use_kind) }}</b>
-        <span>{{ bandText(st) }}</span>
-        <span class="regbar-more"
-          >간소화 대상 <b>{{ m.simple ? '대상' : '비대상' }}</b></span
-        ><span class="regbar-more"
-          >발암 여부 <b>{{ hazardText({ carc_yn: yn(m.carc), noncarc_yn: yn(m.noncarc) }) }}</b></span
-        >
-      </div>
+      <dl v-if="m" class="basis" id="reg-bar">
+        <div>
+          <dt>대상 물질</dt>
+          <dd>
+            <b class="nm1" style="--nmw: 45%" :title="m.name">{{ m.name }}</b>
+            <span class="muted"
+              ><span class="nm1" style="--nmw: 35%" :title="m.en">{{ m.en }}</span> · CAS No. {{ m.cas }}</span
+            >
+          </dd>
+        </div>
+        <div>
+          <dt>발암 여부</dt>
+          <dd>{{ hazardText({ carc_yn: yn(m.carc), noncarc_yn: yn(m.noncarc) }) }}</dd>
+        </div>
+        <div>
+          <dt>등록 구분</dt>
+          <dd>
+            <b class="reg-nm" :class="{ chg: st.reg !== 'NEW' }">{{ regFullNm(st.reg) }}</b> · {{ bandText(st) }}
+          </dd>
+        </div>
+        <div>
+          <dt>간소화 여부</dt>
+          <dd>{{ simpleText({ simple_yn: yn(m.simple) }) }}</dd>
+        </div>
+        <div class="all">
+          <dt>등록 조건</dt>
+          <dd>{{ conditionText(order, me && me.size) }}</dd>
+        </div>
+      </dl>
       <div id="app" @change="dirty = true" @input="dirty = true">
         <div v-if="m" class="panel focus">
-          <h2 class="app-nm">
-            <span class="nm1" style="--nmw: 45%" :title="m.name">{{ m.name }}</span>
-            <small class="muted"
-              ><span class="nm1" style="--nmw: 40%" :title="m.en">{{ m.en }}</span> · CAS No. {{ m.cas }}</small
-            >
-          </h2>
-          <h3 class="step-h agree-title">
-            구매 동의사항 <small class="muted">구매신청서에 표시되는 항목 · 확인용</small>
-          </h3>
+          <h3 class="step-h agree-title">구매 동의사항 <small>(확인용)</small></h3>
           <p class="agree-help">구매 항목, 톤수, 용도를 바꾸려면 <b>[견적서 재작성]</b>을 눌러 주세요.</p>
           <table class="sheet" id="agree">
             <thead>
@@ -106,7 +112,7 @@
             @requote="getQuote"
             @view="viewQuote"
           />
-          <h3 class="step-h">구매자 정보</h3>
+          <h3 class="step-h">구매자 정보 <small class="editable">수정 가능</small></h3>
           <div v-if="st.reg !== 'NEW'" class="party" id="party">
             <b>구매자 구분</b>
             <label class="check"
@@ -335,7 +341,7 @@ import { saveServerPdf } from '@/composables/file';
 import { usesServer } from '@/config';
 import { orderOfSt, orderProduct, pricesOf } from '@/domain/docs-v2';
 import { AGREE_GROUPS, agreeRows } from '@/domain/applicationTable';
-import { bandText, hazardText, optAvail, orderError, regFullNm } from '@/domain/order';
+import { bandText, conditionText, hazardText, optAvail, orderError, regFullNm, simpleText } from '@/domain/order';
 import { closestOrder } from '@/domain/quoteChange';
 import { docsFor } from '@/composables/docs';
 import { ymdhm, docFileName, docCompany, localYmd, localDt } from '@/domain/format';
@@ -729,29 +735,54 @@ async function download() {
   text-underline-offset: 3px;
   cursor: pointer;
 }
-.regbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 12px;
-  margin-bottom: 12px;
-  padding: 10px 16px;
+/* 기준 견적서와 등록 조건: 견적서의 상자와 같은 자리 (FR-24) */
+#quote-basis.joined {
+  margin-bottom: 0 !important;
+  border-bottom: 0;
+  border-radius: 10px 10px 0 0;
+}
+#quote-basis.joined + .basis {
+  border-color: #bae6fd;
+  border-radius: 0 0 10px 10px;
+}
+.qb-until {
+  margin-left: 14px;
+}
+.basis {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  margin: 0 0 12px;
   border: 1px solid var(--line);
   border-radius: 10px;
+  overflow: hidden;
   background: #fff;
+  font-size: 15px;
 }
-.regbar-k {
-  color: var(--muted);
-  font-size: 13.5px;
+.basis > div {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr);
+  border-top: 1px solid var(--line);
 }
-.regbar-v {
-  padding: 3px 12px;
-  border-radius: 999px;
-  background: #e0ecff;
+.basis > div:nth-child(-n + 2) {
+  border-top: 0;
+}
+.basis .all {
+  grid-column: 1 / -1;
+}
+.basis dt,
+.basis dd {
+  margin: 0;
+  padding: 7px 14px;
+}
+.basis dt {
+  background: #f1f5f9;
+  color: #334155;
+  font-weight: 700;
+}
+.reg-nm {
   color: #1e3a8a;
 }
-.regbar-v.chg {
-  background: #fff1e0;
+.reg-nm.chg {
   color: #b45309;
 }
 .co-diff {
@@ -816,6 +847,18 @@ async function download() {
 #qb-remake {
   margin-left: auto;
 }
+.agree-title small {
+  color: #c2410c;
+  font-size: 17px;
+  font-weight: 700;
+}
+.step-h .editable {
+  padding: 1px 10px;
+  border-radius: 999px;
+  background: #e0ecff;
+  color: #1e3a8a;
+  font-weight: 700;
+}
 .agree-fixed {
   color: #94a3b8;
   cursor: default;
@@ -874,9 +917,6 @@ async function download() {
   color: #e11d48;
   font-weight: 700;
 }
-.ag-strong {
-  color: #1e3a8a;
-}
 .panel.focus {
   border: 2px solid #1e3a8a;
   box-shadow: 0 4px 18px rgba(30, 58, 138, 0.14);
@@ -903,30 +943,6 @@ async function download() {
   gap: 6px 16px;
   margin-top: 14px;
 }
-.app-guide ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: grid;
-  gap: 5px;
-}
-.app-guide li {
-  display: flex;
-  gap: 10px;
-  align-items: baseline;
-  line-height: 1.5;
-}
-.ag-k {
-  flex: none;
-  min-width: 72px;
-  padding: 1px 8px;
-  border-radius: 4px;
-  background: rgba(30, 58, 138, 0.08);
-  color: var(--navy, #1e3a8a);
-  font-size: 12.5px;
-  font-weight: 700;
-  text-align: center;
-}
 #quote-basis .qb-line {
   display: flex;
   flex-wrap: wrap;
@@ -939,41 +955,10 @@ async function download() {
   color: #0369a1;
   font-weight: 700;
 }
-#quote-basis .qb-sep::before {
-  content: '·';
-  margin: 0 10px;
-  color: #94a3b8;
-}
-#quote-basis .qb-sub {
-  margin-top: 4px;
-  color: var(--muted, #64748b);
-  font-size: 13px;
-}
-.regbar-more {
-  color: var(--muted);
-  font-size: 13.5px;
-}
-.regbar-more b {
-  margin-left: 4px;
-  color: var(--ink);
-}
 /* PC: 물질 상세처럼 위아래 간격을 줄여 스크롤을 짧게 (12-31) */
 @media screen and (min-width: 801px) {
   .page :deep(h1) {
     margin-bottom: 8px;
-  }
-  .app-guide {
-    padding: 6px 14px;
-    margin-bottom: 6px;
-  }
-  .app-guide ul {
-    grid-template-columns: auto auto;
-    justify-content: start;
-    gap: 2px 28px;
-  }
-  .regbar {
-    margin-bottom: 6px;
-    padding: 5px 14px;
   }
   .panel {
     padding: 10px 14px;
@@ -981,12 +966,6 @@ async function download() {
   #quote-basis {
     padding: 7px 14px;
     margin-bottom: 6px !important;
-  }
-  #quote-basis .qb-sub {
-    margin-top: 0;
-  }
-  .app-nm {
-    margin: 0 0 4px;
   }
   .step-h {
     margin: 10px 0 4px;
@@ -1024,6 +1003,24 @@ async function download() {
   }
 }
 @media (max-width: 600px) {
+  .basis {
+    grid-template-columns: minmax(0, 1fr);
+    font-size: 14px;
+  }
+  .basis > div {
+    grid-template-columns: 88px minmax(0, 1fr);
+  }
+  .basis > div:nth-child(2) {
+    border-top: 1px solid var(--line);
+  }
+  .basis dt,
+  .basis dd {
+    padding: 7px 10px;
+  }
+  .qb-until {
+    flex-basis: 100%;
+    margin-left: 0;
+  }
   /* 휴대폰: 구매자 정보는 이름표 아랫줄에 입력칸 — 옆으로 넘치거나 겹치지 않게 */
   .buyer,
   .buyer tbody,
@@ -1046,26 +1043,11 @@ async function download() {
     min-width: 0;
     max-width: none !important;
   }
-  .app-guide li {
-    gap: 8px;
-    font-size: 14px;
-  }
-  .ag-k {
-    min-width: 64px;
-    padding: 1px 4px;
-    font-size: 12px;
-  }
   #quote-basis .qb-line {
     font-size: 14px;
   }
   #quote-basis .qb-k {
     flex-basis: 100%;
-  }
-  #quote-basis .qb-sep {
-    flex-basis: 100%;
-  }
-  #quote-basis .qb-sep::before {
-    content: none;
   }
 }
 .next-todo {

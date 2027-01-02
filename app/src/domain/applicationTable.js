@@ -6,7 +6,7 @@ import { bandState, bandText, optAvail, riskDue } from './order';
 export const AGREE_GROUPS = [
   { key: 'REFERENCE', name: '협의체 참조권' },
   { key: 'CONSULTING', name: '컨설팅 수수료' },
-  { key: 'FORM_EXTRA', name: '추가 선택', note: '구매신청서 양식에는 없고 견적서에만 들어가는 항목' }
+  { key: 'FORM_EXTRA', name: '추가 선택', note: '견적서에만 포함' }
 ];
 
 /** 동의 표의 한 줄. control: band 톤수 고르기 / ask 별도 문의 / must 필수 / option 고르기

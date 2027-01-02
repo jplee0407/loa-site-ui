@@ -10,6 +10,13 @@ async function sellerSettings(send) {
   return { seller, QSET: mockQset(seller, setting, fees) };
 }
 
+/** 견적서를 발급할 때의 기업 종류. 그 뒤 회원 정보를 바꿔도 견적서와 같게 보여 준다 (FR-24) */
+async function sizeOnQuote(quote, send) {
+  if (quote.none) return {};
+  const { snapshot } = await send('getQuote', { quote_no: quote.quote_no });
+  return snapshot.ME.size ? { size: snapshot.ME.size } : {};
+}
+
 /** 신청서 화면 자료. 신청서에 적히지 않는 가격은 서버가 금액 없이 있는지(1)·0원인지(0)만 보낸다 */
 export async function loadApplicationData({ cu, ...order }, send) {
   const [form, me, { QSET }] = await Promise.all([
@@ -25,8 +32,9 @@ export async function loadApplicationData({ cu, ...order }, send) {
     Object.entries(form.prices).map(([item, [amount, currency]]) => [item, [amount, currency || 'KRW']])
   );
   const { document, quote } = form;
+  const ME = { ...mockMe(me), ...(await sizeOnQuote(quote, send)) };
   return {
-    data: { ...document, QSET, ME: mockMe(me), products: document.products.map(p => ({ ...p, price })) },
+    data: { ...document, QSET, ME, products: document.products.map(p => ({ ...p, price })) },
     quote: { ...quote, conds: (quote.conds || []).map(c => ({ ...c.order, lines: c.lines, krw: c.krw })) }
   };
 }

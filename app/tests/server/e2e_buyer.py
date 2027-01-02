@@ -104,7 +104,7 @@ async def upgrade(p):
     if await wait(p, '.modal', '이미'): await p.locator('[data-dup=add]').click()
     await p.wait_for_timeout(900); line = next(r for r in await call(p, 'listCart') if r['order']['reg'] == 'UP'); ok('카트에 고른 용도가 남음', line['order']['use_kind'] == 'ADD', line['order'])
     await p.goto(U + 'cart'); await p.locator('#cart tbody tr:has-text("변경등록") [data-quote-one]').click(); await p.wait_for_selector('.modal .qdoc'); q = await text(p, '.modal .qdoc'); ok('견적서에 용도 신규추가', '용도 신규추가' in q, q[:400])
-    await p.locator('.modal footer .btn.ghost').click(); await p.locator('#cart tbody tr:has-text("변경등록") a.btn').click(); await p.wait_for_selector('#save:not([disabled])'); bar = await text(p, '.regbar-v'); await p.click('#save'); await p.wait_for_selector('#pdf:not([disabled])'); ok('신청서에 용도 신규추가, 저장됨', '용도 신규추가' in bar, bar)
+    await p.locator('.modal footer .btn.ghost').click(); await p.locator('#cart tbody tr:has-text("변경등록") a.btn').click(); await p.wait_for_selector('#save:not([disabled])'); bar = await text(p, '#reg-bar'); await p.click('#save'); await p.wait_for_selector('#pdf:not([disabled])'); ok('신청서에 용도 신규추가, 저장됨', '용도 신규추가' in bar, bar)
     await p.goto(U + 'mypage'); await p.click('#buy tbody tr >> nth=0 >> a.btn'); await p.wait_for_selector('#pinfo'); info = await text(p, '#pinfo'); ok('구매건 상세에 용도 신규추가', '용도 신규추가' in info, info)
 
 

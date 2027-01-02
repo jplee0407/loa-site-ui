@@ -65,6 +65,15 @@ export const usesText = o =>
     : '산업적(전문적) ' + industrialUses(o) + '개 · 전문가/소비자 ' + consumerUses(o) + '개';
 /** 톤수 상향에서 고른 용도 이름. 그 밖의 신청과 예전 자료는 '' @param {Order} o @returns {string} */
 export const useKindText = o => (o.reg === 'UP' && o.use_kind ? USE_KIND_NM[o.use_kind] : '');
+/** 등록 조건 글자: 기업 종류와 용도 수. 개별 견적서의 '등록 조건'과 같은 글 (FR-24, FR-85)
+ * @param {Order} o @param {string | null} [sizeNm] 견적서를 발급할 때의 기업 종류 @returns {string} */
+export function conditionText(o, sizeNm) {
+  const uses =
+    o.con == null
+      ? usesText(o)
+      : '산업적(전문적) 용도 ' + industrialUses(o) + '개 · 전문가/소비자 용도 ' + consumerUses(o) + '개';
+  return [sizeNm, useKindText(o), (o.reg === 'ADD' ? '추가할 ' : '') + uses].filter(Boolean).join(' · ');
+}
 /** 소비자 용도가 있는지: 수를 받았으면 그 수로, 아니면 있음/없음으로 본다 @param {Order} o @returns {boolean} */
 export const hasConsumer = o => consumerUses(o) > 0;
 
